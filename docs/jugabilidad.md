@@ -39,4 +39,17 @@ Para que cualquier rubro funcione, el motor no habla de "naves" ni "capitanes", 
 | **Lugares** | Estaciones, puertos, rutas | El taller y sus hangares | Depósitos y puntos de entrega |
 | **Trabajos** | Envíos | Naves que entran a reparar | Pedidos de piezas |
 
-Cada rubro es una **plantilla** que les pone nombre a esas piezas y **elige qué pantallas** ve el jugador (ver [ui.md](ui.md)). Propuesta: que sea la IA la que arme la plantilla cuando el jugador describe su empresa.
+Cada rubro es una **plantilla** que les pone nombre a esas piezas y **elige qué pantallas** ve el jugador (ver [ui.md](ui.md)). Decidido (30/11): tres plantillas hechas a mano (**logística**, **taller de reparación de naves** y **minería lunar**). Cualquier otro rubro lo arma la IA cuando el jugador describe su empresa, y se lo muestra para que lo confirme o ajuste.
+
+## Ecosistema de empresas simuladas (decidido)
+
+Para que haya con quién trabajar, la IA genera al crear el mundo, una sola vez, empresas no jugadoras de varios rubros: clientes, proveedores, competencia, bancos. Después el motor las mueve con reglas.
+
+- **Livianas** (la mayoría): solo datos y reglas: qué compran, qué venden, cuánto pagan, qué tan confiables son. No gastan IA.
+- **Con cara:** cuando una te contacta, aparece un agente con nombre, personalidad y memoria que habla por ella.
+
+## Economía (decidido)
+
+- Moneda: **créditos**. Plata ficticia.
+- Capital semilla para contratar 2 o 3 personas y sostener unos 3 meses de tiempo real sin facturar.
+- Sin quiebra total: si te quedás sin plata, aparece un inversor o banco que presta con condiciones (parte de la empresa o metas).

@@ -1,11 +1,11 @@
 # Preguntas abiertas
 
-- **Nombre del juego.**
-- **Fecha exacta del mundo:** se habló de "un poco más al futuro que hoy"; la propuesta es alrededor de 2070.
-- **Economía:** ¿con cuánta plata arranca el jugador? ¿Puede quebrar la empresa? ¿Qué pasa si se queda sin plata?
-- **Ritmo:** con tiempo real, ¿cuántos mensajes por día son agradables y cuántos molestan?
-- **Ausencia del jugador:** si no entra por una semana, ¿la empresa sigue sola, se frena, se deteriora?
-- **Qué decide el motor solo y qué pasa por el modelo de IA** (costos y límites del plan gratuito).
-- **Multijugador:** ¿las empresas de distintos jugadores conviven en el mismo sistema solar? ¿Pueden ser clientes o competencia entre sí?
-- **Monetización**, si algún día se publica.
-- **Qué rubros traen plantilla hecha** y cuáles arma la IA.
+Cerradas el 29 y 30/11/2026 (ver [decisiones.md](decisiones.md)): nombre (**Light Delay**), fecha del mundo, economía, ritmo, ausencia del jugador, motor vs. IA, multijugador, monetización, plantillas de rubro y alcance del MVP.
+
+Lo que queda abierto:
+
+- **Números finos de la economía:** cuántos créditos exactos, precios, sueldos, condiciones del inversor o banco.
+- **Límites del plan gratis y precio de la suscripción.**
+- **Detalle del motor vs. IA:** ajustar el reparto cuando se mida el costo real en el MVP.
+- **Chequeo formal del nombre** (marcas, dominios, tiendas) antes de publicar.
+- **Ideas de otras verticales** (ver [verticales.md](verticales.md)).

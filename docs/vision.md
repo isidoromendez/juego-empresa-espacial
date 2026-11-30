@@ -25,4 +25,4 @@ Un juego de rol de gestión, conversacional, para el celular. El jugador es **el
 
 - No es un juego con gráficos 3D ni simulación visual del espacio.
 - No es un juego con un final o una condición de victoria.
-- No es multijugador (queda como idea a futuro: ver preguntas abiertas).
+- No es multijugador en el primer corte: queda para una segunda etapa (ver [decisiones.md](decisiones.md)).

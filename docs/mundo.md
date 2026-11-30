@@ -2,7 +2,7 @@
 
 ## Época y tono
 
-- **Sistema solar real, hacia 2070** (propuesta de fecha). Futuro cercano: la tecnología es casi la actual, pero más barata y madura.
+- **Sistema solar real, desde 2070** (decidido): la fecha del juego es la fecha real + 44 años y avanza en tiempo real. Las posiciones de los planetas salen de efemérides reales. Futuro cercano: la tecnología es casi la actual, pero más barata y madura.
 - **Ciencia dura:** nada más rápido que la luz, física y distancias reales.
 - Ya es posible crear y explotar recursos en el sistema solar, pero todavía es caro y riesgoso.
 
@@ -27,7 +27,7 @@ Para el MVP conviene arrancar con **órbita terrestre y la Luna**: rutas cortas,
 
 ## Distancias, tiempos y señal
 
-Valores aproximados, para que el motor sea creíble:
+Valores aproximados de referencia. El motor los calcula con las posiciones reales de cada momento (decidido):
 
 | Entre | Viaje | Demora de la señal (ida) |
 |---|---|---|
