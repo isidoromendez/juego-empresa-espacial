@@ -32,3 +32,24 @@ Ideas centrales: dueño de una empresa espacial, agentes de IA con memoria que s
   - **Livianas** (la mayoría): solo datos y reglas (qué compran, qué venden, cuánto pagan, qué tan confiables son). No gastan IA.
   - **Con cara:** cuando una te contacta, aparece un agente con nombre, personalidad y memoria que habla por ella.
 - **Primer corte del MVP:** ver [mvp-y-tecnica.md](mvp-y-tecnica.md).
+
+## 03/12/2026
+
+- **Números de la economía** (punto de partida; se ajustan con un estudio y con playtests):
+  - Escala: **1 crédito ≈ 1 dólar**.
+  - Sueldos: empleado común **~6.000 créditos/mes**; senior (capitán, jefe) **~10.000**.
+  - No arrancás con nave propia: **alquilás una chica** para Tierra–Luna, **~20.000/mes**.
+  - **Capital semilla: 150.000 créditos** (2 o 3 empleados + nave alquilada ≈ 45.000/mes → ~3 meses).
+  - Envío Tierra–Luna: paga **15.000 a 40.000** según carga y urgencia.
+  - Rescate: el banco o inversor pone **100.000** a cambio de un **20 %** de la empresa o una meta de facturación.
+- **Sesión típica** (3 a 10 minutos):
+  1. **Parte de lo que pasó** mientras no estabas (3 o 4 líneas de tu mano derecha).
+  2. **Entre 1 y 3 decisiones que importen**, con costo y riesgo, sin respuesta obvia: gente, negocio, crisis o vínculos.
+  3. **Algo que queda pendiente** que da ganas de volver.
+  - Si no decidís, tu gente decide por vos según su personalidad.
+- **Primera sesión** (15 a 20 minutos, con el tiempo comprimido solo esta vez): describís la empresa y la IA arma la plantilla → se presenta tu jefa de RRHH → elegís piloto entre 3 candidatos → aceptás un primer envío fácil a la Luna → la nave sale → el piloto te escribe y queda el gancho ("llega en 3 días").
+- **En qué se gasta la plata** (para que siga importando):
+  - Gastos que crecen: sueldos que suben con la experiencia (si no, se van a la competencia), mantenimiento que crece con el uso (si lo salteás, más averías), seguros opcionales.
+  - Metas grandes: **nave propia (~400.000)**, oficina o depósito en la Luna, y a largo plazo **llegar a Marte**.
+  - Curva: primeros meses ajustados → juntar para la nave propia → siempre aparece una meta nueva.
+- **Próximo tema:** interfaz gráfica.

@@ -4,8 +4,9 @@ Cerradas el 29 y 30/11/2026 (ver [decisiones.md](decisiones.md)): nombre (**Ligh
 
 Lo que queda abierto:
 
-- **Números finos de la economía:** cuántos créditos exactos, precios, sueldos, condiciones del inversor o banco.
+- **Estudio de la economía:** validar con simulación y playtests los números del 03/12 (ver [decisiones.md](decisiones.md)).
 - **Límites del plan gratis y precio de la suscripción.**
 - **Detalle del motor vs. IA:** ajustar el reparto cuando se mida el costo real en el MVP.
 - **Chequeo formal del nombre** (marcas, dominios, tiendas) antes de publicar.
+- **Interfaz gráfica** (próximo tema).
 - **Ideas de otras verticales** (ver [verticales.md](verticales.md)).
