@@ -53,3 +53,11 @@ Ideas centrales: dueño de una empresa espacial, agentes de IA con memoria que s
   - Metas grandes: **nave propia (~400.000)**, oficina o depósito en la Luna, y a largo plazo **llegar a Marte**.
   - Curva: primeros meses ajustados → juntar para la nave propia → siempre aparece una meta nueva.
 - **Próximo tema:** interfaz gráfica.
+- **El estado de la gente no se muestra con números** (decidido): nada de barras de humor, lealtad o relación en la interfaz. El motor lleva esos valores por dentro, pero se perciben de forma humana:
+  - cómo escribe (más seco, más corto, sin la broma de siempre);
+  - cuándo contesta (tarda más de lo que explica la demora de señal, o no contesta);
+  - qué hace (llega tarde, comete errores, pide una reunión);
+  - lo que dicen otros (el parte de tu mano derecha, un compañero; pueden equivocarse);
+  - preguntar (RRHH te da su opinión, no un dato).
+  - Las señales son varias y redundantes, para que el jugador atento las vea venir y nada parezca injusto.
+  - La **ficha del equipo** tiene solo hechos (puesto, antigüedad, sueldo, ubicación, último contacto) y un campo de **notas del dueño**.
