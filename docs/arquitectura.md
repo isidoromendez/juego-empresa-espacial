@@ -11,7 +11,7 @@
 
 ## 2. Resumen
 
-Una **PWA** (React + Vite) muestra el mundo y escucha Firestore en tiempo real. Todo lo que **cambia** el juego pasa por **Cloud Functions**: ahí corre el **motor** (reglas, tiempo, plata, viajes, demora de señal) y ahí se llama a la **IA** (Gemini) solo para redactar lo que el jugador va a leer. Un trabajo programado cada 10 minutos hace avanzar los mundos aunque nadie tenga la app abierta y manda las notificaciones push. El detalle del backend (módulos, servicios, transacciones, colas) está en [arquitectura-backend.md](arquitectura-backend.md). Los datos están organizados por **mundo** desde el primer día.
+Una **PWA** (React + Vite) muestra el mundo y escucha Firestore en tiempo real. Todo lo que **cambia** el juego pasa por **Cloud Functions**: ahí corre el **motor** (reglas, tiempo, plata, viajes, demora de señal) y ahí se llama a la **IA** (Gemini) solo para redactar lo que el jugador va a leer. Un trabajo programado cada 10 minutos hace avanzar los mundos aunque nadie tenga la app abierta y manda las notificaciones push. El detalle del backend (módulos, servicios, transacciones, colas) está en [arquitectura-backend.md](arquitectura-backend.md) y los diagramas C4 (contexto, contenedores, componentes, dinámico y despliegue), en [c4.md](c4.md). Los datos están organizados por **mundo** desde el primer día.
 
 ```mermaid
 flowchart LR

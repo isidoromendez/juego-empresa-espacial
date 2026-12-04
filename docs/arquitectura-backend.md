@@ -1,6 +1,6 @@
 # Backend: módulos y servicios (propuesta)
 
-> **Estado: propuesta para aprobar**, igual que [arquitectura.md](arquitectura.md), de la que este documento es el detalle del lado servidor. Las decisiones nuevas que suma están en la sección 16.
+> **Estado: propuesta para aprobar**, igual que [arquitectura.md](arquitectura.md), de la que este documento es el detalle del lado servidor. Las decisiones nuevas que suma están en la sección 16. Los diagramas C4 de contenedores, componentes y despliegue están en [c4.md](c4.md).
 
 ## 1. Resumen
 
