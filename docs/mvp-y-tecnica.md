@@ -29,6 +29,8 @@ Para un MVP o demo alcanza con una API de **plan gratuito**:
 - Alternativas: **Groq** u **OpenRouter**, con modelos abiertos gratis y rápidos.
 - Ojo: todos tienen **límites de uso**, y en los planes gratuitos el proveedor puede usar las conversaciones para mejorar sus modelos. No meter datos sensibles.
 
+> **03/12/2026:** la arquitectura completa está en [arquitectura.md](arquitectura.md) (propuesta para aprobar). Propone llamar a Gemini desde Cloud Functions en lugar de hacerlo desde la PWA con Firebase AI Logic.
+
 ## Piezas técnicas a pensar (propuesta)
 
 - **Mundo persistente en tiempo real:** el mundo tiene que avanzar aunque la app esté cerrada. Una opción es calcular el estado "al abrir" según el tiempo pasado, y usar Cloud Functions programadas solo para los eventos que generan notificaciones.

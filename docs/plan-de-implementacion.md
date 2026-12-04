@@ -1,0 +1,109 @@
+# Plan de implementación (propuesta)
+
+> **Estado: propuesta.** Depende de que se apruebe [arquitectura.md](arquitectura.md). Está pensado para la software factory: cada ítem es **un pull request** con su preview, chico y que se pueda probar en el celular.
+
+## Cómo se trabaja
+
+- Una rama y un PR por ítem. El PR dice qué cambia, cómo probarlo en el preview y si toca algo decidido o algo en propuesta.
+- CI en verde antes de mergear. El motor se escribe con tests desde el primer día.
+- Lo que el jugador ve se prueba en el preview desde el celular.
+- Si un PR toca funciones y PWA a la vez, primero va el backend (los previews usan las funciones de `main`).
+- Cuando un ítem obliga a decidir algo de diseño que no está en `docs/decisiones.md`, se pregunta a Isidoro y se anota en el PR como propuesta.
+
+## Antes de empezar (Isidoro, una sola vez)
+
+Lo hace Isidoro porque requiere su cuenta o un medio de pago:
+
+1. Aprobar la arquitectura (mergear el PR que la agrega).
+2. Pasar `light-delay` al **plan Blaze** y crear una **alerta de presupuesto** (por ejemplo, USD 10 por mes).
+3. Crear Firestore en la región que se apruebe.
+4. Crear una **clave de la API de Gemini** en AI Studio y guardarla en Secret Manager como `GEMINI_API_KEY`.
+5. Generar la cuenta de servicio para GitHub (con `firebase init hosting:github` desde su compu) y darle además permisos de Functions, reglas y Secret Manager. Queda como secreto `FIREBASE_SERVICE_ACCOUNT` en el repo.
+6. Habilitar en la consola: Authentication con Google, App Check (reCAPTCHA Enterprise) y Cloud Messaging (clave VAPID).
+
+## Etapa 0 — Cimientos
+
+| PR | Qué | Listo cuando |
+|---|---|---|
+| 0.1 | Monorepo (npm workspaces, Node 22, TypeScript estricto, lint, Vitest), `CLAUDE.md` con comandos, plantilla de PR | `npm test` y `npm run build` pasan en CI |
+| 0.2 | PWA vacía con la consola: 4 pestañas, tipografías, colores, instalable, ícono | El preview se instala en el celular y muestra las 4 pestañas |
+| 0.3 | `firebase.json`, Hosting, workflows `ci.yml` (preview) y `deploy.yml` (producción) | Cada PR comenta su link; `main` publica en `light-delay.web.app` |
+| 0.4 | Login con Google y documento `usuarios/{uid}` | Entro, salgo y vuelvo a entrar desde el celular |
+| 0.5 | Functions con una llamable de prueba, Emulator Suite, App Check | La PWA llama a la función en producción y en el emulador |
+
+## Etapa 1 — Motor puro
+
+| PR | Qué | Listo cuando |
+|---|---|---|
+| 1.1 | Tiempo del juego (+44 años), azar con semilla | Tests de fechas, incluido 29 de febrero |
+| 1.2 | Efemérides y Δt por ubicación | Δt Tierra–Luna entre 1,2 y 1,36 s; tests contra valores de referencia |
+| 1.3 | Agenda de eventos y `avanzar(estado, hasta)` | Avanzar 3 días procesa los eventos en orden y es reproducible |
+| 1.4 | Economía: caja, sueldos, alquiler, cobros, impuesto, rescate | Con 150.000 de capital y ~45.000 de gasto mensual la caja dura ~3 meses |
+| 1.5 | Viaje Tierra–Luna: trayectoria TLI/LOI y tiempos | La trayectoria apunta a la Luna donde va a estar al llegar |
+| 1.6 | Personas: rasgos, defectos ocultos, relación, decisión por defecto según personalidad; matrículas | Tests de que la decisión por defecto cambia con la personalidad |
+
+## Etapa 2 — Mundo en Firestore
+
+| PR | Qué | Listo cuando |
+|---|---|---|
+| 2.1 | Esquemas zod del modelo de datos, reglas e índices, tests de reglas | Los tests prueban que la app no lee `personasPrivado`, `agenda` ni mensajes antes de tiempo |
+| 2.2 | `crearPartida` con contenido hecho a mano (sin IA todavía): lugares, empresas simuladas, nave alquilada | Se crea un mundo completo desde la PWA |
+| 2.3 | `abrirSesion`, `motorProgramado` y control de concurrencia | Cierro la app, pasa un evento, vuelvo y está aplicado |
+| 2.4 | Operaciones: vista general (mapa SVG Tierra–Luna, trabajos, caja, metas) | Veo mi nave y mi caja en vivo |
+| 2.5 | Equipo y Legajo con notas fechadas del dueño | Escribo una nota y queda guardada |
+
+## Etapa 3 — Canales con demora de señal
+
+| PR | Qué | Listo cuando |
+|---|---|---|
+| 3.1 | Lista de canales (lo urgente arriba), canal con TX / RX / ACK, "RESP. MÍN.", "ESPERANDO" | Le escribo a alguien en la Luna y veo la señal viajar |
+| 3.2 | `enviarMensaje` con respuestas de plantilla del motor (sin IA) | La respuesta aparece recién cuando "llega" |
+| 3.3 | Canales de nave: PUENTE, TELEMETRÍA y ALERTAS | La telemetría muestra datos con su Δt |
+
+## Etapa 4 — IA
+
+| PR | Qué | Listo cuando |
+|---|---|---|
+| 4.1 | Genkit, modelo falso para tests, `config/ia`, registro de uso por llamada | CI corre sin red; en producción se ve el uso por llamada |
+| 4.2 | Agente que contesta con personalidad, relación en palabras y memoria | Dos agentes distintos contestan distinto a lo mismo |
+| 4.3 | Acciones propuestas por la IA y validadas por el motor | Pedirle al capitán algo fuera de su autoridad no cambia la caja |
+| 4.4 | Redacción diferida ("RX · DECODIFICANDO") | Un evento sin abrir no gasta IA; al abrir el canal se redacta |
+| 4.5 | Cuota diaria y respuestas de plantilla al superarla | Pasado el límite el juego sigue sin IA |
+
+## Etapa 5 — Contratación
+
+| PR | Qué | Listo cuando |
+|---|---|---|
+| 5.1 | RRHH publica un aviso; el motor programa 3 candidaturas | Aparecen 3 candidatos con el tiempo |
+| 5.2 | Informe de RRHH por IA y charla completa a pedido | El informe insinúa el defecto oculto si RRHH es buena |
+| 5.3 | Contratar y despedir, con efectos en la caja y en el equipo | El sueldo nuevo aparece en el gasto mensual |
+
+## Etapa 6 — Trabajos y decisiones
+
+| PR | Qué | Listo cuando |
+|---|---|---|
+| 6.1 | Pedidos de clientes simulados; aceptar y asignar nave y piloto | Acepto un envío a la Luna y la nave sale |
+| 6.2 | Detalle de operación: trayectoria arriba, datos genéricos abajo | Veo la elipse, la cuenta regresiva y el margen |
+| 6.3 | Eventos: avería, tormenta solar con aviso del control de tráfico orbital, cliente que pide hablar con el dueño | El capitán me escribe por iniciativa propia |
+| 6.4 | Decisiones con plazo, costo y riesgo; opción por defecto al vencer | Si no contesto, mi gente decide según su personalidad |
+| 6.5 | Página de la nave: matrícula, telemetría, sistemas, mantenimiento, contrato | Toco la matrícula y explica qué significa |
+
+## Etapa 7 — Hoy y push
+
+| PR | Qué | Listo cuando |
+|---|---|---|
+| 7.1 | Hoy: parte de la mano derecha y decisiones por urgencia; hora Tierra / día de operación | Una sesión típica de 3–10 minutos se puede jugar entera desde Hoy |
+| 7.2 | Push con FCM: tokens, tope diario, horario de silencio, guía de instalación en iPhone | Me llega el aviso de la avería con la app cerrada |
+
+## Etapa 8 — Primera sesión y pruebas del MVP
+
+| PR | Qué | Listo cuando |
+|---|---|---|
+| 8.1 | Inducción de 15–20 minutos con tiempo comprimido | Describo la empresa, conozco a RRHH, elijo piloto, sale el primer envío y queda el gancho |
+| 8.2 | Ecosistema con nombres y caras generados por IA (números del motor) | Cada mundo nuevo tiene empresas distintas y la economía cierra |
+| 8.3 | Prueba: la IA arma la plantilla de otro rubro del catálogo cerrado | La plantilla valida contra el esquema y se ve en Operaciones |
+| 8.4 | Pulido: instalación, modo sin conexión, errores, tablero de costo de IA | Playtest de una semana con datos de costo real |
+
+## Después del MVP
+
+Staging, suscripción y límite del plan gratis definitivos, multijugador en un mundo compartido, más plantillas jugables, Marte.
