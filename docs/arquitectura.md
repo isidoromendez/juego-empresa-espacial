@@ -1,6 +1,6 @@
-# Arquitectura (propuesta)
+# Arquitectura
 
-> **Estado: propuesta para aprobar.** Nada de este documento está decidido hasta que Isidoro lo apruebe. Las restricciones de la sección 1 sí son suyas. El plan para construirlo con la software factory está en [plan-de-implementacion.md](plan-de-implementacion.md).
+> **Estado: aprobada por Isidoro el 04/12/2026** (las ocho decisiones de la sección 13 y las siete de la sección 16 de [arquitectura-backend.md](arquitectura-backend.md)). Las restricciones de la sección 1 también son suyas. El plan para construirlo con la software factory está en [plan-de-implementacion.md](plan-de-implementacion.md).
 
 ## 1. Restricciones (decididas por Isidoro, 03/12/2026)
 
@@ -307,11 +307,11 @@ Requiere el **plan Blaze** (Cloud Functions, Secret Manager y Cloud Scheduler no
 | Cambian los nombres de los modelos | Modelo por configuración, no en el código |
 | Preview con backend viejo | Cambios compatibles hacia atrás; staging antes de abrir el juego |
 
-## 13. Decisiones para aprobar
+## 13. Decisiones (aprobadas el 04/12/2026)
 
 1. **Motor e IA en Cloud Functions** (servidor autoritativo), con Genkit y la API de Gemini. Reemplaza la propuesta anterior de llamar a Gemini desde la PWA con Firebase AI Logic: con la IA en el cliente no se pueden proteger lo oculto, la economía ni el límite del plan gratis.
-2. **Pasar `light-delay` al plan Blaze** con alerta de presupuesto (lo tiene que hacer Isidoro porque pide un medio de pago).
-3. **Región `us-central1`** para Firestore y funciones. La demora de señal del juego tapa la latencia, es la región más barata y la que recibe primero las novedades. La alternativa es `southamerica-east1` (São Paulo), más cerca de Argentina. **La ubicación de Firestore no se puede cambiar después.**
+2. **Plan Blaze** en `light-delay` con alerta de presupuesto. **Hecho el 04/12/2026:** alerta de USD 20 al mes, con avisos a USD 10, 18 y 20 (es una alerta, no un tope).
+3. **Región `us-central1`** para Firestore y funciones. La demora de señal del juego tapa la latencia, es la región más barata y la que recibe primero las novedades. La alternativa es `southamerica-east1` (São Paulo), más cerca de Argentina. **La ubicación de Firestore no se puede cambiar después.** Elegida: `us-central1`.
 4. **PWA en React + Vite + TypeScript**, sin Expo (el juego es solo web instalable).
 5. **Login con Google** en el MVP.
 6. **Un solo proyecto Firebase** hasta tener jugadores reales; después, staging.

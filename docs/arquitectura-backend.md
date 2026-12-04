@@ -1,6 +1,6 @@
-# Backend: módulos y servicios (propuesta)
+# Backend: módulos y servicios
 
-> **Estado: propuesta para aprobar**, igual que [arquitectura.md](arquitectura.md), de la que este documento es el detalle del lado servidor. Las decisiones nuevas que suma están en la sección 16. Los diagramas C4 de contenedores, componentes y despliegue están en [c4.md](c4.md).
+> **Estado: aprobado por Isidoro el 04/12/2026**, igual que [arquitectura.md](arquitectura.md), de la que este documento es el detalle del lado servidor. Las decisiones nuevas que suma están en la sección 16. Los diagramas C4 de contenedores, componentes y despliegue están en [c4.md](c4.md).
 
 ## 1. Resumen
 
@@ -235,7 +235,7 @@ sequenceDiagram
 - **Al abrir la app y en cada comando:** avance en línea, dentro de la misma transacción.
 - **En segundo plano:** `motorProgramado` consulta `mundos` con `proximoEvento <= ahora` (índice) y encola una tarea `colaMotor` por mundo, con un id derivado de `mundoId + proximoEvento` para que Cloud Tasks no la duplique. Repartir por mundo aísla fallas y escala solo.
 - **Ausencias largas:** si hay más de 7 días por procesar, se usa `avanzarResumido`: sueldos y alquileres por mes, envíos de rutina al rendimiento del "piloto automático", y un resumen para el parte. Determinístico y barato.
-- **Hibernación:** un mundo sin abrir hace más de 14 días deja de recibir ticks y push. Al volver, `abrirSesion` lo pone al día con `avanzarResumido`. Los mundos abandonados no cuestan nada.
+- **Hibernación:** un mundo sin abrir hace más de 3 días (parámetro de configuración `diasHibernacion`, no fijo en el código; se sube cuando haya más jugadores) deja de recibir ticks y push. Al volver, `abrirSesion` lo pone al día con `avanzarResumido`. Los mundos abandonados no cuestan nada.
 - **Reloj para pruebas:** el puerto `Reloj` permite, solo en el emulador y en mundos marcados como de prueba, adelantar el tiempo. Así un preview prueba un viaje de 3 días en minutos.
 
 ## 8. Bandeja de salida
@@ -391,12 +391,12 @@ Las funciones se **empaquetan con esbuild** en un solo archivo que incluye `moto
 
 Con la cuota gratuita de Firestore (50.000 lecturas y 20.000 escrituras por día) entran unos 55 jugadores activos por día, contando también las lecturas de los listeners de la PWA. El detalle por cantidad de jugadores está en la sección 11 de [arquitectura.md](arquitectura.md); el costo que importa es el de la IA.
 
-## 16. Decisiones nuevas para aprobar
+## 16. Decisiones nuevas (aprobadas el 04/12/2026)
 
 1. **Núcleo del mundo en un documento** solo servidor + proyecciones de lectura (CQRS liviano). Se parte por empresa al llegar el multijugador.
 2. **Una función `comando`** para todos los comandos, más colas separadas para el motor y la IA.
 3. **Bandeja de salida transaccional** para push y trabajos de IA.
 4. **IA asíncrona por Cloud Tasks**, con caudal limitado y sin transacciones abiertas durante la llamada.
-5. **Hibernación** de mundos sin abrir por 14 días y avance resumido al volver.
+5. **Hibernación** de mundos sin abrir por 3 días (configurable) y avance resumido al volver.
 6. **Telemetría sintética** determinística, sin escrituras por segundo.
 7. **Funciones empaquetadas con esbuild.**

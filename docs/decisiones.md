@@ -67,3 +67,12 @@ Ideas centrales: dueño de una empresa espacial, agentes de IA con memoria que s
   - **MVP:** un **impuesto automático** (porcentaje de la facturación, lo cobra el motor sin decisiones) que funciona como sumidero de plata contra la inflación; y un **regulador como agente** que aparece de vez en cuando (inspecciones, alertas; ej. el control de tráfico orbital que avisa la tormenta solar). Actor neutral, ni villano ni ideológico; nada de trámites ni formularios.
   - **Después (no ahora):** permisos de ruta, normativas que cambian, regímenes distintos por administración (Tierra, Luna, Marte) y elegir dónde registrar las naves según impuestos (como las banderas de conveniencia).
   - **Idea a futuro:** jugadores que no sean empresas, sino **políticos** (ver [preguntas-abiertas.md](preguntas-abiertas.md)).
+
+## Decisiones del 04/12/2026 (arquitectura)
+
+Isidoro aprobó la arquitectura técnica. Detalle en [arquitectura.md](arquitectura.md) (sección 13) y [arquitectura-backend.md](arquitectura-backend.md) (sección 16).
+
+- **Plataforma:** motor e IA en Cloud Functions (Genkit + Gemini); región `us-central1` para Firestore y funciones; PWA en React + Vite + TypeScript, sin Expo; login con Google; un solo proyecto Firebase (`light-delay`) hasta tener jugadores reales; Flash-Lite para textos cortos y Flash para conversaciones; castellano primero.
+- **Plan Blaze:** activado el 04/12/2026, con alerta de presupuesto de USD 20 al mes (avisos a 10, 18 y 20; no es un tope).
+- **Backend:** núcleo del mundo en un documento solo servidor con proyecciones de lectura; una función `comando` más colas para motor e IA; bandeja de salida transaccional; IA asíncrona por Cloud Tasks; telemetría sintética; funciones empaquetadas con esbuild.
+- **Hibernación a los 3 días** (en lugar de los 14 propuestos), como parámetro de configuración, porque por ahora juegan Isidoro y dos o tres personas más. Se sube cuando haya más jugadores.
