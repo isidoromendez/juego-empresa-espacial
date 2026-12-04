@@ -27,7 +27,7 @@ Ideas centrales: dueño de una empresa espacial, agentes de IA con memoria que s
   - La **IA** se usa solo para lo que el jugador va a leer: sus conversaciones, los mensajes que le mandan los agentes cuando pasa algo y las entrevistas de RRHH (resumidas en un informe, salvo que pida la charla completa).
   - Regla de oro: **si el jugador no lo va a leer, no se gasta IA.**
 - **Multijugador:** segunda etapa. Por ahora un jugador por mundo, pero los datos se diseñan desde el principio con un "mundo" compartido. A futuro, las empresas de distintos jugadores pueden ser clientes, proveedores o competencia, negociando a través de sus agentes (no chat directo entre jugadores).
-- **Plantillas de rubro:** tres hechas a mano (**logística**, **taller de reparación de naves**, **minería lunar**); cualquier otro rubro lo arma la IA y se lo muestra al jugador para que lo confirme o ajuste.
+- **Plantillas de rubro:** tres hechas a mano (**logística**, **taller de reparación de naves** — desde el 03/12, **astillero y taller** —, **minería lunar**); cualquier otro rubro lo arma la IA y se lo muestra al jugador para que lo confirme o ajuste.
 - **Ecosistema de empresas simuladas:** la IA genera al crear el mundo, una sola vez, empresas no jugadoras de varios rubros para que el sistema funcione (clientes, proveedores, competencia). Después el motor las mueve con reglas.
   - **Livianas** (la mayoría): solo datos y reglas (qué compran, qué venden, cuánto pagan, qué tan confiables son). No gastan IA.
   - **Con cara:** cuando una te contacta, aparece un agente con nombre, personalidad y memoria que habla por ella.
@@ -61,3 +61,5 @@ Ideas centrales: dueño de una empresa espacial, agentes de IA con memoria que s
   - preguntar (RRHH te da su opinión, no un dato).
   - Las señales son varias y redundantes, para que el jugador atento las vea venir y nada parezca injusto.
   - La **ficha del equipo** tiene solo hechos (puesto, antigüedad, sueldo, ubicación, último contacto) y un campo de **notas del dueño**.
+- **Rubros mínimos del ecosistema:** 6 rubros (logística, minería lunar, estación orbital, astillero y taller, lanzador terrestre, banco). Solo logística es jugable en el MVP; el resto, simulado. **Taller y astillero se unen en un solo rubro.** Ver [rubros.md](rubros.md).
+- **Una sola app para todos los rubros:** estructura común + módulos por rubro elegidos de un catálogo cerrado por la IA al crear la plantilla. Ver [modulos.md](modulos.md) (el catálogo concreto es propuesta).

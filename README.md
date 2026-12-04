@@ -21,6 +21,8 @@ Todas las personas del juego (empleados, candidatos, clientes, proveedores) son 
 | Documento | Qué tiene |
 |---|---|
 | [docs/decisiones.md](docs/decisiones.md) | Registro de lo decidido, por fecha |
+| [docs/rubros.md](docs/rubros.md) | Los 6 rubros mínimos del ecosistema del MVP |
+| [docs/modulos.md](docs/modulos.md) | Una sola app para todos los rubros: estructura común + módulos |
 | [docs/vision.md](docs/vision.md) | Qué es el juego, qué tiene que sentir el jugador, qué no es |
 | [docs/mundo.md](docs/mundo.md) | El sistema solar de 2070: lugares, recursos, distancias, riesgos |
 | [docs/jugabilidad.md](docs/jugabilidad.md) | Cómo arranca la partida, contratación, pedidos, rubros como plantillas |
