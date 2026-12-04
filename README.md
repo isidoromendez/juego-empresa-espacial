@@ -33,6 +33,7 @@ Todas las personas del juego (empleados, candidatos, clientes, proveedores) son 
 | [docs/arquitectura-backend.md](docs/arquitectura-backend.md) | Backend: módulos, servicios, transacciones, colas e IA (aprobado el 04/12/2026) |
 | [docs/c4.md](docs/c4.md) | Diagramas C4: contexto, contenedores, componentes, dinámico y despliegue (aprobados el 04/12/2026) |
 | [docs/plan-de-implementacion.md](docs/plan-de-implementacion.md) | Plan por etapas y pull requests para la software factory (propuesta) |
+| [docs/competencia.md](docs/competencia.md) | Juegos parecidos y nuestro diferencial |
 | [docs/preguntas-abiertas.md](docs/preguntas-abiertas.md) | Lo que falta decidir |
 | [docs/verticales.md](docs/verticales.md) | Otros mundos posibles con el mismo motor |
 

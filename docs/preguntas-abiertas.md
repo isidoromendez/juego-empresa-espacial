@@ -11,4 +11,5 @@ Lo que queda abierto:
 - **Interfaz gráfica** (próximo tema).
 - **Arquitectura técnica:** aprobar [arquitectura.md](arquitectura.md) (decisiones en la sección 13) y [arquitectura-backend.md](arquitectura-backend.md) (sección 16).
 - **Jugadores políticos** (idea a futuro): roles que no manejan una empresa sino el Estado o la regulación.
+- **Versión para la tele (Android TV)** (idea a futuro, no para el MVP): un modo "control de misión" para mirar desde el sillón cómo va la empresa (mapa orbital, telemetría en vivo, cuentas regresivas). En la tele se decide con opciones y el control remoto, y se conversa por voz (escribir con el control no funciona). Camino propuesto: primero enviar al televisor con Chromecast una pantalla de solo mirar, con el celular como control remoto; si gusta, recién entonces una app de Android TV. Contras: tele compartida (privacidad), sin notificaciones como en el celular, la PWA no se instala nativa en Android TV, tienda chica. Precaución desde ya: separar motor y datos de la interfaz para que la tele sea solo otra vista.
 - **Ideas de otras verticales** (ver [verticales.md](verticales.md)).
