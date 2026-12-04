@@ -264,16 +264,34 @@ Monorepo con *npm workspaces*, Node 22 (igual que la factory actual).
 
 ## 11. Costos estimados
 
-Requiere el **plan Blaze** (Cloud Functions, Secret Manager y Cloud Scheduler no existen en Spark). Blaze mantiene las cuotas sin costo; con pocos jugadores el gasto en Firebase debería ser casi cero.
+Requiere el **plan Blaze** (Cloud Functions, Secret Manager y Cloud Scheduler no existen en Spark). Blaze mantiene las cuotas sin costo.
 
-| Rubro | Estimación |
-|---|---|
-| Firebase (Hosting, Firestore, Functions, FCM) | Dentro de las cuotas sin costo hasta decenas de jugadores activos por día |
-| IA, todo con Flash-Lite | ~USD 0,01 por jugador activo por día (~USD 0,35/mes) |
-| IA, conversaciones con Flash y el resto con Flash-Lite | ~USD 0,05 por jugador activo por día (~USD 1,40/mes) |
-| IA durante el desarrollo | USD 0 con el plan gratis de Gemini |
+### Por cantidad de jugadores activos por día (USD por mes)
 
-Supuestos de un día activo: un parte, dos mensajes por evento, seis turnos de conversación y algún informe; unos 31.000 tokens de entrada y 2.300 de salida. Precios publicados en diciembre de 2026: Flash-Lite USD 0,25 / 1,50 y Flash USD 1,50 / 9,00 por millón de tokens de entrada / salida. Sirve de base para la pregunta abierta del precio de la suscripción.
+| Jugadores activos por día | Firebase y Google Cloud | IA (Gemini) |
+|---|---|---|
+| 10 | ~0,10 | 4–14 |
+| 100 | ~3–4 | 35–140 |
+| 1.000 | ~80–100 | 350–1.400 |
+| 10.000 | ~550–1.100 | 3.500–14.000 |
+
+- **Hasta unos 55 jugadores activos por día, Firebase cuesta USD 0**: ahí se terminan las cuotas gratis de Firestore (50.000 lecturas y 20.000 escrituras por día) y de CPU de las funciones.
+- **Por encima, cada jugador activo suma ~USD 0,05 a 0,12 por mes** de Firebase, contra USD 0,35 a 1,40 de IA. La infraestructura es entre el 5 y el 15 % del costo; la IA es el resto.
+- El rango de Firebase va de "cada pedido a una función se cobra aparte" (pesimista) a "los pedidos que se superponen en una instancia se cobran una vez" (concurrencia 80, más cerca de la realidad con tráfico).
+
+**Desglose a 1.000 jugadores activos por día** (escenario pesimista): CPU de funciones ~64 (casi todo es `colaIA` esperando a Gemini), Firestore ~23 (escrituras 9, lecturas 8, salida de datos 3, almacenamiento 2), App Check 8, Hosting 1, el resto centavos.
+
+**Supuestos por jugador activo y por día:** 3 sesiones, 25 comandos, 12 trabajos de IA, 2 mundos sin hibernar por cada jugador activo con 10 avances programados cada uno, 3 push. Da unas 900 lecturas (la mitad son los listeners de la PWA), 360 escrituras y ~95 segundos de funciones (1 vCPU, 512 MiB). Precios publicados en diciembre de 2026 para `us-central1`: Firestore USD 0,03 / 0,09 / 0,01 por 100.000 lecturas / escrituras / borrados y 0,15 por GiB; funciones USD 0,000024 por vCPU-segundo y 0,0000025 por GiB-segundo; Cloud Tasks USD 0,40 por millón de operaciones; reCAPTCHA gratis hasta 10.000 evaluaciones por mes, USD 8 hasta 100.000 y USD 0,001 cada una después. IA: un parte, dos mensajes por evento, seis turnos de conversación y algún informe (~31.000 tokens de entrada y 2.300 de salida); Flash-Lite USD 0,25 / 1,50 y Flash USD 1,50 / 9,00 por millón de tokens.
+
+### Palancas y trampas
+
+- **TTL de App Check:** con el valor por defecto (1 hora), a 10.000 jugadores activos reCAPTCHA cuesta ~USD 800 por mes; con 72 horas, ~USD 108. Configurarlo en 72 h desde el principio.
+- **`colaIA` con concurrencia alta:** la CPU que se paga es sobre todo espera de Gemini; si los pedidos comparten instancia, se paga una vez.
+- **Listeners angostos y caché persistente en la PWA:** son la mitad de las lecturas de Firestore.
+- **Cuotas por cuenta de facturación:** las gratis de Cloud Run, Cloud Tasks, Cloud Scheduler (3 trabajos), Cloud Build (2.500 minutos) y reCAPTCHA (10.000 por organización) se comparten con los otros proyectos de Isidoro.
+- **Deploys de la factory:** cada deploy de funciones construye imágenes en Cloud Build; desplegar funciones solo cuando cambian `functions/` o `packages/`, y política de limpieza en Artifact Registry.
+- **Fotos del núcleo:** son lo que más ocupa por mundo (~1,5 MB con 30 días); si el almacenamiento pesa, bajar a 7 días.
+- **IA durante el desarrollo:** USD 0 con el plan gratis de Gemini.
 
 **Protecciones**: alerta de presupuesto en Google Cloud y tope de gasto en las funciones; cuota de IA por jugador; modelo barato por defecto.
 

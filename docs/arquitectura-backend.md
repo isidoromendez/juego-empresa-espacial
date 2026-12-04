@@ -389,7 +389,7 @@ Las funciones se **empaquetan con esbuild** en un solo archivo que incluye `moto
 | Respuesta con IA | ~25 (núcleo, persona, memoria, 20 mensajes) | 3–5 | 1 llamada a Gemini |
 | Push | 1–2 | 1 | 1 envío de FCM (sin costo) |
 
-Con la cuota gratuita de Firestore (50.000 lecturas y 20.000 escrituras por día) entran cerca de un centenar de jugadores activos por día. El costo que importa es el de la IA, ya estimado en la arquitectura.
+Con la cuota gratuita de Firestore (50.000 lecturas y 20.000 escrituras por día) entran unos 55 jugadores activos por día, contando también las lecturas de los listeners de la PWA. El detalle por cantidad de jugadores está en la sección 11 de [arquitectura.md](arquitectura.md); el costo que importa es el de la IA.
 
 ## 16. Decisiones nuevas para aprobar
 
