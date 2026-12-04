@@ -30,6 +30,7 @@ Todas las personas del juego (empleados, candidatos, clientes, proveedores) son 
 | [docs/ui.md](docs/ui.md) | Experiencia en el celular: mensajes, tablero según el rubro, equipo |
 | [docs/mvp-y-tecnica.md](docs/mvp-y-tecnica.md) | Primer corte del MVP y opciones técnicas |
 | [docs/arquitectura.md](docs/arquitectura.md) | Arquitectura técnica (propuesta para aprobar) |
+| [docs/arquitectura-backend.md](docs/arquitectura-backend.md) | Backend: módulos, servicios, transacciones, colas e IA (propuesta) |
 | [docs/plan-de-implementacion.md](docs/plan-de-implementacion.md) | Plan por etapas y pull requests para la software factory (propuesta) |
 | [docs/preguntas-abiertas.md](docs/preguntas-abiertas.md) | Lo que falta decidir |
 | [docs/verticales.md](docs/verticales.md) | Otros mundos posibles con el mismo motor |

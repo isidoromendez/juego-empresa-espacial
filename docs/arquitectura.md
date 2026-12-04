@@ -11,7 +11,7 @@
 
 ## 2. Resumen
 
-Una **PWA** (React + Vite) muestra el mundo y escucha Firestore en tiempo real. Todo lo que **cambia** el juego pasa por **Cloud Functions**: ahí corre el **motor** (reglas, tiempo, plata, viajes, demora de señal) y ahí se llama a la **IA** (Gemini) solo para redactar lo que el jugador va a leer. Un trabajo programado cada 10 minutos hace avanzar los mundos aunque nadie tenga la app abierta y manda las notificaciones push. Los datos están organizados por **mundo** desde el primer día.
+Una **PWA** (React + Vite) muestra el mundo y escucha Firestore en tiempo real. Todo lo que **cambia** el juego pasa por **Cloud Functions**: ahí corre el **motor** (reglas, tiempo, plata, viajes, demora de señal) y ahí se llama a la **IA** (Gemini) solo para redactar lo que el jugador va a leer. Un trabajo programado cada 10 minutos hace avanzar los mundos aunque nadie tenga la app abierta y manda las notificaciones push. El detalle del backend (módulos, servicios, transacciones, colas) está en [arquitectura-backend.md](arquitectura-backend.md). Los datos están organizados por **mundo** desde el primer día.
 
 ```mermaid
 flowchart LR
@@ -23,8 +23,9 @@ flowchart LR
     A["Authentication<br/>(Google)"]
     FS[("Firestore<br/>mundos/…")]
     subgraph CF["Cloud Functions (Node 22)"]
-      API["Funciones llamables<br/>enviarMensaje, decidir, …"]
+      API["comando<br/>(API: enviarMensaje, decidir, …)"]
       SCH["motorProgramado<br/>(cada 10 min)"]
+      Q["Colas (Cloud Tasks)<br/>colaMotor · colaIA"]
       M["Motor<br/>(packages/motor)"]
       IA["IA<br/>(Genkit)"]
     end
@@ -39,9 +40,10 @@ flowchart LR
   PWA -- "lee en vivo<br/>(solo lectura)" --> FS
   PWA -- "acciones" --> API
   API --> M
-  SCH --> M
+  SCH --> Q
+  Q --> M
+  Q --> IA
   M --> FS
-  API --> IA
   IA --> G
   SM -.-> IA
   M -- "avisos urgentes" --> FCM
@@ -93,10 +95,12 @@ Librería pura, compartida por las funciones y la PWA.
 
 Node 22, TypeScript, Cloud Functions de 2.ª generación.
 
-- **Funciones llamables** (la API del juego, sección 9): validan login, dueño y cuota; aseguran que el mundo esté avanzado hasta ahora; ejecutan la acción con el motor; escriben en Firestore en una transacción.
-- **`motorProgramado`** (cada 10 minutos): busca mundos con `proximoEvento <= ahora` y los avanza. Así la nave llega, el capitán "escribe" y el push sale aunque la app esté cerrada.
-- **`alCrearAviso`** (disparador de Firestore): toma los avisos push que deja el motor y los manda por FCM, con tope por día y horario de silencio según la zona horaria del jugador ("pocas notificaciones que valgan la pena").
-- **IA** (`functions/src/ia`): ver sección 7.
+Cinco funciones (detalle en [arquitectura-backend.md](arquitectura-backend.md)):
+
+- **`comando`** (llamable): la API del juego, sección 9. Valida login, dueño y cuota; avanza el mundo hasta ahora; ejecuta el comando con el motor; escribe todo en una transacción.
+- **`motorProgramado`** (cada 10 minutos): busca mundos con `proximoEvento <= ahora` y encola su avance. Así la nave llega, el capitán "escribe" y el push sale aunque la app esté cerrada.
+- **`colaMotor`** y **`colaIA`** (colas de Cloud Tasks): avanzan un mundo o ejecutan un trabajo de IA, con reintentos y caudal limitado.
+- **`despacharSalida`** (disparador de Firestore): toma lo que el motor dejó en la bandeja de salida y manda el push (con tope por día y horario de silencio, "pocas notificaciones que valgan la pena") o encola el trabajo de IA.
 
 ### 4.4 Firestore
 
@@ -136,7 +140,7 @@ sequenceDiagram
 - **En segundo plano**, `motorProgramado` cada 10 minutos. Diez minutos de margen no se notan en viajes de días, y las cuentas regresivas no dependen de este trabajo: salen de los horarios guardados.
 - **Ausencias largas**: si pasaron semanas, el motor procesa por tandas y resume la rutina ("se hicieron 6 envíos de rutina") en lugar de generar un evento por cosa.
 - **Ausencia sin castigo fuerte** (decidido el 29/11): las decisiones vencidas se resuelven con la opción que elegiría esa persona según su personalidad, con una pérdida chica de eficiencia por "dueño ausente".
-- **Concurrencia**: cada mundo tiene un documento de control con `avanzadoHasta` y una versión. Avanzar es una transacción: si dos procesos chocan, uno reintenta.
+- **Concurrencia**: el estado del motor de cada mundo vive en un solo documento, el **núcleo**, con `avanzadoHasta` y una versión. Avanzar es una transacción sobre ese documento: si dos procesos chocan, Firestore reintenta uno.
 - **Primera sesión** (15–20 min, decidida el 03/12): el mundo arranca en fase `induccion`, con duraciones comprimidas solo para ese guion (contratar al piloto lleva minutos, no días). Cuando la nave sale, pasa a tiempo real y el viaje dura lo que tiene que durar.
 
 ## 6. Modelo de datos (Firestore)
@@ -146,16 +150,18 @@ usuarios/{uid}                      nombre, zona horaria, plan, mundos, preferen
   dispositivos/{id}                 token FCM, plataforma, último uso
   usoIA/{aaaa-mm-dd}                llamadas y tokens del día                    [solo servidor]
 
-mundos/{mundoId}                    tipo (individual | compartido), miembros, versión del motor,
-                                    semilla, fase, proximoEvento, contadores (matrículas)
-  control/motor                     avanzadoHasta, versión                        [solo servidor]
-  agenda/{eventoId}                 vence, tipo, datos                            [solo servidor]
+mundos/{mundoId}                    tipo (individual | compartido), miembros, fase, proximoEvento,
+                                    último acceso (para hibernar)
+  nucleo/actual                     estado completo del motor: reloj, azar, contadores, agenda,
+                                    caja, personas con lo oculto, activos, trabajos   [solo servidor]
+  nucleo/{aaaa-mm-dd}               foto diaria del núcleo (30 días)              [solo servidor]
+  comandos/{idempotencia}           registro de comandos y su resultado           [solo servidor]
+  salida/{id}                       bandeja de salida: push y trabajos de IA      [solo servidor]
   lugares/{lugarId}                 estaciones, bases, órbitas
   mercado/{id}                      precios del propelente, fletes, alquileres
   personas/{personaId}              ficha pública: nombre, puesto, empresa, ubicación (para Δt)
-  personasPrivado/{personaId}       personalidad, defectos ocultos               [solo servidor]
-    relaciones/{empresaId}          confianza, lealtad, roces, humor
-    memorias/{empresaId}            resumen + hechos recordados
+  personasPrivado/{personaId}/
+    memorias/{empresaId}            resumen + hechos recordados                   [solo servidor]
   empresas/{empresaId}              nombre, rubro, plantilla, duenoUid (null = simulada), reputación
     privado/finanzas                caja, gasto mensual, metas, deudas            [dueño]
     canales/{canalId}               tipo (persona | puente | telemetria | alertas | cliente),
@@ -176,13 +182,14 @@ mundos/{mundoId}                    tipo (individual | compartido), miembros, ve
     bitacora/{id}                   hechos (línea de tiempo, insumo de la memoria) [dueño]
 ```
 
+- **Núcleo y proyecciones**: la fuente de verdad del motor es `nucleo/actual` (incluye la personalidad, los defectos ocultos y la relación de cada persona). Casi todo lo demás son **proyecciones** que el backend regenera en la misma transacción para que la PWA las lea; mensajes, bitácora, movimientos y memoria son colecciones de solo agregar. Ver [arquitectura-backend.md](arquitectura-backend.md), sección 4.
 - **Empresas simuladas** (decidido el 30/11): las livianas son solo el documento de empresa con datos y reglas. Las "con cara" suman una persona en `personas` cuando te contactan.
 - **Mensajes con demora**: cada mensaje guarda cuándo salió (`tx`), el Δt de ese momento y desde cuándo se puede ver (`visibleDesde`). RX y ACK se calculan con eso. La regla de seguridad impide leer un mensaje antes de que "llegue".
 - **Relación y memoria por empresa**: en el multijugador, una misma persona puede tratar con dos dueños y recordar distinto a cada uno.
 
 ## 7. IA
 
-- **Dónde corre**: en Cloud Functions, con **Genkit** y la **API de Gemini**. La clave va en Secret Manager. La PWA nunca llama a la IA directamente.
+- **Dónde corre**: en Cloud Functions, en una cola de Cloud Tasks (`colaIA`), con **Genkit** y la **API de Gemini**. La clave va en Secret Manager. La PWA nunca llama a la IA directamente.
 - **Modelos por tipo de tarea**, configurables sin tocar código (documento `config/ia`, solo servidor). A diciembre de 2026:
   - Redacciones cortas (mensajes por evento, parte del día, informes de RRHH): `gemini-3.1-flash-lite`.
   - Conversaciones en vivo con el jugador y generación de plantillas o del ecosistema: `gemini-3.5-flash`.
@@ -203,26 +210,28 @@ mundos/{mundoId}                    tipo (individual | compartido), miembros, ve
 - **Authentication** con Google en el MVP.
 - **App Check** (reCAPTCHA Enterprise para web) en las funciones y en Firestore, para que solo la PWA real pueda usar la API.
 - **Reglas de Firestore**: la PWA solo **lee**, salvo las notas del legajo, los tokens de push y sus preferencias. Todo lo demás lo escriben las funciones (que pasan por encima de las reglas con el Admin SDK).
-  - `agenda`, `control` y `personasPrivado` no se leen ni se escriben desde la app.
+  - `nucleo`, `comandos`, `salida` y `personasPrivado` no se leen ni se escriben desde la app.
   - Lo de cada empresa lo lee solo su dueño.
   - Los mensajes se leen solo desde `visibleDesde`.
   - Atención: en las reglas, si **cualquier** regla permite algo, queda permitido. No usar comodines recursivos (`{doc=**}`) que abran sin querer `mensajes` o `personasPrivado`.
 - **Entradas del jugador**: largo máximo, filtros de seguridad de Gemini y, sobre todo, el principio 1: la IA no puede cambiar el mundo sin el motor.
 
-## 9. API del juego (funciones llamables)
+## 9. API del juego (comandos de la función `comando`)
 
-| Función | Qué hace |
+| Comando | Qué hace |
 |---|---|
 | `crearPartida` | Crea el mundo, la empresa, la plantilla y el ecosistema; arranca la inducción |
 | `abrirSesion` | Avanza el mundo, devuelve la hora del servidor y prepara el parte si hay novedades |
 | `enviarMensaje` | Manda un mensaje por un canal; programa y redacta la respuesta con su demora |
 | `leerCanal` | Marca leído y redacta los mensajes `por-redactar` |
-| `decidir` | Elige una opción de una decisión, o la interpreta desde texto libre |
+| `decidir` | Elige una opción de una decisión (si el jugador contesta con texto libre, va por el canal y la IA propone la opción) |
 | `publicarAviso` | RRHH publica un aviso; el motor programa candidaturas |
-| `verInforme` | Redacta el informe de RRHH de un candidato (o la charla completa) |
+| `pedirInforme` / `pedirCharla` | Pide el informe de RRHH de un candidato, o la charla completa de la entrevista |
 | `contratar` / `despedir` | Cambios de equipo, con sus efectos en la caja y en los demás |
 | `aceptarTrabajo` / `asignarTrabajo` | Toma un pedido y le asigna nave y gente |
 | `pedirResumen` | Resume una conversación entre agentes |
+
+Los comandos que necesitan IA dejan un trabajo en la cola `colaIA`; el texto aparece en la PWA por el listener de Firestore cuando está listo.
 
 ## 10. Entornos, CI/CD y software factory
 

@@ -29,7 +29,7 @@ Lo hace Isidoro porque requiere su cuenta o un medio de pago:
 | 0.2 | PWA vacía con la consola: 4 pestañas, tipografías, colores, instalable, ícono | El preview se instala en el celular y muestra las 4 pestañas |
 | 0.3 | `firebase.json`, Hosting, workflows `ci.yml` (preview) y `deploy.yml` (producción) | Cada PR comenta su link; `main` publica en `light-delay.web.app` |
 | 0.4 | Login con Google y documento `usuarios/{uid}` | Entro, salgo y vuelvo a entrar desde el celular |
-| 0.5 | Functions con una llamable de prueba, Emulator Suite, App Check | La PWA llama a la función en producción y en el emulador |
+| 0.5 | Función `comando` con un comando de prueba, empaquetado con esbuild, Emulator Suite, App Check, test de dependencias entre capas | La PWA llama a `comando` en producción y en el emulador |
 
 ## Etapa 1 — Motor puro
 
@@ -46,9 +46,9 @@ Lo hace Isidoro porque requiere su cuenta o un medio de pago:
 
 | PR | Qué | Listo cuando |
 |---|---|---|
-| 2.1 | Esquemas zod del modelo de datos, reglas e índices, tests de reglas | Los tests prueban que la app no lee `personasPrivado`, `agenda` ni mensajes antes de tiempo |
+| 2.1 | Núcleo del mundo, `proyectar`, migraciones y unidad de trabajo (transacción con idempotencia); esquemas zod, reglas, índices, tests de reglas | Los tests prueban que la app no lee el núcleo, lo privado ni mensajes antes de tiempo, y que repetir un comando no lo duplica |
 | 2.2 | `crearPartida` con contenido hecho a mano (sin IA todavía): lugares, empresas simuladas, nave alquilada | Se crea un mundo completo desde la PWA |
-| 2.3 | `abrirSesion`, `motorProgramado` y control de concurrencia | Cierro la app, pasa un evento, vuelvo y está aplicado |
+| 2.3 | `abrirSesion`, `motorProgramado` + `colaMotor`, avance resumido e hibernación | Cierro la app, pasa un evento, vuelvo y está aplicado |
 | 2.4 | Operaciones: vista general (mapa SVG Tierra–Luna, trabajos, caja, metas) | Veo mi nave y mi caja en vivo |
 | 2.5 | Equipo y Legajo con notas fechadas del dueño | Escribo una nota y queda guardada |
 
@@ -64,7 +64,7 @@ Lo hace Isidoro porque requiere su cuenta o un medio de pago:
 
 | PR | Qué | Listo cuando |
 |---|---|---|
-| 4.1 | Genkit, modelo falso para tests, `config/ia`, registro de uso por llamada | CI corre sin red; en producción se ve el uso por llamada |
+| 4.1 | Puerto `ModeloIA` con Genkit y modelo falso, cola `colaIA`, bandeja de salida y `despacharSalida`, `config/ia`, registro de uso | CI corre sin red; en producción se ve el uso por llamada |
 | 4.2 | Agente que contesta con personalidad, relación en palabras y memoria | Dos agentes distintos contestan distinto a lo mismo |
 | 4.3 | Acciones propuestas por la IA y validadas por el motor | Pedirle al capitán algo fuera de su autoridad no cambia la caja |
 | 4.4 | Redacción diferida ("RX · DECODIFICANDO") | Un evento sin abrir no gasta IA; al abrir el canal se redacta |
@@ -93,7 +93,7 @@ Lo hace Isidoro porque requiere su cuenta o un medio de pago:
 | PR | Qué | Listo cuando |
 |---|---|---|
 | 7.1 | Hoy: parte de la mano derecha y decisiones por urgencia; hora Tierra / día de operación | Una sesión típica de 3–10 minutos se puede jugar entera desde Hoy |
-| 7.2 | Push con FCM: tokens, tope diario, horario de silencio, guía de instalación en iPhone | Me llega el aviso de la avería con la app cerrada |
+| 7.2 | Push con FCM desde la bandeja de salida: política de avisos (tope, agrupado, silencio), tokens, guía de instalación en iPhone | Me llega el aviso de la avería con la app cerrada |
 
 ## Etapa 8 — Primera sesión y pruebas del MVP
 
