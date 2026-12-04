@@ -39,3 +39,19 @@ Las notificaciones del celular traen los mensajes urgentes, para que sientas que
   4. **Equipo:** fichas con hechos y notas del dueño; avisos y candidatos.
 - **Estilo:** fondo oscuro sobrio; color cálido para lo humano (mensajes, gente) y frío para los datos (mapa, números).
 - **Buenas prácticas:** nada de muros de texto (la IA resume); mostrar la consecuencia antes de decidir; pocas notificaciones que valgan la pena; legibilidad antes que estética.
+
+## Dirección visual e interfaz (decidido el 03/12, maquetas V4)
+
+Maquetas: lienzo "Light Delay — maquetas" (páginas V1 a V4 y "Rubro · Astillero y taller").
+
+- **Estilo "consola de misión":** fondo negro, texto blanco y grises, un solo acento ámbar para lo que necesita atención; títulos en letra condensada en mayúsculas, números en monoespaciada; líneas finas, esquinas rectas, sin tarjetas redondeadas ni sombras.
+- **Pestañas:** Hoy · Canales · Operaciones · Equipo.
+- **Hoy:** el parte de la mano derecha y las decisiones por urgencia; todo tocable y lleva al canal. Cuenta regresiva en vivo (T−MM:SS) que ya descuenta Δt; al tocarla, explica. La hora alterna entre "TIERRA UTC−3" y "OPERACIÓN DÍA 094".
+- **Canales** (no "chat"): lista con lo urgente arriba. Cada nave tiene canales PUENTE, TELEMETRÍA y ALERTAS; personas y clientes tienen el suyo. En el resto de la app los vínculos usan la sigla **CH**.
+- **Mensajes en un canal:** sin globitos ni etiqueta "vos"; estados **TX / RX / ACK** con hora (el ACK se conoce un Δt después); hora de llegada en hora Tierra; "RESP. MÍN." = ida y vuelta; tras enviar, "ESPERANDO" en vivo.
+- **Operaciones:** vista general (mapa, operaciones por urgencia, empresa: caja, gasto, metas) y detalle de cada operación (módulo del rubro arriba, datos genéricos abajo: cliente, carga, entrega, cobro, costo, margen).
+- **Trayectorias con física real:** elipse translunar con la Tierra en un foco, TLI tangente a LEO, LOI a órbita lunar baja, la Luna apuntada donde estará al llegar.
+- **Nave:** matrícula como identificación principal (explicación al tocarla), modelo, telemetría en vivo (Δt −1,0 s), estados de sistemas (propulsión "en reposo"), carga en t, tripulación, mantenimiento con dónde y cuándo, contrato (alquiler o financiación).
+- **Matrículas:** formato fijo registro–tipo–número (ej. LN-CG-0204), asignado por el motor con un contador único por mundo; nunca por la IA.
+- **Equipo** es la lista; el **Legajo** es la ficha de cada persona, con bitácora de notas fechadas.
+- **Punto de entrega** (órbita o superficie) se negocia con el cliente y cambia el precio.
