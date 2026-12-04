@@ -29,6 +29,7 @@ Todas las personas del juego (empleados, candidatos, clientes, proveedores) son 
 | [docs/agentes.md](docs/agentes.md) | Cómo son los agentes, memoria, relaciones, demora de señal |
 | [docs/ui.md](docs/ui.md) | Experiencia en el celular: mensajes, tablero según el rubro, equipo |
 | [docs/mvp-y-tecnica.md](docs/mvp-y-tecnica.md) | Primer corte del MVP y opciones técnicas |
+| [docs/competencia.md](docs/competencia.md) | Juegos parecidos y nuestro diferencial |
 | [docs/preguntas-abiertas.md](docs/preguntas-abiertas.md) | Lo que falta decidir |
 | [docs/verticales.md](docs/verticales.md) | Otros mundos posibles con el mismo motor |
 
