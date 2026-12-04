@@ -63,3 +63,7 @@ Ideas centrales: dueño de una empresa espacial, agentes de IA con memoria que s
   - La **ficha del equipo** tiene solo hechos (puesto, antigüedad, sueldo, ubicación, último contacto) y un campo de **notas del dueño**.
 - **Rubros mínimos del ecosistema:** 6 rubros (logística, minería lunar, estación orbital, astillero y taller, lanzador terrestre, banco). Solo logística es jugable en el MVP; el resto, simulado. **Taller y astillero se unen en un solo rubro.** Ver [rubros.md](rubros.md).
 - **Una sola app para todos los rubros:** estructura común + módulos por rubro elegidos de un catálogo cerrado por la IA al crear la plantilla. Ver [modulos.md](modulos.md) (el catálogo concreto es propuesta).
+- **Estado liviano** (decidido, con condición: solo si suma interés y ayuda a controlar la economía):
+  - **MVP:** un **impuesto automático** (porcentaje de la facturación, lo cobra el motor sin decisiones) que funciona como sumidero de plata contra la inflación; y un **regulador como agente** que aparece de vez en cuando (inspecciones, alertas; ej. el control de tráfico orbital que avisa la tormenta solar). Actor neutral, ni villano ni ideológico; nada de trámites ni formularios.
+  - **Después (no ahora):** permisos de ruta, normativas que cambian, regímenes distintos por administración (Tierra, Luna, Marte) y elegir dónde registrar las naves según impuestos (como las banderas de conveniencia).
+  - **Idea a futuro:** jugadores que no sean empresas, sino **políticos** (ver [preguntas-abiertas.md](preguntas-abiertas.md)).

@@ -9,4 +9,5 @@ Lo que queda abierto:
 - **Detalle del motor vs. IA:** ajustar el reparto cuando se mida el costo real en el MVP.
 - **Chequeo formal del nombre** (marcas, dominios, tiendas) antes de publicar.
 - **Interfaz gráfica** (próximo tema).
+- **Jugadores políticos** (idea a futuro): roles que no manejan una empresa sino el Estado o la regulación.
 - **Ideas de otras verticales** (ver [verticales.md](verticales.md)).
