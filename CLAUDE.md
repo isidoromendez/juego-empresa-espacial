@@ -1,9 +1,20 @@
 # Instrucciones para Claude
 
-Este repo es el diseño de un juego conversacional de gestión de una empresa espacial (todavía sin código). Lo empezó Isidoro en una charla por voz el 28/11/2026.
+Este repo es el diseño y el código de Light Delay, un juego conversacional de gestión de una empresa espacial. Lo empezó Isidoro en una charla por voz el 28/11/2026. La arquitectura está aprobada (ver `docs/arquitectura.md`); el plan por PR está en `docs/plan-de-implementacion.md` (propuesta).
 
 - Leé primero `README.md` y después `docs/`. `docs/preguntas-abiertas.md` tiene lo que falta decidir.
 - Idioma: castellano rioplatense.
 - Distinguí siempre lo que **decidió Isidoro** de lo que es **propuesta**: en los documentos, lo propuesto está marcado como "(propuesta)". No conviertas una propuesta en decisión sin que él la confirme.
 - Reglas firmes de diseño: rubro libre (la logística es solo un ejemplo), ciencia dura, sandbox sin final, tiempo real, PWA mobile-first, agentes que toman la iniciativa y la demora de señal según la posición de cada uno.
 - Para cambios, usá ramas y pull requests.
+
+## Código
+
+Monorepo con npm workspaces (Node 22, TypeScript estricto). Hoy tiene `packages/motor` (motor puro y determinístico); `apps/pwa` y `functions` se suman en la etapa 0.
+
+- `npm install`: instala todo.
+- `npm test`: tests con Vitest. `npm run test:watch` para desarrollo.
+- `npm run lint`: ESLint.
+- `npm run build`: compila los paquetes.
+- Un PR por ítem del plan, con la plantilla de `.github/pull_request_template.md`. CI en verde antes de mergear.
+- El motor no importa Firebase ni usa reloj o azar globales: todo entra por parámetros.

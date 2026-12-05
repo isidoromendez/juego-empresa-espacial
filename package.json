@@ -1,0 +1,23 @@
+{
+  "name": "light-delay",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Light Delay: juego conversacional de gestión de una empresa espacial.",
+  "type": "module",
+  "engines": { "node": ">=22 <23" },
+  "workspaces": ["packages/*", "apps/*", "functions"],
+  "scripts": {
+    "build": "npm run build --workspaces --if-present",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "lint": "eslint .",
+    "typecheck": "tsc --build"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.0",
+    "eslint": "^9.39.0",
+    "typescript": "^5.9.0",
+    "typescript-eslint": "^8.46.0",
+    "vitest": "^3.2.0"
+  }
+}
