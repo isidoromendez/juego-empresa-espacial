@@ -1,0 +1,38 @@
+import { useState } from 'react';
+import { PESTANAS, PESTANA_INICIAL, type PestanaId } from './pestanas.js';
+
+export function App() {
+  const [activa, setActiva] = useState<PestanaId>(PESTANA_INICIAL);
+  const pestana = PESTANAS.find((p) => p.id === activa) ?? PESTANAS[0];
+
+  return (
+    <div className="consola">
+      <header className="cabecera">
+        <span className="marca">LIGHT DELAY</span>
+        <span className="hora" aria-label="Hora de la Tierra">TIERRA UTC−3</span>
+      </header>
+
+      <main className="contenido" id={`panel-${pestana.id}`} role="tabpanel" aria-labelledby={`tab-${pestana.id}`}>
+        <h1 className="titulo">{pestana.titulo}</h1>
+        <p className="vacio">{pestana.vacio}</p>
+      </main>
+
+      <nav className="pestanas" role="tablist" aria-label="Secciones">
+        {PESTANAS.map((p) => (
+          <button
+            key={p.id}
+            id={`tab-${p.id}`}
+            role="tab"
+            type="button"
+            aria-selected={p.id === activa}
+            aria-controls={`panel-${p.id}`}
+            className={p.id === activa ? 'pestana activa' : 'pestana'}
+            onClick={() => setActiva(p.id)}
+          >
+            {p.titulo}
+          </button>
+        ))}
+      </nav>
+    </div>
+  );
+}

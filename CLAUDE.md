@@ -10,11 +10,12 @@ Este repo es el diseño y el código de Light Delay, un juego conversacional de 
 
 ## Código
 
-Monorepo con npm workspaces (Node 22, TypeScript estricto). Hoy tiene `packages/motor` (motor puro y determinístico); `apps/pwa` y `functions` se suman en la etapa 0.
+Monorepo con npm workspaces (Node 22, TypeScript estricto). Hoy tiene `packages/motor` (motor puro y determinístico) y `apps/pwa` (React + Vite, instalable); `functions` se suma en la etapa 0.
 
 - `npm install`: instala todo.
 - `npm test`: tests con Vitest. `npm run test:watch` para desarrollo.
 - `npm run lint`: ESLint.
-- `npm run build`: compila los paquetes.
+- `npm run build`: compila los paquetes y la PWA.
+- `npm run dev -w @light-delay/pwa`: PWA en desarrollo.
 - Un PR por ítem del plan, con la plantilla de `.github/pull_request_template.md`. CI en verde antes de mergear.
 - El motor no importa Firebase ni usa reloj o azar globales: todo entra por parámetros.
