@@ -17,7 +17,7 @@ const app = initializeApp({
 
 /** Clave pública de reCAPTCHA Enterprise para App Check. Vacía hasta crearla en la consola
  *  (pendiente del PR 0.5); mientras esté vacía, la PWA no manda token y `comando` la rechaza. */
-const CLAVE_RECAPTCHA = '';
+const CLAVE_RECAPTCHA = '6LcRNUYuAAAAAJUeTGiKBXr9p2K5QuOWURbGdHo4';
 
 /** Contra los emuladores (`npm run emuladores`) se trabaja con `VITE_EMULADORES=true`. */
 const usaEmuladores = import.meta.env.VITE_EMULADORES === 'true';
