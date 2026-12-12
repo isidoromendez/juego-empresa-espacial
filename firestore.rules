@@ -1,0 +1,29 @@
+rules_version = '2';
+
+// Todo cerrado salvo lo que se abre explícitamente acá. En Firestore, si cualquier regla
+// permite algo, queda permitido: no usar comodines recursivos ({doc=**}) (docs/arquitectura.md, sección 8).
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // usuarios/{uid}: cada persona lee solo su documento y lo crea una única vez con el perfil
+    // básico. `plan`, `mundos` y demás los escribe el servidor con el Admin SDK, que pasa por
+    // encima de estas reglas. (PROPUESTA: crearlo desde la PWA hasta que exista la función `comando`.)
+    match /usuarios/{uid} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+
+      allow create: if request.auth != null
+        && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['nombre', 'zonaHoraria', 'creadoEn'])
+        && request.resource.data.keys().hasAll(['nombre', 'zonaHoraria', 'creadoEn'])
+        && request.resource.data.nombre is string
+        && request.resource.data.nombre.size() > 0
+        && request.resource.data.nombre.size() <= 80
+        && request.resource.data.zonaHoraria is string
+        && request.resource.data.zonaHoraria.size() > 0
+        && request.resource.data.zonaHoraria.size() <= 64
+        && request.resource.data.creadoEn == request.time;
+
+      allow update, delete: if false;
+    }
+  }
+}
