@@ -76,3 +76,9 @@ Isidoro aprobó la arquitectura técnica. Detalle en [arquitectura.md](arquitect
 - **Plan Blaze:** activado el 04/12/2026, con alerta de presupuesto de USD 20 al mes (avisos a 10, 18 y 20; no es un tope).
 - **Backend:** núcleo del mundo en un documento solo servidor con proyecciones de lectura; una función `comando` más colas para motor e IA; bandeja de salida transaccional; IA asíncrona por Cloud Tasks; telemetría sintética; funciones empaquetadas con esbuild.
 - **Hibernación a los 3 días** (en lugar de los 14 propuestos), como parámetro de configuración, porque por ahora juegan Isidoro y dos o tres personas más. Se sube cuando haya más jugadores.
+
+## Decisiones del 12/12/2026 (hosting y login)
+
+- **Hosting publicado:** la PWA vacía está en `light-delay.web.app`; cada PR comenta su preview y cada merge a `main` publica. La cuenta de servicio `github-deploy` (secreto `FIREBASE_SERVICE_ACCOUNT_LIGHT_DELAY`) hoy solo puede desplegar Hosting.
+- **Puente temporal para `usuarios/{uid}`:** hasta que exista la función `comando` (PR 0.5), la PWA crea su propio documento de usuario la primera vez que alguien entra, con solo `nombre`, `zonaHoraria` y `creadoEn`. Las reglas no dejan actualizarlo ni borrarlo ni escribir `plan` o `mundos`. Cuando llegue `comando`, la creación pasa al servidor y se cierra esa regla.
+- **Nombre en la interfaz:** por ahora no se muestra; se retoma más adelante.

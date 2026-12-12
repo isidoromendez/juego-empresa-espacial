@@ -1,7 +1,16 @@
 import { useState } from 'react';
+import { Ingreso } from './Ingreso.js';
 import { PESTANAS, PESTANA_INICIAL, type PestanaId } from './pestanas.js';
+import { salir, useSesion } from './sesion.js';
 
 export function App() {
+  const { estado, error } = useSesion();
+  if (estado.tipo === 'cargando') return <div className="consola" aria-busy="true" />;
+  if (estado.tipo === 'sin-sesion') return <Ingreso aviso={error} />;
+  return <Consola />;
+}
+
+function Consola() {
   const [activa, setActiva] = useState<PestanaId>(PESTANA_INICIAL);
   const pestana = PESTANAS.find((p) => p.id === activa) ?? PESTANAS[0];
 
@@ -10,6 +19,9 @@ export function App() {
       <header className="cabecera">
         <span className="marca">LIGHT DELAY</span>
         <span className="hora" aria-label="Hora de la Tierra">TIERRA UTC−3</span>
+        <button type="button" className="salir" onClick={() => void salir()}>
+          Salir
+        </button>
       </header>
 
       <main className="contenido" id={`panel-${pestana.id}`} role="tabpanel" aria-labelledby={`tab-${pestana.id}`}>

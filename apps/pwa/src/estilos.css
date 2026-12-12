@@ -82,3 +82,33 @@ body {
 .pestana.activa { color: var(--texto); border-top-color: var(--ambar); }
 
 .pestana:focus-visible { outline: 1px solid var(--ambar); outline-offset: -3px; }
+
+.cabecera .salir {
+  background: transparent;
+  color: var(--gris);
+  border: 0;
+  font-family: var(--numeros);
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.ingreso { display: flex; flex-direction: column; gap: 16px; align-items: flex-start; }
+
+.boton {
+  min-height: 48px;
+  padding: 0 20px;
+  background: transparent;
+  color: var(--ambar);
+  border: 1px solid var(--ambar);
+  font-family: var(--titulos);
+  font-weight: 700;
+  font-size: 1.05rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.boton:disabled { color: var(--gris); border-color: var(--linea); cursor: default; }
+
+.error { color: var(--ambar); font-family: var(--numeros); font-size: 0.8rem; }
