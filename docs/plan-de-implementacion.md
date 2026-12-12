@@ -31,6 +31,8 @@ Lo hace Isidoro porque requiere su cuenta o un medio de pago:
 | 0.4 | Login con Google y documento `usuarios/{uid}` | Entro, salgo y vuelvo a entrar desde el celular |
 | 0.5 | Función `comando` con un comando de prueba, empaquetado con esbuild, Emulator Suite, App Check, test de dependencias entre capas | La PWA llama a `comando` en producción y en el emulador |
 
+> **Pendiente antes del PR 0.5:** definir cómo se publican versiones y cómo se vuelve atrás (ver [releases.md](releases.md)), porque desde ahí hay funciones y reglas desplegadas, y los datos no se deshacen con un rollback de código.
+
 ## Etapa 1 — Motor puro
 
 | PR | Qué | Listo cuando |
