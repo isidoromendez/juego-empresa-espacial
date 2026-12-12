@@ -8,3 +8,4 @@ export const NOMBRE_DEL_JUEGO = 'Light Delay';
 export * from './tiempo.js';
 export * from './azar.js';
 export * from './espacio.js';
+export * from './agenda.js';
