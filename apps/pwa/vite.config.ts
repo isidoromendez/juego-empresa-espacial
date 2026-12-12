@@ -1,8 +1,10 @@
+import { fileURLToPath } from 'node:url';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
 export default defineConfig({
+  resolve: { alias: { '@light-delay/modelo': fileURLToPath(new URL('../../packages/modelo/src/index.ts', import.meta.url)) } },
   plugins: [
     react(),
     VitePWA({

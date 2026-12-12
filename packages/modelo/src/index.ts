@@ -1,0 +1,3 @@
+/** Contratos compartidos entre la PWA y las funciones (docs/arquitectura-backend.md, sección 3). */
+export * from './comando.js';
+export * from './ulid.js';

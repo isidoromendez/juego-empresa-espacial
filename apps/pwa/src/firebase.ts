@@ -1,9 +1,11 @@
 import { initializeApp } from 'firebase/app';
+import { initializeAppCheck, ReCaptchaEnterpriseProvider } from 'firebase/app-check';
 import { getAuth } from 'firebase/auth';
 import { getFirestore } from 'firebase/firestore';
+import { connectFunctionsEmulator, getFunctions } from 'firebase/functions';
 
 /** Configuración pública de la app web de Firebase. No es un secreto: la seguridad
- *  la dan Authentication y las reglas de Firestore (firestore.rules). */
+ *  la dan Authentication, App Check y las reglas de Firestore (firestore.rules). */
 const app = initializeApp({
   apiKey: 'AIzaSyBXdxJysRK4ft_BV30Y_X-_IM73QYd1T8U',
   authDomain: 'light-delay.firebaseapp.com',
@@ -13,5 +15,22 @@ const app = initializeApp({
   appId: '1:562742731162:web:a21223872da8156193da23',
 });
 
+/** Clave pública de reCAPTCHA Enterprise para App Check. Vacía hasta crearla en la consola
+ *  (pendiente del PR 0.5); mientras esté vacía, la PWA no manda token y `comando` la rechaza. */
+const CLAVE_RECAPTCHA = '';
+
+/** Contra los emuladores (`npm run emuladores`) se trabaja con `VITE_EMULADORES=true`. */
+const usaEmuladores = import.meta.env.VITE_EMULADORES === 'true';
+
+if (usaEmuladores) {
+  // Token de depuración de App Check para desarrollo local.
+  (self as unknown as { FIREBASE_APPCHECK_DEBUG_TOKEN?: boolean }).FIREBASE_APPCHECK_DEBUG_TOKEN = true;
+}
+if (CLAVE_RECAPTCHA || usaEmuladores) {
+  initializeAppCheck(app, { provider: new ReCaptchaEnterpriseProvider(CLAVE_RECAPTCHA), isTokenAutoRefreshEnabled: true });
+}
+
 export const auth = getAuth(app);
 export const db = getFirestore(app);
+export const functions = getFunctions(app, 'us-central1');
+if (usaEmuladores) connectFunctionsEmulator(functions, '127.0.0.1', 5001);

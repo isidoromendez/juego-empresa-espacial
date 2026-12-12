@@ -4,17 +4,27 @@
   "version": "0.0.0",
   "description": "Light Delay: juego conversacional de gestión de una empresa espacial.",
   "type": "module",
-  "engines": { "node": ">=22 <23" },
-  "workspaces": ["packages/*", "apps/*", "functions"],
+  "engines": {
+    "node": ">=22 <23"
+  },
+  "workspaces": [
+    "packages/*",
+    "apps/*",
+    "functions"
+  ],
   "scripts": {
     "build": "npm run build --workspaces --if-present",
-    "test": "vitest run",
+    "test": "vitest run && npm run arquitectura",
     "test:watch": "vitest",
     "lint": "eslint .",
-    "typecheck": "tsc --build"
+    "typecheck": "tsc --build",
+    "arquitectura": "depcruise packages/motor/src packages/modelo/src functions/src apps/pwa/src --config .dependency-cruiser.cjs",
+    "emuladores": "npx --yes firebase-tools@15 emulators:start --only functions,auth"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.0",
+    "dependency-cruiser": "^18.9.1",
+    "esbuild": "^0.28.2",
     "eslint": "^9.39.0",
     "typescript": "^5.9.0",
     "typescript-eslint": "^8.46.0",

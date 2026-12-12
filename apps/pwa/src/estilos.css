@@ -112,3 +112,14 @@ body {
 .boton:disabled { color: var(--gris); border-color: var(--linea); cursor: default; }
 
 .error { color: var(--ambar); font-family: var(--numeros); font-size: 0.8rem; }
+
+.diagnostico {
+  margin-top: 16px;
+  padding: 12px;
+  border: 1px solid var(--linea);
+  color: var(--gris);
+  font-family: var(--numeros);
+  font-size: 0.8rem;
+  white-space: pre-wrap;
+  word-break: break-word;
+}

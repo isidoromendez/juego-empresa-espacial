@@ -10,15 +10,18 @@ Este repo es el diseño y el código de Light Delay, un juego conversacional de 
 
 ## Código
 
-Monorepo con npm workspaces (Node 22, TypeScript estricto). Hoy tiene `packages/motor` (motor puro y determinístico) y `apps/pwa` (React + Vite, instalable); `functions` se suma en la etapa 0.
+Monorepo con npm workspaces (Node 22, TypeScript estricto). Hoy tiene `packages/motor` (motor puro y determinístico), `packages/modelo` (contrato entre la PWA y las funciones, con zod), `functions` (Cloud Functions 2.ª generación, con la función `comando`) y `apps/pwa` (React + Vite, instalable).
 
 - `npm install`: instala todo.
-- `npm test`: tests con Vitest. `npm run test:watch` para desarrollo.
+- `npm test`: tests con Vitest y después el test de arquitectura. `npm run test:watch` para desarrollo.
+- `npm run arquitectura`: dependency-cruiser; rompe si se violan las capas (`.dependency-cruiser.cjs`). Regla: `entrada → aplicacion → (motor, puertos)`; `adaptadores → puertos`; el motor y el modelo no importan Firebase.
+- `npm run emuladores`: emulador de Functions y Auth (en otra terminal, la PWA con `VITE_EMULADORES=true`). Probar la conexión abriendo la PWA con `#diagnostico` en la dirección.
 - `npm run lint`: ESLint.
 - `npm run build`: compila los paquetes y la PWA.
 - `npm run dev -w @light-delay/pwa`: PWA en desarrollo.
 - Un PR por ítem del plan, con la plantilla de `.github/pull_request_template.md`. CI en verde antes de mergear.
 - El motor no importa Firebase ni usa reloj o azar globales: todo entra por parámetros.
+- Las funciones se empaquetan con esbuild en `functions/lib/index.cjs` (incluye `modelo`; solo `firebase-*` quedan afuera). Por eso `functions/package.json` no lista paquetes del monorepo: Firebase instala en la nube con npm, que no los conoce.
 
 ## Despliegue
 
