@@ -9,3 +9,4 @@ export * from './tiempo.js';
 export * from './azar.js';
 export * from './espacio.js';
 export * from './agenda.js';
+export * from './economia.js';
