@@ -3,7 +3,7 @@ name: ci
 on:
   pull_request:
 
-# Cada PR: lint, build y tests; si el secreto FIREBASE_SERVICE_ACCOUNT existe,
+# Cada PR: lint, build y tests; si el secreto FIREBASE_SERVICE_ACCOUNT_LIGHT_DELAY existe,
 # además publica un preview de la PWA (7 días) y comenta el link en el PR.
 jobs:
   ci:
@@ -13,7 +13,7 @@ jobs:
       checks: write
       pull-requests: write
     env:
-      FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+      FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_LIGHT_DELAY }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -29,6 +29,6 @@ jobs:
         uses: FirebaseExtended/action-hosting-deploy@v0
         with:
           repoToken: ${{ secrets.GITHUB_TOKEN }}
-          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_LIGHT_DELAY }}
           projectId: light-delay
           expires: 7d

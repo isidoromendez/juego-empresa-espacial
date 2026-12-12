@@ -18,7 +18,7 @@ Lo hace Isidoro porque requiere su cuenta o un medio de pago:
 2. Pasar `light-delay` al **plan Blaze** y crear una **alerta de presupuesto** (por ejemplo, USD 10 por mes).
 3. Crear Firestore en la región que se apruebe.
 4. Crear una **clave de la API de Gemini** en AI Studio y guardarla en Secret Manager como `GEMINI_API_KEY`.
-5. Generar la cuenta de servicio para GitHub (con `firebase init hosting:github` desde su compu) y darle además permisos de Functions, reglas y Secret Manager. Queda como secreto `FIREBASE_SERVICE_ACCOUNT` en el repo.
+5. Generar la cuenta de servicio para GitHub. **Hecho (12/12/2026)**: cuenta `github-deploy` creada en la consola de Google Cloud, con permisos de Hosting; queda como secreto `FIREBASE_SERVICE_ACCOUNT_LIGHT_DELAY` en el repo. Falta sumarle permisos de Functions, reglas y Secret Manager cuando haga falta (PR 0.5).
 6. Habilitar en la consola: Authentication con Google, App Check (reCAPTCHA Enterprise) y Cloud Messaging (clave VAPID).
 
 ## Etapa 0 — Cimientos
