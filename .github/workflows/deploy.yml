@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
 
-# Cada merge a main: mismas pruebas y, si el secreto FIREBASE_SERVICE_ACCOUNT
+# Cada merge a main: mismas pruebas y, si el secreto FIREBASE_SERVICE_ACCOUNT_LIGHT_DELAY
 # existe, publica la PWA en https://light-delay.web.app.
 jobs:
   deploy:
@@ -12,7 +12,7 @@ jobs:
     permissions:
       contents: read
     env:
-      FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+      FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_LIGHT_DELAY }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -28,6 +28,6 @@ jobs:
         uses: FirebaseExtended/action-hosting-deploy@v0
         with:
           repoToken: ${{ secrets.GITHUB_TOKEN }}
-          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_LIGHT_DELAY }}
           projectId: light-delay
           channelId: live
