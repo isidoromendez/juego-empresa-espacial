@@ -23,5 +23,5 @@ Monorepo con npm workspaces (Node 22, TypeScript estricto). Hoy tiene `packages/
 ## Despliegue
 
 - La PWA se publica en Firebase Hosting (`light-delay.web.app`); la configuración está en `firebase.json` y `.firebaserc`.
-- `ci.yml` (cada PR) corre lint, build y tests y, si existe el secreto `FIREBASE_SERVICE_ACCOUNT`, publica un preview por 7 días y comenta el link. `deploy.yml` (cada merge a `main`) repite las pruebas y publica en producción.
-- Sin ese secreto los workflows igual pasan las pruebas, pero no publican. Lo genera Isidoro una sola vez con `firebase init hosting:github` desde su compu.
+- `ci.yml` (cada PR) corre lint, build y tests y, si existe el secreto `FIREBASE_SERVICE_ACCOUNT_LIGHT_DELAY`, publica un preview por 7 días y comenta el link. `deploy.yml` (cada merge a `main`) repite las pruebas y publica en producción.
+- Sin ese secreto los workflows igual pasan las pruebas, pero no publican. Es la clave de la cuenta de servicio `github-deploy@light-delay.iam.gserviceaccount.com` ("light-delay github deploy"), creada desde la consola de Google Cloud; por ahora solo tiene permisos de Hosting (Firebase Hosting Admin, Cloud Run Viewer y API Keys Viewer). Para desplegar funciones, reglas o usar Secret Manager hay que sumarle esos roles.

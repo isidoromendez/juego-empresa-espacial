@@ -242,7 +242,7 @@ Mismo esquema que ya usa `lista-compras`, ampliado para funciones:
 - **IA en los tests**: un modelo falso, determinístico, para que CI no gaste cuota ni dependa de la red. Aparte, un set chico de conversaciones de prueba para revisar tono y JSON válido con el modelo real (a mano o nocturno).
 - **Limitación de los previews**: el preview es solo la PWA; habla con las funciones que están en producción. Por eso los cambios de API tienen que ser compatibles hacia atrás (agregar antes que romper), y si un cambio toca backend y frontend, primero se mergea el backend.
 - **Un solo proyecto** (`light-delay`) mientras no haya jugadores reales; los datos son de prueba y se pueden borrar. Antes de abrir el juego, se suma un proyecto de staging.
-- **Secretos**: en GitHub, `FIREBASE_SERVICE_ACCOUNT` (con permisos de Hosting, Functions, reglas y Secret Manager); en Secret Manager, `GEMINI_API_KEY`.
+- **Secretos**: en GitHub, `FIREBASE_SERVICE_ACCOUNT_LIGHT_DELAY` (cuenta `github-deploy`; hoy solo con permisos de Hosting, a ampliar con Functions, reglas y Secret Manager); en Secret Manager, `GEMINI_API_KEY`.
 - **Repo preparado para la factory**: `CLAUDE.md` con comandos y convenciones, plantilla de PR (qué cambia, cómo probarlo, si toca una decisión o una propuesta), `main` protegida con CI en verde.
 
 ### Estructura del repo
