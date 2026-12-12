@@ -4,3 +4,6 @@
  * Los módulos se agregan en la etapa 1 (ver docs/plan-de-implementacion.md).
  */
 export const NOMBRE_DEL_JUEGO = 'Light Delay';
+
+export * from './tiempo.js';
+export * from './azar.js';

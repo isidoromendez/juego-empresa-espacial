@@ -29,15 +29,16 @@ Lo hace Isidoro porque requiere su cuenta o un medio de pago:
 | 0.2 | PWA vacía con la consola: 4 pestañas, tipografías, colores, instalable, ícono | El preview se instala en el celular y muestra las 4 pestañas |
 | 0.3 | `firebase.json`, Hosting, workflows `ci.yml` (preview) y `deploy.yml` (producción) | Cada PR comenta su link; `main` publica en `light-delay.web.app` |
 | 0.4 | Login con Google y documento `usuarios/{uid}` | Entro, salgo y vuelvo a entrar desde el celular |
-| 0.5 | Función `comando` con un comando de prueba, empaquetado con esbuild, Emulator Suite, App Check, test de dependencias entre capas | La PWA llama a `comando` en producción y en el emulador |
+| 0.5 | Función `comando` con un comando de prueba, empaquetado con esbuild, Emulator Suite, App Check, test de dependencias entre capas | La PWA llama a `comando` en producción y en el emulador (hecho 12/12/2026) |
 
-> **Pendiente antes del PR 0.5:** definir cómo se publican versiones y cómo se vuelve atrás (ver [releases.md](releases.md)), porque desde ahí hay funciones y reglas desplegadas, y los datos no se deshacen con un rollback de código.
+
+> **Pendiente:** el PR 0.5 ya desplegó funciones y reglas sin que se haya decidido cómo se publican versiones y cómo se vuelve atrás (ver [releases.md](releases.md), en propuesta). Los datos no se deshacen con un rollback de código.
 
 ## Etapa 1 — Motor puro
 
 | PR | Qué | Listo cuando |
 |---|---|---|
-| 1.1 | Tiempo del juego (+44 años), azar con semilla | Tests de fechas, incluido 29 de febrero |
+| 1.1 | Tiempo del juego (+44 años), azar con semilla | Tests de fechas, incluido 29 de febrero (hecho) |
 | 1.2 | Efemérides y Δt por ubicación | Δt Tierra–Luna entre 1,2 y 1,36 s; tests contra valores de referencia |
 | 1.3 | Agenda de eventos y `avanzar(estado, hasta)` | Avanzar 3 días procesa los eventos en orden y es reproducible |
 | 1.4 | Economía: caja, sueldos, alquiler, cobros, impuesto, rescate | Con 150.000 de capital y ~45.000 de gasto mensual la caja dura ~3 meses |
