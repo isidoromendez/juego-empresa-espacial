@@ -10,7 +10,7 @@ Este repo es el diseño y el código de Light Delay, un juego conversacional de 
 
 ## Código
 
-Monorepo con npm workspaces (Node 22, TypeScript estricto). Hoy tiene `packages/motor` (motor puro y determinístico), `packages/modelo` (contrato entre la PWA y las funciones, con zod), `functions` (Cloud Functions 2.ª generación, con la función `comando`) y `apps/pwa` (React + Vite, instalable).
+Monorepo con npm workspaces (Node 22, TypeScript estricto). Hoy tiene `packages/motor` (motor puro y determinístico; usa `astronomy-engine` para las efemérides), `packages/modelo` (contrato entre la PWA y las funciones, con zod), `functions` (Cloud Functions 2.ª generación, con la función `comando`) y `apps/pwa` (React + Vite, instalable).
 
 - `npm install`: instala todo.
 - `npm test`: tests con Vitest y después el test de arquitectura. `npm run test:watch` para desarrollo.
