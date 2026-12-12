@@ -1,0 +1,34 @@
+name: ci
+
+on:
+  pull_request:
+
+# Cada PR: lint, build y tests; si el secreto FIREBASE_SERVICE_ACCOUNT existe,
+# además publica un preview de la PWA (7 días) y comenta el link en el PR.
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      checks: write
+      pull-requests: write
+    env:
+      FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build
+      - run: npm test
+      - name: Preview de Hosting
+        if: env.FIREBASE_SERVICE_ACCOUNT != '' && github.event.pull_request.head.repo.full_name == github.repository
+        uses: FirebaseExtended/action-hosting-deploy@v0
+        with:
+          repoToken: ${{ secrets.GITHUB_TOKEN }}
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          projectId: light-delay
+          expires: 7d

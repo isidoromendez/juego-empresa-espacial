@@ -19,3 +19,9 @@ Monorepo con npm workspaces (Node 22, TypeScript estricto). Hoy tiene `packages/
 - `npm run dev -w @light-delay/pwa`: PWA en desarrollo.
 - Un PR por ítem del plan, con la plantilla de `.github/pull_request_template.md`. CI en verde antes de mergear.
 - El motor no importa Firebase ni usa reloj o azar globales: todo entra por parámetros.
+
+## Despliegue
+
+- La PWA se publica en Firebase Hosting (`light-delay.web.app`); la configuración está en `firebase.json` y `.firebaserc`.
+- `ci.yml` (cada PR) corre lint, build y tests y, si existe el secreto `FIREBASE_SERVICE_ACCOUNT`, publica un preview por 7 días y comenta el link. `deploy.yml` (cada merge a `main`) repite las pruebas y publica en producción.
+- Sin ese secreto los workflows igual pasan las pruebas, pero no publican. Lo genera Isidoro una sola vez con `firebase init hosting:github` desde su compu.
