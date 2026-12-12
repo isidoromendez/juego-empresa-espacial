@@ -28,6 +28,9 @@ jobs:
         uses: google-github-actions/auth@v2
         with:
           credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_LIGHT_DELAY }}
+      - name: Política de limpieza de imágenes de funciones
+        if: env.FIREBASE_SERVICE_ACCOUNT != ''
+        run: npx --yes firebase-tools@15 functions:artifacts:setpolicy --project light-delay --days 7 --force --non-interactive
       - name: Publicar funciones y reglas de Firestore
         if: env.FIREBASE_SERVICE_ACCOUNT != ''
         run: npx --yes firebase-tools@15 deploy --only functions,firestore:rules --project light-delay --non-interactive
