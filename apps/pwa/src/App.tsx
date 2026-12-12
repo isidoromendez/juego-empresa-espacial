@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Diagnostico } from './Diagnostico.js';
 import { Ingreso } from './Ingreso.js';
 import { PESTANAS, PESTANA_INICIAL, type PestanaId } from './pestanas.js';
 import { salir, useSesion } from './sesion.js';
@@ -25,8 +26,14 @@ function Consola() {
       </header>
 
       <main className="contenido" id={`panel-${pestana.id}`} role="tabpanel" aria-labelledby={`tab-${pestana.id}`}>
-        <h1 className="titulo">{pestana.titulo}</h1>
-        <p className="vacio">{pestana.vacio}</p>
+        {location.hash === '#diagnostico' ? (
+          <Diagnostico />
+        ) : (
+          <>
+            <h1 className="titulo">{pestana.titulo}</h1>
+            <p className="vacio">{pestana.vacio}</p>
+          </>
+        )}
       </main>
 
       <nav className="pestanas" role="tablist" aria-label="Secciones">
