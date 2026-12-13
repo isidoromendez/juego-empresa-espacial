@@ -34,7 +34,8 @@ export const DESCARGA_MS = 12 * HORA;
 export const REGRESO_MS = 72 * HORA;
 
 const CARGAS = ['Repuestos para la planta', 'Víveres para la base', 'Equipos de perforación', 'Paneles solares', 'Material de laboratorio'];
-const CLIENTES = [{ empresaId: 'e-selene', nombre: 'Selene Minerales' }] as const;
+const CLIENTES = [{ empresaId: 'e-selene' }] as const;
+const nombreDe = (mundo: DatosMundo, empresaId: string): string => mundo.empresas[empresaId]?.nombre ?? 'Un cliente';
 
 export class PedidoInvalido extends Error {
   constructor(mensaje: string) {
@@ -64,7 +65,7 @@ export const manejadorPedidoNuevo: Manejador<DatosMundo> = ({ mundo, evento, aza
   if (abiertos >= MAXIMO_DE_PEDIDOS_ABIERTOS) return { mundo, azar: espera.azar, nuevos: [siguiente] };
   if (mundo.fase === 'induccion' && Object.keys(pedidosDe(mundo)).length === 0) {
     // (propuesta) Primer envío fácil: poca carga, buen pago y una semana para decidir.
-    const facil: Pedido = { id: 'ped-1', empresaId, clienteId: 'e-selene', cliente: 'Selene Minerales', carga: 'Víveres para la base', kg: 250, destino: 'luna', pago: 45_000, venceMs: evento.en + VIGENCIA_INDUCCION_MS, estado: 'abierto' };
+    const facil: Pedido = { id: 'ped-1', empresaId, clienteId: 'e-selene', cliente: nombreDe(mundo, 'e-selene'), carga: 'Víveres para la base', kg: 250, destino: 'luna', pago: 45_000, venceMs: evento.en + VIGENCIA_INDUCCION_MS, estado: 'abierto' };
     return {
       mundo: { ...mundo, pedidos: { ...pedidosDe(mundo), [facil.id]: facil } },
       azar: espera.azar,
@@ -83,7 +84,7 @@ export const manejadorPedidoNuevo: Manejador<DatosMundo> = ({ mundo, evento, aza
     id,
     empresaId,
     clienteId: cliente.empresaId,
-    cliente: cliente.nombre,
+    cliente: nombreDe(mundo, cliente.empresaId),
     carga: CARGAS[k.valor]!,
     kg: kg.valor,
     destino: 'luna',

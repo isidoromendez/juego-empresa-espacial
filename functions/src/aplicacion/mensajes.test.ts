@@ -100,7 +100,7 @@ describe('enviarMensaje con IA', () => {
     const r = await enviar(repo, 'c-p-selene', modelo);
     expect(respuestaGuardada(repo, r).texto).toBe('Dale, jefe, lo veo hoy mismo.');
     expect(modelo.pedidos).toHaveLength(1);
-    expect(modelo.pedidos[0]!.usuario).toContain('Hana Okafor');
+    expect(modelo.pedidos[0]!.usuario).toMatch(/Nombre: [^.]+\./);
     expect(JSON.stringify(repo.mundos.get(mundoDe('u1'))!.anexos)).toContain('uso-ia');
   });
 
@@ -172,7 +172,7 @@ describe('memoria de la conversación', () => {
     await enviar('¿Y qué encontraste?');
     const segundo = modelo.pedidos[1]!.usuario;
     expect(segundo).toContain('Jefe: Primero revisá el combustible');
-    expect(segundo).toContain('Hana Okafor: Recibido, jefe.');
+    expect(segundo).toMatch(/\S+ \S+: Recibido, jefe\./);
     expect(modelo.pedidos[0]!.usuario.match(/Primero revisá/g)).toHaveLength(1); // solo el mensaje actual, sin historial
     expect(segundo.match(/Primero revisá/g)).toHaveLength(1); // el historial no duplica el mensaje de recién
   });
@@ -280,5 +280,40 @@ describe('contratar y despedir (comandos)', () => {
     expect(gasto(repo)).toBe(antes - 6_000);
     expect(repo.mundos.get(mundoDe('u1'))!.proyecciones.has('empresas/e-jugador/legajos/p-piloto')).toBe(false);
     await expect(run(repo, { tipo: 'despedir', personaId: 'p-piloto' })).rejects.toMatchObject({ codigo: 'pedido-invalido' });
+  });
+});
+
+describe('ecosistema de la partida', () => {
+  const crearCon = async (modelo?: ModeloIA) => {
+    const repo = new RepositorioEnMemoria();
+    await ejecutarComando('u1', pedido({ tipo: 'crearPartida', nombreEmpresa: 'Astilleros', rubro: 'astillero', induccion: false }), {
+      reloj: { ahora: () => new Date(T0) },
+      repositorio: repo,
+      huella: huellaSha256,
+      ...(modelo ? { modelo } : {}),
+    });
+    return repo.mundos.get(mundoDe('u1'))!.proyecciones;
+  };
+  const nombres = (d: Map<string, unknown>) => [...d.entries()].filter(([k]) => /^empresas\/e-(orbital|selene)$/.test(k)).map(([, v]) => String((v as Record<string, unknown>)['nombre']));
+
+  it('si contesta la IA, las empresas y la jefa de planta llevan sus nombres', async () => {
+    const modelo = new ModeloFalso(() => ({ orbital: 'Perihelio Cargo', selene: { empresa: 'Mineras del Mare', jefa: 'Elena Quiroga' } }));
+    const d = await crearCon(modelo);
+    expect(nombres(d).sort()).toEqual(['Mineras del Mare', 'Perihelio Cargo']);
+    expect(JSON.stringify([...d.values()])).toContain('Elena Quiroga');
+    expect(modelo.pedidos[0]!.tarea).toBe('ecosistema');
+  });
+
+  it('si la IA devuelve algo inválido o repetido, salen los nombres de la lista y la partida se crea igual', async () => {
+    const d = await crearCon(new ModeloFalso(() => ({ orbital: 'Igual', selene: { empresa: 'igual', jefa: 'Ana Paz' } })));
+    expect(nombres(d)).toHaveLength(2);
+    expect(JSON.stringify([...d.values()])).not.toContain('Ana Paz');
+  });
+
+  it('sin IA también hay nombres, y dos semillas dan mundos con empresas distintas entre sí', async () => {
+    expect(nombres(await crearCon())).toHaveLength(2);
+    const { ecosistemaPorDefecto } = await import('@light-delay/motor');
+    const todos = new Set(Array.from({ length: 12 }, (_, i) => JSON.stringify(ecosistemaPorDefecto(i))));
+    expect(todos.size).toBeGreaterThan(3);
   });
 });

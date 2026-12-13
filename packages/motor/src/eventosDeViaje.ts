@@ -23,10 +23,10 @@ export function sortearEventoDeViaje(azar: EstadoAzar, pedidoId: string, salidaM
   return { evento: { en, tipo: EVENTO_DE_VIAJE, datos: { pedidoId, clase: CLASES[c.valor]! } }, azar: f.azar };
 }
 
-const TEXTOS: Readonly<Record<ClaseDeEvento, (carga: string) => string>> = {
+const TEXTOS: Readonly<Record<ClaseDeEvento, (carga: string, quien: { nombre: string; empresa: string }) => string>> = {
   averia: (carga) => `Jefe, tuvimos una falla menor en el control térmico. La estamos compensando a mano y la carga (${carga.toLowerCase()}) no corre riesgo. Sigo adelante y te aviso si cambia algo.`,
   tormenta: () => 'Jefe, el control de tráfico orbital avisó de una tormenta solar. Mantenemos el rumbo con los sistemas blindados y la tripulación en la zona protegida. Te cuento cuando pase.',
-  cliente: (carga) => `Hola. Soy Hana, de Selene Minerales. Vi que ya salió lo nuestro (${carga.toLowerCase()}). Cuando puedas, me gustaría hablar con vos sobre cómo seguimos trabajando juntos.`,
+  cliente: (carga, q) => `Hola. Soy ${q.nombre.split(' ')[0]}, de ${q.empresa}. Vi que ya salió lo nuestro (${carga.toLowerCase()}). Cuando puedas, me gustaría hablar con vos sobre cómo seguimos trabajando juntos.`,
 };
 
 export const manejadorEventoDeViaje: Manejador<DatosMundo> = ({ mundo, evento, azar }) => {
@@ -52,7 +52,7 @@ export const manejadorEventoDeViaje: Manejador<DatosMundo> = ({ mundo, evento, a
       ...(decision ? [{ tipo: 'decision-nueva', datos: { empresaId: pedido.empresaId, decisionId, titulo: decision.titulo, venceMs: decision.venceMs } }] : []),
       {
         tipo: 'mensaje-de-iniciativa',
-        datos: { id: `ini-${pedidoId}-${clase}`, canalId: idDeCanal(personaId), texto: TEXTOS[clase](pedido.carga), txMs: evento.en, demoraMs },
+        datos: { id: `ini-${pedidoId}-${clase}`, canalId: idDeCanal(personaId), texto: TEXTOS[clase](pedido.carga, { nombre: persona.nombre, empresa: mundo.empresas[persona.empresaId ?? '']?.nombre ?? 'el cliente' }), txMs: evento.en, demoraMs },
       },
     ],
   };

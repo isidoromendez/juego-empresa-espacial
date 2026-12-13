@@ -23,4 +23,5 @@ export * from './informe.js';
 export * from './pedidos.js';
 export * from './eventosDeViaje.js';
 export * from './decisiones.js';
+export * from './ecosistema.js';
 export * from './lugares.js';
