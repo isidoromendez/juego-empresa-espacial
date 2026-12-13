@@ -30,7 +30,7 @@ describe('RepositorioFirestore (emulador)', () => {
     expect(r).toEqual({ tipo: 'partida-creada', mundoId: mundoDe(uid) });
 
     const base = db.doc(`mundos/${mundoDe(uid)}`);
-    expect((await base.get()).data()).toEqual({ miembros: [uid] });
+    expect((await base.get()).data()).toMatchObject({ miembros: [uid], ultimaAperturaMs: expect.any(Number), proximoEventoMs: expect.any(Number) });
     expect((await base.collection('nucleo').doc('actual').get()).exists).toBe(true);
     expect((await base.collection('empresas').doc('e-jugador').get()).data()).toMatchObject({ duenoUid: uid });
     expect((await base.collection('empresas').doc('e-jugador').collection('activos').doc('a-nave').get()).exists).toBe(true);
