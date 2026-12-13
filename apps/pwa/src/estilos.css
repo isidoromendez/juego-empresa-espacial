@@ -174,3 +174,5 @@ body {
 .opcion-detalle { color: var(--gris); font-size: 0.85rem; }
 .formulario .boton { align-self: stretch; }
 .opcion:disabled { opacity: 0.5; cursor: default; }
+.informe { margin-top: 6px; line-height: 1.5; font-size: 0.95rem; }
+.informe .etiqueta { display: block; margin-bottom: 2px; }

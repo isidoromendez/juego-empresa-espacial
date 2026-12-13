@@ -62,7 +62,7 @@ export function proyectar(nucleo: Nucleo): readonly Proyeccion[] {
     if (p.candidatura) {
       salida.push({
         ruta: `empresas/${p.candidatura.empresaId}/candidaturas/${p.id}`,
-        datos: { nombre: p.nombre, puesto: p.puesto, sueldoPedido: p.candidatura.sueldoPedido, avisoId: p.candidatura.avisoId, lugar: lugar(p.ubicacion) },
+        datos: { nombre: p.nombre, puesto: p.puesto, sueldoPedido: p.candidatura.sueldoPedido, avisoId: p.candidatura.avisoId, informe: p.candidatura.informe ?? null, lugar: lugar(p.ubicacion) },
       });
     }
     salida.push({

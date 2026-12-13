@@ -1,13 +1,13 @@
 import { PedidoComando, type RespuestaComando, mundoDe } from '@light-delay/modelo';
-import { AvisoInvalido, EMPRESA_DEL_JUGADOR, type Json, publicarAviso, aplicarPropuestas, crearPartida, migrar, personaDeCanal, planificarMensaje } from '@light-delay/motor';
+import { AvisoInvalido, EMPRESA_DEL_JUGADOR, type HechosDelInforme, type Json, type Nucleo, RRHH_DEL_JUGADOR, guardarInforme, hechosDelInforme, informeBase, publicarAviso, aplicarPropuestas, crearPartida, migrar, personaDeCanal, planificarMensaje } from '@light-delay/motor';
 import type { Huella } from '../puertos/huella.js';
 import type { CuotaIA } from '../puertos/cuotaIA.js';
-import type { ModeloIA } from '../puertos/modeloIA.js';
+import type { ModeloIA, PedidoIA } from '../puertos/modeloIA.js';
 import type { Reloj } from '../puertos/reloj.js';
 import type { RepositorioMundo } from '../puertos/repositorioMundo.js';
 import { operacionDeAvance } from './avance.js';
 import { CONFIGURACION_POR_DEFECTO } from './configuracion.js';
-import { EsquemaRespuesta, type RespuestaIA, SISTEMA_RESPONDER, usuarioParaResponder } from './contextoIA.js';
+import { EsquemaInforme, EsquemaRespuesta, FORMATO_INFORME, type RespuestaIA, SISTEMA_INFORME, SISTEMA_RESPONDER, usuarioParaInforme, usuarioParaResponder } from './contextoIA.js';
 import { MundoInexistente, crearEnUnidad, ejecutarEnUnidad } from './unidadDeTrabajo.js';
 
 export type CodigoDeError = 'no-autenticado' | 'pedido-invalido' | 'sin-partida';
@@ -41,11 +41,27 @@ const aJson = (x: unknown): Json => JSON.parse(JSON.stringify(x)) as Json;
 
 const ESPERA_MAXIMA_IA_MS = 15_000;
 
-/** Pide la respuesta a la IA fuera de toda transacción. Si no hay modelo, falla o tarda, devuelve `null` y se usa la plantilla. */
-async function respuestaDeIA(deps: Dependencias, uid: string, personaId: string, canalId: string, texto: string, idempotencia: string): Promise<{ r: RespuestaIA; uso: unknown } | null> {
+/** Llama al modelo con cupo diario, espera máxima y devolución del cupo si falla. `null` = usar la plantilla. */
+async function llamarModelo<T>(deps: Dependencias, uid: string, pedido: PedidoIA<T>): Promise<{ salida: T; uso: unknown } | null> {
   if (!deps.modelo) return null;
   const dia = deps.reloj.ahora().toISOString().slice(0, 10);
   let reservada = false;
+  try {
+    if (deps.cuota) {
+      if (!(await deps.cuota.reservar(uid, dia, deps.cuotaDiariaIA ?? CONFIGURACION_POR_DEFECTO.cuotaDiariaIA))) return null; // sin cupo: plantilla
+      reservada = true;
+    }
+    const timeout = new Promise<never>((_, rechazar) => setTimeout(() => rechazar(new Error('La IA tardó demasiado')), ESPERA_MAXIMA_IA_MS));
+    return await Promise.race([deps.modelo.generar(pedido), timeout]);
+  } catch {
+    if (reservada) await deps.cuota?.devolver(uid, dia).catch(() => undefined); // la llamada falló: el cupo no se gasta
+    return null;
+  }
+}
+
+/** Pide la respuesta a la IA fuera de toda transacción. Si no hay modelo, falla o tarda, devuelve `null` y se usa la plantilla. */
+async function respuestaDeIA(deps: Dependencias, uid: string, personaId: string, canalId: string, texto: string, idempotencia: string): Promise<{ r: RespuestaIA; uso: unknown } | null> {
+  if (!deps.modelo) return null;
   try {
     const previo = await deps.repositorio.transaccion(mundoDe(uid), async (tx) => ({
       comando: await tx.leerComando(idempotencia),
@@ -53,19 +69,20 @@ async function respuestaDeIA(deps: Dependencias, uid: string, personaId: string,
       recientes: await tx.leerMensajesRecientes(`empresas/${EMPRESA_DEL_JUGADOR}/canales/${canalId}/mensajes`, 8),
     }));
     if (previo.comando || !previo.nucleo) return null; // ya procesado (no se gasta IA) o sin mundo
-    if (deps.cuota) {
-      if (!(await deps.cuota.reservar(uid, dia, deps.cuotaDiariaIA ?? CONFIGURACION_POR_DEFECTO.cuotaDiariaIA))) return null; // sin cupo: plantilla
-      reservada = true;
-    }
     const nucleo = migrar(previo.nucleo.guardado);
     const pedido = { tarea: 'responder' as const, sistema: SISTEMA_RESPONDER, usuario: usuarioParaResponder(nucleo, personaId, texto, previo.recientes), esquema: EsquemaRespuesta, limiteTokensSalida: 300 };
-    const timeout = new Promise<never>((_, rechazar) => setTimeout(() => rechazar(new Error('La IA tardó demasiado')), ESPERA_MAXIMA_IA_MS));
-    const { salida, uso } = await Promise.race([deps.modelo.generar(pedido), timeout]);
-    return { r: salida, uso };
+    const r = await llamarModelo(deps, uid, pedido);
+    return r && { r: r.salida, uso: r.uso };
   } catch {
-    if (reservada) await deps.cuota?.devolver(uid, dia).catch(() => undefined); // la llamada falló: el cupo no se gasta
     return null;
   }
+}
+
+/** Redacta el informe de RRHH con la IA; `null` si no hay IA, no hay cupo o falla (entonces va la plantilla). */
+async function informeDeIA(deps: Dependencias, uid: string, nucleo: Nucleo, rrhhId: string, hechos: HechosDelInforme): Promise<{ texto: string; uso: unknown } | null> {
+  const pedido = { tarea: 'informe' as const, sistema: SISTEMA_INFORME, usuario: usuarioParaInforme(nucleo, rrhhId, hechos), esquema: EsquemaInforme, limiteTokensSalida: 300, formatoJson: FORMATO_INFORME };
+  const r = await llamarModelo(deps, uid, pedido);
+  return r && { texto: r.salida.texto, uso: r.uso };
 }
 
 /** Caso de uso: valida el pedido y ejecuta el comando. */
@@ -157,6 +174,34 @@ export async function ejecutarComando(uid: string | undefined, datos: unknown, d
         if (e instanceof MundoInexistente) throw new ErrorDeComando('sin-partida', 'Todavía no creaste tu empresa.');
         throw e;
       }
+    }
+    case 'pedirInforme': {
+      const mundoId = mundoDe(uid);
+      const leido = await deps.repositorio.transaccion(mundoId, async (tx) => ({ comando: await tx.leerComando(idempotencia), nucleo: await tx.leerNucleo() }));
+      if (!leido.nucleo) throw new ErrorDeComando('sin-partida', 'Todavía no creaste tu empresa.');
+      const nucleoLeido = migrar(leido.nucleo.guardado);
+      let hechos: HechosDelInforme;
+      try {
+        hechos = hechosDelInforme(nucleoLeido, EMPRESA_DEL_JUGADOR, cmd.candidatoId, RRHH_DEL_JUGADOR.id);
+      } catch (e) {
+        throw new ErrorDeComando('pedido-invalido', (e as Error).message);
+      }
+      const yaTiene = nucleoLeido.mundo.personas[cmd.candidatoId]?.candidatura?.informe;
+      // Si ya hay informe (o el comando ya se procesó) no se gasta IA.
+      const ia = yaTiene || leido.comando ? null : await informeDeIA(deps, uid, nucleoLeido, RRHH_DEL_JUGADOR.id, hechos);
+      const r = await ejecutarEnUnidad(deps.repositorio, deps.huella, {
+        mundoId,
+        idempotencia,
+        ahoraMs: ahora.getTime(),
+        operacion: (n) => {
+          const existente = n.mundo.personas[cmd.candidatoId]?.candidatura?.informe;
+          const texto = existente ?? ia?.texto ?? informeBase(hechos);
+          const respuesta: RespuestaComando = { tipo: 'informe', candidatoId: cmd.candidatoId, texto };
+          const anexos = ia && !existente ? [{ datos: { tipo: 'uso-ia', enMs: ahora.getTime(), tarea: 'informe', uso: aJson(ia.uso) } }] : [];
+          return { nucleo: guardarInforme(n, cmd.candidatoId, texto), respuesta, anexos };
+        },
+      });
+      return r.respuesta as RespuestaComando;
     }
     case 'crearPartida': {
       const mundoId = mundoDe(uid);

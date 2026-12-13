@@ -37,7 +37,7 @@ export class ModeloGemini implements ModeloIA {
     const t0 = Date.now();
     const r = await ai.generate({
       model: googleAI.model(this.modelo),
-      system: `${pedido.sistema}\n${FORMATO}`,
+      system: `${pedido.sistema}\n${pedido.formatoJson ?? FORMATO}`,
       prompt: pedido.usuario,
       config: { maxOutputTokens: pedido.limiteTokensSalida, temperature: 0.8 },
     });
