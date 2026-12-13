@@ -8,11 +8,11 @@ import { type EstadoAzar, enteroEntre } from './azar.js';
 import { UBICACION_DEL_JUGADOR, idDeCanal } from './comunicaciones.js';
 import { demoraSenialSegundos } from './espacio.js';
 import type { DatosMundo } from './nucleo.js';
+import { type ClaseDeEvento, DECISION_VENCE, PLANTILLAS, PLAZO_DE_DECISION_MS } from './decisiones.js';
 import { ubicacionEnTrayectoria } from './trayectoria.js';
 
 export const EVENTO_DE_VIAJE = 'evento-de-viaje';
 
-export type ClaseDeEvento = 'averia' | 'tormenta' | 'cliente';
 const CLASES: readonly ClaseDeEvento[] = ['averia', 'tormenta', 'cliente'];
 
 /** Ocurre entre el 25 % y el 75 % del viaje (propuesta). */
@@ -39,9 +39,15 @@ export const manejadorEventoDeViaje: Manejador<DatosMundo> = ({ mundo, evento, a
   if (!persona || !personaId) return { mundo, azar };
   const desde = clase === 'cliente' ? persona.ubicacion : nave?.trayectoria ? ubicacionEnTrayectoria(nave.trayectoria, evento.en) : persona.ubicacion;
   const demoraMs = Math.round(demoraSenialSegundos(UBICACION_DEL_JUGADOR, desde, evento.en) * 1000);
+  const plantilla = clase === 'cliente' ? undefined : PLANTILLAS[clase];
+  const decisionId = `dec-${pedidoId}`;
+  const decision = plantilla
+    ? { id: decisionId, empresaId: pedido.empresaId, pedidoId, ...plantilla, venceMs: evento.en + demoraMs + PLAZO_DE_DECISION_MS, estado: 'abierta' as const }
+    : undefined;
   return {
-    mundo,
+    mundo: decision ? { ...mundo, decisiones: { ...(mundo.decisiones ?? {}), [decisionId]: decision } } : mundo,
     azar,
+    nuevos: decision ? [{ en: decision.venceMs, tipo: DECISION_VENCE, datos: { decisionId } }] : [],
     salidas: [
       {
         tipo: 'mensaje-de-iniciativa',

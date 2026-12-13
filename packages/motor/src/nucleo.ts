@@ -65,6 +65,32 @@ export interface Activo {
   readonly pilotoId?: string;
 }
 
+/** Una opción de una decisión: cuesta algo y tiene un riesgo de salir mal. */
+export interface OpcionDeDecision {
+  readonly id: string;
+  readonly texto: string;
+  /** Créditos que salen de la caja al elegirla. */
+  readonly costo: number;
+  /** Probabilidad (0 a 1) de que salga mal. */
+  readonly riesgo: number;
+}
+
+/** Algo que el dueño debe resolver antes de que venza; si no, se toma la opción por defecto. */
+export interface Decision {
+  readonly id: string;
+  readonly empresaId: string;
+  readonly pedidoId: string;
+  readonly titulo: string;
+  readonly texto: string;
+  readonly opciones: readonly OpcionDeDecision[];
+  readonly porDefecto: string;
+  readonly venceMs: number;
+  readonly estado: 'abierta' | 'resuelta';
+  readonly elegida?: string;
+  readonly porOmision?: boolean;
+  readonly salioMal?: boolean;
+}
+
 /** Un envío a la Luna que pide un cliente. */
 export interface Pedido {
   readonly id: string;
@@ -95,6 +121,8 @@ export interface DatosMundo {
   readonly avisos?: Readonly<Record<string, Aviso>>;
   /** Pedidos de clientes (ausente en los mundos anteriores a la etapa 6: se lee como vacío). */
   readonly pedidos?: Readonly<Record<string, Pedido>>;
+  /** Decisiones pendientes y resueltas (ausente antes de la 6.4). */
+  readonly decisiones?: Readonly<Record<string, Decision>>;
 }
 
 /** Reloj, azar, contador de eventos, agenda y datos del mundo. */
