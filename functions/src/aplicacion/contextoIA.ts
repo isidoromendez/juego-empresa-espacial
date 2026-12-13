@@ -4,7 +4,7 @@
  * A la IA se le dice cómo es la persona y cómo es su trato con el dueño, en palabras; los números de la
  * relación nunca salen del motor. La IA solo escribe texto y propone: el motor valida cada propuesta.
  */
-import { EMPRESA_DEL_JUGADOR, type HechosDelInforme, type Nucleo, type Persona, describirRelacion } from '@light-delay/motor';
+import { EMPRESA_DEL_JUGADOR, RRHH_DEL_JUGADOR, type HechosDelInforme, type Nucleo, type Persona, describirRelacion } from '@light-delay/motor';
 import { MODULOS_DE_OPERACIONES } from '@light-delay/modelo';
 import { z } from 'zod';
 
@@ -50,7 +50,7 @@ const ESTADOS: Readonly<Record<string, string>> = {
 };
 
 /** Lo único que la persona puede dar por cierto: las naves de la empresa del jugador y su estado. */
-export function hechosDelMundo(nucleo: Nucleo): string {
+export function hechosDelMundo(nucleo: Nucleo, personaId?: string): string {
   const naves = Object.values(nucleo.mundo.activos)
     .filter((a) => a.empresaId === EMPRESA_DEL_JUGADOR)
     .sort((a, b) => a.id.localeCompare(b.id))
@@ -60,7 +60,13 @@ export function hechosDelMundo(nucleo: Nucleo): string {
     .filter((a) => a.empresaId === EMPRESA_DEL_JUGADOR)
     .map((a) => `aviso de ${a.puesto.toLowerCase()} ${a.estado === 'abierto' ? 'abierto' : 'cerrado'} (${a.recibidos} de ${a.esperados} candidatos recibidos)`);
   const contratacion = avisos.length ? `Contratación: ${avisos.join('; ')}.` : 'Contratación: no hay avisos publicados.';
-  return `${flota}. ${contratacion} No hay otros cargueros, lanzamientos ni cargas programados en este momento.`;
+  // La jefa de RRHH es la que recibe a los candidatos: sabe quiénes son, qué piden y lo que informó de cada uno.
+  const candidatos = personaId === RRHH_DEL_JUGADOR.id ? Object.values(nucleo.mundo.personas)
+    .filter((c) => c.candidatura?.empresaId === EMPRESA_DEL_JUGADOR)
+    .sort((a, b) => a.id.localeCompare(b.id))
+    .map((c) => `${c.nombre} (${c.puesto.toLowerCase()}, pide ${c.candidatura!.sueldoPedido} por mes; ${c.candidatura!.informe ? `tu informe al jefe: "${c.candidatura!.informe.slice(0, 300)}"` : 'todavía no te pidió el informe, así que no tenés una impresión para contar'})`) : [];
+  const postulantes = candidatos.length ? ` Candidatos en la lista del jefe: ${candidatos.join('; ')}.` : '';
+  return `${flota}. ${contratacion}${postulantes} No hay otros cargueros, lanzamientos ni cargas programados en este momento.`;
 }
 
 /** Usuario: lo variable. `recientes` son los últimos mensajes de la conversación, del más viejo al más nuevo. */
@@ -78,7 +84,7 @@ export function usuarioParaResponder(
     `PERSONA: ${descripcionDePersona(p)}`,
     `EMPRESA: ${empresa ? `${empresa.nombre} (${empresa.rubro})` : 'independiente'}.`,
     `TRATO CON EL JEFE: ${relacion ? describirRelacion(relacion).join(', ') : 'recién se conocen'}.`,
-    `HECHOS DEL MUNDO: ${hechosDelMundo(nucleo)}`,
+    `HECHOS DEL MUNDO: ${hechosDelMundo(nucleo, personaId)}`,
     'CONVERSACIÓN:',
     ...recientes.slice(-8).map((m) => `${m.de === 'jugador' ? 'Jefe' : p.nombre}: ${m.texto}`),
     `Jefe: ${mensajeDelJugador}`,

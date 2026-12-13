@@ -206,3 +206,5 @@ Isidoro aprobó la arquitectura técnica. Detalle en [arquitectura.md](arquitect
 - **(propuesta)** Botón "Descartar" por candidato, con confirmación: el candidato sale de la lista, no cuesta nada y no se puede deshacer. Si se descartan todos, se puede publicar otro aviso del mismo puesto.
 - La lista de avisos solo muestra los abiertos; antes quedaba "Piloto 3 de 3 candidatos" después de contratar.
 - **Decidido por Isidoro (13/12/2026):** para cerrar el MVP el juego se enfoca en el ejemplo de logística. Los otros rubros (la plantilla de IA solo cambia nombres y módulos; el primer pedido sigue siendo de víveres) se ven después.
+
+- **(propuesta)** La jefa de RRHH recibe en su contexto de IA la lista de candidatos del jefe: nombre, puesto, sueldo pedido y el informe que ya escribió de cada uno (o que todavía no se lo pidieron). Nunca los rasgos ni los defectos ocultos. Los demás personajes no ven esa lista.

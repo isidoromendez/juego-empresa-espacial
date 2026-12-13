@@ -1,4 +1,4 @@
-import { crearPartida, publicarAviso } from '@light-delay/motor';
+import { avanzarMundo, crearPartida, guardarInforme, publicarAviso } from '@light-delay/motor';
 import { describe, expect, it } from 'vitest';
 import { EsquemaRespuesta, SISTEMA_RESPONDER, usuarioParaResponder } from './contextoIA.js';
 
@@ -27,6 +27,18 @@ describe('contexto para la IA', () => {
     expect(usuarioParaResponder(n(), 'p-rrhh', 'hola')).toContain('Contratación: no hay avisos publicados.');
     const conAviso = publicarAviso(n(), 'e-jugador', 'Piloto', 0).nucleo;
     expect(usuarioParaResponder(conAviso, 'p-rrhh', 'hola')).toContain('aviso de piloto abierto (0 de 3 candidatos recibidos)');
+  });
+
+  it('la jefa de RRHH conoce a los candidatos, lo que piden y su propio informe; los demás no', () => {
+    const base = avanzarMundo(publicarAviso(n(), 'e-jugador', 'Piloto', 0).nucleo, 40 * 3_600_000).nucleo;
+    const [a, b] = Object.values(base.mundo.personas).filter((p) => p.candidatura).sort((x, y) => x.id.localeCompare(y.id));
+    const conInforme = guardarInforme(base, a!.id, 'Me pareció prolija, sin nada preocupante.');
+    const u = usuarioParaResponder(conInforme, 'p-rrhh', 'contame de los candidatos');
+    expect(u).toContain(`${a!.nombre} (piloto, pide ${a!.candidatura!.sueldoPedido} por mes; tu informe al jefe: "Me pareció prolija`);
+    expect(u).toContain(`${b!.nombre} (piloto, pide ${b!.candidatura!.sueldoPedido} por mes; todavía no te pidió el informe`);
+    const lista = u.slice(u.indexOf('Candidatos en la lista'), u.indexOf('No hay otros cargueros'));
+    expect(lista).not.toMatch(/rasgos|defectos|cautela|temerario|ambicion|empatia/i); // lo oculto del candidato no sale
+    expect(usuarioParaResponder(conInforme, 'p-orbital', 'hola')).not.toContain('Candidatos en la lista');
   });
 
   it('lo variable va al final y la conversación reciente se limita', () => {
