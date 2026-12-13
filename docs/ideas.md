@@ -12,6 +12,7 @@ Cómo se anota cada idea: **Qué es**, **Por qué**, **Cómo encaja** (con la ar
 | 2 | [Onboarding guiado por un miembro del equipo](#2-onboarding-guiado-por-un-miembro-del-equipo) | 13/12/2026 | idea |
 | 3 | [Traer tu propia clave de IA (proveedor y modelo a elección)](#3-traer-tu-propia-clave-de-ia-proveedor-y-modelo-a-elección) | 13/12/2026 | idea |
 | 4 | [Varias empresas por cuenta (grupo de empresas)](#4-varias-empresas-por-cuenta-grupo-de-empresas) | 13/12/2026 | idea |
+| 5 | [Página web del juego](#5-página-web-del-juego) | 13/12/2026 | idea |
 
 ## 1. Versión para la tele (Android TV)
 
@@ -48,4 +49,13 @@ Cómo se anota cada idea: **Qué es**, **Por qué**, **Cómo encaja** (con la ar
 - **Cómo encaja:** todo cuelga de `mundos/{mundoId}` y hoy hay un mundo por persona (id `m-{uid}`, [decisiones.md](decisiones.md)). El cambio ya se anticipó como de esfuerzo moderado: el id pasaría a ser un registro de miembros, no derivado del uid. La pantalla necesita un selector de empresa; los canales, avisos y el estado siguen siendo por empresa.
 - **A resolver:** (1) ¿Cada empresa vive en su propio mundo, con su reloj, o varias empresas del mismo dueño comparten un mundo (y pueden hacer negocios entre sí)? Es la misma pregunta de fondo que el multijugador y la hibernación ([preguntas-abiertas.md](preguntas-abiertas.md)). (2) Costo: cada empresa activa suma IA, lecturas y eventos programados, y la hibernación (3 días hoy) ayuda solo con las que se dejan de usar. Hay que decidir qué cuenta contra el límite del plan gratis y cuántas empresas permite cada plan. (3) Avisos push: tope diario y agrupación por cuenta, con indicación de qué empresa avisa. (4) ¿Se ven datos agregados del grupo (caja total, alertas de todas) o solo una empresa a la vez? (5) Conexión con la idea 3: una clave propia de IA sirve para todas las empresas de la cuenta.
 - **Costo o riesgo:** medio; toca el modelo de datos y el costo por jugador, pero no el motor.
+- **Estado:** idea.
+
+## 5. Página web del juego
+
+- **Qué es:** una buena página del juego que motive y explique: cómo funciona, por qué está bueno, cómo se instala y se usa, casos de uso, animaciones y otros detalles de diseño (el diseño se encara después). Más adelante, secciones en tiempo real pensadas para cuando llegue el multijugador.
+- **Por qué:** hoy el juego solo se encuentra con el link; una página sirve para explicar la idea (la demora de señal, la empresa en el espacio) a quien no la conoce y para convertir visitas en jugadores.
+- **Cómo encaja:** la PWA ya se publica en Firebase Hosting (`light-delay.web.app`). Hosting permite varios sitios en el mismo proyecto, así que la página podría vivir aparte de la app (por ejemplo la portada en un sitio y el juego en otro) sin tocar el backend. "Descargar" en la práctica es instalar la PWA desde el navegador (sin tienda), así que la página tendría que explicar ese paso en iPhone y en Android. Las animaciones pueden mostrar la mecánica central: mensajes que llegan con la demora de la luz y cuentas regresivas con Δt, con la estética de la consola de misión ([ui.md](ui.md)).
+- **A resolver:** (1) Si la página es un sitio aparte o una ruta de la misma PWA (afecta el peso de la app y el SEO). (2) Qué se promete: nada del multijugador ni de la suscripción hasta que estén decididos; el límite del plan gratis tampoco está definido. (3) Chequeo formal del nombre (marcas, dominios, tiendas) antes de publicar ([preguntas-abiertas.md](preguntas-abiertas.md)), y dominio propio. (4) Qué sería "tiempo real" en la página sin multijugador (por ejemplo la posición real de los planetas de hoy, que ya calcula el motor con efemérides); con multijugador, datos vivos del mundo compartido, cuidando privacidad y costo de lecturas. (5) Idioma: castellano primero, como el juego. (6) Cómo se mide si funciona (visitas que instalan), sin sumar Analytics si no se decide.
+- **Costo o riesgo:** bajo en infraestructura (Hosting estático); el trabajo está en el diseño, el texto y las animaciones. Riesgo de prometer de más antes de que el juego lo cumpla.
 - **Estado:** idea.
