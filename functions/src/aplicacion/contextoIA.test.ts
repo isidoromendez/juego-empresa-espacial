@@ -1,4 +1,4 @@
-import { crearPartida } from '@light-delay/motor';
+import { crearPartida, publicarAviso } from '@light-delay/motor';
 import { describe, expect, it } from 'vitest';
 import { EsquemaRespuesta, SISTEMA_RESPONDER, usuarioParaResponder } from './contextoIA.js';
 
@@ -21,6 +21,12 @@ describe('contexto para la IA', () => {
     expect(u).toContain('LN-CG-0001');
     expect(u).toContain('No hay otros cargueros, lanzamientos ni cargas programados');
     expect(SISTEMA_RESPONDER).toContain('HECHOS DEL MUNDO');
+  });
+
+  it('los hechos incluyen los avisos publicados y cuántos candidatos llegaron', () => {
+    expect(usuarioParaResponder(n(), 'p-rrhh', 'hola')).toContain('Contratación: no hay avisos publicados.');
+    const conAviso = publicarAviso(n(), 'e-jugador', 'Piloto', 0).nucleo;
+    expect(usuarioParaResponder(conAviso, 'p-rrhh', 'hola')).toContain('aviso de piloto abierto (0 de 3 candidatos recibidos)');
   });
 
   it('lo variable va al final y la conversación reciente se limita', () => {
