@@ -4,6 +4,7 @@ import { Diagnostico } from './Diagnostico.js';
 import { Equipo } from './Equipo.js';
 import { Ingreso } from './Ingreso.js';
 import { Partida } from './Partida.js';
+import { Hoy } from './Hoy.js';
 import { PESTANAS, PESTANA_INICIAL, type PestanaId } from './pestanas.js';
 import { salir, useSesion } from './sesion.js';
 
@@ -34,7 +35,7 @@ function Consola({ uid }: { uid: string }) {
         ) : (
           <>
             <h1 className="titulo">{pestana.titulo}</h1>
-            {pestana.id === 'operaciones' ? <Partida uid={uid} /> : pestana.id === 'equipo' ? <Equipo uid={uid} /> : pestana.id === 'canales' ? <Canales uid={uid} /> : <p className="vacio">{pestana.vacio}</p>}
+            {pestana.id === 'operaciones' ? <Partida uid={uid} /> : pestana.id === 'equipo' ? <Equipo uid={uid} /> : pestana.id === 'canales' ? <Canales uid={uid} /> : pestana.id === 'hoy' ? <Hoy uid={uid} irA={setActiva} /> : null}
           </>
         )}
       </main>
