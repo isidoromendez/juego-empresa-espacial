@@ -27,6 +27,9 @@ service cloud.firestore {
 
       // Dispositivos con push (PR 7.2): la PWA registra y quita los suyos. El token es un texto largo
       // que le da FCM; `avisosDia` (el tope diario) queda cerrado: solo lo toca el servidor.
+      // Gasto de IA por día (PR 8.4): lo escribe el servidor; cada persona lee el suyo.
+      match /usoIA/{dia} { allow read: if request.auth != null && request.auth.uid == uid; }
+
       match /dispositivos/{id} {
         allow read: if request.auth != null && request.auth.uid == uid;
         allow create, update: if request.auth != null

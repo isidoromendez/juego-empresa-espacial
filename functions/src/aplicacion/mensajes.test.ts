@@ -352,3 +352,20 @@ describe('plantilla del rubro al crear la partida', () => {
     expect(guardada(await crear('turismo orbital'))).toContain('"origen":"respaldo"');
   });
 });
+
+describe('tablero de costo de IA', () => {
+  it('cada llamada lograda suma su uso al día; una que falla no suma', async () => {
+    const cuota = new CuotaEnMemoria();
+    const ok = new ModeloFalso((p) => p.tarea === 'plantilla'
+      ? { nombres: { trabajo: 'visita', trabajos: 'visitas', activo: 'cápsula', activos: 'cápsulas' }, modulos: ['cartera'], tiposDeTrabajo: ['vuelo'] }
+      : { orbital: 'Perihelio Cargo', selene: { empresa: 'Mineras del Mare', jefa: 'Elena Quiroga' } });
+    const deps = (modelo: ModeloIA, uid: string) => ({ reloj: { ahora: () => new Date(T0) }, repositorio: new RepositorioEnMemoria(), huella: huellaSha256, modelo, cuota, uid });
+    const d1 = deps(ok, 'u1');
+    await ejecutarComando('u1', pedido({ tipo: 'crearPartida', nombreEmpresa: 'A', rubro: 'turismo orbital', induccion: false }), d1);
+    expect(cuota.registros.map((r) => r.tarea)).toEqual(['ecosistema', 'plantilla']);
+    expect(cuota.registros[0]!.uso.tokensEntrada).toBeGreaterThan(0);
+    const roto = new ModeloFalso(() => { throw new Error('caído'); });
+    await ejecutarComando('u2', pedido({ tipo: 'crearPartida', nombreEmpresa: 'B', rubro: 'turismo orbital', induccion: false }), deps(roto, 'u2'));
+    expect(cuota.registros).toHaveLength(2);
+  });
+});

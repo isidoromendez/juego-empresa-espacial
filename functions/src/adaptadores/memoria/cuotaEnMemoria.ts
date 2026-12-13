@@ -1,7 +1,9 @@
 import type { CuotaIA } from '../../puertos/cuotaIA.js';
+import type { TipoTrabajoIA, UsoIA } from '../../puertos/modeloIA.js';
 
 export class CuotaEnMemoria implements CuotaIA {
   readonly usos = new Map<string, number>();
+  readonly registros: { uid: string; dia: string; tarea: TipoTrabajoIA; uso: UsoIA }[] = [];
   async reservar(uid: string, dia: string, limite: number): Promise<boolean> {
     const k = `${uid}/${dia}`;
     const n = this.usos.get(k) ?? 0;
@@ -12,5 +14,8 @@ export class CuotaEnMemoria implements CuotaIA {
   async devolver(uid: string, dia: string): Promise<void> {
     const k = `${uid}/${dia}`;
     this.usos.set(k, Math.max(0, (this.usos.get(k) ?? 0) - 1));
+  }
+  async registrar(uid: string, dia: string, tarea: TipoTrabajoIA, uso: UsoIA): Promise<void> {
+    this.registros.push({ uid, dia, tarea, uso });
   }
 }

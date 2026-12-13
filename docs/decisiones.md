@@ -190,3 +190,8 @@ Isidoro aprobó la arquitectura técnica. Detalle en [arquitectura.md](arquitect
 - **(propuesta)** Sin conexión la app muestra un aviso y sigue mostrando lo último leído (caché local de Firestore). Los comandos no se encolan: si no hay red, el error lo dice y se reintenta a mano.
 - **(propuesta)** Los errores se explican en castellano sin detalles técnicos; los mensajes que escribe el servidor para el jugador (por ejemplo "No alcanza la caja") se conservan.
 - **Pendiente:** tablero de costo de IA (los usos ya se guardan como anexos `uso-ia`) y playtest de una semana.
+
+## Propuestas del 13/12/2026 (pulido, PR 8.4 parte 2: costo de IA)
+
+- **(propuesta)** Cada llamada lograda a la IA suma tokens y tiempo al contador del día (`usuarios/{uid}/usoIA/{día}`). Cada persona lee el suyo; escribe solo el servidor. El tablero está en `#diagnostico`: llamadas, tokens y costo estimado de los últimos 7 días con uso.
+- **(propuesta)** El precio por millón de tokens es una constante estimada (`PRECIO_POR_MILLON`); la cuenta real es la de facturación de Google Cloud. Hay que verificarla contra la tarifa vigente.
