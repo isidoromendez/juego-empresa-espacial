@@ -1,0 +1,55 @@
+import { describe, expect, it } from 'vitest';
+import { avanzarMundo, avanzarResumido, asegurarAgenda, proximoEventoDelMundo } from './mundo.js';
+import { crearPartida } from './partida.js';
+
+const T0 = Date.parse('2026-12-12T00:00:00Z');
+const MES = 31 * 24 * 3600 * 1000;
+const partida = () => crearPartida({ semilla: 1, ahoraMs: T0, duenoUid: 'u1', nombreEmpresa: 'X', rubro: 'y' });
+const caja = (n: ReturnType<typeof partida>) => n.mundo.empresas['e-jugador']!.finanzas.caja;
+
+describe('mundo en marcha', () => {
+  it('la partida nueva ya tiene agendados los pagos del jugador, y no los de las simuladas', () => {
+    const n = partida();
+    expect(n.agenda).toHaveLength(2);
+    expect(n.agenda.every((e) => (e.datos as { empresaId: string }).empresaId === 'e-jugador')).toBe(true);
+    expect(proximoEventoDelMundo(n)).toBe(n.agenda[0]!.en);
+  });
+
+  it('asegurarAgenda no duplica lo ya agendado', () => {
+    const n = partida();
+    expect(asegurarAgenda(n)).toBe(n);
+  });
+
+  it('antes del primer pago no pasa nada; al pasarlo se descuenta', () => {
+    const n = partida();
+    expect(avanzarMundo(n, T0 + 1000).procesados).toBe(0);
+    const r = avanzarMundo(n, T0 + 2 * MES);
+    expect(r.procesados).toBeGreaterThanOrEqual(4);
+    expect(caja(r.nucleo)).toBeLessThan(150_000);
+    expect(r.salidas.some((s) => s.tipo === 'movimientos')).toBe(true);
+  });
+
+  it('avanzar de a tramos da lo mismo que de una vez', () => {
+    const n = partida();
+    const junto = avanzarMundo(n, T0 + 4 * MES).nucleo;
+    const partes = avanzarMundo(avanzarMundo(n, T0 + MES).nucleo, T0 + 4 * MES).nucleo;
+    expect(partes).toEqual(junto);
+  });
+
+  it('el resumido deja el mismo estado y un solo resumen por empresa', () => {
+    const n = partida();
+    const normal = avanzarMundo(n, T0 + 6 * MES);
+    const r = avanzarResumido(n, T0 + 6 * MES);
+    expect(r.nucleo).toEqual(normal.nucleo);
+    expect(r.salidas).toHaveLength(1);
+    expect(r.resumen).toHaveLength(1);
+    expect(r.resumen[0]).toMatchObject({ empresaId: 'e-jugador', cajaBaja: true });
+    expect(r.resumen[0]!.sueldos).toBeGreaterThan(0);
+    expect(150_000 - r.resumen[0]!.sueldos - r.resumen[0]!.alquileres).toBe(caja(r.nucleo));
+  });
+
+  it('un mundo creado antes de que existiera la agenda se repara al avanzar', () => {
+    const n = { ...partida(), agenda: [] };
+    expect(avanzarMundo(n, T0 + 2 * MES).procesados).toBeGreaterThan(0);
+  });
+});

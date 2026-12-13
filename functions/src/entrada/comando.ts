@@ -20,7 +20,8 @@ export const comando = onCall(
       });
     } catch (e) {
       if (e instanceof ErrorDeComando) {
-        throw new HttpsError(e.codigo === 'no-autenticado' ? 'unauthenticated' : 'invalid-argument', e.message);
+        const codigo = { 'no-autenticado': 'unauthenticated', 'pedido-invalido': 'invalid-argument', 'sin-partida': 'failed-precondition' } as const;
+        throw new HttpsError(codigo[e.codigo], e.message);
       }
       throw e;
     }

@@ -30,7 +30,7 @@ describe('RepositorioFirestore (emulador)', () => {
     expect(r).toEqual({ tipo: 'partida-creada', mundoId: mundoDe(uid) });
 
     const base = db.doc(`mundos/${mundoDe(uid)}`);
-    expect((await base.get()).data()).toEqual({ miembros: [uid] });
+    expect((await base.get()).data()).toMatchObject({ miembros: [uid], ultimaAperturaMs: expect.any(Number), proximoEventoMs: expect.any(Number) });
     expect((await base.collection('nucleo').doc('actual').get()).exists).toBe(true);
     expect((await base.collection('empresas').doc('e-jugador').get()).data()).toMatchObject({ duenoUid: uid });
     expect((await base.collection('empresas').doc('e-jugador').collection('activos').doc('a-nave').get()).exists).toBe(true);
@@ -39,5 +39,26 @@ describe('RepositorioFirestore (emulador)', () => {
     await ejecutarComando(uid, pedido(1), deps);
     await ejecutarComando(uid, pedido(2), deps);
     expect((await base.collection('nucleo').doc('actual').get()).data()).toEqual(nucleoAntes);
+  });
+
+  it('abrir la sesión mucho después aplica los pagos y deja el mundo listo para el segundo plano', async () => {
+    const db = getFirestore();
+    const repositorio = new RepositorioFirestore(db);
+    const uid = `v-${Date.now()}`;
+    const creada = Date.parse('2026-12-12T22:00:00.000Z');
+    const en = (ms: number) => ({ ahora: () => new Date(ms) });
+    await ejecutarComando(uid, pedido(3), { reloj: en(creada), repositorio, huella: huellaSha256 });
+
+    const vencidos = await repositorio.mundosConEventosVencidos(creada + 60 * 24 * 3600 * 1000);
+    expect(vencidos.map((m) => m.mundoId)).toContain(mundoDe(uid));
+
+    const abrir = { idempotencia: nuevaIdempotencia(1_800_000_000_000, new Uint8Array(10).fill(9)), versionApi: VERSION_API, cmd: { tipo: 'abrirSesion' } };
+    const r = await ejecutarComando(uid, abrir, { reloj: en(creada + 60 * 24 * 3600 * 1000), repositorio, huella: huellaSha256 });
+    expect(r).toMatchObject({ tipo: 'sesion-abierta', resumido: true });
+    const base = db.doc(`mundos/${mundoDe(uid)}`);
+    const caja = (await base.collection('empresas').doc('e-jugador').collection('privado').doc('finanzas').get()).get('caja') as number;
+    expect(caja).toBeLessThan(150_000);
+    expect((await base.get()).get('ultimaAperturaMs')).toBe(creada + 60 * 24 * 3600 * 1000);
+    expect((await base.collection('anexos').get()).size).toBeGreaterThan(0);
   });
 });

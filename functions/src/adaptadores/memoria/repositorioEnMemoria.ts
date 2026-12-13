@@ -1,6 +1,8 @@
 import {
   type CambiosDelMundo,
+  type ConsultaMundos,
   ConflictoDeEscritura,
+  type MundoPendiente,
   type RegistroComando,
   type RepositorioMundo,
   type TransaccionMundo,
@@ -15,6 +17,7 @@ interface MundoEnMemoria {
   anexos: unknown[];
   salida: unknown[];
   miembros: string[];
+  meta: { proximoEventoMs?: number | null; ultimaAperturaMs?: number };
 }
 
 /**
@@ -22,7 +25,7 @@ interface MundoEnMemoria {
  * que importa de Firestore: lecturas y escrituras en transacción, con control de
  * versión y reintento ante conflicto. Cuenta las escrituras para poder verificarlas.
  */
-export class RepositorioEnMemoria implements RepositorioMundo {
+export class RepositorioEnMemoria implements RepositorioMundo, ConsultaMundos {
   readonly mundos = new Map<string, MundoEnMemoria>();
   escrituras = 0;
   intentos = 0;
@@ -39,7 +42,19 @@ export class RepositorioEnMemoria implements RepositorioMundo {
       anexos: [],
       salida: [],
       miembros: [],
+      meta: {},
     });
+  }
+
+  async mundosConEventosVencidos(ahoraMs: number): Promise<readonly MundoPendiente[]> {
+    const r: MundoPendiente[] = [];
+    for (const [mundoId, m] of this.mundos) {
+      const { proximoEventoMs, ultimaAperturaMs } = m.meta;
+      if (typeof proximoEventoMs === 'number' && proximoEventoMs <= ahoraMs) {
+        r.push({ mundoId, proximoEventoMs, ultimaAperturaMs: ultimaAperturaMs ?? 0 });
+      }
+    }
+    return r;
   }
 
   /** Simula que otro proceso escribió el núcleo. */
@@ -73,6 +88,7 @@ export class RepositorioEnMemoria implements RepositorioMundo {
         }
         if (!m) throw new Error('inalcanzable');
         if (pendiente.miembros) m.miembros = [...pendiente.miembros];
+        if (pendiente.meta) m.meta = { ...m.meta, ...pendiente.meta };
         m.version++;
         m.guardado = structuredClone(pendiente.nucleo);
         m.huellas = { ...pendiente.huellas };

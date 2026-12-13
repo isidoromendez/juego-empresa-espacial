@@ -15,3 +15,4 @@ export * from './personas.js';
 export * from './nucleo.js';
 export * from './proyecciones.js';
 export * from './partida.js';
+export * from './mundo.js';

@@ -13,10 +13,20 @@
  */
 import type { Firestore } from 'firebase-admin/firestore';
 import type { Json } from '@light-delay/motor';
-import type { CambiosDelMundo, RepositorioMundo, TransaccionMundo } from '../../puertos/repositorioMundo.js';
+import type { CambiosDelMundo, ConsultaMundos, MundoPendiente, RepositorioMundo, TransaccionMundo } from '../../puertos/repositorioMundo.js';
 
-export class RepositorioFirestore implements RepositorioMundo {
+export class RepositorioFirestore implements RepositorioMundo, ConsultaMundos {
   constructor(private readonly db: Firestore) {}
+
+  /** Un solo campo en la consulta (no hace falta índice compuesto); el resto se filtra en código. */
+  async mundosConEventosVencidos(ahoraMs: number): Promise<readonly MundoPendiente[]> {
+    const q = await this.db.collection('mundos').where('proximoEventoMs', '<=', ahoraMs).get();
+    return q.docs.map((d) => ({
+      mundoId: d.id,
+      proximoEventoMs: d.get('proximoEventoMs') as number,
+      ultimaAperturaMs: (d.get('ultimaAperturaMs') as number | undefined) ?? 0,
+    }));
+  }
 
   transaccion<T>(mundoId: string, fn: (tx: TransaccionMundo) => Promise<T>): Promise<T> {
     const mundo = this.db.doc(`mundos/${mundoId}`);
@@ -35,7 +45,9 @@ export class RepositorioFirestore implements RepositorioMundo {
           return { guardado: { version: x.version, nucleo: JSON.parse(x.datos) as unknown }, huellas: x.huellas };
         },
         guardar: async (c: CambiosDelMundo) => {
-          if (c.miembros) t.set(mundo, { miembros: [...c.miembros] });
+          if (c.miembros || c.meta) {
+            t.set(mundo, { ...(c.miembros ? { miembros: [...c.miembros] } : {}), ...(c.meta ?? {}) }, { merge: true });
+          }
           t.set(mundo.collection('nucleo').doc('actual'), {
             version: c.nucleo.version,
             datos: JSON.stringify(c.nucleo.nucleo),
