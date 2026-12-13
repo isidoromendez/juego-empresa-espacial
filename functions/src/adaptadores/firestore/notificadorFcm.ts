@@ -12,7 +12,7 @@ export class NotificadorFcm implements Notificador {
     if (tokens.length === 0) return { invalidos: [] };
     const r = await getMessaging().sendEachForMulticast({
       tokens: [...tokens],
-      data: { titulo: aviso.titulo, texto: aviso.texto, etiqueta: aviso.etiqueta, enlace: aviso.enlace },
+      data: { titulo: aviso.titulo, texto: aviso.texto, etiqueta: aviso.etiqueta, enlace: aviso.enlace, ...(aviso.imagen ? { imagen: aviso.imagen } : {}) },
       webpush: { headers: { Urgency: 'high', TTL: '21600' } },
     });
     const invalidos = r.responses.flatMap((x, i) => (!x.success && x.error && INVALIDOS.has(x.error.code) ? [tokens[i]!] : []));

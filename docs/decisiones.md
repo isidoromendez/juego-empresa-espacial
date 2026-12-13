@@ -210,3 +210,5 @@ Isidoro aprobó la arquitectura técnica. Detalle en [arquitectura.md](arquitect
 - **(propuesta)** La jefa de RRHH recibe en su contexto de IA la lista de candidatos del jefe: nombre, puesto, sueldo pedido y el informe que ya escribió de cada uno (o que todavía no se lo pidieron). Nunca los rasgos ni los defectos ocultos. Los demás personajes no ven esa lista.
 
 - **(propuesta)** Primera sesión: al crear la empresa, Marina deja un mensaje propio en su canal (se presenta y explica que hay que publicar un aviso de piloto). Al aceptar el primer envío, el piloto escribe que despegó y en cuántos días llega (el gancho). Los dos textos son fijos, sin IA.
+
+- **Decidido por Isidoro (13/12/2026):** en Diagnóstico hay un botón que manda un aviso push completo de prueba (título, texto, imagen y enlace), con un código al azar al lado para reconocerlo. Sale por el mismo camino que los avisos reales (FCM, service worker), sin horario de silencio ni tope diario.

@@ -5,6 +5,8 @@ export interface AvisoPush {
   readonly etiqueta: string;
   /** Dirección dentro de la app a la que lleva el toque. */
   readonly enlace: string;
+  /** Dirección completa (https) de una imagen que se muestra en el aviso; opcional. */
+  readonly imagen?: string;
 }
 
 export interface Dispositivo {

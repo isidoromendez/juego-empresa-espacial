@@ -1,5 +1,6 @@
 import { PedidoComando, type PlantillaDeRubro, type RespuestaComando, mundoDe } from '@light-delay/modelo';
 import { AvisoInvalido, DecisionInvalida, normalizarEcosistema, type Ecosistema, decidir, EMPRESA_DEL_JUGADOR, PedidoInvalido, PersonalInvalido, aceptarPedido, contratar, descartarCandidato, despedir, type HechosDelInforme, type Json, type Nucleo, RRHH_DEL_JUGADOR, guardarInforme, hechosDelInforme, informeBase, publicarAviso, aplicarPropuestas, crearPartida, migrar, personaDeCanal, planificarMensaje } from '@light-delay/motor';
+import type { AvisoPush, Notificador, RegistroDeAvisos } from '../puertos/avisos.js';
 import type { Huella } from '../puertos/huella.js';
 import type { CuotaIA } from '../puertos/cuotaIA.js';
 import type { ModeloIA, PedidoIA } from '../puertos/modeloIA.js';
@@ -33,6 +34,8 @@ export interface Dependencias {
   /** Sin cuota, la IA no tiene límite diario. */
   cuota?: CuotaIA;
   cuotaDiariaIA?: number;
+  /** Para el push de prueba del diagnóstico; sin esto el comando no manda nada. */
+  avisos?: { registro: RegistroDeAvisos; notificador: Notificador };
 }
 
 /** Semilla del azar derivada de la clave de idempotencia: reintentar da el mismo mundo. */
@@ -49,6 +52,17 @@ function mensajeDePersona(canalId: string, id: string, texto: string, ahoraMs: n
 }
 
 const TEXTO_DE_BIENVENIDA = 'Hola, jefe. Soy Marina Soler, tu jefa de RRHH. Lo primero es conseguir un piloto: publicá un aviso en Equipo y en unos minutos se postulan tres candidatos. Cuando quieras, pedime un informe de cada uno y te cuento qué impresión me dejaron.';
+
+export const IMAGEN_DE_PRUEBA = 'https://light-delay.web.app/push-prueba.png';
+
+/** Aviso completo (título, texto, imagen, enlace) para ver cómo llega un push. El código lo identifica. */
+export const avisoDePrueba = (codigo: string): AvisoPush => ({
+  titulo: `Prueba de aviso · ${codigo}`,
+  texto: `Así se ve un aviso de Light Delay: título, texto e imagen. Código ${codigo}. Tocalo y te lleva a Hoy.`,
+  etiqueta: `prueba-${codigo}`,
+  enlace: '/?pestana=hoy',
+  imagen: IMAGEN_DE_PRUEBA,
+});
 
 export const textoDelGancho = (duracionMs: number): string => {
   const dias = Math.max(1, Math.round(duracionMs / 86_400_000));
@@ -133,6 +147,14 @@ export async function ejecutarComando(uid: string | undefined, datos: unknown, d
   switch (cmd.tipo) {
     case 'ping':
       return { tipo: 'pong', uid, ahora: ahora.toISOString() };
+    case 'probarPush': {
+      const dispositivos = deps.avisos ? await deps.avisos.registro.dispositivos(uid) : [];
+      if (!deps.avisos || dispositivos.length === 0) return { tipo: 'push-probado', dispositivos: 0, enviados: 0 };
+      const r = await deps.avisos.notificador.enviar(dispositivos.map((x) => x.token), avisoDePrueba(cmd.codigo));
+      const malos = new Set(r.invalidos);
+      for (const x of dispositivos) if (malos.has(x.token)) await deps.avisos.registro.quitar(uid, x.id);
+      return { tipo: 'push-probado', dispositivos: dispositivos.length, enviados: dispositivos.length - malos.size };
+    }
     case 'abrirSesion': {
       try {
         const r = await ejecutarEnUnidad(deps.repositorio, deps.huella, {

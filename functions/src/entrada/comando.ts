@@ -4,6 +4,8 @@ import { ModeloGemini } from '../adaptadores/genkit/modeloGemini.js';
 import { ErrorDeComando, ejecutarComando } from '../aplicacion/ejecutarComando.js';
 import { baseDeDatos } from '../adaptadores/firestore/baseDeDatos.js';
 import { CuotaFirestore } from '../adaptadores/firestore/cuotaFirestore.js';
+import { NotificadorFcm } from '../adaptadores/firestore/notificadorFcm.js';
+import { RegistroFirestore } from '../adaptadores/firestore/registroFirestore.js';
 import { RepositorioFirestore } from '../adaptadores/firestore/repositorioFirestore.js';
 import { huellaSha256 } from '../adaptadores/huella/sha256.js';
 import { relojDelSistema } from '../adaptadores/reloj/relojDelSistema.js';
@@ -22,6 +24,7 @@ export const comando = onCall(
         repositorio: new RepositorioFirestore(db),
         huella: huellaSha256,
         cuota: new CuotaFirestore(db),
+        avisos: { registro: new RegistroFirestore(db), notificador: new NotificadorFcm() },
         modelo: new ModeloGemini(() => GEMINI_API_KEY.value()),
       });
     } catch (e) {
