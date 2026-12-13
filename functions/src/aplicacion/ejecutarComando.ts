@@ -38,6 +38,23 @@ export interface Dependencias {
 /** Semilla del azar derivada de la clave de idempotencia: reintentar da el mismo mundo. */
 const semillaDe = (huella: Huella, idempotencia: string): number => parseInt(huella(idempotencia).slice(0, 8), 16);
 
+/** Mensaje de iniciativa de una persona, visible `esperaMs` después de ahora (para las escenas de la primera sesión). */
+function mensajeDePersona(canalId: string, id: string, texto: string, ahoraMs: number, esperaMs: number) {
+  const rxMs = ahoraMs + esperaMs;
+  return {
+    ruta: `empresas/${EMPRESA_DEL_JUGADOR}/canales/${canalId}/mensajes/${id}`,
+    datos: { de: 'persona', texto, txMs: ahoraMs, rxMs, ackMs: rxMs, demoraMs: esperaMs, visibleDesde: rxMs } as { [k: string]: Json },
+    marcasDeTiempo: ['visibleDesde'],
+  };
+}
+
+const TEXTO_DE_BIENVENIDA = 'Hola, jefe. Soy Marina Soler, tu jefa de RRHH. Lo primero es conseguir un piloto: publicá un aviso en Equipo y en unos minutos se postulan tres candidatos. Cuando quieras, pedime un informe de cada uno y te cuento qué impresión me dejaron.';
+
+export const textoDelGancho = (duracionMs: number): string => {
+  const dias = Math.max(1, Math.round(duracionMs / 86_400_000));
+  return `Jefe, despegamos. Vamos rumbo a la Luna y llegamos en unos ${dias} día${dias === 1 ? '' : 's'}. Te escribo si pasa algo en el camino.`;
+};
+
 const aJson = (x: unknown): Json => JSON.parse(JSON.stringify(x)) as Json;
 
 const ESPERA_MAXIMA_IA_MS = 15_000;
@@ -253,8 +270,11 @@ export async function ejecutarComando(uid: string | undefined, datos: unknown, d
           ahoraMs: ahora.getTime(),
           operacion: (n) => {
             try {
+              const enInduccion = n.mundo.fase === 'induccion';
               const a = aceptarPedido(n, EMPRESA_DEL_JUGADOR, cmd.pedidoId, cmd.activoId, cmd.pilotoId, ahora.getTime());
-              return { nucleo: a.nucleo, respuesta: { tipo: 'pedido-aceptado', pedidoId: cmd.pedidoId, llegadaMs: a.llegadaMs } satisfies RespuestaComando };
+              // El gancho de la primera sesión: el piloto avisa que despegó y cuánto falta.
+              const anexos = enInduccion ? [mensajeDePersona(`c-${cmd.pilotoId}`, `gancho-${cmd.pedidoId}`, textoDelGancho(a.llegadaMs - ahora.getTime()), ahora.getTime(), 20_000)] : [];
+              return { nucleo: a.nucleo, respuesta: { tipo: 'pedido-aceptado', pedidoId: cmd.pedidoId, llegadaMs: a.llegadaMs } satisfies RespuestaComando, anexos };
             } catch (e) {
               if (e instanceof PedidoInvalido) throw new ErrorDeComando('pedido-invalido', e.message);
               throw e;
@@ -306,7 +326,11 @@ export async function ejecutarComando(uid: string | undefined, datos: unknown, d
       const plantilla = await plantillaDelRubro(deps, uid, cmd.nombreEmpresa, cmd.rubro);
       const r = await crearEnUnidad(deps.repositorio, deps.huella, {
         mundoId,
-        anexos: [{ ruta: `empresas/${EMPRESA_DEL_JUGADOR}/plantilla/actual`, datos: aJson(plantilla) as { [k: string]: Json } }],
+        anexos: [
+          { ruta: `empresas/${EMPRESA_DEL_JUGADOR}/plantilla/actual`, datos: aJson(plantilla) as { [k: string]: Json } },
+          // Primera sesión: Marina se presenta con su propio mensaje.
+          ...((cmd.induccion ?? true) ? [mensajeDePersona(`c-${RRHH_DEL_JUGADOR.id}`, 'bienvenida-rrhh', TEXTO_DE_BIENVENIDA, ahora.getTime(), 10_000)] : []),
+        ],
         idempotencia,
         ahoraMs: ahora.getTime(),
         miembros: [uid],

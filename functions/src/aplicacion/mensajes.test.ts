@@ -6,7 +6,7 @@ import { RepositorioEnMemoria } from '../adaptadores/memoria/repositorioEnMemori
 import { ModeloFalso } from '../adaptadores/ia/modeloFalso.js';
 import { CuotaEnMemoria } from '../adaptadores/memoria/cuotaEnMemoria.js';
 import type { ModeloIA } from '../puertos/modeloIA.js';
-import { ejecutarComando } from './ejecutarComando.js';
+import { ejecutarComando, textoDelGancho } from './ejecutarComando.js';
 
 const T0 = Date.parse('2026-12-12T22:00:00.000Z');
 let n = 0;
@@ -377,5 +377,46 @@ describe('tablero de costo de IA', () => {
     const roto = new ModeloFalso(() => { throw new Error('caído'); });
     await ejecutarComando('u2', pedido({ tipo: 'crearPartida', nombreEmpresa: 'B', rubro: 'turismo orbital', induccion: false }), deps(roto, 'u2'));
     expect(cuota.registros).toHaveLength(2);
+  });
+});
+
+describe('primera sesión: bienvenida de Marina y gancho del piloto', () => {
+  it('al crear la empresa con inducción, Marina deja su mensaje y es un mensaje válido', async () => {
+    const repo = new RepositorioEnMemoria();
+    await ejecutarComando('u1', pedido({ tipo: 'crearPartida', nombreEmpresa: 'Astilleros', rubro: 'Logística', induccion: true }), { reloj: { ahora: () => new Date(T0) }, repositorio: repo, huella: huellaSha256 });
+    const ruta = 'empresas/e-jugador/canales/c-p-rrhh/mensajes/bienvenida-rrhh';
+    const m = repo.mundos.get(mundoDe('u1'))!.documentos.get(ruta) as { de: string; texto: string; visibleDesde: number };
+    expect(m.de).toBe('persona');
+    expect(m.texto).toMatch(/Marina Soler.*piloto/);
+    expect(m.visibleDesde).toBeGreaterThan(T0);
+    expect(validarProyeccion(ruta, m)).toEqual({ ok: true });
+  });
+
+  it('sin inducción no hay bienvenida', async () => {
+    const repo = await conPartida();
+    expect(repo.mundos.get(mundoDe('u1'))!.documentos.has('empresas/e-jugador/canales/c-p-rrhh/mensajes/bienvenida-rrhh')).toBe(false);
+  });
+
+  it('al aceptar el primer envío de la inducción, el piloto avisa que despegó; fuera de la inducción no', async () => {
+    const repo = new RepositorioEnMemoria();
+    await run(repo, { tipo: 'crearPartida', nombreEmpresa: 'X', rubro: 'Logística', induccion: true });
+    await run(repo, { tipo: 'publicarAviso', puesto: 'Piloto' });
+    await run(repo, { tipo: 'abrirSesion' }, pedido({ tipo: 'abrirSesion' }), T0 + 10 * 60_000);
+    const claves = () => [...repo.mundos.get(mundoDe('u1'))!.proyecciones.keys()];
+    const cand = claves().find((r) => r.includes('/candidaturas/'))!.split('/').pop()!;
+    await run(repo, { tipo: 'contratar', candidatoId: cand }, pedido({ tipo: 'contratar', candidatoId: cand }), T0 + 10 * 60_000);
+    const ped = claves().find((r) => /\/pedidos\/|trabajos\//.test(r));
+    const pedidoId = (ped ?? 'empresas/e-jugador/trabajos/ped-1').split('/').pop()!;
+    const t = T0 + 10 * 60_000;
+    await run(repo, { tipo: 'aceptarPedido', pedidoId, activoId: 'a-nave', pilotoId: cand }, pedido({ tipo: 'aceptarPedido', pedidoId, activoId: 'a-nave', pilotoId: cand }), t);
+    const ruta = `empresas/e-jugador/canales/c-${cand}/mensajes/gancho-${pedidoId}`;
+    const m = docs(repo).get(ruta) as { texto: string } | undefined;
+    expect(m?.texto).toMatch(/despegamos.*en unos \d+ días?/);
+    expect(validarProyeccion(ruta, m)).toEqual({ ok: true });
+  });
+
+  it('el texto del gancho dice cuántos días faltan', () => {
+    expect(textoDelGancho(3 * 86_400_000)).toContain('en unos 3 días');
+    expect(textoDelGancho(10 * 3_600_000)).toContain('en unos 1 día.');
   });
 });

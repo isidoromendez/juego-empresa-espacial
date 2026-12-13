@@ -208,3 +208,5 @@ Isidoro aprobó la arquitectura técnica. Detalle en [arquitectura.md](arquitect
 - **Decidido por Isidoro (13/12/2026):** para cerrar el MVP el juego se enfoca en el ejemplo de logística. Los otros rubros (la plantilla de IA solo cambia nombres y módulos; el primer pedido sigue siendo de víveres) se ven después.
 
 - **(propuesta)** La jefa de RRHH recibe en su contexto de IA la lista de candidatos del jefe: nombre, puesto, sueldo pedido y el informe que ya escribió de cada uno (o que todavía no se lo pidieron). Nunca los rasgos ni los defectos ocultos. Los demás personajes no ven esa lista.
+
+- **(propuesta)** Primera sesión: al crear la empresa, Marina deja un mensaje propio en su canal (se presenta y explica que hay que publicar un aviso de piloto). Al aceptar el primer envío, el piloto escribe que despegó y en cuántos días llega (el gancho). Los dos textos son fijos, sin IA.
