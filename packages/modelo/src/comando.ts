@@ -10,6 +10,8 @@ export const VERSION_API = 1 as const;
  *  los reales se suman con el motor (`abrirSesion`, `enviarMensaje`, `decidir`, …). */
 export const Comando = z.discriminatedUnion('tipo', [
   z.object({ tipo: z.literal('ping') }),
+  /** Al abrir la app: pone el mundo al día (con avance resumido si estuviste mucho tiempo afuera). */
+  z.object({ tipo: z.literal('abrirSesion') }),
   /** Crea el mundo del jugador con su empresa. El rubro es libre (la logística es solo un ejemplo). */
   z.object({
     tipo: z.literal('crearPartida'),
@@ -30,5 +32,12 @@ export type PedidoComando = z.infer<typeof PedidoComando>;
 export const RespuestaComando = z.discriminatedUnion('tipo', [
   z.object({ tipo: z.literal('pong'), uid: z.string(), ahora: z.iso.datetime() }),
   z.object({ tipo: z.literal('partida-creada'), mundoId: z.string().min(1) }),
+  z.object({
+    tipo: z.literal('sesion-abierta'),
+    /** Eventos aplicados al ponerse al día. */
+    procesados: z.number().int().min(0),
+    /** `true` si la ausencia fue larga y se avanzó con el resumen. */
+    resumido: z.boolean(),
+  }),
 ]);
 export type RespuestaComando = z.infer<typeof RespuestaComando>;

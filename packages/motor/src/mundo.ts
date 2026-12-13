@@ -1,0 +1,115 @@
+/**
+ * Reglas del mundo en marcha: qué pasa cuando el reloj avanza. Hoy, el pago
+ * mensual de sueldos y alquileres de cada empresa con dueño. Cada evento lleva
+ * el `empresaId` en `datos`. Todo puro: el instante hasta el cual avanzar entra por parámetro.
+ */
+import { type Manejadores, type NuevoEvento, type Salida, agendar, avanzar, proximoEvento } from './agenda.js';
+import {
+  PAGO_ALQUILERES,
+  PAGO_SUELDOS,
+  type Movimiento,
+  eventoPagoAlquileres,
+  eventoPagoSueldos,
+  necesitaRescate,
+  pagarAlquileres,
+  pagarSueldos,
+} from './economia.js';
+import type { DatosMundo, Nucleo } from './nucleo.js';
+
+export interface DatosPago {
+  readonly empresaId: string;
+}
+
+const conEmpresa = (e: NuevoEvento, empresaId: string): NuevoEvento => ({ ...e, datos: { empresaId } satisfies DatosPago });
+
+function pagos(tipo: typeof PAGO_SUELDOS | typeof PAGO_ALQUILERES): Manejadores<DatosMundo>[string] {
+  return ({ mundo, evento, azar }) => {
+    const { empresaId } = evento.datos as DatosPago;
+    const e = mundo.empresas[empresaId];
+    if (!e) return { mundo, azar }; // la empresa ya no existe: el evento se descarta
+    const r = tipo === PAGO_SUELDOS ? pagarSueldos(e.finanzas) : pagarAlquileres(e.finanzas);
+    const siguiente = tipo === PAGO_SUELDOS ? eventoPagoSueldos(evento.en, r.finanzas) : eventoPagoAlquileres(evento.en);
+    const salidas: Salida[] = [{ tipo: 'movimientos', datos: { empresaId, enMs: evento.en, movimientos: r.movimientos } }];
+    if (necesitaRescate(r.finanzas)) salidas.push({ tipo: 'caja-baja', datos: { empresaId, caja: r.finanzas.caja } });
+    return {
+      mundo: { ...mundo, empresas: { ...mundo.empresas, [empresaId]: { ...e, finanzas: r.finanzas } } },
+      azar,
+      nuevos: [conEmpresa(siguiente, empresaId)],
+      salidas,
+    };
+  };
+}
+
+export const MANEJADORES_DEL_MUNDO: Manejadores<DatosMundo> = {
+  [PAGO_SUELDOS]: pagos(PAGO_SUELDOS),
+  [PAGO_ALQUILERES]: pagos(PAGO_ALQUILERES),
+};
+
+/**
+ * Se asegura de que cada empresa con dueño tenga agendados sus pagos mensuales.
+ * Idempotente: no agenda lo que ya está. Se usa al crear la partida y al abrir la sesión.
+ */
+export function asegurarAgenda(nucleo: Nucleo): Nucleo {
+  const faltan: NuevoEvento[] = [];
+  for (const e of Object.values(nucleo.mundo.empresas)) {
+    if (e.duenoUid === null) continue;
+    const tiene = (tipo: string) => nucleo.agenda.some((x) => x.tipo === tipo && (x.datos as DatosPago | undefined)?.empresaId === e.id);
+    if (!tiene(PAGO_SUELDOS)) faltan.push(conEmpresa(eventoPagoSueldos(nucleo.avanzadoHasta, e.finanzas), e.id));
+    if (!tiene(PAGO_ALQUILERES)) faltan.push(conEmpresa(eventoPagoAlquileres(nucleo.avanzadoHasta), e.id));
+  }
+  return faltan.length ? agendar(nucleo, faltan) : nucleo;
+}
+
+/** Instante del próximo evento del mundo, o `null` si no hay ninguno. */
+export const proximoEventoDelMundo = (nucleo: Nucleo): number | null => proximoEvento(nucleo) ?? null;
+
+export interface ResultadoAvanceMundo {
+  readonly nucleo: Nucleo;
+  readonly procesados: number;
+  readonly salidas: readonly Salida[];
+}
+
+/** Avance normal: procesa cada evento y devuelve todas sus salidas. */
+export function avanzarMundo(nucleo: Nucleo, hastaMs: number): ResultadoAvanceMundo {
+  const r = avanzar(asegurarAgenda(nucleo), hastaMs, MANEJADORES_DEL_MUNDO);
+  return { nucleo: r.estado, procesados: r.procesados.length, salidas: r.salidas };
+}
+
+/** A partir de cuántos días sin procesar el avance se resume en un solo parte. */
+export const DIAS_PARA_RESUMIR = 7;
+
+export interface ResumenDeEmpresa {
+  readonly empresaId: string;
+  readonly sueldos: number;
+  readonly alquileres: number;
+  readonly cajaBaja: boolean;
+}
+
+/**
+ * Avance para ausencias largas: mismas reglas, pero en vez de una salida por pago
+ * deja un resumen por empresa (total de sueldos y alquileres del período y si la
+ * caja quedó baja al final). Determinístico y barato.
+ */
+export function avanzarResumido(nucleo: Nucleo, hastaMs: number): ResultadoAvanceMundo & { readonly resumen: readonly ResumenDeEmpresa[] } {
+  const r = avanzarMundo(nucleo, hastaMs);
+  const porEmpresa = new Map<string, { sueldos: number; alquileres: number; cajaBaja: boolean }>();
+  for (const s of r.salidas) {
+    const d = s.datos as { empresaId: string; movimientos?: readonly Movimiento[] };
+    const acum = porEmpresa.get(d.empresaId) ?? { sueldos: 0, alquileres: 0, cajaBaja: false };
+    if (s.tipo === 'movimientos') {
+      for (const m of d.movimientos ?? []) {
+        if (m.concepto === 'sueldos') acum.sueldos += -m.monto;
+        if (m.concepto === 'alquileres') acum.alquileres += -m.monto;
+      }
+    }
+    porEmpresa.set(d.empresaId, acum);
+  }
+  const resumen: ResumenDeEmpresa[] = [...porEmpresa.entries()].map(([empresaId, a]) => ({
+    empresaId,
+    sueldos: a.sueldos,
+    alquileres: a.alquileres,
+    cajaBaja: necesitaRescate(r.nucleo.mundo.empresas[empresaId]!.finanzas),
+  }));
+  const salidas: Salida[] = [{ tipo: 'resumen-de-ausencia', datos: { resumen } }];
+  return { nucleo: r.nucleo, procesados: r.procesados, salidas, resumen };
+}

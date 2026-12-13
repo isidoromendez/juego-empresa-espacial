@@ -6,7 +6,7 @@
  * tocar nada (idempotencia). La operación del motor es pura, así que reintentar
  * por un conflicto es seguro.
  */
-import { type Json, type Nucleo, guardable, migrar, proyectar } from '@light-delay/motor';
+import { type Json, type Nucleo, guardable, migrar, proximoEventoDelMundo, proyectar } from '@light-delay/motor';
 import type { Huella } from '../puertos/huella.js';
 import type { RepositorioMundo } from '../puertos/repositorioMundo.js';
 
@@ -22,6 +22,8 @@ export interface PedidoUnidad {
   readonly idempotencia: string;
   /** Hora real del servidor, en ms. */
   readonly ahoraMs: number;
+  /** `true` si es una persona abriendo la app: marca la última apertura (la hibernación cuenta desde acá). */
+  readonly apertura?: boolean;
   readonly operacion: (nucleo: Nucleo) => ResultadoOperacion;
 }
 
@@ -63,6 +65,10 @@ export async function ejecutarEnUnidad(
 
     await tx.guardar({
       nucleo: guardable(resultado.nucleo),
+      meta: {
+        proximoEventoMs: proximoEventoDelMundo(resultado.nucleo),
+        ...(pedido.apertura ? { ultimaAperturaMs: pedido.ahoraMs } : {}),
+      },
       huellas,
       escribir,
       borrar,
@@ -99,6 +105,7 @@ export async function crearEnUnidad(repo: RepositorioMundo, huella: Huella, pedi
     await tx.guardar({
       nucleo: guardable(pedido.nucleo),
       miembros: pedido.miembros,
+      meta: { proximoEventoMs: proximoEventoDelMundo(pedido.nucleo), ultimaAperturaMs: pedido.ahoraMs },
       huellas,
       escribir,
       borrar: [],

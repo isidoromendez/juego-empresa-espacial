@@ -6,6 +6,7 @@
  */
 import { PARAMETROS_ECONOMIA, elegirDiaDePagoSueldos } from './economia.js';
 import { type Estado } from './agenda.js';
+import { asegurarAgenda } from './mundo.js';
 import { type DatosMundo, type Empresa, type Nucleo, type Persona, crearNucleoVacio, nuevaEmpresa } from './nucleo.js';
 import { RELACION_INICIAL, generarDefectos, generarRasgos, siguienteMatricula } from './personas.js';
 
@@ -97,5 +98,5 @@ export function crearPartida(p: ParametrosPartida): Nucleo {
     contadorMatriculas: mat.contador,
   };
   const inicial: Estado<DatosMundo> = crearNucleoVacio(p.semilla, p.ahoraMs);
-  return { ...inicial, azar, mundo };
+  return asegurarAgenda({ ...inicial, azar, mundo });
 }

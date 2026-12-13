@@ -3,9 +3,10 @@ import { crearPartida } from '@light-delay/motor';
 import type { Huella } from '../puertos/huella.js';
 import type { Reloj } from '../puertos/reloj.js';
 import type { RepositorioMundo } from '../puertos/repositorioMundo.js';
-import { crearEnUnidad } from './unidadDeTrabajo.js';
+import { operacionDeAvance } from './avance.js';
+import { MundoInexistente, crearEnUnidad, ejecutarEnUnidad } from './unidadDeTrabajo.js';
 
-export type CodigoDeError = 'no-autenticado' | 'pedido-invalido';
+export type CodigoDeError = 'no-autenticado' | 'pedido-invalido' | 'sin-partida';
 
 /** Error de negocio; la capa de entrada lo traduce al error que ve la PWA. */
 export class ErrorDeComando extends Error {
@@ -39,6 +40,22 @@ export async function ejecutarComando(uid: string | undefined, datos: unknown, d
   switch (cmd.tipo) {
     case 'ping':
       return { tipo: 'pong', uid, ahora: ahora.toISOString() };
+    case 'abrirSesion': {
+      try {
+        const r = await ejecutarEnUnidad(deps.repositorio, deps.huella, {
+          mundoId: mundoDe(uid),
+          idempotencia,
+          ahoraMs: ahora.getTime(),
+          apertura: true,
+          operacion: operacionDeAvance(ahora.getTime()),
+        });
+        const { procesados, resumido } = r.respuesta as { procesados: number; resumido: boolean };
+        return { tipo: 'sesion-abierta', procesados, resumido };
+      } catch (e) {
+        if (e instanceof MundoInexistente) throw new ErrorDeComando('sin-partida', 'Todavía no creaste tu empresa.');
+        throw e;
+      }
+    }
     case 'crearPartida': {
       const mundoId = mundoDe(uid);
       const respuesta: RespuestaComando = { tipo: 'partida-creada', mundoId };

@@ -1,0 +1,56 @@
+/**
+ * Avance del mundo: al abrir la sesión (en línea) y en segundo plano (`motorProgramado` y `colaMotor`).
+ * Los efectos de lo que pasó se reparten: lo que se acumula como historia (movimientos, resúmenes)
+ * va a los anexos; lo que después dispara avisos (caja baja) va a la bandeja de salida.
+ */
+import { DIAS_PARA_RESUMIR, type Json, type Nucleo, avanzarMundo, avanzarResumido } from '@light-delay/motor';
+import { type ConfiguracionDelMotor, CONFIGURACION_POR_DEFECTO, MS_POR_DIA } from './configuracion.js';
+import type { Huella } from '../puertos/huella.js';
+import type { ConsultaMundos, RepositorioMundo } from '../puertos/repositorioMundo.js';
+import { type ResultadoOperacion, ejecutarEnUnidad } from './unidadDeTrabajo.js';
+
+export interface RespuestaAvance {
+  readonly procesados: number;
+  readonly resumido: boolean;
+}
+
+/** La operación de la unidad de trabajo que pone el mundo al día hasta `ahoraMs`. */
+export function operacionDeAvance(ahoraMs: number): (n: Nucleo) => ResultadoOperacion & { readonly respuesta: RespuestaAvance } {
+  return (n) => {
+    const hasta = Math.max(ahoraMs, n.avanzadoHasta); // un reloj apenas atrasado no hace retroceder el mundo
+    const resumido = hasta - n.avanzadoHasta > DIAS_PARA_RESUMIR * MS_POR_DIA;
+    const r = resumido ? avanzarResumido(n, hasta) : avanzarMundo(n, hasta);
+    const anexos: Json[] = [];
+    const salida: Json[] = [];
+    for (const s of r.salidas) {
+      const item = { tipo: s.tipo, enMs: hasta, datos: (s.datos ?? null) as Json };
+      if (s.tipo === 'caja-baja') salida.push({ ...item, estado: 'pendiente', intentos: 0, creadoEn: ahoraMs });
+      else anexos.push(item);
+    }
+    return { nucleo: r.nucleo, respuesta: { procesados: r.procesados, resumido }, anexos, salida };
+  };
+}
+
+/** Mundos que el segundo plano debe avanzar: con eventos vencidos y no hibernados. */
+export async function mundosParaAvanzar(
+  consulta: ConsultaMundos,
+  ahoraMs: number,
+  config: ConfiguracionDelMotor = CONFIGURACION_POR_DEFECTO,
+): Promise<readonly { readonly mundoId: string; readonly proximoEventoMs: number }[]> {
+  const todos = await consulta.mundosConEventosVencidos(ahoraMs);
+  const corte = ahoraMs - config.diasHibernacion * MS_POR_DIA;
+  return todos.filter((m) => m.ultimaAperturaMs >= corte).map(({ mundoId, proximoEventoMs }) => ({ mundoId, proximoEventoMs }));
+}
+
+/**
+ * Avanza un mundo desde el segundo plano. La clave de idempotencia sale del mundo y del
+ * evento que lo hizo vencer, así una tarea repetida no procesa dos veces lo mismo.
+ */
+export function avanzarEnSegundoPlano(repo: RepositorioMundo, huella: Huella, mundoId: string, proximoEventoMs: number, ahoraMs: number) {
+  return ejecutarEnUnidad(repo, huella, {
+    mundoId,
+    idempotencia: `motor-${mundoId}-${proximoEventoMs}`,
+    ahoraMs,
+    operacion: operacionDeAvance(ahoraMs),
+  });
+}

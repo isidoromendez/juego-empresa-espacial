@@ -7,7 +7,16 @@ export interface RegistroComando {
   readonly procesadoEn: number;
 }
 
+/** Datos del documento `mundos/{m}` que usa el avance en segundo plano. Lo que no se indica, no se toca. */
+export interface MetaDelMundo {
+  /** Instante del próximo evento de la agenda, o `null` si no hay. */
+  readonly proximoEventoMs?: number | null;
+  /** Última vez que alguien abrió la sesión (para la hibernación). */
+  readonly ultimaAperturaMs?: number;
+}
+
 export interface CambiosDelMundo {
+  readonly meta?: MetaDelMundo;
   readonly nucleo: NucleoGuardado;
   /** Solo al crear el mundo: quiénes lo pueden leer (`mundos/{m}.miembros`). */
   readonly miembros?: readonly string[];
@@ -42,4 +51,15 @@ export class ConflictoDeEscritura extends Error {
 export interface RepositorioMundo {
   /** Corre `fn` como una transacción sobre un mundo; reintenta si hay `ConflictoDeEscritura`. */
   transaccion<T>(mundoId: string, fn: (tx: TransaccionMundo) => Promise<T>): Promise<T>;
+}
+
+export interface MundoPendiente {
+  readonly mundoId: string;
+  readonly proximoEventoMs: number;
+  readonly ultimaAperturaMs: number;
+}
+
+/** Consulta para el avance en segundo plano: mundos con eventos vencidos. */
+export interface ConsultaMundos {
+  mundosConEventosVencidos(ahoraMs: number): Promise<readonly MundoPendiente[]>;
 }
