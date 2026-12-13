@@ -121,3 +121,9 @@ Isidoro aprobó la arquitectura técnica. Detalle en [arquitectura.md](arquitect
 ## Propuestas del 13/12/2026 (detalle de la operación, PR 6.2)
 
 - **(propuesta)** El margen estimado de un viaje es lo que paga el cliente menos el 10 % de impuesto, menos 6 días de alquiler de la nave y de sueldo del piloto (alquiler y sueldo mensuales divididos en 30).
+
+## Propuestas del 13/12/2026 (eventos en viaje, PR 6.3)
+
+- **(propuesta)** Cada viaje tiene un suceso sorteado entre el 25 % y el 75 % del camino: avería menor, tormenta solar (con aviso del control de tráfico orbital) o un pedido de Hana Okafor, de Selene Minerales, para hablar con el dueño.
+- **(propuesta)** El mensaje lo manda el piloto (avería, tormenta) o Hana (cliente), por iniciativa propia, con la demora de señal de donde esté quien escribe.
+- **(propuesta)** Por ahora los eventos solo informan: no cambian la carga, el costo ni la llegada. Las decisiones con plazo, costo y riesgo vienen en la 6.4.
