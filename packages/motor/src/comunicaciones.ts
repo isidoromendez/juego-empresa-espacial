@@ -17,6 +17,8 @@ export const RESPUESTA_MIN_S = 20;
 export const RESPUESTA_MAX_S = 120;
 
 export const idDeCanal = (personaId: string): string => `c-${personaId}`;
+export type TipoDeCanalDeNave = 'puente' | 'telemetria' | 'alertas';
+export const idDeCanalDeNave = (activoId: string, tipo: TipoDeCanalDeNave): string => `n-${activoId}-${tipo}`;
 export const personaDeCanal = (canalId: string): string | null => (canalId.startsWith('c-') ? canalId.slice(2) : null);
 
 export interface PlanDeMensaje {

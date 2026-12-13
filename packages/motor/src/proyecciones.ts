@@ -4,7 +4,7 @@
  * rasgos, defectos ni números de la relación (decidido el 03/12: el estado de
  * la gente no se muestra con números; la relación sale en palabras).
  */
-import { idDeCanal } from './comunicaciones.js';
+import { idDeCanal, idDeCanalDeNave } from './comunicaciones.js';
 import { gastoMensual } from './economia.js';
 import type { Ubicacion } from './espacio.js';
 import type { Nucleo } from './nucleo.js';
@@ -78,10 +78,21 @@ export function proyectar(nucleo: Nucleo): readonly Proyeccion[] {
         datos: {
           titulo: p.nombre,
           subtitulo: empresaDeP && p.empresaId !== d.id ? `${p.puesto} · ${empresaDeP.nombre}` : p.puesto,
+          tipo: 'persona',
           personaId: p.id,
           lugar: lugar(p.ubicacion),
         },
       });
+    }
+    // Canales de cada nave de la empresa: puente, telemetría y alertas.
+    for (const a of Object.values(activos)) {
+      if (a.empresaId !== d.id) continue;
+      for (const [tipo, titulo] of [['puente', 'Puente'], ['telemetria', 'Telemetría'], ['alertas', 'Alertas']] as const) {
+        salida.push({
+          ruta: `empresas/${d.id}/canales/${idDeCanalDeNave(a.id, tipo)}`,
+          datos: { titulo: `${titulo} ${a.matricula}`, subtitulo: a.modelo, tipo, activoId: a.id, lugar: lugar(a.ubicacion) },
+        });
+      }
     }
   }
 
