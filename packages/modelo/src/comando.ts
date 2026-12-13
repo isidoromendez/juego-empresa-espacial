@@ -24,6 +24,7 @@ export const Comando = z.discriminatedUnion('tipo', [
   z.object({ tipo: z.literal('aceptarPedido'), pedidoId: z.string().min(1).max(100), activoId: z.string().min(1).max(100), pilotoId: z.string().min(1).max(100) }),
   /** Contrata a un candidato por el sueldo que pide. */
   z.object({ tipo: z.literal('contratar'), candidatoId: z.string().min(1).max(100) }),
+  z.object({ tipo: z.literal('descartarCandidato'), candidatoId: z.string().min(1).max(100) }),
   /** Despide a alguien del equipo (se le paga un mes de indemnización). */
   z.object({ tipo: z.literal('despedir'), personaId: z.string().min(1).max(100) }),
   /** Crea el mundo del jugador con su empresa. El rubro es libre (la logística es solo un ejemplo). */
@@ -52,6 +53,7 @@ export const RespuestaComando = z.discriminatedUnion('tipo', [
   z.object({ tipo: z.literal('decidido'), decisionId: z.string().min(1), salioMal: z.boolean(), texto: z.string() }),
   z.object({ tipo: z.literal('pedido-aceptado'), pedidoId: z.string().min(1), llegadaMs: z.number() }),
   z.object({ tipo: z.literal('contratado'), personaId: z.string().min(1), sueldo: z.number().min(0) }),
+  z.object({ tipo: z.literal('candidato-descartado'), personaId: z.string().min(1) }),
   z.object({ tipo: z.literal('despedido'), personaId: z.string().min(1), indemnizacion: z.number().min(0) }),
   z.object({ tipo: z.literal('informe'), candidatoId: z.string().min(1), texto: z.string().min(1) }),
   z.object({

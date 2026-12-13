@@ -272,6 +272,16 @@ describe('contratar y despedir (comandos)', () => {
     await expect(run(repo, { tipo: 'contratar', candidatoId: id })).rejects.toMatchObject({ codigo: 'pedido-invalido' }); // ya no es candidato
   });
 
+  it('descartar: el candidato desaparece, no cambia el gasto y no se puede descartar dos veces', async () => {
+    const { repo, id } = await conCandidatos();
+    const antes = gasto(repo);
+    const r = (await run(repo, { tipo: 'descartarCandidato', candidatoId: id }, pedido({ tipo: 'descartarCandidato', candidatoId: id }), T0 + 48 * 3_600_000)) as { tipo: string };
+    expect(r.tipo).toBe('candidato-descartado');
+    expect(gasto(repo)).toBe(antes);
+    expect(repo.mundos.get(mundoDe('u1'))!.proyecciones.has(`empresas/e-jugador/candidaturas/${id}`)).toBe(false);
+    await expect(run(repo, { tipo: 'descartarCandidato', candidatoId: id })).rejects.toMatchObject({ codigo: 'pedido-invalido' });
+  });
+
   it('despedir: baja el gasto, se paga la indemnización y desaparece el legajo', async () => {
     const repo = await conPartida();
     const antes = gasto(repo);

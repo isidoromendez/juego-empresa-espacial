@@ -93,6 +93,8 @@ function Contratar({ uid }: { uid: string }) {
   const [pidiendo, setPidiendo] = useState<string | null>(null);
   const [contratando, setContratando] = useState<string | null>(null);
   const [confirmando, setConfirmando] = useState<string | null>(null);
+  const [confirmandoDescarte, setConfirmandoDescarte] = useState<string | null>(null);
+  const [descartando, setDescartando] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(
@@ -151,6 +153,19 @@ function Contratar({ uid }: { uid: string }) {
     }
   }
 
+  async function descartar(candidatoId: string) {
+    setDescartando(candidatoId);
+    setError(null);
+    try {
+      await ejecutar({ tipo: 'descartarCandidato', candidatoId });
+    } catch (e) {
+      setError(textoDeError(e, enLinea(), 'No pudimos descartar al candidato.'));
+    } finally {
+      setDescartando(null);
+      setConfirmandoDescarte(null);
+    }
+  }
+
   async function pedirInforme(candidatoId: string) {
     setPidiendo(candidatoId);
     setError(null);
@@ -177,9 +192,9 @@ function Contratar({ uid }: { uid: string }) {
         ))}
       </div>
       {error && <p className="error">{error}</p>}
-      {avisos.length > 0 && (
+      {avisos.some((a) => a.estado === 'abierto') && (
         <ul className="lista" style={{ marginTop: 16 }}>
-          {avisos.map((a) => (
+          {avisos.filter((a) => a.estado === 'abierto').map((a) => (
             <li key={a.id}>
               <span>{a.puesto}</span> <span className="vacio">{a.recibidos} de {a.esperados} candidatos</span>
             </li>
@@ -210,6 +225,17 @@ function Contratar({ uid }: { uid: string }) {
                   </p>
                 ) : (
                   <button type="button" className="boton" disabled={contratando !== null} onClick={() => setConfirmando(c.id)}>Contratar</button>
+                )}{' '}
+                {confirmandoDescarte === c.id ? (
+                  <p className="informe">
+                    Descartar a {c.nombre}: sale de la lista y no se puede deshacer.{' '}
+                    <button type="button" className="boton" disabled={descartando !== null} onClick={() => void descartar(c.id)}>
+                      {descartando === c.id ? 'Descartando…' : 'Confirmar'}
+                    </button>{' '}
+                    <button type="button" className="boton" onClick={() => setConfirmandoDescarte(null)}>Cancelar</button>
+                  </p>
+                ) : (
+                  <button type="button" className="boton" disabled={descartando !== null} onClick={() => setConfirmandoDescarte(c.id)}>Descartar</button>
                 )}
               </li>
             ))}
