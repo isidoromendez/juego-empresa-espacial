@@ -41,7 +41,7 @@ Lo hace Isidoro porque requiere su cuenta o un medio de pago:
 | 1.1 | Tiempo del juego (+44 años), azar con semilla | Tests de fechas, incluido 29 de febrero (hecho) |
 | 1.2 | Efemérides y Δt por ubicación | Δt Tierra–Luna entre 1,2 y 1,36 s; tests contra valores de referencia (hecho) |
 | 1.3 | Agenda de eventos y `avanzar(estado, hasta)` | Avanzar 3 días procesa los eventos en orden y es reproducible (hecho) |
-| 1.4 | Economía: caja, sueldos, alquiler, cobros, impuesto, rescate | Con 150.000 de capital y ~45.000 de gasto mensual la caja dura ~3 meses |
+| 1.4 | Economía: caja, sueldos, alquiler, cobros, impuesto, rescate | Con 150.000 de capital y ~45.000 de gasto mensual la caja dura ~3 meses (hecho) |
 | 1.5 | Viaje Tierra–Luna: trayectoria TLI/LOI y tiempos | La trayectoria apunta a la Luna donde va a estar al llegar |
 | 1.6 | Personas: rasgos, defectos ocultos, relación, decisión por defecto según personalidad; matrículas | Tests de que la decisión por defecto cambia con la personalidad |
 
