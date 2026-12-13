@@ -178,3 +178,9 @@ Isidoro aprobó la arquitectura técnica. Detalle en [arquitectura.md](arquitect
 - **(propuesta)** Si no hay IA, no hay cupo, falla, tarda de más o devuelve algo inválido o repetido, los nombres salen de una lista a mano, elegidos por la semilla del mundo. Cuesta una llamada a la IA por partida nueva.
 - **(propuesta)** Los mensajes y pedidos usan los nombres del mundo (la clienta ya no es siempre Hana Okafor de Selene Minerales). Los mundos que ya existían conservan los suyos.
 - **Pendiente:** las caras (retratos) de las personas; por ahora no hay imágenes en el juego.
+
+## Propuestas del 13/12/2026 (plantilla de rubro con IA, PR 8.3)
+
+- **(propuesta)** Catálogo cerrado de módulos de Operaciones: mapa orbital, trayectoria, grilla de bahías, diagnóstico, producción, inventario, cartera, telemetría y línea de tiempo.
+- **(propuesta)** Al crear la empresa se guarda una plantilla: cómo se llaman los trabajos y los activos, qué módulos usa y qué tipos de trabajo hay. Los tres rubros hechos a mano salen de una tabla, sin gastar IA. Cualquier otro rubro lo arma la IA; el servidor descarta módulos fuera del catálogo y repetidos, y si no queda nada usable usa una plantilla genérica.
+- **(propuesta)** Por ahora la plantilla solo se muestra en Operaciones ("Tu rubro"). Dibujar cada módulo y confirmar o ajustar la plantilla con el jugador queda para después; solo logística es jugable.

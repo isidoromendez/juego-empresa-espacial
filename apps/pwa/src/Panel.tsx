@@ -1,4 +1,4 @@
-import { EMPRESA_DEL_JUGADOR, mundoDe } from '@light-delay/modelo';
+import { EMPRESA_DEL_JUGADOR, PlantillaDeRubro, mundoDe } from '@light-delay/modelo';
 import { collection, doc, onSnapshot } from 'firebase/firestore';
 import { useEffect, useState } from 'react';
 import { ejecutar } from './api.js';
@@ -375,6 +375,29 @@ function Pedidos({ uid, naves, ahora }: { uid: string; naves: Nave[]; ahora: num
   );
 }
 
+const NOMBRE_DE_MODULO: Readonly<Record<string, string>> = {
+  'mapa-orbital': 'Mapa orbital', trayectoria: 'Trayectoria', 'grilla-de-bahias': 'Grilla de bahías', diagnostico: 'Diagnóstico', produccion: 'Producción',
+  inventario: 'Inventario', cartera: 'Cartera', telemetria: 'Telemetría', 'linea-de-tiempo': 'Línea de tiempo',
+};
+
+/** (propuesta, PR 8.3) Cómo se llama todo en el rubro y qué módulos usa Operaciones, según la plantilla que armó la IA. */
+function PlantillaDelRubro({ uid }: { uid: string }) {
+  const [p, setP] = useState<PlantillaDeRubro | null>(null);
+  useEffect(() => onSnapshot(doc(db, `mundos/${mundoDe(uid)}/empresas/${EMPRESA_DEL_JUGADOR}/plantilla/actual`), (d) => {
+    const r = d.exists() ? PlantillaDeRubro.safeParse(d.data()) : null;
+    setP(r?.success ? r.data : null);
+  }, () => setP(null)), [uid]);
+  if (!p) return null;
+  const quien = p.origen === 'ia' ? 'La armó la IA a partir de tu descripción.' : p.origen === 'manual' ? 'Es una de las plantillas hechas a mano.' : 'Es una plantilla genérica: la IA no pudo armarla.';
+  return (
+    <section className="bloque" aria-label="Plantilla del rubro">
+      <h3 className="subtitulo">Tu rubro: {p.rubro}</h3>
+      <p className="vacio">En tu empresa, {p.nombres.trabajos} y {p.nombres.activos}. Tipos: {p.tiposDeTrabajo.join(', ')}.</p>
+      <p className="vacio">Módulos: {p.modulos.map((m) => NOMBRE_DE_MODULO[m] ?? m).join(' · ')}. {quien}</p>
+    </section>
+  );
+}
+
 /** Vista general de Operaciones en vivo (PR 2.4): se actualiza sola con los listeners de Firestore. */
 export function Panel({ uid }: { uid: string }) {
   const [empresa, setEmpresa] = useState<Empresa | null>(null);
@@ -478,6 +501,8 @@ export function Panel({ uid }: { uid: string }) {
           </ul>
         )}
       </section>
+
+      <PlantillaDelRubro uid={uid} />
 
       <Decisiones uid={uid} ahora={ahora} />
 

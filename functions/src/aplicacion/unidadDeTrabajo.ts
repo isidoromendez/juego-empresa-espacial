@@ -87,6 +87,8 @@ export interface PedidoCreacion {
   readonly miembros: readonly string[];
   readonly nucleo: Nucleo;
   readonly respuesta: Json;
+  /** Documentos extra al crear (por ejemplo, la plantilla del rubro). */
+  readonly anexos?: readonly Anexo[];
 }
 
 /**
@@ -109,7 +111,7 @@ export async function crearEnUnidad(repo: RepositorioMundo, huella: Huella, pedi
       huellas,
       escribir,
       borrar: [],
-      anexos: [],
+      anexos: pedido.anexos ?? [],
       salida: [],
       comando: { idempotencia: pedido.idempotencia, respuesta: pedido.respuesta, procesadoEn: pedido.ahoraMs },
     });
