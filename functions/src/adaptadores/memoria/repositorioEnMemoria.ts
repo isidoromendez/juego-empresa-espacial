@@ -15,6 +15,8 @@ interface MundoEnMemoria {
   proyecciones: Map<string, unknown>;
   comandos: Map<string, RegistroComando>;
   anexos: unknown[];
+  /** Anexos con ruta propia (por ejemplo los mensajes de un canal). */
+  documentos: Map<string, unknown>;
   salida: unknown[];
   miembros: string[];
   meta: { proximoEventoMs?: number | null; ultimaAperturaMs?: number };
@@ -40,6 +42,7 @@ export class RepositorioEnMemoria implements RepositorioMundo, ConsultaMundos {
       proyecciones: new Map(),
       comandos: new Map(),
       anexos: [],
+      documentos: new Map(),
       salida: [],
       miembros: [],
       meta: {},
@@ -101,6 +104,7 @@ export class RepositorioEnMemoria implements RepositorioMundo, ConsultaMundos {
           this.escrituras++;
         }
         m.anexos.push(...structuredClone(pendiente.anexos));
+        for (const a of pendiente.anexos) if (a.ruta) m.documentos.set(a.ruta, structuredClone(a.datos));
         m.salida.push(...structuredClone(pendiente.salida));
         m.comandos.set(pendiente.comando.idempotencia, structuredClone(pendiente.comando));
         this.escrituras += 2 + pendiente.anexos.length + pendiente.salida.length; // núcleo + comando + anexos + salida

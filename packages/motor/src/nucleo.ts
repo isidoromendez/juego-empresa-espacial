@@ -13,7 +13,7 @@ import type { Ubicacion } from './espacio.js';
 import type { Defecto, Rasgos, Relacion } from './personas.js';
 import type { Trayectoria } from './trayectoria.js';
 
-export const VERSION_NUCLEO = 1;
+export const VERSION_NUCLEO = 2;
 
 export interface Empresa {
   readonly id: string;
@@ -81,10 +81,30 @@ export type Migracion = (dato: Record<string, unknown>) => Record<string, unknow
 
 /**
  * Cadena de migraciones: `MIGRACIONES[n]` lleva de la versión `n` a la `n + 1`.
- * Hoy solo existe la versión 1; cada cambio de esquema suma una función acá
+ * Cada cambio de esquema suma una función acá
  * (con su test de que no pierde datos).
  */
-export const MIGRACIONES: Readonly<Record<number, Migracion>> = {};
+export const MIGRACIONES: Readonly<Record<number, Migracion>> = {
+  /** v1 → v2: Hana Okafor (Selene Minerales) pasa a trabajar en la Luna, para tener a alguien con demora de señal. */
+  1: (dato) => {
+    const nucleo = dato['nucleo'] as { mundo?: { personas?: Record<string, { ubicacion: unknown }> } } | undefined;
+    const selene = nucleo?.mundo?.personas?.['p-selene'];
+    if (!nucleo?.mundo?.personas || !selene) return dato;
+    return {
+      ...dato,
+      nucleo: {
+        ...nucleo,
+        mundo: {
+          ...nucleo.mundo,
+          personas: {
+            ...nucleo.mundo.personas,
+            'p-selene': { ...selene, ubicacion: { tipo: 'luna', latitudGrados: 8.5, longitudGrados: 31.4 } },
+          },
+        },
+      },
+    };
+  },
+};
 
 function esObjeto(x: unknown): x is Record<string, unknown> {
   return typeof x === 'object' && x !== null && !Array.isArray(x);

@@ -8,12 +8,12 @@
  */
 import { type Json, type Nucleo, guardable, migrar, proximoEventoDelMundo, proyectar } from '@light-delay/motor';
 import type { Huella } from '../puertos/huella.js';
-import type { RepositorioMundo } from '../puertos/repositorioMundo.js';
+import type { Anexo, RepositorioMundo } from '../puertos/repositorioMundo.js';
 
 export interface ResultadoOperacion {
   readonly nucleo: Nucleo;
   readonly respuesta: Json;
-  readonly anexos?: readonly Json[];
+  readonly anexos?: readonly Anexo[];
   readonly salida?: readonly Json[];
 }
 

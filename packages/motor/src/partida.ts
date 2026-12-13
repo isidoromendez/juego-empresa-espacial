@@ -6,6 +6,7 @@
  */
 import { PARAMETROS_ECONOMIA, elegirDiaDePagoSueldos } from './economia.js';
 import { type Estado } from './agenda.js';
+import type { Ubicacion } from './espacio.js';
 import { asegurarAgenda } from './mundo.js';
 import { type DatosMundo, type Empresa, type Nucleo, type Persona, crearNucleoVacio, nuevaEmpresa } from './nucleo.js';
 import { RELACION_INICIAL, generarDefectos, generarRasgos, siguienteMatricula } from './personas.js';
@@ -22,10 +23,14 @@ export interface ParametrosPartida {
 /** Puerto espacial de partida: Kourou (Guayana Francesa). Contenido a mano, cambiable. */
 const KOUROU = { tipo: 'tierra', latitudGrados: 5.2, longitudGrados: -52.8 } as const;
 
+/** Base de Selene Minerales, en el Mare Tranquillitatis (lado visible de la Luna). Contenido a mano, cambiable. */
+export const BASE_SELENE = { tipo: 'luna', latitudGrados: 8.5, longitudGrados: 31.4 } as const;
+
 interface Semilla {
   readonly id: string;
   readonly nombre: string;
   readonly puesto: string;
+  readonly ubicacion?: Ubicacion;
 }
 
 const PERSONA_DEL_JUGADOR: Semilla = { id: 'p-piloto', nombre: 'Lucía Pereyra', puesto: 'Piloto' };
@@ -37,7 +42,7 @@ const SIMULADAS: readonly { readonly empresa: Omit<Empresa, 'finanzas'>; readonl
   },
   {
     empresa: { id: 'e-selene', nombre: 'Selene Minerales', rubro: 'minería lunar', duenoUid: null },
-    persona: { id: 'p-selene', nombre: 'Hana Okafor', puesto: 'Jefa de planta' },
+    persona: { id: 'p-selene', nombre: 'Hana Okafor', puesto: 'Jefa de planta', ubicacion: BASE_SELENE },
   },
 ];
 
@@ -56,7 +61,7 @@ export function crearPartida(p: ParametrosPartida): Nucleo {
       nombre: s.nombre,
       puesto: s.puesto,
       empresaId,
-      ubicacion: KOUROU,
+      ubicacion: s.ubicacion ?? KOUROU,
       rasgos: r.rasgos,
       defectos: d.defectos,
       relaciones: { [empresaId]: RELACION_INICIAL },

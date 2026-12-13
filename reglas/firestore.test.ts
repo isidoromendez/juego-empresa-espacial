@@ -4,7 +4,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { assertFails, assertSucceeds, initializeTestEnvironment, type RulesTestEnvironment } from '@firebase/rules-unit-testing';
-import { Timestamp, collection, doc, getDoc, getDocs, orderBy, query, setDoc, serverTimestamp } from 'firebase/firestore';
+import { Timestamp, collection, doc, getDoc, getDocs, orderBy, query, setDoc, serverTimestamp, where } from 'firebase/firestore';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
 
 let env: RulesTestEnvironment;
@@ -86,6 +86,18 @@ describe('mundos', () => {
     await assertFails(nota(como('beto'), { texto: 'hola', creadoEn: serverTimestamp() }, 'n2'));
     await assertFails(nota(como('ana'), { texto: '', creadoEn: serverTimestamp() }, 'n3'));
     await assertFails(nota(como('ana'), { texto: 'x', creadoEn: serverTimestamp(), extra: 1 }, 'n4'));
+  });
+});
+
+describe('mensajes por consulta', () => {
+  const ruta = 'mundos/m1/empresas/e1/canales/c1/mensajes';
+  const ahora = () => Timestamp.fromMillis(Date.now());
+
+  it('la consulta que acota por la hora actual funciona; la que no, se rechaza', async () => {
+    const db = como('ana');
+    await assertSucceeds(getDocs(query(collection(db, ruta), where('visibleDesde', '<=', ahora()), orderBy('visibleDesde'))));
+    await assertFails(getDocs(query(collection(db, ruta), orderBy('visibleDesde'))));
+    await assertFails(getDocs(query(collection(db, ruta), where('visibleDesde', '<=', Timestamp.fromMillis(Date.now() + 3_600_000)))));
   });
 });
 

@@ -1,0 +1,178 @@
+import { EMPRESA_DEL_JUGADOR, mundoDe } from '@light-delay/modelo';
+import { collection, getDocs, onSnapshot, orderBy, query, Timestamp, where } from 'firebase/firestore';
+import { useEffect, useRef, useState } from 'react';
+import { ejecutar } from './api.js';
+import { type MensajeVista, esperandoRespuesta, estadoDeMensaje, respuestaMinimaMs, segundosParaAck, textoDuracion, unirMensajes } from './canal.js';
+import { db } from './firebase.js';
+import { NOMBRE_DE_LUGAR, type Lugar } from './mapa.js';
+
+interface Canal {
+  id: string;
+  titulo: string;
+  subtitulo: string;
+  lugar: Lugar;
+}
+
+const base = (uid: string) => `mundos/${mundoDe(uid)}/empresas/${EMPRESA_DEL_JUGADOR}/canales`;
+/** Margen contra relojes del celular adelantados: las reglas comparan contra la hora del servidor. */
+const MARGEN_MS = 3000;
+const CADA_MS = 2000;
+
+export function Canales({ uid }: { uid: string }) {
+  const [canales, setCanales] = useState<Canal[] | null>(null);
+  const [abierto, setAbierto] = useState<string | null>(null);
+
+  useEffect(
+    () =>
+      onSnapshot(
+        collection(db, base(uid)),
+        (q) =>
+          setCanales(
+            q.docs.map((d) => ({
+              id: d.id,
+              titulo: String(d.get('titulo')),
+              subtitulo: String(d.get('subtitulo')),
+              lugar: d.get('lugar') as Lugar,
+            })),
+          ),
+        () => setCanales([]),
+      ),
+    [uid],
+  );
+
+  if (canales === null) return <p className="vacio">Cargando…</p>;
+  if (canales.length === 0) return <p className="vacio">Sin canales abiertos todavía.</p>;
+  const canal = canales.find((c) => c.id === abierto);
+  if (canal) return <Conversacion uid={uid} canal={canal} volver={() => setAbierto(null)} />;
+
+  return (
+    <ul className="lista lista-toque">
+      {canales.map((c) => (
+        <li key={c.id}>
+          <button type="button" className="fila" onClick={() => setAbierto(c.id)}>
+            <span>
+              {c.titulo} <span className="vacio">{c.subtitulo}</span>
+            </span>
+            <span className="vacio">{NOMBRE_DE_LUGAR[c.lugar]}</span>
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+const hora = (ms: number) => new Date(ms).toLocaleTimeString('es-AR', { hour12: false });
+
+function Conversacion({ uid, canal, volver }: { uid: string; canal: Canal; volver: () => void }) {
+  const [mensajes, setMensajes] = useState<MensajeVista[]>([]);
+  const [ahora, setAhora] = useState(Date.now());
+  const [texto, setTexto] = useState('');
+  const [enviando, setEnviando] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const ultimo = useRef(0);
+  const ruta = `${base(uid)}/${canal.id}/mensajes`;
+
+  useEffect(() => {
+    let vivo = true;
+    // Los mensajes que todavía no "llegaron" no se pueden leer: se pregunta cada tanto por los nuevos.
+    async function buscar() {
+      const hasta = Date.now() - MARGEN_MS;
+      try {
+        const q = await getDocs(
+          query(
+            collection(db, ruta),
+            where('visibleDesde', '>', Timestamp.fromMillis(ultimo.current)),
+            where('visibleDesde', '<=', Timestamp.fromMillis(hasta)),
+            orderBy('visibleDesde'),
+          ),
+        );
+        if (!vivo || q.empty) return;
+        const nuevos = q.docs.map((d) => ({
+          id: d.id,
+          de: d.get('de') as 'jugador' | 'persona',
+          texto: String(d.get('texto')),
+          txMs: Number(d.get('txMs')),
+          rxMs: Number(d.get('rxMs')),
+          ackMs: Number(d.get('ackMs')),
+          demoraMs: Number(d.get('demoraMs')),
+          visibleDesdeMs: (d.get('visibleDesde') as Timestamp).toMillis(),
+        }));
+        ultimo.current = Math.max(...nuevos.map((m) => m.visibleDesdeMs));
+        setMensajes((actuales) => unirMensajes(actuales, nuevos));
+      } catch {
+        // Sin conexión o sin permiso: se vuelve a intentar en el próximo ciclo.
+      }
+    }
+    void buscar();
+    const buscador = setInterval(() => void buscar(), CADA_MS);
+    const reloj = setInterval(() => setAhora(Date.now()), 500);
+    return () => {
+      vivo = false;
+      clearInterval(buscador);
+      clearInterval(reloj);
+    };
+  }, [ruta]);
+
+  async function enviar() {
+    const t = texto.trim();
+    if (!t) return;
+    setEnviando(true);
+    setError(null);
+    try {
+      const r = await ejecutar({ tipo: 'enviarMensaje', canalId: canal.id, texto: t });
+      if (r.tipo === 'mensaje-enviado') {
+        // El propio mensaje se muestra enseguida, sin esperar a la próxima consulta.
+        const propio: MensajeVista = { id: r.mensajeId, de: 'jugador', texto: t, txMs: r.txMs, rxMs: r.rxMs, ackMs: r.ackMs, demoraMs: r.demoraMs, visibleDesdeMs: r.txMs };
+        setMensajes((actuales) => unirMensajes(actuales, [propio]));
+      }
+      setTexto('');
+    } catch (e) {
+      setError((e as { message?: string }).message ?? 'No pudimos enviar el mensaje.');
+    } finally {
+      setEnviando(false);
+    }
+  }
+
+  const resp = respuestaMinimaMs(mensajes);
+  return (
+    <>
+      <button type="button" className="boton" onClick={volver}>
+        Volver
+      </button>
+      <h2 className="subtitulo" style={{ marginTop: 16 }}>{canal.titulo}</h2>
+      <p className="vacio">
+        {canal.subtitulo} · {NOMBRE_DE_LUGAR[canal.lugar]}
+        {resp !== null && ` · RESP. MÍN. ${textoDuracion(resp)}`}
+      </p>
+
+      <ul className="lista mensajes">
+        {mensajes.map((m) => {
+          const estado = estadoDeMensaje(m, ahora);
+          return (
+            <li key={m.id} className={m.de === 'jugador' ? 'mio' : 'suyo'}>
+              <span className="vacio">
+                {estado} {hora(m.de === 'jugador' ? m.txMs : m.rxMs)}
+                {estado === 'TX' && ` · confirmación en ${segundosParaAck(m, ahora)} s`}
+              </span>
+              <span>{m.texto}</span>
+            </li>
+          );
+        })}
+      </ul>
+      {esperandoRespuesta(mensajes) && <p className="alerta">ESPERANDO…</p>}
+
+      <form
+        onSubmit={(ev) => {
+          ev.preventDefault();
+          void enviar();
+        }}
+      >
+        <textarea className="nota-texto" value={texto} maxLength={1000} rows={2} placeholder="Escribir…" onChange={(e) => setTexto(e.target.value)} />
+        <button type="submit" className="boton" disabled={!texto.trim() || enviando}>
+          {enviando ? 'Enviando…' : 'Enviar'}
+        </button>
+        {error && <p className="error">{error}</p>}
+      </form>
+    </>
+  );
+}

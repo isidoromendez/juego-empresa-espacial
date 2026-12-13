@@ -6,7 +6,7 @@
 import { DIAS_PARA_RESUMIR, type Json, type Nucleo, avanzarMundo, avanzarResumido } from '@light-delay/motor';
 import { type ConfiguracionDelMotor, CONFIGURACION_POR_DEFECTO, MS_POR_DIA } from './configuracion.js';
 import type { Huella } from '../puertos/huella.js';
-import type { ConsultaMundos, RepositorioMundo } from '../puertos/repositorioMundo.js';
+import type { Anexo, ConsultaMundos, RepositorioMundo } from '../puertos/repositorioMundo.js';
 import { type ResultadoOperacion, ejecutarEnUnidad } from './unidadDeTrabajo.js';
 
 export interface RespuestaAvance {
@@ -20,12 +20,12 @@ export function operacionDeAvance(ahoraMs: number): (n: Nucleo) => ResultadoOper
     const hasta = Math.max(ahoraMs, n.avanzadoHasta); // un reloj apenas atrasado no hace retroceder el mundo
     const resumido = hasta - n.avanzadoHasta > DIAS_PARA_RESUMIR * MS_POR_DIA;
     const r = resumido ? avanzarResumido(n, hasta) : avanzarMundo(n, hasta);
-    const anexos: Json[] = [];
+    const anexos: Anexo[] = [];
     const salida: Json[] = [];
     for (const s of r.salidas) {
       const item = { tipo: s.tipo, enMs: hasta, datos: (s.datos ?? null) as Json };
       if (s.tipo === 'caja-baja') salida.push({ ...item, estado: 'pendiente', intentos: 0, creadoEn: ahoraMs });
-      else anexos.push(item);
+      else anexos.push({ datos: item });
     }
     return { nucleo: r.nucleo, respuesta: { procesados: r.procesados, resumido }, anexos, salida };
   };

@@ -49,12 +49,37 @@ export const ActivoProyectado = z.strictObject({
     .nullable(),
 });
 
+export const CanalProyectado = z.strictObject({
+  titulo: z.string().min(1),
+  subtitulo: z.string(),
+  personaId: z.string().min(1),
+  lugar: Lugar,
+});
+
+/** Mensaje de un canal (anexo, no proyección): lo escribe el servidor y la app lo lee cuando llega su hora.
+ *  En Firestore `visibleDesde` se guarda como marca de tiempo; acá va en ms. */
+export const MensajeDeCanal = z.strictObject({
+  de: z.enum(['jugador', 'persona']),
+  texto: z.string().min(1).max(1000),
+  /** Cuándo salió, en ms reales. */
+  txMs: z.number(),
+  /** Δt de ida, en ms. */
+  demoraMs: z.number().min(0),
+  /** Cuándo llega a su destinatario y cuándo se confirma la llegada (ms reales). */
+  rxMs: z.number(),
+  ackMs: z.number(),
+  /** Desde cuándo el jugador lo puede leer. */
+  visibleDesde: z.number(),
+});
+
 const RUTAS: readonly (readonly [RegExp, z.ZodType])[] = [
   [/^empresas\/[^/]+$/, EmpresaProyectada],
   [/^empresas\/[^/]+\/privado\/finanzas$/, FinanzasProyectadas],
   [/^empresas\/[^/]+\/legajos\/[^/]+$/, LegajoProyectado],
   [/^empresas\/[^/]+\/activos\/[^/]+$/, ActivoProyectado],
   [/^personas\/[^/]+$/, PersonaProyectada],
+  [/^empresas\/[^/]+\/canales\/[^/]+$/, CanalProyectado],
+  [/^empresas\/[^/]+\/canales\/[^/]+\/mensajes\/[^/]+$/, MensajeDeCanal],
 ];
 
 /** Valida el documento de una proyección según su ruta. Falla si la ruta no está en el contrato. */

@@ -59,8 +59,8 @@ Lo hace Isidoro porque requiere su cuenta o un medio de pago:
 
 | PR | Qué | Listo cuando |
 |---|---|---|
-| 3.1 | Lista de canales (lo urgente arriba), canal con TX / RX / ACK, "RESP. MÍN.", "ESPERANDO" | Le escribo a alguien en la Luna y veo la señal viajar |
-| 3.2 | `enviarMensaje` con respuestas de plantilla del motor (sin IA) | La respuesta aparece recién cuando "llega" |
+| 3.1 | Lista de canales (lo urgente arriba), canal con TX / RX / ACK, "RESP. MÍN.", "ESPERANDO" | Le escribo a alguien en la Luna y veo la señal viajar (hecho) |
+| 3.2 | `enviarMensaje` con respuestas de plantilla del motor (sin IA) | La respuesta aparece recién cuando "llega" (hecho) |
 | 3.3 | Canales de nave: PUENTE, TELEMETRÍA y ALERTAS | La telemetría muestra datos con su Δt |
 
 ## Etapa 4 — IA

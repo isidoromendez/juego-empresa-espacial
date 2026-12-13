@@ -47,6 +47,7 @@ describe('proyectar', () => {
     expect(rutas).toEqual([
       'empresas/e1',
       'empresas/e1/activos/a1',
+      'empresas/e1/canales/c-p1',
       'empresas/e1/legajos/p1',
       'empresas/e1/privado/finanzas',
       'personas/p1',

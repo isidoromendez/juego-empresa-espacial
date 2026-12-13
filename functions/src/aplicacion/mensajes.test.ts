@@ -1,0 +1,80 @@
+import { VERSION_API, mundoDe, nuevaIdempotencia, validarProyeccion } from '@light-delay/modelo';
+import type { RespuestaComando } from '@light-delay/modelo';
+import { describe, expect, it } from 'vitest';
+import { huellaSha256 } from '../adaptadores/huella/sha256.js';
+import { RepositorioEnMemoria } from '../adaptadores/memoria/repositorioEnMemoria.js';
+import { ejecutarComando } from './ejecutarComando.js';
+
+const T0 = Date.parse('2026-12-12T22:00:00.000Z');
+let n = 0;
+const pedido = (cmd: unknown) => ({
+  idempotencia: nuevaIdempotencia(1_800_000_000_000, new Uint8Array(10).fill(++n % 250)),
+  versionApi: VERSION_API,
+  cmd,
+});
+const run = (repo: RepositorioEnMemoria, cmd: unknown, p = pedido(cmd), ms = T0) =>
+  ejecutarComando('u1', p, { reloj: { ahora: () => new Date(ms) }, repositorio: repo, huella: huellaSha256 });
+
+async function conPartida() {
+  const repo = new RepositorioEnMemoria();
+  await run(repo, { tipo: 'crearPartida', nombreEmpresa: 'X', rubro: 'y' });
+  return repo;
+}
+const docs = (repo: RepositorioEnMemoria) => repo.mundos.get(mundoDe('u1'))!.documentos;
+
+describe('canales', () => {
+  it('la partida trae un canal por cada persona con la que se puede hablar', async () => {
+    const repo = await conPartida();
+    const canales = [...repo.mundos.get(mundoDe('u1'))!.proyecciones.keys()].filter((r) => r.includes('/canales/'));
+    expect(canales.sort()).toEqual([
+      'empresas/e-jugador/canales/c-p-orbital',
+      'empresas/e-jugador/canales/c-p-piloto',
+      'empresas/e-jugador/canales/c-p-selene',
+    ]);
+    for (const [ruta, datos] of repo.mundos.get(mundoDe('u1'))!.proyecciones) expect(validarProyeccion(ruta, datos), ruta).toEqual({ ok: true });
+  });
+});
+
+describe('enviarMensaje', () => {
+  it('a la Luna: sale, llega un Δt después y la confirmación vuelve otro Δt más tarde', async () => {
+    const repo = await conPartida();
+    const r = (await run(repo, { tipo: 'enviarMensaje', canalId: 'c-p-selene', texto: 'Hola Hana' })) as Extract<RespuestaComando, { tipo: 'mensaje-enviado' }>;
+    expect(r.demoraMs).toBeGreaterThan(1100);
+    expect(r.rxMs).toBe(T0 + r.demoraMs);
+    expect(r.ackMs).toBe(T0 + 2 * r.demoraMs);
+  });
+
+  it('guarda el mensaje del jugador y la respuesta, que queda oculta hasta que llega', async () => {
+    const repo = await conPartida();
+    const r = (await run(repo, { tipo: 'enviarMensaje', canalId: 'c-p-selene', texto: 'Hola Hana' })) as Extract<RespuestaComando, { tipo: 'mensaje-enviado' }>;
+    const base = 'empresas/e-jugador/canales/c-p-selene/mensajes';
+    const mio = docs(repo).get(`${base}/${r.mensajeId}`) as { visibleDesde: number; de: string };
+    const suyo = docs(repo).get(`${base}/${r.mensajeId}-r`) as { visibleDesde: number; de: string; txMs: number };
+    expect(mio).toMatchObject({ de: 'jugador', texto: 'Hola Hana', visibleDesde: T0 });
+    expect(suyo.de).toBe('persona');
+    expect(suyo.visibleDesde).toBeGreaterThan(r.ackMs); // llega después del ACK: tardó en contestar
+    expect(suyo.visibleDesde).toBe(suyo.txMs + r.demoraMs);
+    for (const [ruta, datos] of docs(repo)) expect(validarProyeccion(ruta, datos), ruta).toEqual({ ok: true });
+  });
+
+  it('repetir el mismo envío no duplica nada', async () => {
+    const repo = await conPartida();
+    const p = pedido({ tipo: 'enviarMensaje', canalId: 'c-p-selene', texto: 'Hola' });
+    const a = await run(repo, p.cmd, p);
+    const antes = docs(repo).size;
+    const b = await run(repo, p.cmd, p, T0 + 5000);
+    expect(b).toEqual(a);
+    expect(docs(repo).size).toBe(antes);
+  });
+
+  it('un canal que no existe se rechaza', async () => {
+    const repo = await conPartida();
+    for (const canalId of ['c-nadie', 'x', 'c-p-ajeno']) {
+      await expect(run(repo, { tipo: 'enviarMensaje', canalId, texto: 'hola' })).rejects.toMatchObject({ codigo: 'pedido-invalido' });
+    }
+  });
+
+  it('sin partida da error claro', async () => {
+    await expect(run(new RepositorioEnMemoria(), { tipo: 'enviarMensaje', canalId: 'c-p-selene', texto: 'hola' })).rejects.toMatchObject({ codigo: 'sin-partida' });
+  });
+});
