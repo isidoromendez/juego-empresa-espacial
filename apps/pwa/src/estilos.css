@@ -177,3 +177,5 @@ body {
 .opcion:disabled { opacity: 0.5; cursor: default; }
 .informe { margin-top: 6px; line-height: 1.5; font-size: 0.95rem; }
 .informe .etiqueta { display: block; margin-bottom: 2px; }
+
+.sin-conexion { margin: 0; padding: 0.5rem 1rem; background: #3a2a00; color: #ffd27a; font-size: 0.85rem; text-align: center; }

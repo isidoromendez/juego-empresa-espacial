@@ -5,6 +5,8 @@ import { ejecutar } from './api.js';
 import { db } from './firebase.js';
 import { textoCreditos } from './mapa.js';
 import { MAXIMO_DE_NOTA, textoDeNota } from './notas.js';
+import { enLinea } from './conexion.js';
+import { textoDeError } from './errores.js';
 
 interface Persona {
   id: string;
@@ -130,7 +132,7 @@ function Contratar({ uid }: { uid: string }) {
     try {
       await ejecutar({ tipo: 'publicarAviso', puesto });
     } catch (e) {
-      setError((e as { message?: string }).message ?? 'No pudimos publicar el aviso.');
+      setError(textoDeError(e, enLinea(), 'No pudimos publicar el aviso.'));
     } finally {
       setPublicando(null);
     }
@@ -142,7 +144,7 @@ function Contratar({ uid }: { uid: string }) {
     try {
       await ejecutar({ tipo: 'contratar', candidatoId });
     } catch (e) {
-      setError((e as { message?: string }).message ?? 'No pudimos contratar.');
+      setError(textoDeError(e, enLinea(), 'No pudimos contratar.'));
     } finally {
       setContratando(null);
       setConfirmando(null);
@@ -155,7 +157,7 @@ function Contratar({ uid }: { uid: string }) {
     try {
       await ejecutar({ tipo: 'pedirInforme', candidatoId });
     } catch (e) {
-      setError((e as { message?: string }).message ?? 'No pudimos pedir el informe.');
+      setError(textoDeError(e, enLinea(), 'No pudimos pedir el informe.'));
     } finally {
       setPidiendo(null);
     }
@@ -252,7 +254,7 @@ function Legajo({ uid, persona, volver }: { uid: string; persona: Persona; volve
       await ejecutar({ tipo: 'despedir', personaId: persona.id });
       volver();
     } catch (e) {
-      setError((e as { message?: string }).message ?? 'No pudimos despedir.');
+      setError(textoDeError(e, enLinea(), 'No pudimos despedir.'));
       setDespidiendo(false);
     }
   }

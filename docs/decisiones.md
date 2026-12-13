@@ -184,3 +184,9 @@ Isidoro aprobó la arquitectura técnica. Detalle en [arquitectura.md](arquitect
 - **(propuesta)** Catálogo cerrado de módulos de Operaciones: mapa orbital, trayectoria, grilla de bahías, diagnóstico, producción, inventario, cartera, telemetría y línea de tiempo.
 - **(propuesta)** Al crear la empresa se guarda una plantilla: cómo se llaman los trabajos y los activos, qué módulos usa y qué tipos de trabajo hay. Los tres rubros hechos a mano salen de una tabla, sin gastar IA. Cualquier otro rubro lo arma la IA; el servidor descarta módulos fuera del catálogo y repetidos, y si no queda nada usable usa una plantilla genérica.
 - **(propuesta)** Por ahora la plantilla solo se muestra en Operaciones ("Tu rubro"). Dibujar cada módulo y confirmar o ajustar la plantilla con el jugador queda para después; solo logística es jugable.
+
+## Propuestas del 13/12/2026 (pulido, PR 8.4 parte 1)
+
+- **(propuesta)** Sin conexión la app muestra un aviso y sigue mostrando lo último leído (caché local de Firestore). Los comandos no se encolan: si no hay red, el error lo dice y se reintenta a mano.
+- **(propuesta)** Los errores se explican en castellano sin detalles técnicos; los mensajes que escribe el servidor para el jugador (por ejemplo "No alcanza la caja") se conservan.
+- **Pendiente:** tablero de costo de IA (los usos ya se guardan como anexos `uso-ia`) y playtest de una semana.
