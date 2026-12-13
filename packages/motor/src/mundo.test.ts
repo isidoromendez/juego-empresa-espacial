@@ -8,9 +8,9 @@ const partida = () => crearPartida({ semilla: 1, ahoraMs: T0, duenoUid: 'u1', no
 const caja = (n: ReturnType<typeof partida>) => n.mundo.empresas['e-jugador']!.finanzas.caja;
 
 describe('mundo en marcha', () => {
-  it('la partida nueva ya tiene agendados los pagos del jugador, y no los de las simuladas', () => {
+  it('la partida nueva ya tiene agendados los pagos y el primer pedido del jugador, y no los de las simuladas', () => {
     const n = partida();
-    expect(n.agenda).toHaveLength(2);
+    expect(n.agenda).toHaveLength(3);
     expect(n.agenda.every((e) => (e.datos as { empresaId: string }).empresaId === 'e-jugador')).toBe(true);
     expect(proximoEventoDelMundo(n)).toBe(n.agenda[0]!.en);
   });

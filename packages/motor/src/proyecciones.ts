@@ -51,6 +51,24 @@ export function proyectar(nucleo: Nucleo): readonly Proyeccion[] {
     });
   }
 
+  for (const t of Object.values(nucleo.mundo.pedidos ?? {})) {
+    salida.push({
+      ruta: `empresas/${t.empresaId}/trabajos/${t.id}`,
+      datos: {
+        cliente: t.cliente,
+        carga: t.carga,
+        kg: t.kg,
+        destino: t.destino,
+        pago: t.pago,
+        venceMs: t.venceMs,
+        estado: t.estado,
+        activoId: t.activoId ?? null,
+        pilotoId: t.pilotoId ?? null,
+        llegadaMs: t.llegadaMs ?? null,
+      },
+    });
+  }
+
   for (const a of Object.values(nucleo.mundo.avisos ?? {})) {
     salida.push({
       ruta: `empresas/${a.empresaId}/avisos/${a.id}`,

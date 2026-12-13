@@ -110,3 +110,10 @@ Isidoro aprobó la arquitectura técnica. Detalle en [arquitectura.md](arquitect
 - **(propuesta)** Contratar es por el sueldo que pide el candidato, sin negociar. Al contratar, los otros candidatos del mismo aviso se descartan y el aviso se cierra.
 - **(propuesta)** Despedir paga un mes de sueldo de indemnización en el acto, saca el sueldo del gasto mensual y deja a la persona sin empresa, con un roce más y algo menos de confianza hacia el dueño. Pide confirmación porque no se deshace.
 - **(propuesta)** Se puede despedir a cualquiera del equipo, incluida la jefa de RRHH (sin ella no hay informes).
+
+## Propuestas del 13/12/2026 (pedidos de clientes, PR 6.1)
+
+- **(propuesta)** Los pedidos llegan solos: el primero a los 20–60 minutos de crear la empresa y después uno cada 6 a 18 horas, con hasta 3 abiertos a la vez. Cada oferta vale 48 horas.
+- **(propuesta)** Por ahora todos son envíos a la Luna para Selene Minerales, de 200 a 800 kg. Pagan 30.000 más 30 por kilo; al cobrar se descuenta el 10 % de impuesto automático.
+- **(propuesta)** Aceptar exige una nave en la Tierra y un piloto de tu empresa que no esté en otro viaje. La nave sale en el acto y tarda 72 horas.
+- **(propuesta)** Al llegar se entrega y se cobra. La nave descarga 12 horas y vuelve 72 horas más; el regreso todavía no tiene trayectoria dibujada. Al volver, nave y piloto quedan libres.

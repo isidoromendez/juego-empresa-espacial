@@ -15,6 +15,7 @@ import {
   pagarSueldos,
 } from './economia.js';
 import { CANDIDATURA, manejadorCandidatura } from './contratacion.js';
+import { LLEGADA_DE_PEDIDO, PEDIDO_NUEVO, PEDIDO_VENCE, REGRESO_DE_NAVE, manejadorLlegadaDePedido, manejadorPedidoNuevo, manejadorPedidoVence, manejadorRegresoDeNave, primerPedido } from './pedidos.js';
 import type { DatosMundo, Nucleo } from './nucleo.js';
 
 export interface DatosPago {
@@ -45,6 +46,10 @@ export const MANEJADORES_DEL_MUNDO: Manejadores<DatosMundo> = {
   [PAGO_SUELDOS]: pagos(PAGO_SUELDOS),
   [PAGO_ALQUILERES]: pagos(PAGO_ALQUILERES),
   [CANDIDATURA]: manejadorCandidatura,
+  [PEDIDO_NUEVO]: manejadorPedidoNuevo,
+  [PEDIDO_VENCE]: manejadorPedidoVence,
+  [LLEGADA_DE_PEDIDO]: manejadorLlegadaDePedido,
+  [REGRESO_DE_NAVE]: manejadorRegresoDeNave,
 };
 
 /**
@@ -53,13 +58,19 @@ export const MANEJADORES_DEL_MUNDO: Manejadores<DatosMundo> = {
  */
 export function asegurarAgenda(nucleo: Nucleo): Nucleo {
   const faltan: NuevoEvento[] = [];
+  let azar = nucleo.azar;
   for (const e of Object.values(nucleo.mundo.empresas)) {
     if (e.duenoUid === null) continue;
     const tiene = (tipo: string) => nucleo.agenda.some((x) => x.tipo === tipo && (x.datos as DatosPago | undefined)?.empresaId === e.id);
     if (!tiene(PAGO_SUELDOS)) faltan.push(conEmpresa(eventoPagoSueldos(nucleo.avanzadoHasta, e.finanzas), e.id));
     if (!tiene(PAGO_ALQUILERES)) faltan.push(conEmpresa(eventoPagoAlquileres(nucleo.avanzadoHasta), e.id));
+    if (!tiene(PEDIDO_NUEVO)) {
+      const p = primerPedido(azar, nucleo.avanzadoHasta, e.id);
+      azar = p.azar;
+      faltan.push(p.evento);
+    }
   }
-  return faltan.length ? agendar(nucleo, faltan) : nucleo;
+  return faltan.length ? agendar({ ...nucleo, azar }, faltan) : nucleo;
 }
 
 /** Instante del próximo evento del mundo, o `null` si no hay ninguno. */

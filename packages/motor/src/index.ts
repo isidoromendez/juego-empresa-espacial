@@ -20,3 +20,5 @@ export * from './comunicaciones.js';
 export * from './propuestas.js';
 export * from './contratacion.js';
 export * from './informe.js';
+export * from './pedidos.js';
+export * from './lugares.js';

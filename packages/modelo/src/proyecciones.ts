@@ -53,6 +53,20 @@ export const CandidaturaProyectada = z.strictObject({
   lugar: Lugar,
 });
 
+export const TrabajoProyectado = z.strictObject({
+  cliente: z.string().min(1),
+  carga: z.string().min(1),
+  kg: z.number().min(0),
+  destino: z.enum(['luna']),
+  /** Lo que paga el cliente, antes del impuesto. */
+  pago: z.number().min(0),
+  venceMs: z.number(),
+  estado: z.enum(['abierto', 'en-curso', 'entregado', 'vencido']),
+  activoId: z.string().nullable(),
+  pilotoId: z.string().nullable(),
+  llegadaMs: z.number().nullable(),
+});
+
 export const ActivoProyectado = z.strictObject({
   matricula: z.string().regex(/^[A-Z]{2}-[A-Z]{2}-\d{4}$/),
   modelo: z.string().min(1),
@@ -100,6 +114,7 @@ const RUTAS: readonly (readonly [RegExp, z.ZodType])[] = [
   [/^empresas\/[^/]+\/legajos\/[^/]+$/, LegajoProyectado],
   [/^empresas\/[^/]+\/activos\/[^/]+$/, ActivoProyectado],
   [/^empresas\/[^/]+\/avisos\/[^/]+$/, AvisoProyectado],
+  [/^empresas\/[^/]+\/trabajos\/[^/]+$/, TrabajoProyectado],
   [/^empresas\/[^/]+\/candidaturas\/[^/]+$/, CandidaturaProyectada],
   [/^personas\/[^/]+$/, PersonaProyectada],
   [/^empresas\/[^/]+\/canales\/[^/]+$/, CanalProyectado],
