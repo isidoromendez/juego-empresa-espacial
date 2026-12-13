@@ -85,7 +85,7 @@ Lo hace Isidoro porque requiere su cuenta o un medio de pago:
 
 | PR | Qué | Listo cuando |
 |---|---|---|
-| 6.1 | Pedidos de clientes simulados; aceptar y asignar nave y piloto | Acepto un envío a la Luna y la nave sale |
+| 6.1 | Pedidos de clientes simulados; aceptar y asignar nave y piloto | Acepto un envío a la Luna y la nave sale (hecho 13/12/2026) |
 | 6.2 | Detalle de operación: trayectoria arriba, datos genéricos abajo | Veo la elipse, la cuenta regresiva y el margen |
 | 6.3 | Eventos: avería, tormenta solar con aviso del control de tráfico orbital, cliente que pide hablar con el dueño | El capitán me escribe por iniciativa propia |
 | 6.4 | Decisiones con plazo, costo y riesgo; opción por defecto al vencer | Si no contesto, mi gente decide según su personalidad |

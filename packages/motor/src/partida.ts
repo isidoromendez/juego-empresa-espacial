@@ -7,6 +7,7 @@
 import { PARAMETROS_ECONOMIA, elegirDiaDePagoSueldos } from './economia.js';
 import { type Estado } from './agenda.js';
 import type { Ubicacion } from './espacio.js';
+import { BASE_SELENE, PUERTO_ESPACIAL } from './lugares.js';
 import { asegurarAgenda } from './mundo.js';
 import { type DatosMundo, type Empresa, type Nucleo, type Persona, RRHH_DEL_JUGADOR, crearNucleoVacio, nuevaEmpresa } from './nucleo.js';
 import { RELACION_INICIAL, generarDefectos, generarRasgos, siguienteMatricula } from './personas.js';
@@ -20,11 +21,8 @@ export interface ParametrosPartida {
   readonly rubro: string;
 }
 
-/** Puerto espacial de partida: Kourou (Guayana Francesa). Contenido a mano, cambiable. */
-const KOUROU = { tipo: 'tierra', latitudGrados: 5.2, longitudGrados: -52.8 } as const;
-
-/** Base de Selene Minerales, en el Mare Tranquillitatis (lado visible de la Luna). Contenido a mano, cambiable. */
-export const BASE_SELENE = { tipo: 'luna', latitudGrados: 8.5, longitudGrados: 31.4 } as const;
+export { BASE_SELENE } from './lugares.js';
+const KOUROU = PUERTO_ESPACIAL;
 
 interface Semilla {
   readonly id: string;

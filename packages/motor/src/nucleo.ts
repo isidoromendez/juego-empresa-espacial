@@ -61,6 +61,28 @@ export interface Activo {
   readonly estado: EstadoActivo;
   readonly ubicacion: Ubicacion;
   readonly trayectoria: Trayectoria | null;
+  /** Piloto que la tiene en un viaje (hasta que vuelve a la Tierra). */
+  readonly pilotoId?: string;
+}
+
+/** Un envío a la Luna que pide un cliente. */
+export interface Pedido {
+  readonly id: string;
+  readonly empresaId: string;
+  readonly clienteId: string;
+  readonly cliente: string;
+  readonly carga: string;
+  readonly kg: number;
+  readonly destino: 'luna';
+  /** Lo que paga el cliente, en créditos, antes del impuesto. */
+  readonly pago: number;
+  /** Hasta cuándo se puede aceptar (ms reales). */
+  readonly venceMs: number;
+  readonly estado: 'abierto' | 'en-curso' | 'entregado' | 'vencido';
+  readonly activoId?: string;
+  readonly pilotoId?: string;
+  readonly salidaMs?: number;
+  readonly llegadaMs?: number;
 }
 
 export interface DatosMundo {
@@ -71,6 +93,8 @@ export interface DatosMundo {
   readonly contadorMatriculas: number;
   /** Avisos de empleo (ausente en los mundos anteriores a la etapa 5: se lee como vacío). */
   readonly avisos?: Readonly<Record<string, Aviso>>;
+  /** Pedidos de clientes (ausente en los mundos anteriores a la etapa 6: se lee como vacío). */
+  readonly pedidos?: Readonly<Record<string, Pedido>>;
 }
 
 /** Reloj, azar, contador de eventos, agenda y datos del mundo. */

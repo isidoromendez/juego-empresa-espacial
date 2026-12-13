@@ -139,6 +139,7 @@ body {
 .lista { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 6px; font-family: var(--numeros); font-size: 0.9rem; }
 
 /* Equipo y Legajo (PR 2.5) */
+.pedido { display: flex; flex-direction: column; gap: 6px; padding: 8px 4px; border-bottom: 1px solid var(--linea); }
 .fila { width: 100%; min-height: 48px; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 0 4px; background: transparent; color: var(--texto); border: 0; border-bottom: 1px solid var(--linea); font: inherit; text-align: left; cursor: pointer; }
 .nota-texto { width: 100%; margin-bottom: 8px; padding: 10px; background: transparent; color: var(--texto); border: 1px solid var(--linea); font: inherit; resize: vertical; }
 .notas li { display: flex; flex-direction: column; gap: 2px; padding: 8px 0; border-bottom: 1px solid var(--linea); font-family: inherit; }

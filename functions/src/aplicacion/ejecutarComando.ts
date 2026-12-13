@@ -1,5 +1,5 @@
 import { PedidoComando, type RespuestaComando, mundoDe } from '@light-delay/modelo';
-import { AvisoInvalido, EMPRESA_DEL_JUGADOR, PersonalInvalido, contratar, despedir, type HechosDelInforme, type Json, type Nucleo, RRHH_DEL_JUGADOR, guardarInforme, hechosDelInforme, informeBase, publicarAviso, aplicarPropuestas, crearPartida, migrar, personaDeCanal, planificarMensaje } from '@light-delay/motor';
+import { AvisoInvalido, EMPRESA_DEL_JUGADOR, PedidoInvalido, PersonalInvalido, aceptarPedido, contratar, despedir, type HechosDelInforme, type Json, type Nucleo, RRHH_DEL_JUGADOR, guardarInforme, hechosDelInforme, informeBase, publicarAviso, aplicarPropuestas, crearPartida, migrar, personaDeCanal, planificarMensaje } from '@light-delay/motor';
 import type { Huella } from '../puertos/huella.js';
 import type { CuotaIA } from '../puertos/cuotaIA.js';
 import type { ModeloIA, PedidoIA } from '../puertos/modeloIA.js';
@@ -202,6 +202,28 @@ export async function ejecutarComando(uid: string | undefined, datos: unknown, d
         },
       });
       return r.respuesta as RespuestaComando;
+    }
+    case 'aceptarPedido': {
+      try {
+        const r = await ejecutarEnUnidad(deps.repositorio, deps.huella, {
+          mundoId: mundoDe(uid),
+          idempotencia,
+          ahoraMs: ahora.getTime(),
+          operacion: (n) => {
+            try {
+              const a = aceptarPedido(n, EMPRESA_DEL_JUGADOR, cmd.pedidoId, cmd.activoId, cmd.pilotoId, ahora.getTime());
+              return { nucleo: a.nucleo, respuesta: { tipo: 'pedido-aceptado', pedidoId: cmd.pedidoId, llegadaMs: a.llegadaMs } satisfies RespuestaComando };
+            } catch (e) {
+              if (e instanceof PedidoInvalido) throw new ErrorDeComando('pedido-invalido', e.message);
+              throw e;
+            }
+          },
+        });
+        return r.respuesta as RespuestaComando;
+      } catch (e) {
+        if (e instanceof MundoInexistente) throw new ErrorDeComando('sin-partida', 'Todavía no creaste tu empresa.');
+        throw e;
+      }
     }
     case 'contratar':
     case 'despedir': {
