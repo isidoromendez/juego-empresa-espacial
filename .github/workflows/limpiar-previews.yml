@@ -43,4 +43,4 @@ jobs:
           done
       - name: Sin secreto
         if: env.FIREBASE_SERVICE_ACCOUNT == ''
-        run: echo "No existe FIREBASE_SERVICE_ACCOUNT_LIGHT_DELAY: no se borra nada."
+        run: echo 'No existe el secreto FIREBASE_SERVICE_ACCOUNT_LIGHT_DELAY, no se borra nada.'
