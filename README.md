@@ -35,6 +35,7 @@ Todas las personas del juego (empleados, candidatos, clientes, proveedores) son 
 | [docs/plan-de-implementacion.md](docs/plan-de-implementacion.md) | Plan por etapas y pull requests para la software factory (propuesta) |
 | [docs/competencia.md](docs/competencia.md) | Juegos parecidos y nuestro diferencial |
 | [docs/preguntas-abiertas.md](docs/preguntas-abiertas.md) | Lo que falta decidir |
+| [docs/ideas.md](docs/ideas.md) | Ideas para próximas versiones (sin decidir) |
 | [docs/verticales.md](docs/verticales.md) | Otros mundos posibles con el mismo motor |
 
 ## Quién decidió qué
