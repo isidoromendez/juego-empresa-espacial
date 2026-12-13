@@ -53,7 +53,7 @@ Lo hace Isidoro porque requiere su cuenta o un medio de pago:
 | 2.2 | `crearPartida` con contenido hecho a mano (sin IA todavía): lugares, empresas simuladas, nave alquilada | Se crea un mundo completo desde la PWA (hecho) |
 | 2.3 | `abrirSesion`, `motorProgramado` + `colaMotor`, avance resumido e hibernación | Cierro la app, pasa un evento, vuelvo y está aplicado (parcial: hecho `abrirSesion`, avance resumido, hibernación y la lógica del segundo plano; falta publicar `motorProgramado` y `colaMotor`, que necesitan Cloud Scheduler, Cloud Tasks y permisos nuevos para la cuenta de servicio) |
 | 2.4 | Operaciones: vista general (mapa SVG Tierra–Luna, trabajos, caja, metas) | Veo mi nave y mi caja en vivo (hecho; trabajos y metas quedan con "ninguno todavía" hasta que existan) |
-| 2.5 | Equipo y Legajo con notas fechadas del dueño | Escribo una nota y queda guardada |
+| 2.5 | Equipo y Legajo con notas fechadas del dueño | Escribo una nota y queda guardada (hecho) |
 
 ## Etapa 3 — Canales con demora de señal
 
