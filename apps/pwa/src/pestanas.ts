@@ -9,3 +9,9 @@ export const PESTANAS = [
 export type PestanaId = (typeof PESTANAS)[number]['id'];
 
 export const PESTANA_INICIAL: PestanaId = 'hoy';
+
+/** La pestaña con la que abre la app: la que pide la dirección (`?pestana=hoy`, de los avisos) o la inicial. */
+export function pestanaDeLaDireccion(busqueda: string): PestanaId {
+  const pedida = new URLSearchParams(busqueda).get('pestana');
+  return PESTANAS.find((p) => p.id === pedida)?.id ?? PESTANA_INICIAL;
+}

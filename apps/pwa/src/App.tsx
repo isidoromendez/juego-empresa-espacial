@@ -5,7 +5,7 @@ import { Equipo } from './Equipo.js';
 import { Ingreso } from './Ingreso.js';
 import { Partida } from './Partida.js';
 import { Hoy } from './Hoy.js';
-import { PESTANAS, PESTANA_INICIAL, type PestanaId } from './pestanas.js';
+import { PESTANAS, pestanaDeLaDireccion, type PestanaId } from './pestanas.js';
 import { salir, useSesion } from './sesion.js';
 
 export function App() {
@@ -16,7 +16,7 @@ export function App() {
 }
 
 function Consola({ uid }: { uid: string }) {
-  const [activa, setActiva] = useState<PestanaId>(PESTANA_INICIAL);
+  const [activa, setActiva] = useState<PestanaId>(() => pestanaDeLaDireccion(location.search));
   const pestana = PESTANAS.find((p) => p.id === activa) ?? PESTANAS[0];
 
   return (

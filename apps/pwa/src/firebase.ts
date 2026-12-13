@@ -6,7 +6,7 @@ import { connectFunctionsEmulator, getFunctions } from 'firebase/functions';
 
 /** Configuración pública de la app web de Firebase. No es un secreto: la seguridad
  *  la dan Authentication, App Check y las reglas de Firestore (firestore.rules). */
-const app = initializeApp({
+export const app = initializeApp({
   apiKey: 'AIzaSyBXdxJysRK4ft_BV30Y_X-_IM73QYd1T8U',
   authDomain: 'light-delay.firebaseapp.com',
   projectId: 'light-delay',
@@ -18,6 +18,10 @@ const app = initializeApp({
 /** Clave pública de reCAPTCHA Enterprise para App Check. Vacía hasta crearla en la consola
  *  (pendiente del PR 0.5); mientras esté vacía, la PWA no manda token y `comando` la rechaza. */
 const CLAVE_RECAPTCHA = '6LcRNUYuAAAAAJUeTGiKBXr9p2K5QuOWURbGdHo4';
+
+/** Clave pública de Web Push (la de "Certificados push web" en Cloud Messaging, en la consola de Firebase).
+ *  No es un secreto. Mientras esté vacía, la PWA no ofrece activar los avisos. */
+export const CLAVE_VAPID = '';
 
 /** Contra los emuladores (`npm run emuladores`) se trabaja con `VITE_EMULADORES=true`. */
 const usaEmuladores = import.meta.env.VITE_EMULADORES === 'true';

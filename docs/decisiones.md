@@ -156,3 +156,9 @@ Isidoro aprobó la arquitectura técnica. Detalle en [arquitectura.md](arquitect
 - **(propuesta)** Tope de 5 avisos por día y horario de silencio de 23:00 a 08:00 en tu hora (la de tu perfil). Lo que cae en silencio no se manda después: lo ves al abrir la app.
 - **(propuesta)** Los avisos se agrupan por etiqueta: uno nuevo reemplaza al anterior del mismo tipo en el celular. Texto de plantilla, sin IA.
 - **(propuesta)** Los tokens que FCM da por inválidos se borran solos.
+
+## Propuestas del 13/12/2026 (avisos push, PR 7.2, parte PWA)
+
+- **(propuesta)** La app tiene un service worker propio que precarga la app y muestra los avisos. Tocar un aviso abre la app en la pestaña que corresponde (por ejemplo Hoy para una decisión).
+- **(propuesta)** En Hoy hay una sección "Avisos" con un botón para activarlos en ese dispositivo. En iPhone explica cómo instalar la app en la pantalla de inicio (hace falta iOS 16.4 o más).
+- **Pendiente de Isidoro:** generar en la consola de Firebase la clave pública de Web Push y ponerla en `CLAVE_VAPID` de `apps/pwa/src/firebase.ts`. Hasta entonces la sección dice que los avisos todavía no están disponibles.

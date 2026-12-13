@@ -12,3 +12,12 @@ describe('pestañas de la consola', () => {
     expect(ids).toContain(PESTANA_INICIAL);
   });
 });
+
+describe('pestanaDeLaDireccion', () => {
+  it('abre la pestaña que pide la dirección y, si no, la inicial', async () => {
+    const { pestanaDeLaDireccion, PESTANA_INICIAL } = await import('./pestanas.js');
+    expect(pestanaDeLaDireccion('?pestana=operaciones')).toBe('operaciones');
+    expect(pestanaDeLaDireccion('?pestana=nada')).toBe(PESTANA_INICIAL);
+    expect(pestanaDeLaDireccion('')).toBe(PESTANA_INICIAL);
+  });
+});
