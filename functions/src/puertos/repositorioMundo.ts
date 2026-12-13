@@ -9,6 +9,8 @@ export interface RegistroComando {
 
 export interface CambiosDelMundo {
   readonly nucleo: NucleoGuardado;
+  /** Solo al crear el mundo: quiénes lo pueden leer (`mundos/{m}.miembros`). */
+  readonly miembros?: readonly string[];
   /** Huella de cada proyección vigente (para escribir solo las que cambian). */
   readonly huellas: Readonly<Record<string, string>>;
   /** Solo las proyecciones nuevas o cambiadas. */

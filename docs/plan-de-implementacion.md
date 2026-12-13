@@ -50,7 +50,7 @@ Lo hace Isidoro porque requiere su cuenta o un medio de pago:
 | PR | Qué | Listo cuando |
 |---|---|---|
 | 2.1 | Núcleo del mundo, `proyectar`, migraciones y unidad de trabajo (transacción con idempotencia); esquemas zod, reglas, índices, tests de reglas | Los tests prueban que la app no lee el núcleo, lo privado ni mensajes antes de tiempo, y que repetir un comando no lo duplica (hecho; las pruebas de reglas corren en la CI, con emulador) |
-| 2.2 | `crearPartida` con contenido hecho a mano (sin IA todavía): lugares, empresas simuladas, nave alquilada | Se crea un mundo completo desde la PWA |
+| 2.2 | `crearPartida` con contenido hecho a mano (sin IA todavía): lugares, empresas simuladas, nave alquilada | Se crea un mundo completo desde la PWA (hecho) |
 | 2.3 | `abrirSesion`, `motorProgramado` + `colaMotor`, avance resumido e hibernación | Cierro la app, pasa un evento, vuelvo y está aplicado |
 | 2.4 | Operaciones: vista general (mapa SVG Tierra–Luna, trabajos, caja, metas) | Veo mi nave y mi caja en vivo |
 | 2.5 | Equipo y Legajo con notas fechadas del dueño | Escribo una nota y queda guardada |

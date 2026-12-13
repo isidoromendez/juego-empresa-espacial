@@ -1,6 +1,6 @@
 import { defineConfig } from 'vitest/config';
 
-// Pruebas de las reglas de Firestore: necesitan el emulador (`npm run test:reglas`).
+// Pruebas de reglas y de integración con Firestore: necesitan el emulador (`npm run test:reglas`).
 export default defineConfig({
-  test: { include: ['reglas/**/*.test.ts'], environment: 'node', fileParallelism: false },
+  test: { include: ['reglas/**/*.test.ts', 'functions/**/*.emulador.ts'], environment: 'node', fileParallelism: false },
 });

@@ -53,6 +53,7 @@
       "ignore": [
         "node_modules",
         "src",
+        "integracion",
         "dist",
         "*.config.mjs",
         "tsconfig.json",

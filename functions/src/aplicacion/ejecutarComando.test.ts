@@ -1,41 +1,74 @@
-import { VERSION_API, nuevaIdempotencia } from '@light-delay/modelo';
+import { EMPRESA_DEL_JUGADOR, VERSION_API, mundoDe, nuevaIdempotencia, validarProyeccion } from '@light-delay/modelo';
 import { describe, expect, it } from 'vitest';
+import { EMPRESA_DEL_JUGADOR as EMPRESA_MOTOR } from '@light-delay/motor';
+import { huellaSha256 } from '../adaptadores/huella/sha256.js';
+import { RepositorioEnMemoria } from '../adaptadores/memoria/repositorioEnMemoria.js';
 import type { Reloj } from '../puertos/reloj.js';
-import { ErrorDeComando, ejecutarComando } from './ejecutarComando.js';
+import type { ErrorDeComando} from './ejecutarComando.js';
+import { ejecutarComando } from './ejecutarComando.js';
 
 const reloj: Reloj = { ahora: () => new Date('2026-12-12T22:00:00.000Z') };
-const pedido = () => ({
-  idempotencia: nuevaIdempotencia(1_800_000_000_000, new Uint8Array(10).fill(3)),
-  versionApi: VERSION_API,
-  cmd: { tipo: 'ping' },
-});
+const deps = (repositorio = new RepositorioEnMemoria()) => ({ reloj, repositorio, huella: huellaSha256 });
+const clave = (n = 3) => nuevaIdempotencia(1_800_000_000_000, new Uint8Array(10).fill(n));
+const pedido = (cmd: unknown = { tipo: 'ping' }, n = 3) => ({ idempotencia: clave(n), versionApi: VERSION_API, cmd });
+const crear = { tipo: 'crearPartida', nombreEmpresa: 'Astilleros del Plata', rubro: 'turismo espacial' };
+
+async function codigoDeError(p: Promise<unknown>): Promise<string> {
+  try {
+    await p;
+  } catch (e) {
+    return (e as ErrorDeComando).codigo;
+  }
+  return 'sin-error';
+}
 
 describe('ejecutarComando', () => {
-  it('responde pong con el usuario y la hora del reloj', () => {
-    expect(ejecutarComando('u1', pedido(), { reloj })).toEqual({ tipo: 'pong', uid: 'u1', ahora: '2026-12-12T22:00:00.000Z' });
+  it('responde pong con el usuario y la hora del reloj', async () => {
+    expect(await ejecutarComando('u1', pedido(), deps())).toEqual({ tipo: 'pong', uid: 'u1', ahora: '2026-12-12T22:00:00.000Z' });
   });
 
-  it('rechaza si no hay usuario', () => {
-    expect(() => ejecutarComando(undefined, pedido(), { reloj })).toThrow(ErrorDeComando);
-    try {
-      ejecutarComando(undefined, pedido(), { reloj });
-    } catch (e) {
-      expect((e as ErrorDeComando).codigo).toBe('no-autenticado');
+  it('rechaza si no hay usuario', async () => {
+    expect(await codigoDeError(ejecutarComando(undefined, pedido(), deps()))).toBe('no-autenticado');
+  });
+
+  it('rechaza un pedido inválido', async () => {
+    for (const malo of [null, {}, pedido({ tipo: 'otro' }), { ...pedido(), versionApi: 9 }, pedido({ ...crear, rubro: '' })]) {
+      expect(await codigoDeError(ejecutarComando('u1', malo, deps()))).toBe('pedido-invalido');
     }
   });
+});
 
-  it('rechaza un pedido inválido', () => {
-    for (const malo of [null, {}, { ...pedido(), cmd: { tipo: 'otro' } }, { ...pedido(), versionApi: 9 }]) {
-      try {
-        ejecutarComando('u1', malo, { reloj });
-        expect.unreachable();
-      } catch (e) {
-        expect((e as ErrorDeComando).codigo).toBe('pedido-invalido');
-      }
-    }
+describe('crearPartida', () => {
+  it('crea el mundo completo, solo legible por su dueño, con proyecciones válidas', async () => {
+    const repo = new RepositorioEnMemoria();
+    const r = await ejecutarComando('u1', pedido(crear), deps(repo));
+    expect(r).toEqual({ tipo: 'partida-creada', mundoId: mundoDe('u1') });
+    const m = repo.mundos.get(mundoDe('u1'))!;
+    expect(m.miembros).toEqual(['u1']);
+    expect(m.proyecciones.get('empresas/e-jugador')).toMatchObject({ nombre: 'Astilleros del Plata', duenoUid: 'u1' });
+    expect(m.proyecciones.has('empresas/e-jugador/activos/a-nave')).toBe(true);
+    for (const [ruta, datos] of m.proyecciones) expect(validarProyeccion(ruta, datos), ruta).toEqual({ ok: true });
   });
 
-  it('es determinístico con el mismo reloj', () => {
-    expect(ejecutarComando('u1', pedido(), { reloj })).toEqual(ejecutarComando('u1', pedido(), { reloj }));
+  it('reintentar no crea otro mundo ni lo cambia', async () => {
+    const repo = new RepositorioEnMemoria();
+    await ejecutarComando('u1', pedido(crear), deps(repo));
+    const antes = repo.escrituras;
+    expect(await ejecutarComando('u1', pedido(crear), deps(repo))).toEqual({ tipo: 'partida-creada', mundoId: mundoDe('u1') });
+    expect(await ejecutarComando('u1', pedido({ ...crear, nombreEmpresa: 'Otra' }, 4), deps(repo))).toMatchObject({ tipo: 'partida-creada' });
+    expect(repo.escrituras).toBe(antes);
+  });
+
+  it('cada persona tiene su propio mundo', async () => {
+    const repo = new RepositorioEnMemoria();
+    await ejecutarComando('u1', pedido(crear, 1), deps(repo));
+    await ejecutarComando('u2', pedido(crear, 2), deps(repo));
+    expect([...repo.mundos.keys()].sort()).toEqual([mundoDe('u1'), mundoDe('u2')]);
+  });
+});
+
+describe('contrato entre capas', () => {
+  it('el motor y el modelo coinciden en el id de la empresa del jugador', () => {
+    expect(EMPRESA_MOTOR).toBe(EMPRESA_DEL_JUGADOR);
   });
 });

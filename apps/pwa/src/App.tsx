@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Diagnostico } from './Diagnostico.js';
 import { Ingreso } from './Ingreso.js';
+import { Partida } from './Partida.js';
 import { PESTANAS, PESTANA_INICIAL, type PestanaId } from './pestanas.js';
 import { salir, useSesion } from './sesion.js';
 
@@ -8,10 +9,10 @@ export function App() {
   const { estado, error } = useSesion();
   if (estado.tipo === 'cargando') return <div className="consola" aria-busy="true" />;
   if (estado.tipo === 'sin-sesion') return <Ingreso aviso={error} />;
-  return <Consola />;
+  return <Consola uid={estado.usuario.uid} />;
 }
 
-function Consola() {
+function Consola({ uid }: { uid: string }) {
   const [activa, setActiva] = useState<PestanaId>(PESTANA_INICIAL);
   const pestana = PESTANAS.find((p) => p.id === activa) ?? PESTANAS[0];
 
@@ -31,7 +32,7 @@ function Consola() {
         ) : (
           <>
             <h1 className="titulo">{pestana.titulo}</h1>
-            <p className="vacio">{pestana.vacio}</p>
+            {pestana.id === 'operaciones' ? <Partida uid={uid} /> : <p className="vacio">{pestana.vacio}</p>}
           </>
         )}
       </main>
