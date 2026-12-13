@@ -8,12 +8,19 @@ import { db } from './firebase.js';
 /** Gasto de IA de los últimos 7 días (cada persona ve el suyo). El cupo diario es de 100 llamadas. */
 function CostoDeIA({ uid }: { uid: string }) {
   const [dias, setDias] = useState<UsoDelDia[] | null>(null);
+  const [falla, setFalla] = useState<string | null>(null);
   useEffect(
     () =>
       onSnapshot(
         query(collection(db, `usuarios/${uid}/usoIA`), orderBy('__name__', 'desc'), limit(7)),
-        (q) => setDias(q.docs.map((d) => usoDeDocumento(d.id, d.data()))),
-        () => setDias([]),
+        (q) => {
+          setFalla(null);
+          setDias(q.docs.map((d) => usoDeDocumento(d.id, d.data())));
+        },
+        (e) => {
+          setFalla(e.code);
+          setDias([]);
+        },
       ),
     [uid],
   );
@@ -22,7 +29,7 @@ function CostoDeIA({ uid }: { uid: string }) {
   return (
     <section className="bloque" aria-label="Costo de IA">
       <h3 className="subtitulo">Costo de IA (últimos 7 días con uso)</h3>
-      {dias.length === 0 ? <p className="vacio">Todavía no hay uso de IA registrado.</p> : (
+      {falla ? <p className="vacio">No se pudo leer el uso de IA ({falla}).</p> : dias.length === 0 ? <p className="vacio">Todavía no hay uso de IA registrado.</p> : (
         <>
           <p className="vacio">{r.llamadas} llamadas, {r.tokens.toLocaleString('es-AR')} tokens, {textoDeCosto(r.costo)} estimados, {r.msPorLlamada} ms por llamada.</p>
           <ul className="lista">
