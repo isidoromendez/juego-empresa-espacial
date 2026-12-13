@@ -104,3 +104,9 @@ Isidoro aprobó la arquitectura técnica. Detalle en [arquitectura.md](arquitect
 - **(propuesta)** La empresa del jugador arranca con una jefa de RRHH, Marina Soler (sueldo común, rasgos fijos). Los mundos que ya existen la reciben por migración.
 - **(propuesta)** RRHH capta el defecto oculto de un candidato si el promedio de su empatía y su disciplina es 0,55 o más; si no, no nota nada. Lo dice como una impresión, nunca nombra el defecto.
 - **(propuesta)** El informe sale al pedirlo y queda guardado: pedirlo otra vez no gasta IA ni lo cambia. La IA solo redacta lo que el motor le pasa; nunca ve rasgos ni defectos.
+
+## Propuestas del 13/12/2026 (contratar y despedir, PR 5.3)
+
+- **(propuesta)** Contratar es por el sueldo que pide el candidato, sin negociar. Al contratar, los otros candidatos del mismo aviso se descartan y el aviso se cierra.
+- **(propuesta)** Despedir paga un mes de sueldo de indemnización en el acto, saca el sueldo del gasto mensual y deja a la persona sin empresa, con un roce más y algo menos de confianza hacia el dueño. Pide confirmación porque no se deshace.
+- **(propuesta)** Se puede despedir a cualquiera del equipo, incluida la jefa de RRHH (sin ella no hay informes).

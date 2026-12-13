@@ -1,5 +1,5 @@
 import { PedidoComando, type RespuestaComando, mundoDe } from '@light-delay/modelo';
-import { AvisoInvalido, EMPRESA_DEL_JUGADOR, type HechosDelInforme, type Json, type Nucleo, RRHH_DEL_JUGADOR, guardarInforme, hechosDelInforme, informeBase, publicarAviso, aplicarPropuestas, crearPartida, migrar, personaDeCanal, planificarMensaje } from '@light-delay/motor';
+import { AvisoInvalido, EMPRESA_DEL_JUGADOR, PersonalInvalido, contratar, despedir, type HechosDelInforme, type Json, type Nucleo, RRHH_DEL_JUGADOR, guardarInforme, hechosDelInforme, informeBase, publicarAviso, aplicarPropuestas, crearPartida, migrar, personaDeCanal, planificarMensaje } from '@light-delay/motor';
 import type { Huella } from '../puertos/huella.js';
 import type { CuotaIA } from '../puertos/cuotaIA.js';
 import type { ModeloIA, PedidoIA } from '../puertos/modeloIA.js';
@@ -202,6 +202,34 @@ export async function ejecutarComando(uid: string | undefined, datos: unknown, d
         },
       });
       return r.respuesta as RespuestaComando;
+    }
+    case 'contratar':
+    case 'despedir': {
+      try {
+        const r = await ejecutarEnUnidad(deps.repositorio, deps.huella, {
+          mundoId: mundoDe(uid),
+          idempotencia,
+          ahoraMs: ahora.getTime(),
+          operacion: (n) => {
+            try {
+              if (cmd.tipo === 'contratar') {
+                const c = contratar(n, EMPRESA_DEL_JUGADOR, cmd.candidatoId);
+                return { nucleo: c.nucleo, respuesta: { tipo: 'contratado', personaId: cmd.candidatoId, sueldo: c.sueldo } satisfies RespuestaComando };
+              }
+              const d = despedir(n, EMPRESA_DEL_JUGADOR, cmd.personaId);
+              const anexos = d.movimientos.length ? [{ datos: { tipo: 'movimientos', empresaId: EMPRESA_DEL_JUGADOR, enMs: ahora.getTime(), movimientos: aJson(d.movimientos) } }] : [];
+              return { nucleo: d.nucleo, respuesta: { tipo: 'despedido', personaId: cmd.personaId, indemnizacion: d.indemnizacion } satisfies RespuestaComando, anexos };
+            } catch (e) {
+              if (e instanceof PersonalInvalido) throw new ErrorDeComando('pedido-invalido', e.message);
+              throw e;
+            }
+          },
+        });
+        return r.respuesta as RespuestaComando;
+      } catch (e) {
+        if (e instanceof MundoInexistente) throw new ErrorDeComando('sin-partida', 'Todavía no creaste tu empresa.');
+        throw e;
+      }
     }
     case 'crearPartida': {
       const mundoId = mundoDe(uid);

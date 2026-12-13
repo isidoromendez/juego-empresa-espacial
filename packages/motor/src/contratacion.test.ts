@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { avanzarMundo } from './mundo.js';
-import { AvisoInvalido, CANDIDATOS_POR_AVISO, avisosDe, publicarAviso } from './contratacion.js';
+import { AvisoInvalido, CANDIDATOS_POR_AVISO, PersonalInvalido, avisosDe, contratar, despedir, publicarAviso } from './contratacion.js';
+import { gastoMensual } from './economia.js';
 import { EMPRESA_DEL_JUGADOR, crearPartida } from './partida.js';
 import { proyectar } from './proyecciones.js';
 
@@ -53,5 +54,58 @@ describe('avisos y candidatos', () => {
     expect(p.some((x) => x.ruta.includes('/canales/c-p-c-'))).toBe(false);
     const texto = JSON.stringify(p);
     expect(texto).not.toMatch(/rasgos|defectos|cautela|temerario/);
+  });
+});
+
+describe('contratar y despedir', () => {
+  const lista = () => {
+    const n = avanzarMundo(publicarAviso(partida(), EMPRESA_DEL_JUGADOR, 'Piloto', T0).nucleo, T0 + 40 * HORA).nucleo;
+    return { n, ids: candidatos(n).map((c) => c.id) };
+  };
+  const fin = (n: ReturnType<typeof partida>) => n.mundo.empresas[EMPRESA_DEL_JUGADOR]!.finanzas;
+
+  it('contratar suma el sueldo al gasto mensual, cierra el aviso y descarta a los otros candidatos', () => {
+    const { n, ids } = lista();
+    const antes = gastoMensual(fin(n));
+    const r = contratar(n, EMPRESA_DEL_JUGADOR, ids[0]!);
+    const p = r.nucleo.mundo.personas[ids[0]!]!;
+    expect(p.empresaId).toBe(EMPRESA_DEL_JUGADOR);
+    expect(p.candidatura).toBeUndefined();
+    expect(gastoMensual(fin(r.nucleo))).toBe(antes + r.sueldo);
+    expect(candidatos(r.nucleo)).toHaveLength(0);
+    expect(r.nucleo.mundo.personas[ids[1]!]).toBeUndefined();
+    expect(Object.values(avisosDe(r.nucleo.mundo))[0]!.estado).toBe('cerrado');
+    // El contratado ya tiene legajo y canal; los descartados ya no tienen candidatura.
+    const rutas = proyectar(r.nucleo).map((x) => x.ruta);
+    expect(rutas).toContain(`empresas/${EMPRESA_DEL_JUGADOR}/legajos/${ids[0]}`);
+    expect(rutas).toContain(`empresas/${EMPRESA_DEL_JUGADOR}/canales/c-${ids[0]}`);
+    expect(rutas.some((x) => x.includes('/candidaturas/'))).toBe(false);
+  });
+
+  it('no se puede contratar a alguien que no es candidato', () => {
+    const { n } = lista();
+    expect(() => contratar(n, EMPRESA_DEL_JUGADOR, 'p-piloto')).toThrow(PersonalInvalido);
+    expect(() => contratar(n, 'e-orbital', 'p-c-av-1-1')).toThrow(PersonalInvalido);
+  });
+
+  it('despedir paga un mes de indemnización, saca el sueldo y deja a la persona sin empresa y resentida', () => {
+    const n = partida();
+    const cajaAntes = fin(n).caja;
+    const r = despedir(n, EMPRESA_DEL_JUGADOR, 'p-piloto');
+    expect(r.indemnizacion).toBe(6_000);
+    expect(fin(r.nucleo).caja).toBe(cajaAntes - 6_000);
+    expect(fin(r.nucleo).sueldos.some((s) => s.id === 'p-piloto')).toBe(false);
+    const p = r.nucleo.mundo.personas['p-piloto']!;
+    expect(p.empresaId).toBeNull();
+    expect(p.relaciones[EMPRESA_DEL_JUGADOR]!.roces).toBeGreaterThan(0);
+    expect(r.movimientos).toEqual([{ concepto: 'indemnizacion', monto: -6_000 }]);
+    const rutas = proyectar(r.nucleo).map((x) => x.ruta);
+    expect(rutas).not.toContain(`empresas/${EMPRESA_DEL_JUGADOR}/legajos/p-piloto`);
+    expect(rutas).not.toContain(`empresas/${EMPRESA_DEL_JUGADOR}/canales/c-p-piloto`);
+  });
+
+  it('no se puede despedir a quien no trabaja en la empresa', () => {
+    expect(() => despedir(partida(), EMPRESA_DEL_JUGADOR, 'p-orbital')).toThrow(PersonalInvalido);
+    expect(() => despedir(partida(), EMPRESA_DEL_JUGADOR, 'nadie')).toThrow(PersonalInvalido);
   });
 });

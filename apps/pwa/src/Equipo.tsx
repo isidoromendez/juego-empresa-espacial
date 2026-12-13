@@ -89,6 +89,8 @@ function Contratar({ uid }: { uid: string }) {
   const [candidatos, setCandidatos] = useState<Candidatura[]>([]);
   const [publicando, setPublicando] = useState<string | null>(null);
   const [pidiendo, setPidiendo] = useState<string | null>(null);
+  const [contratando, setContratando] = useState<string | null>(null);
+  const [confirmando, setConfirmando] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(
@@ -131,6 +133,19 @@ function Contratar({ uid }: { uid: string }) {
       setError((e as { message?: string }).message ?? 'No pudimos publicar el aviso.');
     } finally {
       setPublicando(null);
+    }
+  }
+
+  async function contratar(candidatoId: string) {
+    setContratando(candidatoId);
+    setError(null);
+    try {
+      await ejecutar({ tipo: 'contratar', candidatoId });
+    } catch (e) {
+      setError((e as { message?: string }).message ?? 'No pudimos contratar.');
+    } finally {
+      setContratando(null);
+      setConfirmando(null);
     }
   }
 
@@ -183,6 +198,17 @@ function Contratar({ uid }: { uid: string }) {
                     {pidiendo === c.id ? 'Pidiendo…' : 'Pedir informe a RRHH'}
                   </button>
                 )}
+                {confirmando === c.id ? (
+                  <p className="informe">
+                    Contratar a {c.nombre} por {textoCreditos(c.sueldoPedido)} por mes. Los demás candidatos de este aviso se descartan.{' '}
+                    <button type="button" className="boton" disabled={contratando !== null} onClick={() => void contratar(c.id)}>
+                      {contratando === c.id ? 'Contratando…' : 'Confirmar'}
+                    </button>{' '}
+                    <button type="button" className="boton" onClick={() => setConfirmando(null)}>Cancelar</button>
+                  </p>
+                ) : (
+                  <button type="button" className="boton" disabled={contratando !== null} onClick={() => setConfirmando(c.id)}>Contratar</button>
+                )}
               </li>
             ))}
           </ul>
@@ -197,6 +223,8 @@ function Legajo({ uid, persona, volver }: { uid: string; persona: Persona; volve
   const [texto, setTexto] = useState('');
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [confirma, setConfirma] = useState(false);
+  const [despidiendo, setDespidiendo] = useState(false);
   const ruta = `${base(uid)}/${persona.id}/notas`;
 
   useEffect(
@@ -216,6 +244,18 @@ function Legajo({ uid, persona, volver }: { uid: string; persona: Persona; volve
       ),
     [ruta],
   );
+
+  async function despedir() {
+    setDespidiendo(true);
+    setError(null);
+    try {
+      await ejecutar({ tipo: 'despedir', personaId: persona.id });
+      volver();
+    } catch (e) {
+      setError((e as { message?: string }).message ?? 'No pudimos despedir.');
+      setDespidiendo(false);
+    }
+  }
 
   const limpio = textoDeNota(texto);
 
@@ -246,6 +286,20 @@ function Legajo({ uid, persona, volver }: { uid: string; persona: Persona; volve
         <dt>Trato</dt>
         <dd>{persona.trato.length ? persona.trato.join(', ') : 'recién se conocen'}</dd>
       </dl>
+
+      <section className="bloque" aria-label="Despedir">
+        {confirma ? (
+          <p className="informe">
+            Despedir a {persona.nombre}. Se le paga un mes de sueldo ({textoCreditos(persona.sueldo)}) ahora y no se puede deshacer.{' '}
+            <button type="button" className="boton" disabled={despidiendo} onClick={() => void despedir()}>
+              {despidiendo ? 'Despidiendo…' : 'Confirmar'}
+            </button>{' '}
+            <button type="button" className="boton" onClick={() => setConfirma(false)}>Cancelar</button>
+          </p>
+        ) : (
+          <button type="button" className="boton" onClick={() => setConfirma(true)}>Despedir</button>
+        )}
+      </section>
 
       <section className="bloque" aria-label="Bitácora">
         <h3 className="subtitulo">Bitácora</h3>
