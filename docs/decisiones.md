@@ -87,3 +87,7 @@ Isidoro aprobó la arquitectura técnica. Detalle en [arquitectura.md](arquitect
 
 - **Un mundo por persona para el MVP** (id `m-{uid}`). Primero se prueba cómo se siente el juego y recién después se va al multijugador. Cambiarlo después es de esfuerzo moderado (el id pasaría a un registro de membresías y habría que ajustar las reglas); migrar mundos existentes cuesta más con cada partida real, y hoy no hay ninguna. Queda como deuda conocida.
 - **Versiones y vuelta atrás (`releases.md`) después del MVP:** primero se llega a la primera versión del MVP y recién entonces se define cómo se publican versiones y cómo se vuelve atrás. Mientras no haya jugadores reales ni problemas de compatibilidad hacia atrás, no hay apuro.
+
+## Propuestas del 13/12/2026 (pantalla de empresa nueva)
+
+- **(propuesta)** Al crear la empresa se elige el rubro entre las tres plantillas hechas a mano (logística, taller y astillero, minería lunar) o "Otro rubro", que se escribe libre. Así se respeta "rubro libre" y no hay que tipear lo que ya existe. Cuando haya plantillas por rubro en el motor, la lista sale de ahí.

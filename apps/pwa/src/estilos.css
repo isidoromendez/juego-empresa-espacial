@@ -148,3 +148,28 @@ body {
 .mensajes li.mio { border-left: 2px solid var(--gris); padding-left: 10px; }
 .mensajes li.suyo { border-left: 2px solid var(--ambar); padding-left: 10px; }
 .mensajes { margin: 12px 0; }
+
+/* Formulario de la empresa nueva. */
+.formulario { display: flex; flex-direction: column; gap: 20px; padding: 4px 0 24px; }
+.intro { color: var(--gris); font-size: 1rem; line-height: 1.5; }
+.campo { display: flex; flex-direction: column; gap: 8px; border: 0; padding: 0; min-width: 0; }
+.etiqueta { font-family: var(--numeros); font-size: 0.75rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--gris); padding: 0; }
+.entrada {
+  min-height: 48px; width: 100%; padding: 0 12px;
+  background: #0b0b0b; color: var(--texto);
+  border: 1px solid var(--linea); border-radius: 0;
+  font: inherit; font-size: 1rem;
+}
+.entrada:focus { outline: none; border-color: var(--ambar); }
+.opciones { display: flex; flex-direction: column; gap: 8px; }
+.opcion {
+  display: flex; flex-direction: column; gap: 4px; align-items: flex-start; text-align: left;
+  min-height: 56px; padding: 10px 12px;
+  background: transparent; color: var(--texto);
+  border: 1px solid var(--linea); border-radius: 0; cursor: pointer; font: inherit;
+}
+.opcion[aria-pressed='true'] { border-color: var(--ambar); }
+.opcion-titulo { font-family: var(--titulos); font-weight: 700; font-size: 1.15rem; letter-spacing: 0.06em; text-transform: uppercase; }
+.opcion[aria-pressed='true'] .opcion-titulo { color: var(--ambar); }
+.opcion-detalle { color: var(--gris); font-size: 0.85rem; }
+.formulario .boton { align-self: stretch; }

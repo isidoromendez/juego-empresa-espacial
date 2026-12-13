@@ -36,11 +36,21 @@ async function leer(uid: string): Promise<Estado> {
   }
 }
 
+const OTRO = '__otro__';
+
+/** (propuesta) Plantillas hechas a mano (decisiones.md) más la salida libre: el rubro sigue siendo libre. */
+const RUBROS = [
+  { valor: 'Logística', detalle: 'Mover carga entre la Tierra, la órbita y la Luna' },
+  { valor: 'Taller y astillero', detalle: 'Construir, alquilar y reparar naves' },
+  { valor: 'Minería lunar', detalle: 'Extraer agua helada y regolito en la Luna' },
+] as const;
+
 /** Contenido de Operaciones hasta que exista la vista general (PR 2.4): crear la partida y ver lo básico. */
 export function Partida({ uid }: { uid: string }) {
   const [estado, setEstado] = useState<Estado>({ tipo: 'cargando' });
   const [nombre, setNombre] = useState('');
-  const [rubro, setRubro] = useState('');
+  const [elegido, setElegido] = useState<string>(RUBROS[0]!.valor);
+  const [libre, setLibre] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [creando, setCreando] = useState(false);
 
@@ -62,7 +72,7 @@ export function Partida({ uid }: { uid: string }) {
     })();
   }, [uid]);
 
-  async function crear() {
+  async function crear(rubro: string) {
     setCreando(true);
     setError(null);
     try {
@@ -77,31 +87,43 @@ export function Partida({ uid }: { uid: string }) {
 
   if (estado.tipo === 'cargando') return <p className="vacio">Cargando…</p>;
   if (estado.tipo === 'con-partida') return <Panel uid={uid} />;
+  const rubro = elegido === OTRO ? libre : elegido;
   const valido = nombre.trim() !== '' && rubro.trim() !== '';
   return (
     <form
+      className="formulario"
       onSubmit={(ev) => {
         ev.preventDefault();
-        if (valido) void crear();
+        if (valido) void crear(rubro);
       }}
     >
-      <p className="vacio">Todavía no tenés una empresa. ¿Cómo se llama y a qué se dedica?</p>
-      <p>
-        <label>
-          Nombre
-          <input value={nombre} maxLength={60} onChange={(e) => setNombre(e.target.value)} />
-        </label>
-      </p>
-      <p>
-        <label>
-          Rubro
-          <input value={rubro} maxLength={60} onChange={(e) => setRubro(e.target.value)} />
-        </label>
-      </p>
+      <p className="intro">Todavía no tenés una empresa. Elegí cómo se llama y a qué se dedica.</p>
+      <label className="campo">
+        <span className="etiqueta">Nombre</span>
+        <input className="entrada" value={nombre} maxLength={60} autoComplete="off" onChange={(e) => setNombre(e.target.value)} />
+      </label>
+      <fieldset className="campo">
+        <legend className="etiqueta">Rubro</legend>
+        <div className="opciones">
+          {RUBROS.map((r) => (
+            <button key={r.valor} type="button" className="opcion" aria-pressed={elegido === r.valor} onClick={() => setElegido(r.valor)}>
+              <span className="opcion-titulo">{r.valor}</span>
+              <span className="opcion-detalle">{r.detalle}</span>
+            </button>
+          ))}
+          <button type="button" className="opcion" aria-pressed={elegido === OTRO} onClick={() => setElegido(OTRO)}>
+            <span className="opcion-titulo">Otro rubro</span>
+            <span className="opcion-detalle">Lo describís vos y el juego lo arma</span>
+          </button>
+        </div>
+        {elegido === OTRO && (
+          <input className="entrada" value={libre} maxLength={60} placeholder="Por ejemplo: turismo orbital" aria-label="Tu rubro" autoComplete="off" onChange={(e) => setLibre(e.target.value)} />
+        )}
+      </fieldset>
       <button type="submit" className="boton" disabled={!valido || creando}>
         {creando ? 'Creando…' : 'Crear empresa'}
       </button>
-      {error && <p className="vacio">{error}</p>}
+      {error && <p className="error">{error}</p>}
     </form>
   );
 }
