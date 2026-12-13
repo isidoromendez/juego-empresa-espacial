@@ -2,6 +2,7 @@ import { EMPRESA_DEL_JUGADOR, mundoDe } from '@light-delay/modelo';
 import { doc, getDoc } from 'firebase/firestore';
 import { useCallback, useEffect, useState } from 'react';
 import { ejecutar } from './api.js';
+import { Panel } from './Panel.js';
 import { db } from './firebase.js';
 
 interface Resumen {
@@ -75,17 +76,7 @@ export function Partida({ uid }: { uid: string }) {
   }
 
   if (estado.tipo === 'cargando') return <p className="vacio">Cargando…</p>;
-  if (estado.tipo === 'con-partida') {
-    const r = estado.resumen;
-    return (
-      <>
-        <h2>{r.nombre}</h2>
-        <p className="vacio">Rubro: {r.rubro}</p>
-        <p className="vacio">Caja: {r.caja === null ? '—' : `${r.caja.toLocaleString('es-AR')} créditos`}</p>
-        <p className="vacio">Nave alquilada: {r.nave ?? '—'}</p>
-      </>
-    );
-  }
+  if (estado.tipo === 'con-partida') return <Panel uid={uid} />;
   const valido = nombre.trim() !== '' && rubro.trim() !== '';
   return (
     <form

@@ -123,3 +123,17 @@ body {
   white-space: pre-wrap;
   word-break: break-word;
 }
+
+/* Operaciones: mapa y datos (PR 2.4). Frío para los datos, ámbar solo para el acento. */
+.subtitulo { font-family: var(--titulos); font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; font-size: 1.1rem; margin-bottom: 8px; }
+.bloque { margin-top: 20px; padding-top: 12px; border-top: 1px solid var(--linea); }
+.mapa { width: 100%; height: auto; margin-top: 12px; border: 1px solid var(--linea); }
+.mapa-orbita { fill: none; stroke: var(--linea); stroke-width: 1; }
+.mapa-cuerpo { fill: none; stroke: var(--texto); stroke-width: 1; }
+.mapa-nave { fill: var(--ambar); }
+.mapa-texto { fill: var(--gris); font-family: var(--numeros); font-size: 7px; }
+.datos { display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; }
+.datos dt { color: var(--gris); }
+.datos dd { font-family: var(--numeros); text-align: right; }
+.alerta { color: var(--ambar); }
+.lista { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 6px; font-family: var(--numeros); font-size: 0.9rem; }
