@@ -82,3 +82,7 @@ Isidoro aprobó la arquitectura técnica. Detalle en [arquitectura.md](arquitect
 - **Hosting publicado:** la PWA vacía está en `light-delay.web.app`; cada PR comenta su preview y cada merge a `main` publica. La cuenta de servicio `github-deploy` (secreto `FIREBASE_SERVICE_ACCOUNT_LIGHT_DELAY`) hoy solo puede desplegar Hosting.
 - **Puente temporal para `usuarios/{uid}`:** hasta que exista la función `comando` (PR 0.5), la PWA crea su propio documento de usuario la primera vez que alguien entra, con solo `nombre`, `zonaHoraria` y `creadoEn`. Las reglas no dejan actualizarlo ni borrarlo ni escribir `plan` o `mundos`. Cuando llegue `comando`, la creación pasa al servidor y se cierra esa regla.
 - **Nombre en la interfaz:** por ahora no se muestra; se retoma más adelante.
+
+## Decisiones del 12/12/2026 (mundo del MVP)
+
+- **Un mundo por persona para el MVP** (id `m-{uid}`). Primero se prueba cómo se siente el juego y recién después se va al multijugador. Cambiarlo después es de esfuerzo moderado (el id pasaría a un registro de membresías y habría que ajustar las reglas); migrar mundos existentes cuesta más con cada partida real, y hoy no hay ninguna. Queda como deuda conocida.
