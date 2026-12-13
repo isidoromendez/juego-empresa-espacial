@@ -149,3 +149,10 @@ Isidoro aprobó la arquitectura técnica. Detalle en [arquitectura.md](arquitect
 
 - **(propuesta)** Hoy muestra el parte de la jornada (hora de la Tierra, fecha del juego, caja y meses que alcanza, naves en viaje, pedidos abiertos), atajos a Operaciones y Canales, y las decisiones pendientes con la más urgente primero.
 - **(propuesta)** Todavía no hay "día de operación" ni resumen de lo ocurrido mientras estabas ausente; queda para cuando haya historial para resumir.
+
+## Propuestas del 13/12/2026 (avisos push, PR 7.2, parte servidor)
+
+- **(propuesta)** Solo avisan por push lo urgente: una decisión nueva y la caja en riesgo. Los pedidos nuevos y los mensajes no.
+- **(propuesta)** Tope de 5 avisos por día y horario de silencio de 23:00 a 08:00 en tu hora (la de tu perfil). Lo que cae en silencio no se manda después: lo ves al abrir la app.
+- **(propuesta)** Los avisos se agrupan por etiqueta: uno nuevo reemplaza al anterior del mismo tipo en el celular. Texto de plantilla, sin IA.
+- **(propuesta)** Los tokens que FCM da por inválidos se borran solos.

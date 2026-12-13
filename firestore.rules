@@ -24,6 +24,22 @@ service cloud.firestore {
         && request.resource.data.creadoEn == request.time;
 
       allow update, delete: if false;
+
+      // Dispositivos con push (PR 7.2): la PWA registra y quita los suyos. El token es un texto largo
+      // que le da FCM; `avisosDia` (el tope diario) queda cerrado: solo lo toca el servidor.
+      match /dispositivos/{id} {
+        allow read: if request.auth != null && request.auth.uid == uid;
+        allow create, update: if request.auth != null
+          && request.auth.uid == uid
+          && request.resource.data.keys().hasOnly(['token', 'plataforma', 'actualizadoEn'])
+          && request.resource.data.keys().hasAll(['token', 'plataforma', 'actualizadoEn'])
+          && request.resource.data.token is string
+          && request.resource.data.token.size() > 20
+          && request.resource.data.token.size() <= 4096
+          && request.resource.data.plataforma in ['web', 'ios', 'android']
+          && request.resource.data.actualizadoEn == request.time;
+        allow delete: if request.auth != null && request.auth.uid == uid;
+      }
     }
 
     // ---- mundos/{m} (PROPUESTA, PR 2.1) ----

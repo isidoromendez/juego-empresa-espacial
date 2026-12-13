@@ -32,7 +32,7 @@ export function operacionDeAvance(ahoraMs: number): (n: Nucleo) => ResultadoOper
           datos: { de: 'persona', texto: d.texto, txMs: d.txMs, rxMs, ackMs: rxMs, demoraMs: d.demoraMs, visibleDesde: rxMs },
           marcasDeTiempo: ['visibleDesde'],
         });
-      } else if (s.tipo === 'caja-baja') salida.push({ ...item, estado: 'pendiente', intentos: 0, creadoEn: ahoraMs });
+      } else if (s.tipo === 'caja-baja' || s.tipo === 'decision-nueva') salida.push({ ...item, estado: 'pendiente', intentos: 0, creadoEn: ahoraMs });
       else anexos.push({ datos: item });
     }
     return { nucleo: r.nucleo, respuesta: { procesados: r.procesados, resumido }, anexos, salida };
