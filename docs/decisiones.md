@@ -195,3 +195,8 @@ Isidoro aprobó la arquitectura técnica. Detalle en [arquitectura.md](arquitect
 
 - **(propuesta)** Cada llamada lograda a la IA suma tokens y tiempo al contador del día (`usuarios/{uid}/usoIA/{día}`). Cada persona lee el suyo; escribe solo el servidor. El tablero está en `#diagnostico`: llamadas, tokens y costo estimado de los últimos 7 días con uso.
 - **(propuesta)** El precio por millón de tokens es una constante estimada (`PRECIO_POR_MILLON`); la cuenta real es la de facturación de Google Cloud. Hay que verificarla contra la tarifa vigente.
+
+## Arreglo del 13/12/2026 (encontrado en el playtest)
+
+- El mundo solo se ponía al día al abrir la pestaña Operaciones; como la app abre en Hoy, los candidatos, pedidos y pagos no avanzaban hasta entrar ahí. Ahora se pone al día al abrir la app (cualquier pestaña) y al volver a primer plano, como mucho una vez por minuto.
+- **Pendiente (propuesta):** no hay un reloj en el servidor: si nadie abre la app, el mundo no avanza ni salen los avisos push de eventos. Hace falta una función programada que lo avance (Cloud Scheduler); queda para decidir con Isidoro porque tiene costo y permisos.
