@@ -32,6 +32,10 @@ export class RepositorioFirestore implements RepositorioMundo, ConsultaMundos {
     const mundo = this.db.doc(`mundos/${mundoId}`);
     return this.db.runTransaction(async (t) => {
       const adaptador: TransaccionMundo = {
+        leerMensajesRecientes: async (ruta, limite) => {
+          const q = await t.get(this.db.collection(`mundos/${mundoId}/${ruta}`).orderBy('visibleDesde', 'desc').limit(limite));
+          return q.docs.reverse().map((d) => ({ de: d.get('de') as 'jugador' | 'persona', texto: String(d.get('texto')) }));
+        },
         leerComando: async (id) => {
           const d = await t.get(mundo.collection('comandos').doc(id));
           if (!d.exists) return undefined;
