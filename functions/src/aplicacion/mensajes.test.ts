@@ -317,3 +317,38 @@ describe('ecosistema de la partida', () => {
     expect(todos.size).toBeGreaterThan(3);
   });
 });
+
+describe('plantilla del rubro al crear la partida', () => {
+  const crear = async (rubro: string, modelo?: ModeloIA) => {
+    const repo = new RepositorioEnMemoria();
+    await ejecutarComando('u1', pedido({ tipo: 'crearPartida', nombreEmpresa: 'Astilleros', rubro, induccion: false }), {
+      reloj: { ahora: () => new Date(T0) },
+      repositorio: repo,
+      huella: huellaSha256,
+      ...(modelo ? { modelo } : {}),
+    });
+    return repo.mundos.get(mundoDe('u1'))!;
+  };
+  const guardada = (m: Awaited<ReturnType<typeof crear>>) => JSON.stringify(m.anexos.filter((a) => (a as { ruta?: string }).ruta?.endsWith('/plantilla/actual')));
+
+  it('un rubro hecho a mano no gasta IA', async () => {
+    const modelo = new ModeloFalso(() => ({ orbital: 'Perihelio Cargo', selene: { empresa: 'Mineras del Mare', jefa: 'Elena Quiroga' } }));
+    const m = await crear('Minería lunar', modelo);
+    expect(modelo.pedidos.map((p) => p.tarea)).toEqual(['ecosistema']);
+    expect(guardada(m)).toContain('excavadoras');
+  });
+
+  it('otro rubro lo arma la IA con módulos del catálogo', async () => {
+    const modelo = new ModeloFalso((p) => p.tarea === 'plantilla'
+      ? { nombres: { trabajo: 'visita', trabajos: 'visitas', activo: 'cápsula', activos: 'cápsulas' }, modulos: ['trayectoria', 'inventada'], tiposDeTrabajo: ['vuelo corto'] }
+      : { orbital: 'Perihelio Cargo', selene: { empresa: 'Mineras del Mare', jefa: 'Elena Quiroga' } });
+    const g = guardada(await crear('turismo orbital', modelo));
+    expect(g).toContain('cápsulas');
+    expect(g).toContain('"modulos":["trayectoria"]');
+    expect(g).toContain('"origen":"ia"');
+  });
+
+  it('sin IA sale la genérica y la partida se crea igual', async () => {
+    expect(guardada(await crear('turismo orbital'))).toContain('"origen":"respaldo"');
+  });
+});

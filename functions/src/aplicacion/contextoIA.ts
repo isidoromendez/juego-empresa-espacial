@@ -5,6 +5,7 @@
  * relación nunca salen del motor. La IA solo escribe texto y propone: el motor valida cada propuesta.
  */
 import { EMPRESA_DEL_JUGADOR, type HechosDelInforme, type Nucleo, type Persona, describirRelacion } from '@light-delay/motor';
+import { MODULOS_DE_OPERACIONES } from '@light-delay/modelo';
 import { z } from 'zod';
 
 export const EsquemaRespuesta = z.object({
@@ -122,3 +123,20 @@ export const SISTEMA_ECOSISTEMA = [
 ].join('\n');
 
 export const usuarioParaEcosistema = (nombreEmpresa: string, rubro: string): string => `Empresa del jugador: ${nombreEmpresa}. Rubro: ${rubro}.`;
+
+export const EsquemaPlantilla = z.object({
+  nombres: z.object({ trabajo: z.string(), trabajos: z.string(), activo: z.string(), activos: z.string() }),
+  modulos: z.array(z.string()),
+  tiposDeTrabajo: z.array(z.string()),
+});
+export const FORMATO_PLANTILLA =
+  'Contestá SOLO con un objeto JSON válido: {"nombres": {"trabajo": string, "trabajos": string, "activo": string, "activos": string}, "modulos": string[], "tiposDeTrabajo": string[]}.';
+
+export const SISTEMA_PLANTILLA = [
+  'Armás la plantilla de una empresa espacial de un juego de ciencia ficción dura. Elegís del catálogo cerrado, no inventás pantallas.',
+  `Módulos permitidos (elegí de 2 a 5, en orden de importancia): ${MODULOS_DE_OPERACIONES.join(', ')}.`,
+  'Nombres: cómo se llama en ese rubro un trabajo (ej.: viaje, orden, campaña), en singular y plural, y un activo (ej.: nave, bahía, excavadora), en singular y plural. Minúsculas, hasta 30 caracteres.',
+  'tiposDeTrabajo: de 2 a 4 tipos de trabajo típicos del rubro, cortos.',
+].join('\n');
+
+export const usuarioParaPlantilla = (nombreEmpresa: string, rubro: string): string => `Empresa del jugador: ${nombreEmpresa}. Rubro: ${rubro}.`;

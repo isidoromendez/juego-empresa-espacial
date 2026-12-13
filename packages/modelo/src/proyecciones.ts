@@ -120,6 +120,25 @@ export const MensajeDeCanal = z.strictObject({
   visibleDesde: z.number(),
 });
 
+/** Catálogo cerrado de módulos de Operaciones (docs/modulos.md): la IA elige de acá, no inventa pantallas. */
+export const MODULOS_DE_OPERACIONES = ['mapa-orbital', 'trayectoria', 'grilla-de-bahias', 'diagnostico', 'produccion', 'inventario', 'cartera', 'telemetria', 'linea-de-tiempo'] as const;
+
+/** Plantilla del rubro (anexo `empresas/{id}/plantilla/actual`): cómo se llaman las piezas y qué módulos usa Operaciones. */
+export const PlantillaDeRubro = z.strictObject({
+  rubro: z.string().min(1).max(60),
+  nombres: z.strictObject({
+    trabajo: z.string().min(2).max(30),
+    trabajos: z.string().min(2).max(30),
+    activo: z.string().min(2).max(30),
+    activos: z.string().min(2).max(30),
+  }),
+  modulos: z.array(z.enum(MODULOS_DE_OPERACIONES)).min(1).max(6).refine((m) => new Set(m).size === m.length, 'módulos repetidos'),
+  tiposDeTrabajo: z.array(z.string().min(2).max(40)).min(1).max(5),
+  /** Quién la armó: a mano (las tres del catálogo), la IA o el respaldo genérico. */
+  origen: z.enum(['manual', 'ia', 'respaldo']),
+});
+export type PlantillaDeRubro = z.infer<typeof PlantillaDeRubro>;
+
 const RUTAS: readonly (readonly [RegExp, z.ZodType])[] = [
   [/^empresas\/[^/]+$/, EmpresaProyectada],
   [/^empresas\/[^/]+\/privado\/finanzas$/, FinanzasProyectadas],
@@ -130,6 +149,7 @@ const RUTAS: readonly (readonly [RegExp, z.ZodType])[] = [
   [/^empresas\/[^/]+\/decisiones\/[^/]+$/, DecisionProyectada],
   [/^empresas\/[^/]+\/candidaturas\/[^/]+$/, CandidaturaProyectada],
   [/^personas\/[^/]+$/, PersonaProyectada],
+  [/^empresas\/[^/]+\/plantilla\/actual$/, PlantillaDeRubro],
   [/^empresas\/[^/]+\/canales\/[^/]+$/, CanalProyectado],
   [/^empresas\/[^/]+\/canales\/[^/]+\/mensajes\/[^/]+$/, MensajeDeCanal],
 ];

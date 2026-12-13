@@ -1,4 +1,4 @@
-import { PedidoComando, type RespuestaComando, mundoDe } from '@light-delay/modelo';
+import { PedidoComando, type PlantillaDeRubro, type RespuestaComando, mundoDe } from '@light-delay/modelo';
 import { AvisoInvalido, DecisionInvalida, normalizarEcosistema, type Ecosistema, decidir, EMPRESA_DEL_JUGADOR, PedidoInvalido, PersonalInvalido, aceptarPedido, contratar, despedir, type HechosDelInforme, type Json, type Nucleo, RRHH_DEL_JUGADOR, guardarInforme, hechosDelInforme, informeBase, publicarAviso, aplicarPropuestas, crearPartida, migrar, personaDeCanal, planificarMensaje } from '@light-delay/motor';
 import type { Huella } from '../puertos/huella.js';
 import type { CuotaIA } from '../puertos/cuotaIA.js';
@@ -7,7 +7,8 @@ import type { Reloj } from '../puertos/reloj.js';
 import type { RepositorioMundo } from '../puertos/repositorioMundo.js';
 import { operacionDeAvance } from './avance.js';
 import { CONFIGURACION_POR_DEFECTO } from './configuracion.js';
-import { EsquemaEcosistema, FORMATO_ECOSISTEMA, SISTEMA_ECOSISTEMA, usuarioParaEcosistema, EsquemaInforme, EsquemaRespuesta, FORMATO_INFORME, type RespuestaIA, SISTEMA_INFORME, SISTEMA_RESPONDER, usuarioParaInforme, usuarioParaResponder } from './contextoIA.js';
+import { plantillaDesdeIA, plantillaGenerica, plantillaManual } from './plantillas.js';
+import { EsquemaPlantilla, FORMATO_PLANTILLA, SISTEMA_PLANTILLA, usuarioParaPlantilla, EsquemaEcosistema, FORMATO_ECOSISTEMA, SISTEMA_ECOSISTEMA, usuarioParaEcosistema, EsquemaInforme, EsquemaRespuesta, FORMATO_INFORME, type RespuestaIA, SISTEMA_INFORME, SISTEMA_RESPONDER, usuarioParaInforme, usuarioParaResponder } from './contextoIA.js';
 import { MundoInexistente, crearEnUnidad, ejecutarEnUnidad } from './unidadDeTrabajo.js';
 
 export type CodigoDeError = 'no-autenticado' | 'pedido-invalido' | 'sin-partida';
@@ -83,6 +84,14 @@ async function informeDeIA(deps: Dependencias, uid: string, nucleo: Nucleo, rrhh
   const pedido = { tarea: 'informe' as const, sistema: SISTEMA_INFORME, usuario: usuarioParaInforme(nucleo, rrhhId, hechos), esquema: EsquemaInforme, limiteTokensSalida: 300, formatoJson: FORMATO_INFORME };
   const r = await llamarModelo(deps, uid, pedido);
   return r && { texto: r.salida.texto, uso: r.uso };
+}
+
+/** Plantilla del rubro: a mano si es de las tres del catálogo; si no, la arma la IA (validada contra el catálogo) o va la genérica. */
+async function plantillaDelRubro(deps: Dependencias, uid: string, nombreEmpresa: string, rubro: string): Promise<PlantillaDeRubro> {
+  const manual = plantillaManual(rubro);
+  if (manual) return manual;
+  const r = await llamarModelo(deps, uid, { tarea: 'plantilla' as const, sistema: SISTEMA_PLANTILLA, usuario: usuarioParaPlantilla(nombreEmpresa, rubro), esquema: EsquemaPlantilla, limiteTokensSalida: 300, formatoJson: FORMATO_PLANTILLA });
+  return (r && plantillaDesdeIA(rubro, r.salida)) ?? plantillaGenerica(rubro);
 }
 
 /** Nombres del ecosistema con IA; `null` (lista por semilla) si no hay IA, no hay cupo, falla o devuelve algo que no sirve. */
@@ -288,8 +297,10 @@ export async function ejecutarComando(uid: string | undefined, datos: unknown, d
       const mundoId = mundoDe(uid);
       const respuesta: RespuestaComando = { tipo: 'partida-creada', mundoId };
       const ia = await ecosistemaDeIA(deps, uid, cmd.nombreEmpresa, cmd.rubro);
+      const plantilla = await plantillaDelRubro(deps, uid, cmd.nombreEmpresa, cmd.rubro);
       const r = await crearEnUnidad(deps.repositorio, deps.huella, {
         mundoId,
+        anexos: [{ ruta: `empresas/${EMPRESA_DEL_JUGADOR}/plantilla/actual`, datos: aJson(plantilla) as { [k: string]: Json } }],
         idempotencia,
         ahoraMs: ahora.getTime(),
         miembros: [uid],
