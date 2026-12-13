@@ -127,3 +127,10 @@ Isidoro aprobó la arquitectura técnica. Detalle en [arquitectura.md](arquitect
 - **(propuesta)** Cada viaje tiene un suceso sorteado entre el 25 % y el 75 % del camino: avería menor, tormenta solar (con aviso del control de tráfico orbital) o un pedido de Hana Okafor, de Selene Minerales, para hablar con el dueño.
 - **(propuesta)** El mensaje lo manda el piloto (avería, tormenta) o Hana (cliente), por iniciativa propia, con la demora de señal de donde esté quien escribe.
 - **(propuesta)** Por ahora los eventos solo informan: no cambian la carga, el costo ni la llegada. Las decisiones con plazo, costo y riesgo vienen en la 6.4.
+
+## Propuestas del 13/12/2026 (decisiones con plazo, PR 6.4)
+
+- **(propuesta)** La avería y la tormenta solar abren una decisión con dos opciones: una cara y segura, otra gratis y arriesgada. Avería: reparar en vuelo (4.000, riesgo 5 %) o seguir compensando (0, riesgo 35 %). Tormenta: blindar y reducir la marcha (6.000, riesgo 5 %) o mantener el rumbo (0, riesgo 30 %).
+- **(propuesta)** El plazo es de 6 horas desde que te llega el mensaje. Si no respondés, rige la opción gratis y arriesgada.
+- **(propuesta)** Si sale mal, el cliente descuenta el 15 % del pago de ese pedido por la entrega comprometida. No hay retrasos ni daños a la nave todavía.
+- **(propuesta)** El gasto de la opción cara se registra como "reparación" en los movimientos de caja.

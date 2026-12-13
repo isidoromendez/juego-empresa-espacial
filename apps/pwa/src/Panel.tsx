@@ -52,6 +52,88 @@ const textoCuenta = (ms: number): string => {
   return d > 0 ? `${d} d ${h} h` : `${h} h ${m % 60} min`;
 };
 
+interface OpcionVista {
+  id: string;
+  texto: string;
+  costo: number;
+  riesgo: number;
+}
+interface DecisionVista {
+  id: string;
+  titulo: string;
+  texto: string;
+  opciones: OpcionVista[];
+  porDefecto: string;
+  venceMs: number;
+}
+
+/** Decisiones pendientes (PR 6.4): cada opción muestra costo y riesgo; si vence el plazo rige la de por defecto. */
+function Decisiones({ uid, ahora }: { uid: string; ahora: number }) {
+  const [decisiones, setDecisiones] = useState<DecisionVista[]>([]);
+  const [enviando, setEnviando] = useState<string | null>(null);
+  const [resultado, setResultado] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const base = `mundos/${mundoDe(uid)}/empresas/${EMPRESA_DEL_JUGADOR}`;
+
+  useEffect(
+    () =>
+      onSnapshot(
+        collection(db, `${base}/decisiones`),
+        (q) =>
+          setDecisiones(
+            q.docs
+              .filter((d) => d.get('estado') === 'abierta')
+              .map((d) => ({
+                id: d.id,
+                titulo: String(d.get('titulo')),
+                texto: String(d.get('texto')),
+                opciones: d.get('opciones') as OpcionVista[],
+                porDefecto: String(d.get('porDefecto')),
+                venceMs: Number(d.get('venceMs')),
+              })),
+          ),
+        () => setDecisiones([]),
+      ),
+    [base],
+  );
+
+  async function elegir(decisionId: string, opcionId: string) {
+    setEnviando(decisionId);
+    setError(null);
+    try {
+      const r = await ejecutar({ tipo: 'decidir', decisionId, opcionId });
+      if (r.tipo === 'decidido') setResultado(r.texto);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'No se pudo registrar la decisión.');
+    } finally {
+      setEnviando(null);
+    }
+  }
+
+  if (decisiones.length === 0 && !resultado) return null;
+  return (
+    <section className="bloque" aria-label="Decisiones">
+      <h3 className="subtitulo">Decisiones pendientes</h3>
+      {resultado && <p>{resultado}</p>}
+      <ul className="lista">
+        {decisiones.map((d) => (
+          <li key={d.id} className="pedido">
+            <strong>{d.titulo}</strong>
+            <span className="vacio">{d.texto}</span>
+            <span className="vacio">Plazo: {textoCuenta(d.venceMs - ahora)}. Si no respondés, se toma "{d.opciones.find((o) => o.id === d.porDefecto)?.texto}".</span>
+            {d.opciones.map((o) => (
+              <button key={o.id} type="button" className="boton" disabled={enviando !== null} onClick={() => void elegir(d.id, o.id)}>
+                {o.texto} · costo {textoCreditos(o.costo)} · riesgo {Math.round(o.riesgo * 100)} %
+              </button>
+            ))}
+          </li>
+        ))}
+      </ul>
+      {error && <p role="alert" className="error">{error}</p>}
+    </section>
+  );
+}
+
 const textoHoras = (ms: number): string => {
   const h = Math.max(0, Math.round(ms / 3_600_000));
   return h >= 48 ? `${Math.round(h / 24)} días` : `${h} h`;
@@ -317,6 +399,8 @@ export function Panel({ uid }: { uid: string }) {
           </ul>
         )}
       </section>
+
+      <Decisiones uid={uid} ahora={ahora} />
 
       <Pedidos uid={uid} naves={naves} ahora={ahora} />
 

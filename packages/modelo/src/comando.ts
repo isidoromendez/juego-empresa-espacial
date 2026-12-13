@@ -18,6 +18,8 @@ export const Comando = z.discriminatedUnion('tipo', [
   z.object({ tipo: z.literal('publicarAviso'), puesto: z.string().trim().min(1).max(60) }),
   /** Pide el informe de RRHH sobre un candidato (lo redacta la IA con lo que RRHH percibió). */
   z.object({ tipo: z.literal('pedirInforme'), candidatoId: z.string().min(1).max(100) }),
+  /** Elige una opción de una decisión abierta. */
+  z.object({ tipo: z.literal('decidir'), decisionId: z.string().min(1).max(100), opcionId: z.string().min(1).max(100) }),
   /** Acepta un pedido de un cliente y le asigna una nave y un piloto: la nave sale ya. */
   z.object({ tipo: z.literal('aceptarPedido'), pedidoId: z.string().min(1).max(100), activoId: z.string().min(1).max(100), pilotoId: z.string().min(1).max(100) }),
   /** Contrata a un candidato por el sueldo que pide. */
@@ -45,6 +47,7 @@ export const RespuestaComando = z.discriminatedUnion('tipo', [
   z.object({ tipo: z.literal('pong'), uid: z.string(), ahora: z.iso.datetime() }),
   z.object({ tipo: z.literal('partida-creada'), mundoId: z.string().min(1) }),
   z.object({ tipo: z.literal('aviso-publicado'), avisoId: z.string().min(1) }),
+  z.object({ tipo: z.literal('decidido'), decisionId: z.string().min(1), salioMal: z.boolean(), texto: z.string() }),
   z.object({ tipo: z.literal('pedido-aceptado'), pedidoId: z.string().min(1), llegadaMs: z.number() }),
   z.object({ tipo: z.literal('contratado'), personaId: z.string().min(1), sueldo: z.number().min(0) }),
   z.object({ tipo: z.literal('despedido'), personaId: z.string().min(1), indemnizacion: z.number().min(0) }),

@@ -47,7 +47,7 @@ export interface Finanzas {
 }
 
 export interface Movimiento {
-  readonly concepto: 'sueldos' | 'alquileres' | 'cobro' | 'impuesto' | 'rescate' | 'indemnizacion';
+  readonly concepto: 'sueldos' | 'alquileres' | 'cobro' | 'impuesto' | 'rescate' | 'indemnizacion' | 'reparacion';
   /** Positivo entra a la caja, negativo sale. */
   readonly monto: number;
 }
