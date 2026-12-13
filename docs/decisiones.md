@@ -171,3 +171,10 @@ Isidoro aprobó la arquitectura técnica. Detalle en [arquitectura.md](arquitect
 - **(propuesta)** La inducción termina al aceptar ese primer envío: desde ahí todo corre en tiempo real y el viaje dura lo que tiene que durar.
 - **(propuesta)** En Hoy hay "Primeros pasos", que te dice el siguiente paso según lo que ya hiciste, hasta que sale tu primer envío.
 - **Pendiente:** que la IA arme la plantilla de la empresa a partir de tu descripción y que Marina se presente con un mensaje propio. Las empresas que ya existían (como la tuya) no cambian.
+
+## Propuestas del 13/12/2026 (ecosistema generado por IA, PR 8.2)
+
+- **(propuesta)** Al crear la empresa, la IA inventa tres nombres: la empresa de transporte orbital, la empresa minera cliente y su jefa de planta. Los números (capital, sueldos, pagos, impuestos) los sigue poniendo el motor, así la economía cierra igual en todos los mundos.
+- **(propuesta)** Si no hay IA, no hay cupo, falla, tarda de más o devuelve algo inválido o repetido, los nombres salen de una lista a mano, elegidos por la semilla del mundo. Cuesta una llamada a la IA por partida nueva.
+- **(propuesta)** Los mensajes y pedidos usan los nombres del mundo (la clienta ya no es siempre Hana Okafor de Selene Minerales). Los mundos que ya existían conservan los suyos.
+- **Pendiente:** las caras (retratos) de las personas; por ahora no hay imágenes en el juego.
