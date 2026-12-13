@@ -200,3 +200,9 @@ Isidoro aprobó la arquitectura técnica. Detalle en [arquitectura.md](arquitect
 
 - El mundo solo se ponía al día al abrir la pestaña Operaciones; como la app abre en Hoy, los candidatos, pedidos y pagos no avanzaban hasta entrar ahí. Ahora se pone al día al abrir la app (cualquier pestaña) y al volver a primer plano, como mucho una vez por minuto.
 - **Corrección (verificada el 13/12/2026 en Cloud Scheduler y en los registros):** sí hay reloj en el servidor. `motorProgramado` corre cada 10 minutos desde el PR 36, sin errores, y avanza los mundos con eventos vencidos (por ejemplo, a las 17:21 hizo llegar los candidatos de piloto). Lo que fallaba era solo el avance al abrir la app, ya corregido. El mundo avanza hasta con la app cerrada, con una demora de hasta 10 minutos; se hiberna a los 3 días sin abrirla.
+
+## Propuestas del 13/12/2026 (candidatos, tras el playtest)
+
+- **(propuesta)** Botón "Descartar" por candidato, con confirmación: el candidato sale de la lista, no cuesta nada y no se puede deshacer. Si se descartan todos, se puede publicar otro aviso del mismo puesto.
+- La lista de avisos solo muestra los abiertos; antes quedaba "Piloto 3 de 3 candidatos" después de contratar.
+- **Decidido por Isidoro (13/12/2026):** para cerrar el MVP el juego se enfoca en el ejemplo de logística. Los otros rubros (la plantilla de IA solo cambia nombres y módulos; el primer pedido sigue siendo de víveres) se ven después.

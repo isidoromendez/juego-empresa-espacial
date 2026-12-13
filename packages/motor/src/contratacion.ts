@@ -154,6 +154,27 @@ export function contratar(nucleo: Nucleo, empresaId: string, candidatoId: string
   };
 }
 
+/**
+ * (propuesta) Descarta a un candidato que no convence: desaparece de la lista y no cuesta nada. El aviso
+ * sigue abierto con los demás; si ya llegaron todos y no queda ninguno, el aviso se cierra para poder publicar otro.
+ */
+export function descartarCandidato(nucleo: Nucleo, empresaId: string, candidatoId: string): Nucleo {
+  const c = nucleo.mundo.personas[candidatoId];
+  const empresa = nucleo.mundo.empresas[empresaId];
+  if (!empresa || empresa.duenoUid === null) throw new PersonalInvalido('Esa empresa no puede descartar candidatos.');
+  if (!c?.candidatura || c.candidatura.empresaId !== empresaId) throw new PersonalInvalido('Ese candidato no existe.');
+  const { avisoId } = c.candidatura;
+  const personas = Object.fromEntries(Object.entries(nucleo.mundo.personas).filter(([id]) => id !== candidatoId));
+  const avisos = avisosDe(nucleo.mundo);
+  const aviso = avisos[avisoId];
+  const quedan = Object.values(personas).some((p) => p.candidatura?.avisoId === avisoId);
+  const cerrar = aviso && aviso.estado === 'abierto' && aviso.recibidos >= aviso.esperados && !quedan;
+  return {
+    ...nucleo,
+    mundo: { ...nucleo.mundo, personas, avisos: cerrar ? { ...avisos, [avisoId]: { ...aviso, estado: 'cerrado' } } : avisos },
+  };
+}
+
 /** (propuesta) Al despedir se paga un mes de sueldo de indemnización, en el acto. */
 export const MESES_DE_INDEMNIZACION = 1;
 

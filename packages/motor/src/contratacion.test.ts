@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { avanzarMundo } from './mundo.js';
-import { AvisoInvalido, CANDIDATOS_POR_AVISO, PersonalInvalido, avisosDe, contratar, despedir, publicarAviso } from './contratacion.js';
+import { AvisoInvalido, CANDIDATOS_POR_AVISO, PersonalInvalido, avisosDe, contratar, descartarCandidato, despedir, publicarAviso } from './contratacion.js';
 import { gastoMensual } from './economia.js';
 import { EMPRESA_DEL_JUGADOR, crearPartida } from './partida.js';
 import { proyectar } from './proyecciones.js';
@@ -107,5 +107,38 @@ describe('contratar y despedir', () => {
   it('no se puede despedir a quien no trabaja en la empresa', () => {
     expect(() => despedir(partida(), EMPRESA_DEL_JUGADOR, 'p-selene')).toThrow(PersonalInvalido);
     expect(() => despedir(partida(), EMPRESA_DEL_JUGADOR, 'nadie')).toThrow(PersonalInvalido);
+  });
+});
+
+describe('descartar candidatos', () => {
+  const conTres = () => avanzarMundo(publicarAviso(partida(), EMPRESA_DEL_JUGADOR, 'Piloto', T0).nucleo, T0 + 40 * HORA).nucleo;
+
+  it('saca al candidato de la lista, sin costo, y deja a los demás', () => {
+    const n = conTres();
+    const [a, ...otros] = candidatos(n);
+    const antes = n.mundo.empresas[EMPRESA_DEL_JUGADOR]!.finanzas;
+    const r = descartarCandidato(n, EMPRESA_DEL_JUGADOR, a!.id);
+    expect(r.mundo.personas[a!.id]).toBeUndefined();
+    expect(candidatos(r).map((c) => c.id).sort()).toEqual(otros.map((c) => c.id).sort());
+    expect(r.mundo.empresas[EMPRESA_DEL_JUGADOR]!.finanzas).toEqual(antes);
+    expect(proyectar(r).filter((x) => x.ruta.includes('/candidaturas/'))).toHaveLength(2);
+  });
+
+  it('con el aviso todavía abierto, sigue abierto; y se puede descartar a todos', () => {
+    const { nucleo, avisoId } = publicarAviso(partida(), EMPRESA_DEL_JUGADOR, 'Piloto', T0);
+    const uno = avanzarMundo(nucleo, T0 + 5 * HORA).nucleo; // llegó alguno, no todos
+    const [c] = candidatos(uno);
+    if (c) expect(avisosDe(descartarCandidato(uno, EMPRESA_DEL_JUGADOR, c.id).mundo)[avisoId]!.estado).toBe('abierto');
+    let n = conTres();
+    for (const x of candidatos(n)) n = descartarCandidato(n, EMPRESA_DEL_JUGADOR, x.id);
+    expect(candidatos(n)).toHaveLength(0);
+    expect(() => publicarAviso(n, EMPRESA_DEL_JUGADOR, 'Piloto', T0 + 41 * HORA)).not.toThrow(); // se puede publicar otro
+  });
+
+  it('rechaza lo que no es un candidato de la empresa', () => {
+    const n = conTres();
+    expect(() => descartarCandidato(n, EMPRESA_DEL_JUGADOR, 'nadie')).toThrow(PersonalInvalido);
+    expect(() => descartarCandidato(n, EMPRESA_DEL_JUGADOR, 'p-orbital')).toThrow(PersonalInvalido);
+    expect(() => descartarCandidato(n, 'e-orbital', candidatos(n)[0]!.id)).toThrow(PersonalInvalido);
   });
 });

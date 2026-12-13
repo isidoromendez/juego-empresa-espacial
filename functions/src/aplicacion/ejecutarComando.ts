@@ -1,5 +1,5 @@
 import { PedidoComando, type PlantillaDeRubro, type RespuestaComando, mundoDe } from '@light-delay/modelo';
-import { AvisoInvalido, DecisionInvalida, normalizarEcosistema, type Ecosistema, decidir, EMPRESA_DEL_JUGADOR, PedidoInvalido, PersonalInvalido, aceptarPedido, contratar, despedir, type HechosDelInforme, type Json, type Nucleo, RRHH_DEL_JUGADOR, guardarInforme, hechosDelInforme, informeBase, publicarAviso, aplicarPropuestas, crearPartida, migrar, personaDeCanal, planificarMensaje } from '@light-delay/motor';
+import { AvisoInvalido, DecisionInvalida, normalizarEcosistema, type Ecosistema, decidir, EMPRESA_DEL_JUGADOR, PedidoInvalido, PersonalInvalido, aceptarPedido, contratar, descartarCandidato, despedir, type HechosDelInforme, type Json, type Nucleo, RRHH_DEL_JUGADOR, guardarInforme, hechosDelInforme, informeBase, publicarAviso, aplicarPropuestas, crearPartida, migrar, personaDeCanal, planificarMensaje } from '@light-delay/motor';
 import type { Huella } from '../puertos/huella.js';
 import type { CuotaIA } from '../puertos/cuotaIA.js';
 import type { ModeloIA, PedidoIA } from '../puertos/modeloIA.js';
@@ -268,6 +268,7 @@ export async function ejecutarComando(uid: string | undefined, datos: unknown, d
       }
     }
     case 'contratar':
+    case 'descartarCandidato':
     case 'despedir': {
       try {
         const r = await ejecutarEnUnidad(deps.repositorio, deps.huella, {
@@ -279,6 +280,9 @@ export async function ejecutarComando(uid: string | undefined, datos: unknown, d
               if (cmd.tipo === 'contratar') {
                 const c = contratar(n, EMPRESA_DEL_JUGADOR, cmd.candidatoId);
                 return { nucleo: c.nucleo, respuesta: { tipo: 'contratado', personaId: cmd.candidatoId, sueldo: c.sueldo } satisfies RespuestaComando };
+              }
+              if (cmd.tipo === 'descartarCandidato') {
+                return { nucleo: descartarCandidato(n, EMPRESA_DEL_JUGADOR, cmd.candidatoId), respuesta: { tipo: 'candidato-descartado', personaId: cmd.candidatoId } satisfies RespuestaComando };
               }
               const d = despedir(n, EMPRESA_DEL_JUGADOR, cmd.personaId);
               const anexos = d.movimientos.length ? [{ datos: { tipo: 'movimientos', empresaId: EMPRESA_DEL_JUGADOR, enMs: ahora.getTime(), movimientos: aJson(d.movimientos) } }] : [];
