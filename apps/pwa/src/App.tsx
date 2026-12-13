@@ -18,7 +18,13 @@ export function App() {
 }
 
 function Consola({ uid }: { uid: string }) {
-  const [activa, setActiva] = useState<PestanaId>(() => pestanaDeLaDireccion(location.search));
+  const [activa, setActivaPestana] = useState<PestanaId>(() => pestanaDeLaDireccion(location.search));
+  // Diagnóstico y costo de IA: se llega desde Hoy (en la app instalada no hay barra de dirección) o con #diagnostico.
+  const [diagnostico, setDiagnostico] = useState(location.hash === '#diagnostico');
+  const setActiva = (p: PestanaId) => {
+    setDiagnostico(false);
+    setActivaPestana(p);
+  };
   usePonerAlDia();
   const enLinea = useEnLinea();
   const pestana = PESTANAS.find((p) => p.id === activa) ?? PESTANAS[0];
@@ -36,12 +42,15 @@ function Consola({ uid }: { uid: string }) {
       {!enLinea && <p className="sin-conexion" role="status">Sin conexión: ves lo último que se guardó. Los pedidos y mensajes se pueden enviar cuando vuelva.</p>}
 
       <main className="contenido" id={`panel-${pestana.id}`} role="tabpanel" aria-labelledby={`tab-${pestana.id}`}>
-        {location.hash === '#diagnostico' ? (
-          <Diagnostico uid={uid} />
+        {diagnostico ? (
+          <>
+            <button type="button" className="boton" onClick={() => setDiagnostico(false)}>Volver</button>
+            <Diagnostico uid={uid} />
+          </>
         ) : (
           <>
             <h1 className="titulo">{pestana.titulo}</h1>
-            {pestana.id === 'operaciones' ? <Partida uid={uid} /> : pestana.id === 'equipo' ? <Equipo uid={uid} /> : pestana.id === 'canales' ? <Canales uid={uid} /> : pestana.id === 'hoy' ? <Hoy uid={uid} irA={setActiva} /> : null}
+            {pestana.id === 'operaciones' ? <Partida uid={uid} /> : pestana.id === 'equipo' ? <Equipo uid={uid} /> : pestana.id === 'canales' ? <Canales uid={uid} /> : pestana.id === 'hoy' ? <Hoy uid={uid} irA={setActiva} abrirDiagnostico={() => setDiagnostico(true)} /> : null}
           </>
         )}
       </main>

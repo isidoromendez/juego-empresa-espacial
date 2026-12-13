@@ -120,7 +120,7 @@ function PrimerosPasos({ uid, irA }: { uid: string; irA: (p: PestanaId) => void 
 }
 
 /** Hoy (PR 7.1): el parte de la jornada y las decisiones por urgencia; lo demás está a un toque. */
-export function Hoy({ uid, irA }: { uid: string; irA: (p: PestanaId) => void }) {
+export function Hoy({ uid, irA, abrirDiagnostico }: { uid: string; irA: (p: PestanaId) => void; abrirDiagnostico: () => void }) {
   const [parte, setParte] = useState<Parte>({ caja: null, gastoMensual: 0, enViaje: 0, pedidosAbiertos: 0 });
   const [ahora, setAhora] = useState(Date.now());
 
@@ -168,6 +168,13 @@ export function Hoy({ uid, irA }: { uid: string; irA: (p: PestanaId) => void }) 
       <Decisiones uid={uid} ahora={ahora} />
 
       <Avisos uid={uid} />
+
+      <section className="bloque" aria-label="Más">
+        <h3 className="subtitulo">Más</h3>
+        <div className="formulario">
+          <button type="button" className="boton" onClick={abrirDiagnostico}>Costo de IA y diagnóstico</button>
+        </div>
+      </section>
     </>
   );
 }
