@@ -35,7 +35,7 @@ function Consola({ uid }: { uid: string }) {
 
       <main className="contenido" id={`panel-${pestana.id}`} role="tabpanel" aria-labelledby={`tab-${pestana.id}`}>
         {location.hash === '#diagnostico' ? (
-          <Diagnostico />
+          <Diagnostico uid={uid} />
         ) : (
           <>
             <h1 className="titulo">{pestana.titulo}</h1>

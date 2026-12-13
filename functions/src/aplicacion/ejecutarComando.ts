@@ -53,7 +53,9 @@ async function llamarModelo<T>(deps: Dependencias, uid: string, pedido: PedidoIA
       reservada = true;
     }
     const timeout = new Promise<never>((_, rechazar) => setTimeout(() => rechazar(new Error('La IA tardó demasiado')), ESPERA_MAXIMA_IA_MS));
-    return await Promise.race([deps.modelo.generar(pedido), timeout]);
+    const r = await Promise.race([deps.modelo.generar(pedido), timeout]);
+    await deps.cuota?.registrar(uid, dia, pedido.tarea, r.uso).catch(() => undefined); // el tablero de costo no puede romper la llamada
+    return r;
   } catch {
     if (reservada) await deps.cuota?.devolver(uid, dia).catch(() => undefined); // la llamada falló: el cupo no se gasta
     return null;

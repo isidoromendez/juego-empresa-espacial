@@ -1,5 +1,6 @@
 import { type Firestore, FieldValue } from 'firebase-admin/firestore';
 import type { CuotaIA } from '../../puertos/cuotaIA.js';
+import type { TipoTrabajoIA, UsoIA } from '../../puertos/modeloIA.js';
 
 /** Contador en `usuarios/{uid}/usoIA/{día}` (solo el servidor lo toca: las reglas lo niegan). */
 export class CuotaFirestore implements CuotaIA {
@@ -18,5 +19,11 @@ export class CuotaFirestore implements CuotaIA {
   }
   async devolver(uid: string, dia: string): Promise<void> {
     await this.ref(uid, dia).set({ llamadas: FieldValue.increment(-1) }, { merge: true });
+  }
+  async registrar(uid: string, dia: string, tarea: TipoTrabajoIA, uso: UsoIA): Promise<void> {
+    await this.ref(uid, dia).set(
+      { tokensEntrada: FieldValue.increment(uso.tokensEntrada), tokensSalida: FieldValue.increment(uso.tokensSalida), ms: FieldValue.increment(uso.ms), porTarea: { [tarea]: FieldValue.increment(1) } },
+      { merge: true },
+    );
   }
 }
