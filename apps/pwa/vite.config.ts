@@ -9,6 +9,10 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
+      // Service worker propio (src/sw.js): precarga la app y muestra los avisos push de FCM.
+      strategies: 'injectManifest',
+      srcDir: 'src',
+      filename: 'sw.js',
       includeAssets: ['icons/icon-192.png'],
       manifest: {
         name: 'Light Delay',

@@ -1,6 +1,7 @@
 import { EMPRESA_DEL_JUGADOR, mundoDe, textoFechaJuego } from '@light-delay/modelo';
 import { collection, doc, onSnapshot } from 'firebase/firestore';
 import { useEffect, useState } from 'react';
+import { activarAvisos, estadoDeAvisos, renovarAvisos, type EstadoDeAvisos } from './avisos.js';
 import { db } from './firebase.js';
 import { mesesDeCajaVista, textoCreditos, textoMeses } from './mapa.js';
 import { Decisiones } from './Panel.js';
@@ -15,6 +16,51 @@ interface Parte {
 
 const textoHoraTierra = (ms: number): string =>
   new Date(ms).toLocaleString('es-AR', { weekday: 'long', hour: '2-digit', minute: '2-digit', timeZone: 'America/Argentina/Buenos_Aires' });
+
+const TEXTO_DE_AVISOS: Record<Exclude<EstadoDeAvisos, 'cargando' | 'por-activar' | 'activados'>, string> = {
+  'sin-clave': 'Los avisos con la app cerrada todavía no están disponibles.',
+  'instalar-en-iphone': 'En iPhone, para recibir avisos hay que instalar la app: en Safari tocá Compartir, después "Agregar a pantalla de inicio", y abrila desde ahí. Hace falta iOS 16.4 o más.',
+  'no-soportado': 'Este navegador no permite avisos con la app cerrada.',
+  bloqueado: 'Los avisos están bloqueados. Se habilitan desde los ajustes del navegador o del celular, en los permisos de este sitio.',
+};
+
+/** Avisos push (PR 7.2): pocos y urgentes; de 23 a 8 no suenan y hay un tope de 5 por día. */
+function Avisos({ uid }: { uid: string }) {
+  const [estado, setEstado] = useState<EstadoDeAvisos>('cargando');
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    void estadoDeAvisos().then(setEstado);
+    void renovarAvisos(uid).catch(() => undefined);
+  }, [uid]);
+
+  async function activar() {
+    setError(null);
+    try {
+      setEstado(await activarAvisos(uid));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'No se pudieron activar los avisos.');
+    }
+  }
+
+  if (estado === 'cargando') return null;
+  return (
+    <section className="bloque" aria-label="Avisos">
+      <h3 className="subtitulo">Avisos</h3>
+      {estado === 'activados' ? (
+        <p className="vacio">Activados en este dispositivo. Te avisamos sólo de lo urgente, como una decisión nueva.</p>
+      ) : estado === 'por-activar' ? (
+        <>
+          <p className="vacio">Recibí un aviso en el celular cuando haya una decisión urgente, aunque la app esté cerrada.</p>
+          <button type="button" className="boton" onClick={() => void activar()}>Activar avisos</button>
+        </>
+      ) : (
+        <p className="vacio">{TEXTO_DE_AVISOS[estado]}</p>
+      )}
+      {error && <p role="alert" className="error">{error}</p>}
+    </section>
+  );
+}
 
 /** Hoy (PR 7.1): el parte de la jornada y las decisiones por urgencia; lo demás está a un toque. */
 export function Hoy({ uid, irA }: { uid: string; irA: (p: PestanaId) => void }) {
@@ -61,6 +107,8 @@ export function Hoy({ uid, irA }: { uid: string; irA: (p: PestanaId) => void }) 
         </div>
       </section>
       <Decisiones uid={uid} ahora={ahora} />
+
+      <Avisos uid={uid} />
     </>
   );
 }
