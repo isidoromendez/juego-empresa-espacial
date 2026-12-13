@@ -1,0 +1,89 @@
+/**
+ * Proyecciones: el núcleo traducido a los documentos de lectura que ve la PWA
+ * (`proyectar`, función pura). Solo sale lo que el jugador puede saber: nunca
+ * rasgos, defectos ni números de la relación (decidido el 03/12: el estado de
+ * la gente no se muestra con números; la relación sale en palabras).
+ */
+import { gastoMensual } from './economia.js';
+import type { Ubicacion } from './espacio.js';
+import type { Nucleo } from './nucleo.js';
+import { describirRelacion } from './personas.js';
+
+export type Json = null | boolean | number | string | readonly Json[] | { readonly [k: string]: Json };
+
+export interface Proyeccion {
+  /** Ruta del documento dentro del mundo, por ejemplo `empresas/e1/privado/finanzas`. */
+  readonly ruta: string;
+  readonly datos: { readonly [k: string]: Json };
+}
+
+/** Dónde está algo, en términos que ve el jugador (sin coordenadas). */
+function lugar(u: Ubicacion): string {
+  switch (u.tipo) {
+    case 'tierra':
+      return 'tierra';
+    case 'orbita-terrestre':
+      return 'orbita-terrestre';
+    case 'luna':
+      return 'luna';
+    case 'orbita-lunar':
+      return 'orbita-lunar';
+    case 'transito':
+      return 'transito';
+  }
+}
+
+export function proyectar(nucleo: Nucleo): readonly Proyeccion[] {
+  const { empresas, personas, activos } = nucleo.mundo;
+  const salida: Proyeccion[] = [];
+
+  for (const e of Object.values(empresas)) {
+    salida.push({ ruta: `empresas/${e.id}`, datos: { nombre: e.nombre, rubro: e.rubro, duenoUid: e.duenoUid } });
+    salida.push({
+      ruta: `empresas/${e.id}/privado/finanzas`,
+      datos: {
+        caja: e.finanzas.caja,
+        gastoMensual: gastoMensual(e.finanzas),
+        diaPagoSueldos: e.finanzas.diaPagoSueldos,
+        participacionDueno: e.finanzas.participacionDueno,
+      },
+    });
+  }
+
+  for (const p of Object.values(personas)) {
+    salida.push({
+      ruta: `personas/${p.id}`,
+      datos: { nombre: p.nombre, puesto: p.puesto, empresaId: p.empresaId, lugar: lugar(p.ubicacion) },
+    });
+    if (p.empresaId !== null) {
+      const empresa = empresas[p.empresaId];
+      const sueldo = empresa?.finanzas.sueldos.find((s) => s.id === p.id)?.mensual ?? 0;
+      const relacion = p.relaciones[p.empresaId];
+      salida.push({
+        ruta: `empresas/${p.empresaId}/legajos/${p.id}`,
+        datos: { nombre: p.nombre, puesto: p.puesto, sueldo, trato: relacion ? [...describirRelacion(relacion)] : [] },
+      });
+    }
+  }
+
+  for (const a of Object.values(activos)) {
+    salida.push({
+      ruta: `empresas/${a.empresaId}/activos/${a.id}`,
+      datos: {
+        matricula: a.matricula,
+        modelo: a.modelo,
+        estado: a.estado,
+        lugar: lugar(a.ubicacion),
+        trayectoria: a.trayectoria
+          ? {
+              salidaMs: a.trayectoria.salidaMs,
+              llegadaMs: a.trayectoria.llegadaMs,
+              puntos: a.trayectoria.puntos.map((p) => ({ tMs: p.tMs, posicionKm: [...p.posicionKm] })),
+            }
+          : null,
+      },
+    });
+  }
+
+  return salida.sort((x, y) => (x.ruta < y.ruta ? -1 : x.ruta > y.ruta ? 1 : 0));
+}

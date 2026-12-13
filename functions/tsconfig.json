@@ -3,5 +3,5 @@
   "compilerOptions": { "outDir": "dist", "rootDir": "src" },
   "include": ["src"],
   "exclude": ["src/**/*.test.ts"],
-  "references": [{ "path": "../packages/modelo" }]
+  "references": [{ "path": "../packages/motor" }, { "path": "../packages/modelo" }]
 }

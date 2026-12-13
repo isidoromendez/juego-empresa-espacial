@@ -24,6 +24,12 @@ jobs:
       - run: npm run lint
       - run: npm run build
       - run: npm test
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Reglas de Firestore (emulador)
+        run: npm run test:reglas
       - name: Preview de Hosting
         if: env.FIREBASE_SERVICE_ACCOUNT != '' && github.event.pull_request.head.repo.full_name == github.repository
         uses: FirebaseExtended/action-hosting-deploy@v0

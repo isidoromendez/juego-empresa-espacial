@@ -1,0 +1,86 @@
+import {
+  type CambiosDelMundo,
+  ConflictoDeEscritura,
+  type RegistroComando,
+  type RepositorioMundo,
+  type TransaccionMundo,
+} from '../../puertos/repositorioMundo.js';
+
+interface MundoEnMemoria {
+  version: number;
+  guardado: unknown;
+  huellas: Record<string, string>;
+  proyecciones: Map<string, unknown>;
+  comandos: Map<string, RegistroComando>;
+  anexos: unknown[];
+  salida: unknown[];
+}
+
+/**
+ * Repositorio en memoria para pruebas de los casos de uso (sin Firebase). Imita lo
+ * que importa de Firestore: lecturas y escrituras en transacción, con control de
+ * versión y reintento ante conflicto. Cuenta las escrituras para poder verificarlas.
+ */
+export class RepositorioEnMemoria implements RepositorioMundo {
+  readonly mundos = new Map<string, MundoEnMemoria>();
+  escrituras = 0;
+  intentos = 0;
+  /** Si se define, se invoca antes de confirmar cada intento (para simular a otro proceso). */
+  antesDeConfirmar: ((mundoId: string) => void) | undefined;
+
+  crearMundo(mundoId: string, guardado: unknown): void {
+    this.mundos.set(mundoId, {
+      version: 0,
+      guardado: structuredClone(guardado),
+      huellas: {},
+      proyecciones: new Map(),
+      comandos: new Map(),
+      anexos: [],
+      salida: [],
+    });
+  }
+
+  /** Simula que otro proceso escribió el núcleo. */
+  tocar(mundoId: string): void {
+    const m = this.mundos.get(mundoId);
+    if (m) m.version++;
+  }
+
+  async transaccion<T>(mundoId: string, fn: (tx: TransaccionMundo) => Promise<T>): Promise<T> {
+    for (let intento = 0; intento < 5; intento++) {
+      this.intentos++;
+      const m = this.mundos.get(mundoId);
+      const versionLeida = m?.version;
+      let pendiente: CambiosDelMundo | undefined;
+      const tx: TransaccionMundo = {
+        leerComando: async (id) => m?.comandos.get(id),
+        leerNucleo: async () => (m ? { guardado: structuredClone(m.guardado), huellas: { ...m.huellas } } : undefined),
+        guardar: async (cambios) => {
+          pendiente = cambios;
+        },
+      };
+      const resultado = await fn(tx);
+      this.antesDeConfirmar?.(mundoId);
+      if (pendiente && m) {
+        if (m.version !== versionLeida) continue; // otro proceso escribió: reintentar
+        m.version++;
+        m.guardado = structuredClone(pendiente.nucleo);
+        m.huellas = { ...pendiente.huellas };
+        for (const e of pendiente.escribir) {
+          m.proyecciones.set(e.ruta, structuredClone(e.datos));
+          this.escrituras++;
+        }
+        for (const ruta of pendiente.borrar) {
+          m.proyecciones.delete(ruta);
+          this.escrituras++;
+        }
+        m.anexos.push(...structuredClone(pendiente.anexos));
+        m.salida.push(...structuredClone(pendiente.salida));
+        m.comandos.set(pendiente.comando.idempotencia, structuredClone(pendiente.comando));
+        this.escrituras += 2 + pendiente.anexos.length + pendiente.salida.length; // núcleo + comando + anexos + salida
+      }
+      return resultado;
+    }
+    throw new ConflictoDeEscritura();
+  }
+}

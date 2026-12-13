@@ -1,0 +1,117 @@
+/**
+ * Núcleo del mundo: todo el estado que el motor necesita para decidir
+ * (docs/arquitectura-backend.md, sección 4). Es un valor inmutable; se guarda
+ * como un solo documento por mundo (`mundos/{m}/nucleo/actual`, solo servidor)
+ * junto con su versión, y al cargarlo pasa por `migrar`.
+ *
+ * Lo que crece sin límite (mensajes, bitácora, movimientos) no va acá.
+ */
+import { type Estado, estadoInicial } from './agenda.js';
+import type { Finanzas } from './economia.js';
+import { finanzasIniciales } from './economia.js';
+import type { Ubicacion } from './espacio.js';
+import type { Defecto, Rasgos, Relacion } from './personas.js';
+import type { Trayectoria } from './trayectoria.js';
+
+export const VERSION_NUCLEO = 1;
+
+export interface Empresa {
+  readonly id: string;
+  readonly nombre: string;
+  readonly rubro: string;
+  /** `null` = empresa simulada, sin dueño humano. */
+  readonly duenoUid: string | null;
+  readonly finanzas: Finanzas;
+}
+
+export interface Persona {
+  readonly id: string;
+  readonly nombre: string;
+  readonly puesto: string;
+  /** Empresa donde trabaja (`null` = independiente o candidato). */
+  readonly empresaId: string | null;
+  readonly ubicacion: Ubicacion;
+  /** Lo oculto: no sale nunca del servidor. */
+  readonly rasgos: Rasgos;
+  readonly defectos: readonly Defecto[];
+  /** Relación con cada empresa (en el multijugador una persona trata con varios dueños). */
+  readonly relaciones: Readonly<Record<string, Relacion>>;
+}
+
+export type EstadoActivo = 'en-tierra' | 'en-viaje' | 'en-orbita-lunar' | 'en-luna' | 'en-mantenimiento';
+
+export interface Activo {
+  readonly id: string;
+  readonly empresaId: string;
+  readonly matricula: string;
+  readonly modelo: string;
+  readonly estado: EstadoActivo;
+  readonly ubicacion: Ubicacion;
+  readonly trayectoria: Trayectoria | null;
+}
+
+export interface DatosMundo {
+  readonly empresas: Readonly<Record<string, Empresa>>;
+  readonly personas: Readonly<Record<string, Persona>>;
+  readonly activos: Readonly<Record<string, Activo>>;
+  /** Contador único de matrículas del mundo. */
+  readonly contadorMatriculas: number;
+}
+
+/** Reloj, azar, contador de eventos, agenda y datos del mundo. */
+export type Nucleo = Estado<DatosMundo>;
+
+/** Lo que se guarda en Firestore: el núcleo con su versión de esquema. */
+export interface NucleoGuardado {
+  readonly version: number;
+  readonly nucleo: Nucleo;
+}
+
+export function crearNucleoVacio(semilla: number, ahoraMs: number): Nucleo {
+  return estadoInicial<DatosMundo>(semilla, ahoraMs, { empresas: {}, personas: {}, activos: {}, contadorMatriculas: 0 });
+}
+
+/** Empresa nueva con el capital semilla. */
+export function nuevaEmpresa(id: string, nombre: string, rubro: string, duenoUid: string | null): Empresa {
+  return { id, nombre, rubro, duenoUid, finanzas: finanzasIniciales() };
+}
+
+/** Una migración pura: pasa el documento de la versión N a la N+1. */
+export type Migracion = (dato: Record<string, unknown>) => Record<string, unknown>;
+
+/**
+ * Cadena de migraciones: `MIGRACIONES[n]` lleva de la versión `n` a la `n + 1`.
+ * Hoy solo existe la versión 1; cada cambio de esquema suma una función acá
+ * (con su test de que no pierde datos).
+ */
+export const MIGRACIONES: Readonly<Record<number, Migracion>> = {};
+
+function esObjeto(x: unknown): x is Record<string, unknown> {
+  return typeof x === 'object' && x !== null && !Array.isArray(x);
+}
+
+/** Lleva cualquier versión guardada a la actual. Rechaza lo que no se puede entender. */
+export function migrar(dato: unknown, migraciones: Readonly<Record<number, Migracion>> = MIGRACIONES, actual = VERSION_NUCLEO): Nucleo {
+  if (!esObjeto(dato)) throw new TypeError('El núcleo guardado no es un objeto');
+  let version = dato['version'];
+  if (typeof version !== 'number' || !Number.isInteger(version) || version < 0) {
+    throw new TypeError('El núcleo guardado no tiene una versión válida');
+  }
+  if (version > actual) throw new RangeError(`El núcleo es de la versión ${version}, más nueva que la ${actual} que conoce este código`);
+  let actualDato: Record<string, unknown> = dato;
+  while (version < actual) {
+    const paso = migraciones[version];
+    if (!paso) throw new RangeError(`Falta la migración de la versión ${version} a la ${version + 1}`);
+    actualDato = { ...paso(actualDato), version: version + 1 };
+    version++;
+  }
+  const nucleo = actualDato['nucleo'];
+  if (!esObjeto(nucleo) || !esObjeto(nucleo['mundo']) || !Array.isArray(nucleo['agenda'])) {
+    throw new TypeError('El núcleo guardado está incompleto');
+  }
+  return nucleo as unknown as Nucleo;
+}
+
+export function guardable(nucleo: Nucleo): NucleoGuardado {
+  return { version: VERSION_NUCLEO, nucleo };
+}
