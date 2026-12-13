@@ -10,6 +10,8 @@ Cómo se anota cada idea: **Qué es**, **Por qué**, **Cómo encaja** (con la ar
 |---|---|---|---|
 | 1 | [Versión para la tele (Android TV)](#1-versión-para-la-tele-android-tv) | 13/12/2026 | idea |
 | 2 | [Onboarding guiado por un miembro del equipo](#2-onboarding-guiado-por-un-miembro-del-equipo) | 13/12/2026 | idea |
+| 3 | [Traer tu propia clave de IA (proveedor y modelo a elección)](#3-traer-tu-propia-clave-de-ia-proveedor-y-modelo-a-elección) | 13/12/2026 | idea |
+| 4 | [Varias empresas por cuenta (grupo de empresas)](#4-varias-empresas-por-cuenta-grupo-de-empresas) | 13/12/2026 | idea |
 
 ## 1. Versión para la tele (Android TV)
 
@@ -28,4 +30,22 @@ Cómo se anota cada idea: **Qué es**, **Por qué**, **Cómo encaja** (con la ar
 - **Cómo encaja:** el guion de la inducción ya existe como máquina de estados en el módulo `induccion` ([arquitectura-backend.md](arquitectura-backend.md), plan 8.1) y la jefa de RRHH ya se presenta en la primera sesión ([decisiones.md](decisiones.md)). La idea cambia el canal: los pasos de la inducción salen como mensajes de ese agente en su canal, y el aviso push (sección 10 del backend) los entrega con link directo a ese canal. No toca el motor: la inducción sigue siendo un guion determinístico; el agente solo le pone la voz.
 - **A resolver:** (1) durante la primera sesión el jugador está dentro de la app, así que el push solo tiene sentido si se va; adentro alcanza con el mensaje en el canal y un indicador. (2) La política de avisos (tope diario de 4, horario de silencio) tiene que dejar pasar los de la inducción. (3) Cuánto texto lo escribe la IA y cuánto sale de plantilla, para no gastar IA en lo que se repite. (4) Que se pueda avanzar sin leer todo, para que no se sienta lento en 15–20 minutos.
 - **Costo o riesgo:** bajo a medio; toca la primera experiencia, que es lo que más pesa en la retención, así que conviene probarlo con jugadores antes de fijarlo.
+- **Estado:** idea.
+
+## 3. Traer tu propia clave de IA (proveedor y modelo a elección)
+
+- **Qué es:** que el jugador pueda elegir su proveedor de modelos, cargar su propia API key y elegir el modelo que quiere usar. Así los textos de su empresa no consumen tokens del juego. Isidoro lo planteó también como camino para "abrir" el juego (a definir qué significa abrirlo: ¿a más jugadores sin pagar el costo de IA? ¿código abierto?).
+- **Por qué:** el costo de IA es el principal costo variable del juego (estimado en USD 0,35–1,40 por jugador activo al mes, [arquitectura-backend.md](arquitectura-backend.md)). Si lo pone quien juega, el juego puede crecer sin que cada jugador nuevo le cueste a Isidoro, y quien quiere un modelo mejor o más barato lo elige.
+- **Cómo encaja:** el dominio no conoce Gemini: la IA entra por el puerto `ModeloIA` y el adaptador usa Genkit, que soporta varios proveedores; el modelo ya sale de `config/ia`. Haría falta un adaptador que resuelva proveedor, modelo y clave **por jugador** en vez de la clave única (`GEMINI_API_KEY` en Secret Manager, que solo ve `colaIA`). La regla "la IA propone, el motor dispone" ayuda: el motor valida y re-valida lo que devuelve cualquier modelo, y el juego funciona con plantillas si la IA falla o no hay saldo.
+- **A resolver:** (1) Dónde se guarda la clave de cada jugador: nunca en el cliente ni en Firestore en claro; cifrada (por ejemplo con Cloud KMS) y legible solo por `colaIA`. Una clave por jugador en Secret Manager puede salir caro o chocar con límites. (2) Calidad desigual entre modelos: definir una lista de modelos probados y un mínimo (salida estructurada, castellano rioplatense), y un chequeo al cargar la clave. (3) Qué pasa si la clave falla o se queda sin saldo: degradar a plantillas, avisar sin castigar. (4) Caudal: la cola limita por la cuota de Gemini; con varios proveedores habría que limitar por jugador. (5) Cómo convive con la monetización decidida (gratis con límite + suscripción): ¿la clave propia es una alternativa a la suscripción o va aparte? (6) Riesgo para el jugador: una clave filtrada o mal configurada puede costarle plata; advertir y sugerir claves con tope de gasto.
+- **Costo o riesgo:** medio a alto por la custodia de claves de terceros (seguridad y soporte), aunque el cambio de proveedor ya está previsto en la arquitectura.
+- **Estado:** idea.
+
+## 4. Varias empresas por cuenta (grupo de empresas)
+
+- **Qué es:** que una cuenta pueda crear más de una empresa y cambiar de una a otra, como un grupo de empresas del mismo dueño.
+- **Por qué:** más juego por jugador (distintos rubros, probar otra estrategia sin perder la primera) y más profundidad: el dueño de un grupo.
+- **Cómo encaja:** todo cuelga de `mundos/{mundoId}` y hoy hay un mundo por persona (id `m-{uid}`, [decisiones.md](decisiones.md)). El cambio ya se anticipó como de esfuerzo moderado: el id pasaría a ser un registro de miembros, no derivado del uid. La pantalla necesita un selector de empresa; los canales, avisos y el estado siguen siendo por empresa.
+- **A resolver:** (1) ¿Cada empresa vive en su propio mundo, con su reloj, o varias empresas del mismo dueño comparten un mundo (y pueden hacer negocios entre sí)? Es la misma pregunta de fondo que el multijugador y la hibernación ([preguntas-abiertas.md](preguntas-abiertas.md)). (2) Costo: cada empresa activa suma IA, lecturas y eventos programados, y la hibernación (3 días hoy) ayuda solo con las que se dejan de usar. Hay que decidir qué cuenta contra el límite del plan gratis y cuántas empresas permite cada plan. (3) Avisos push: tope diario y agrupación por cuenta, con indicación de qué empresa avisa. (4) ¿Se ven datos agregados del grupo (caja total, alertas de todas) o solo una empresa a la vez? (5) Conexión con la idea 3: una clave propia de IA sirve para todas las empresas de la cuenta.
+- **Costo o riesgo:** medio; toca el modelo de datos y el costo por jugador, pero no el motor.
 - **Estado:** idea.
