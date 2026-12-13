@@ -14,6 +14,7 @@ interface MundoEnMemoria {
   comandos: Map<string, RegistroComando>;
   anexos: unknown[];
   salida: unknown[];
+  miembros: string[];
 }
 
 /**
@@ -37,6 +38,7 @@ export class RepositorioEnMemoria implements RepositorioMundo {
       comandos: new Map(),
       anexos: [],
       salida: [],
+      miembros: [],
     });
   }
 
@@ -49,8 +51,9 @@ export class RepositorioEnMemoria implements RepositorioMundo {
   async transaccion<T>(mundoId: string, fn: (tx: TransaccionMundo) => Promise<T>): Promise<T> {
     for (let intento = 0; intento < 5; intento++) {
       this.intentos++;
-      const m = this.mundos.get(mundoId);
+      let m = this.mundos.get(mundoId);
       const versionLeida = m?.version;
+      const existia = m !== undefined;
       let pendiente: CambiosDelMundo | undefined;
       const tx: TransaccionMundo = {
         leerComando: async (id) => m?.comandos.get(id),
@@ -61,8 +64,15 @@ export class RepositorioEnMemoria implements RepositorioMundo {
       };
       const resultado = await fn(tx);
       this.antesDeConfirmar?.(mundoId);
-      if (pendiente && m) {
-        if (m.version !== versionLeida) continue; // otro proceso escribió: reintentar
+      if (pendiente) {
+        const actual = this.mundos.get(mundoId);
+        if (existia !== (actual !== undefined) || (actual && actual.version !== versionLeida)) continue; // otro proceso escribió: reintentar
+        if (!actual) {
+          this.crearMundo(mundoId, null);
+          m = this.mundos.get(mundoId);
+        }
+        if (!m) throw new Error('inalcanzable');
+        if (pendiente.miembros) m.miembros = [...pendiente.miembros];
         m.version++;
         m.guardado = structuredClone(pendiente.nucleo);
         m.huellas = { ...pendiente.huellas };

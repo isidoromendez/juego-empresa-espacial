@@ -3,7 +3,7 @@ import { type Nucleo, crearNucleoVacio, guardable, nuevaEmpresa, proyectar } fro
 import { validarProyeccion } from '@light-delay/modelo';
 import { describe, expect, it } from 'vitest';
 import { RepositorioEnMemoria } from '../adaptadores/memoria/repositorioEnMemoria.js';
-import { ejecutarEnUnidad, MundoInexistente } from './unidadDeTrabajo.js';
+import { crearEnUnidad, ejecutarEnUnidad, MundoInexistente } from './unidadDeTrabajo.js';
 
 const huella = (t: string): string => createHash('sha256').update(t).digest('hex');
 const T0 = Date.parse('2026-12-12T00:00:00Z');
@@ -107,5 +107,35 @@ describe('unidad de trabajo', () => {
   it('un mundo que no existe da error claro', async () => {
     const repo = new RepositorioEnMemoria();
     await expect(ejecutarEnUnidad(repo, huella, pedido('c1', 1))).rejects.toBeInstanceOf(MundoInexistente);
+  });
+});
+
+describe('crear mundo', () => {
+  const crear = (repo: RepositorioEnMemoria, id: string, uid = 'ana') =>
+    crearEnUnidad(repo, huella, {
+      mundoId: 'm-nuevo',
+      idempotencia: id,
+      ahoraMs: T0,
+      miembros: [uid],
+      nucleo: conEmpresa(crearNucleoVacio(1, T0), 150000),
+      respuesta: { tipo: 'partida-creada', mundoId: 'm-nuevo' },
+    });
+
+  it('crea el mundo con sus proyecciones y miembros', async () => {
+    const repo = new RepositorioEnMemoria();
+    expect(await crear(repo, 'c1')).toMatchObject({ repetido: false });
+    const m = repo.mundos.get('m-nuevo')!;
+    expect(m.miembros).toEqual(['ana']);
+    expect([...m.proyecciones.keys()]).toContain('empresas/e1');
+  });
+
+  it('repetir con la misma clave, o con otra, no lo vuelve a crear', async () => {
+    const repo = new RepositorioEnMemoria();
+    await crear(repo, 'c1');
+    const antes = repo.escrituras;
+    expect(await crear(repo, 'c1')).toMatchObject({ repetido: true });
+    expect(await crear(repo, 'c2', 'zoe')).toMatchObject({ repetido: true });
+    expect(repo.escrituras).toBe(antes);
+    expect(repo.mundos.get('m-nuevo')!.miembros).toEqual(['ana']);
   });
 });

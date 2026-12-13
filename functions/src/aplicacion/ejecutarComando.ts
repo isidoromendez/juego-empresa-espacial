@@ -1,5 +1,9 @@
-import { PedidoComando, type RespuestaComando } from '@light-delay/modelo';
+import { PedidoComando, type RespuestaComando, mundoDe } from '@light-delay/modelo';
+import { crearPartida } from '@light-delay/motor';
+import type { Huella } from '../puertos/huella.js';
 import type { Reloj } from '../puertos/reloj.js';
+import type { RepositorioMundo } from '../puertos/repositorioMundo.js';
+import { crearEnUnidad } from './unidadDeTrabajo.js';
 
 export type CodigoDeError = 'no-autenticado' | 'pedido-invalido';
 
@@ -16,22 +20,47 @@ export class ErrorDeComando extends Error {
 
 export interface Dependencias {
   reloj: Reloj;
+  repositorio: RepositorioMundo;
+  huella: Huella;
 }
 
-/** Caso de uso: valida el pedido y ejecuta el comando. Hoy solo `ping`; el motor se suma en la etapa 1. */
-export function ejecutarComando(uid: string | undefined, datos: unknown, deps: Dependencias): RespuestaComando {
+/** Semilla del azar derivada de la clave de idempotencia: reintentar da el mismo mundo. */
+const semillaDe = (huella: Huella, idempotencia: string): number => parseInt(huella(idempotencia).slice(0, 8), 16);
+
+/** Caso de uso: valida el pedido y ejecuta el comando. */
+export async function ejecutarComando(uid: string | undefined, datos: unknown, deps: Dependencias): Promise<RespuestaComando> {
   if (!uid) throw new ErrorDeComando('no-autenticado', 'Tenés que iniciar sesión.');
 
   const pedido = PedidoComando.safeParse(datos);
   if (!pedido.success) throw new ErrorDeComando('pedido-invalido', 'El pedido no es válido.');
 
-  const { cmd } = pedido.data;
+  const { cmd, idempotencia } = pedido.data;
+  const ahora = deps.reloj.ahora();
   switch (cmd.tipo) {
     case 'ping':
-      return { tipo: 'pong', uid, ahora: deps.reloj.ahora().toISOString() };
+      return { tipo: 'pong', uid, ahora: ahora.toISOString() };
+    case 'crearPartida': {
+      const mundoId = mundoDe(uid);
+      const respuesta: RespuestaComando = { tipo: 'partida-creada', mundoId };
+      const r = await crearEnUnidad(deps.repositorio, deps.huella, {
+        mundoId,
+        idempotencia,
+        ahoraMs: ahora.getTime(),
+        miembros: [uid],
+        nucleo: crearPartida({
+          semilla: semillaDe(deps.huella, idempotencia),
+          ahoraMs: ahora.getTime(),
+          duenoUid: uid,
+          nombreEmpresa: cmd.nombreEmpresa,
+          rubro: cmd.rubro,
+        }),
+        respuesta,
+      });
+      return r.respuesta as RespuestaComando;
+    }
     default: {
-      const inalcanzable: never = cmd.tipo;
-      throw new ErrorDeComando('pedido-invalido', `Comando desconocido: ${String(inalcanzable)}`);
+      const inalcanzable: never = cmd;
+      throw new ErrorDeComando('pedido-invalido', `Comando desconocido: ${JSON.stringify(inalcanzable)}`);
     }
   }
 }

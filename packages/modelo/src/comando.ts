@@ -8,7 +8,15 @@ export const VERSION_API = 1 as const;
 
 /** Comandos del jugador, como unión discriminada. Hoy solo existe `ping`, de prueba;
  *  los reales se suman con el motor (`abrirSesion`, `enviarMensaje`, `decidir`, …). */
-export const Comando = z.discriminatedUnion('tipo', [z.object({ tipo: z.literal('ping') })]);
+export const Comando = z.discriminatedUnion('tipo', [
+  z.object({ tipo: z.literal('ping') }),
+  /** Crea el mundo del jugador con su empresa. El rubro es libre (la logística es solo un ejemplo). */
+  z.object({
+    tipo: z.literal('crearPartida'),
+    nombreEmpresa: z.string().trim().min(1).max(60),
+    rubro: z.string().trim().min(1).max(60),
+  }),
+]);
 export type Comando = z.infer<typeof Comando>;
 
 /** `mundoId` se suma cuando exista el mundo (PR 2.1). */
@@ -21,5 +29,6 @@ export type PedidoComando = z.infer<typeof PedidoComando>;
 
 export const RespuestaComando = z.discriminatedUnion('tipo', [
   z.object({ tipo: z.literal('pong'), uid: z.string(), ahora: z.iso.datetime() }),
+  z.object({ tipo: z.literal('partida-creada'), mundoId: z.string().min(1) }),
 ]);
 export type RespuestaComando = z.infer<typeof RespuestaComando>;

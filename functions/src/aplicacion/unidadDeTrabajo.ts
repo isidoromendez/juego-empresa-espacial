@@ -73,3 +73,39 @@ export async function ejecutarEnUnidad(
     return { respuesta: resultado.respuesta, repetido: false };
   });
 }
+
+export interface PedidoCreacion {
+  readonly mundoId: string;
+  readonly idempotencia: string;
+  readonly ahoraMs: number;
+  readonly miembros: readonly string[];
+  readonly nucleo: Nucleo;
+  readonly respuesta: Json;
+}
+
+/**
+ * Crea un mundo en una transacción. Si el comando ya se procesó, o el mundo ya
+ * existe (por ejemplo, otro intento con otra clave), no toca nada y devuelve la respuesta.
+ */
+export async function crearEnUnidad(repo: RepositorioMundo, huella: Huella, pedido: PedidoCreacion): Promise<RespuestaUnidad> {
+  return repo.transaccion(pedido.mundoId, async (tx) => {
+    const previo = await tx.leerComando(pedido.idempotencia);
+    if (previo) return { respuesta: previo.respuesta, repetido: true };
+    if (await tx.leerNucleo()) return { respuesta: pedido.respuesta, repetido: true };
+
+    const huellas: Record<string, string> = {};
+    const escribir = proyectar(pedido.nucleo);
+    for (const p of escribir) huellas[p.ruta] = huella(JSON.stringify(p.datos));
+    await tx.guardar({
+      nucleo: guardable(pedido.nucleo),
+      miembros: pedido.miembros,
+      huellas,
+      escribir,
+      borrar: [],
+      anexos: [],
+      salida: [],
+      comando: { idempotencia: pedido.idempotencia, respuesta: pedido.respuesta, procesadoEn: pedido.ahoraMs },
+    });
+    return { respuesta: pedido.respuesta, repetido: false };
+  });
+}
