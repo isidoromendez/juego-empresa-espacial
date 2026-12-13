@@ -36,6 +36,19 @@ export interface Persona {
   readonly defectos: readonly Defecto[];
   /** Relación con cada empresa (en el multijugador una persona trata con varios dueños). */
   readonly relaciones: Readonly<Record<string, Relacion>>;
+  /** Solo en los candidatos: a qué aviso respondieron y cuánto piden por mes. */
+  readonly candidatura?: { readonly avisoId: string; readonly empresaId: string; readonly sueldoPedido: number };
+}
+
+/** Un aviso de empleo publicado por una empresa del jugador. */
+export interface Aviso {
+  readonly id: string;
+  readonly empresaId: string;
+  readonly puesto: string;
+  readonly publicadoEn: number;
+  readonly esperados: number;
+  readonly recibidos: number;
+  readonly estado: 'abierto' | 'cerrado';
 }
 
 export type EstadoActivo = 'en-tierra' | 'en-viaje' | 'en-orbita-lunar' | 'en-luna' | 'en-mantenimiento';
@@ -56,6 +69,8 @@ export interface DatosMundo {
   readonly activos: Readonly<Record<string, Activo>>;
   /** Contador único de matrículas del mundo. */
   readonly contadorMatriculas: number;
+  /** Avisos de empleo (ausente en los mundos anteriores a la etapa 5: se lee como vacío). */
+  readonly avisos?: Readonly<Record<string, Aviso>>;
 }
 
 /** Reloj, azar, contador de eventos, agenda y datos del mundo. */

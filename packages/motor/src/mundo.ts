@@ -14,6 +14,7 @@ import {
   pagarAlquileres,
   pagarSueldos,
 } from './economia.js';
+import { CANDIDATURA, manejadorCandidatura } from './contratacion.js';
 import type { DatosMundo, Nucleo } from './nucleo.js';
 
 export interface DatosPago {
@@ -43,6 +44,7 @@ function pagos(tipo: typeof PAGO_SUELDOS | typeof PAGO_ALQUILERES): Manejadores<
 export const MANEJADORES_DEL_MUNDO: Manejadores<DatosMundo> = {
   [PAGO_SUELDOS]: pagos(PAGO_SUELDOS),
   [PAGO_ALQUILERES]: pagos(PAGO_ALQUILERES),
+  [CANDIDATURA]: manejadorCandidatura,
 };
 
 /**

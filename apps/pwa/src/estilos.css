@@ -173,3 +173,4 @@ body {
 .opcion[aria-pressed='true'] .opcion-titulo { color: var(--ambar); }
 .opcion-detalle { color: var(--gris); font-size: 0.85rem; }
 .formulario .boton { align-self: stretch; }
+.opcion:disabled { opacity: 0.5; cursor: default; }

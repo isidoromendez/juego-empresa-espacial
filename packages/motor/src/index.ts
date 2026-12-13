@@ -18,3 +18,4 @@ export * from './partida.js';
 export * from './mundo.js';
 export * from './comunicaciones.js';
 export * from './propuestas.js';
+export * from './contratacion.js';
