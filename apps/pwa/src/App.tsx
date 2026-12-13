@@ -7,6 +7,7 @@ import { Ingreso } from './Ingreso.js';
 import { Partida } from './Partida.js';
 import { Hoy } from './Hoy.js';
 import { PESTANAS, pestanaDeLaDireccion, type PestanaId } from './pestanas.js';
+import { usePonerAlDia } from './ponerAlDia.js';
 import { salir, useSesion } from './sesion.js';
 
 export function App() {
@@ -18,6 +19,7 @@ export function App() {
 
 function Consola({ uid }: { uid: string }) {
   const [activa, setActiva] = useState<PestanaId>(() => pestanaDeLaDireccion(location.search));
+  usePonerAlDia();
   const enLinea = useEnLinea();
   const pestana = PESTANAS.find((p) => p.id === activa) ?? PESTANAS[0];
 

@@ -58,20 +58,8 @@ export function Partida({ uid }: { uid: string }) {
 
   const cargar = useCallback(() => leer(uid).then(setEstado), [uid]);
   useEffect(() => {
-    // Al abrir la app, el mundo se pone al día (los pagos que pasaron mientras no estabas) y recién ahí se muestra.
-    void (async () => {
-      const antes = await leer(uid);
-      if (antes.tipo === 'con-partida') {
-        try {
-          await ejecutar({ tipo: 'abrirSesion' });
-        } catch {
-          // Si falla, se muestra lo último que se sabía.
-        }
-        setEstado(await leer(uid));
-      } else {
-        setEstado(antes);
-      }
-    })();
+    // El mundo se pone al día al abrir la app (ponerAlDia.ts); acá solo se lee lo que hay.
+    void cargar();
   }, [uid]);
 
   async function crear(rubro: string) {
