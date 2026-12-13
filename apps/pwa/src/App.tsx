@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Diagnostico } from './Diagnostico.js';
+import { Equipo } from './Equipo.js';
 import { Ingreso } from './Ingreso.js';
 import { Partida } from './Partida.js';
 import { PESTANAS, PESTANA_INICIAL, type PestanaId } from './pestanas.js';
@@ -32,7 +33,7 @@ function Consola({ uid }: { uid: string }) {
         ) : (
           <>
             <h1 className="titulo">{pestana.titulo}</h1>
-            {pestana.id === 'operaciones' ? <Partida uid={uid} /> : <p className="vacio">{pestana.vacio}</p>}
+            {pestana.id === 'operaciones' ? <Partida uid={uid} /> : pestana.id === 'equipo' ? <Equipo uid={uid} /> : <p className="vacio">{pestana.vacio}</p>}
           </>
         )}
       </main>

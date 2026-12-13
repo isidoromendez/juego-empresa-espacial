@@ -3,3 +3,4 @@ export * from './comando.js';
 export * from './ulid.js';
 export * from './proyecciones.js';
 export * from './mundo.js';
+export * from './tiempo.js';

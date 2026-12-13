@@ -72,3 +72,13 @@ describe('contrato entre capas', () => {
     expect(EMPRESA_MOTOR).toBe(EMPRESA_DEL_JUGADOR);
   });
 });
+
+describe('tiempo del juego', () => {
+  it('el modelo (para mostrar) y el motor (para calcular) usan el mismo desfase', async () => {
+    const { DESFASE_ANIOS, aInstanteJuego } = await import('@light-delay/motor');
+    const { DESFASE_ANIOS_JUEGO, aInstanteJuegoVista } = await import('@light-delay/modelo');
+    expect(DESFASE_ANIOS_JUEGO).toBe(DESFASE_ANIOS);
+    const t = Date.parse('2026-12-12T22:00:00Z');
+    expect(aInstanteJuegoVista(t)).toBe(aInstanteJuego(t));
+  });
+});

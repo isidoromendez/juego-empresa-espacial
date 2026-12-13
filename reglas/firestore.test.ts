@@ -4,7 +4,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { assertFails, assertSucceeds, initializeTestEnvironment, type RulesTestEnvironment } from '@firebase/rules-unit-testing';
-import { Timestamp, collection, doc, getDoc, getDocs, setDoc, serverTimestamp } from 'firebase/firestore';
+import { Timestamp, collection, doc, getDoc, getDocs, orderBy, query, setDoc, serverTimestamp } from 'firebase/firestore';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
 
 let env: RulesTestEnvironment;
@@ -86,6 +86,15 @@ describe('mundos', () => {
     await assertFails(nota(como('beto'), { texto: 'hola', creadoEn: serverTimestamp() }, 'n2'));
     await assertFails(nota(como('ana'), { texto: '', creadoEn: serverTimestamp() }, 'n3'));
     await assertFails(nota(como('ana'), { texto: 'x', creadoEn: serverTimestamp(), extra: 1 }, 'n4'));
+  });
+});
+
+describe('legajo', () => {
+  it('el dueño lista sus notas ordenadas y otro miembro no las ve', async () => {
+    const ruta = 'mundos/m1/empresas/e1/legajos/p1/notas';
+    await setDoc(doc(como('ana'), `${ruta}/n1`), { texto: 'Siempre llega tarde', creadoEn: serverTimestamp() });
+    await assertSucceeds(getDocs(query(collection(como('ana'), ruta), orderBy('creadoEn', 'desc'))));
+    await assertFails(getDocs(query(collection(como('beto'), ruta), orderBy('creadoEn', 'desc'))));
   });
 });
 
