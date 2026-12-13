@@ -3,7 +3,7 @@
  * Los efectos de lo que pasó se reparten: lo que se acumula como historia (movimientos, resúmenes)
  * va a los anexos; lo que después dispara avisos (caja baja) va a la bandeja de salida.
  */
-import { DIAS_PARA_RESUMIR, type Json, type Nucleo, avanzarMundo, avanzarResumido } from '@light-delay/motor';
+import { DIAS_PARA_RESUMIR, EMPRESA_DEL_JUGADOR, type Json, type Nucleo, avanzarMundo, avanzarResumido } from '@light-delay/motor';
 import { type ConfiguracionDelMotor, CONFIGURACION_POR_DEFECTO, MS_POR_DIA } from './configuracion.js';
 import type { Huella } from '../puertos/huella.js';
 import type { Anexo, ConsultaMundos, RepositorioMundo } from '../puertos/repositorioMundo.js';
@@ -24,7 +24,15 @@ export function operacionDeAvance(ahoraMs: number): (n: Nucleo) => ResultadoOper
     const salida: Json[] = [];
     for (const s of r.salidas) {
       const item = { tipo: s.tipo, enMs: hasta, datos: (s.datos ?? null) as Json };
-      if (s.tipo === 'caja-baja') salida.push({ ...item, estado: 'pendiente', intentos: 0, creadoEn: ahoraMs });
+      if (s.tipo === 'mensaje-de-iniciativa') {
+        const d = s.datos as { id: string; canalId: string; texto: string; txMs: number; demoraMs: number };
+        const rxMs = d.txMs + d.demoraMs;
+        anexos.push({
+          ruta: `empresas/${EMPRESA_DEL_JUGADOR}/canales/${d.canalId}/mensajes/${d.id}`,
+          datos: { de: 'persona', texto: d.texto, txMs: d.txMs, rxMs, ackMs: rxMs, demoraMs: d.demoraMs, visibleDesde: rxMs },
+          marcasDeTiempo: ['visibleDesde'],
+        });
+      } else if (s.tipo === 'caja-baja') salida.push({ ...item, estado: 'pendiente', intentos: 0, creadoEn: ahoraMs });
       else anexos.push({ datos: item });
     }
     return { nucleo: r.nucleo, respuesta: { procesados: r.procesados, resumido }, anexos, salida };

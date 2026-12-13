@@ -11,6 +11,7 @@ import { type EstadoAzar, enteroEntre } from './azar.js';
 import { type Movimiento, cobrar } from './economia.js';
 import { BASE_SELENE, PUERTO_ESPACIAL } from './lugares.js';
 import type { Activo, DatosMundo, Nucleo, Pedido } from './nucleo.js';
+import { sortearEventoDeViaje } from './eventosDeViaje.js';
 import { planificarViajeALaLuna, ubicacionEnTrayectoria } from './trayectoria.js';
 
 export const PEDIDO_NUEVO = 'pedido-nuevo';
@@ -126,7 +127,11 @@ export function aceptarPedido(
     ...nucleo,
     mundo: { ...nucleo.mundo, pedidos: { ...pedidosDe(nucleo.mundo), [pedidoId]: aceptado }, activos: { ...nucleo.mundo.activos, [activoId]: viajando } },
   };
-  return { nucleo: agendar(conPedido, [{ en: trayectoria.llegadaMs, tipo: LLEGADA_DE_PEDIDO, datos: { pedidoId } }]), llegadaMs: trayectoria.llegadaMs };
+  const ev = sortearEventoDeViaje(conPedido.azar, pedidoId, trayectoria.salidaMs, trayectoria.llegadaMs);
+  return {
+    nucleo: agendar({ ...conPedido, azar: ev.azar }, [{ en: trayectoria.llegadaMs, tipo: LLEGADA_DE_PEDIDO, datos: { pedidoId } }, ev.evento]),
+    llegadaMs: trayectoria.llegadaMs,
+  };
 }
 
 /** La nave llega a la Luna: se entrega, el cliente paga (con impuesto automático) y se agenda el regreso. */

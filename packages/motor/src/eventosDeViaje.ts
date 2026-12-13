@@ -1,0 +1,52 @@
+/**
+ * Eventos en pleno viaje (etapa 6.3): al salir una nave se sortea un suceso a mitad de camino y quien
+ * corresponde le escribe al dueño por iniciativa propia. El mensaje sale con la demora de señal de
+ * quien lo manda. Por ahora los eventos solo informan; sin decisiones ni costos (llegan en 6.4).
+ */
+import type { Manejador, NuevoEvento } from './agenda.js';
+import { type EstadoAzar, enteroEntre } from './azar.js';
+import { UBICACION_DEL_JUGADOR, idDeCanal } from './comunicaciones.js';
+import { demoraSenialSegundos } from './espacio.js';
+import type { DatosMundo } from './nucleo.js';
+import { ubicacionEnTrayectoria } from './trayectoria.js';
+
+export const EVENTO_DE_VIAJE = 'evento-de-viaje';
+
+export type ClaseDeEvento = 'averia' | 'tormenta' | 'cliente';
+const CLASES: readonly ClaseDeEvento[] = ['averia', 'tormenta', 'cliente'];
+
+/** Ocurre entre el 25 % y el 75 % del viaje (propuesta). */
+export function sortearEventoDeViaje(azar: EstadoAzar, pedidoId: string, salidaMs: number, llegadaMs: number): { readonly evento: NuevoEvento; readonly azar: EstadoAzar } {
+  const c = enteroEntre(azar, 0, CLASES.length - 1);
+  const f = enteroEntre(c.azar, 25, 75);
+  const en = salidaMs + Math.round(((llegadaMs - salidaMs) * f.valor) / 100);
+  return { evento: { en, tipo: EVENTO_DE_VIAJE, datos: { pedidoId, clase: CLASES[c.valor]! } }, azar: f.azar };
+}
+
+const TEXTOS: Readonly<Record<ClaseDeEvento, (carga: string) => string>> = {
+  averia: (carga) => `Jefe, tuvimos una falla menor en el control térmico. La estamos compensando a mano y la carga (${carga.toLowerCase()}) no corre riesgo. Sigo adelante y te aviso si cambia algo.`,
+  tormenta: () => 'Jefe, el control de tráfico orbital avisó de una tormenta solar. Mantenemos el rumbo con los sistemas blindados y la tripulación en la zona protegida. Te cuento cuando pase.',
+  cliente: (carga) => `Hola. Soy Hana, de Selene Minerales. Vi que ya salió lo nuestro (${carga.toLowerCase()}). Cuando puedas, me gustaría hablar con vos sobre cómo seguimos trabajando juntos.`,
+};
+
+export const manejadorEventoDeViaje: Manejador<DatosMundo> = ({ mundo, evento, azar }) => {
+  const { pedidoId, clase } = evento.datos as { pedidoId: string; clase: ClaseDeEvento };
+  const pedido = mundo.pedidos?.[pedidoId];
+  if (!pedido || pedido.estado !== 'en-curso') return { mundo, azar };
+  const nave = pedido.activoId ? mundo.activos[pedido.activoId] : undefined;
+  const personaId = clase === 'cliente' ? 'p-selene' : pedido.pilotoId;
+  const persona = personaId ? mundo.personas[personaId] : undefined;
+  if (!persona || !personaId) return { mundo, azar };
+  const desde = clase === 'cliente' ? persona.ubicacion : nave?.trayectoria ? ubicacionEnTrayectoria(nave.trayectoria, evento.en) : persona.ubicacion;
+  const demoraMs = Math.round(demoraSenialSegundos(UBICACION_DEL_JUGADOR, desde, evento.en) * 1000);
+  return {
+    mundo,
+    azar,
+    salidas: [
+      {
+        tipo: 'mensaje-de-iniciativa',
+        datos: { id: `ini-${pedidoId}-${clase}`, canalId: idDeCanal(personaId), texto: TEXTOS[clase](pedido.carga), txMs: evento.en, demoraMs },
+      },
+    ],
+  };
+};
