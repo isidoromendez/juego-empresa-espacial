@@ -9,6 +9,7 @@ Cómo se anota cada idea: **Qué es**, **Por qué**, **Cómo encaja** (con la ar
 | # | Idea | Fecha | Estado |
 |---|---|---|---|
 | 1 | [Versión para la tele (Android TV)](#1-versión-para-la-tele-android-tv) | 13/12/2026 | idea |
+| 2 | [Onboarding guiado por un miembro del equipo](#2-onboarding-guiado-por-un-miembro-del-equipo) | 13/12/2026 | idea |
 
 ## 1. Versión para la tele (Android TV)
 
@@ -19,3 +20,12 @@ Cómo se anota cada idea: **Qué es**, **Por qué**, **Cómo encaja** (con la ar
 - **Para resolver si se hace la app:** el login con Google en una tele es incómodo; una opción es emparejar con un código que la tele muestra y se confirma desde el celular ya logueado.
 - **Costo o riesgo:** tele compartida (privacidad), sin notificaciones como en el celular, la PWA no se instala nativa en Android TV y la tienda es chica. En una pantalla siempre prendida hay que evitar el burn-in. Precaución desde ya: mantener motor y datos separados de la interfaz.
 - **Estado:** idea, no para el MVP. (Antes figuraba en [preguntas-abiertas.md](preguntas-abiertas.md); se movió acá.)
+
+## 2. Onboarding guiado por un miembro del equipo
+
+- **Qué es:** que la inducción (publicar el aviso del primer piloto, ver candidatos, etc.) no sea un mensaje fijo en la pantalla de entrada, sino una conversación que lleva adelante alguien del equipo, por ejemplo la jefa de RRHH. En vez de un cartel forzado, te llega un mensaje suyo (con push si no estás en la app) diciendo que hay que contratar un piloto, o lo que toque.
+- **Por qué:** es coherente con el juego: todo pasa conversando con tu gente, y los agentes te buscan a vos. El onboarding deja de ser un tutorial aparte y se vuelve la primera conversación del juego.
+- **Cómo encaja:** el guion de la inducción ya existe como máquina de estados en el módulo `induccion` ([arquitectura-backend.md](arquitectura-backend.md), plan 8.1) y la jefa de RRHH ya se presenta en la primera sesión ([decisiones.md](decisiones.md)). La idea cambia el canal: los pasos de la inducción salen como mensajes de ese agente en su canal, y el aviso push (sección 10 del backend) los entrega con link directo a ese canal. No toca el motor: la inducción sigue siendo un guion determinístico; el agente solo le pone la voz.
+- **A resolver:** (1) durante la primera sesión el jugador está dentro de la app, así que el push solo tiene sentido si se va; adentro alcanza con el mensaje en el canal y un indicador. (2) La política de avisos (tope diario de 4, horario de silencio) tiene que dejar pasar los de la inducción. (3) Cuánto texto lo escribe la IA y cuánto sale de plantilla, para no gastar IA en lo que se repite. (4) Que se pueda avanzar sin leer todo, para que no se sienta lento en 15–20 minutos.
+- **Costo o riesgo:** bajo a medio; toca la primera experiencia, que es lo que más pesa en la retención, así que conviene probarlo con jugadores antes de fijarlo.
+- **Estado:** idea.
