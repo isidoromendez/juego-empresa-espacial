@@ -1,7 +1,7 @@
 import type { ModeloIA, PedidoIA, UsoIA } from '../../puertos/modeloIA.js';
 
 /** Modelo de Gemini (propuesta: se cambia acá o por configuración, sin tocar el resto). */
-export const MODELO_GEMINI_POR_DEFECTO = 'gemini-2.5-flash';
+export const MODELO_GEMINI_POR_DEFECTO = 'gemini-3.5-flash-lite';
 
 const FORMATO =
   'Contestá SOLO con un objeto JSON válido, sin texto alrededor, con esta forma: ' +
