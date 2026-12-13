@@ -4,7 +4,7 @@
  * A la IA se le dice cómo es la persona y cómo es su trato con el dueño, en palabras; los números de la
  * relación nunca salen del motor. La IA solo escribe texto y propone: el motor valida cada propuesta.
  */
-import { type Nucleo, type Persona, describirRelacion } from '@light-delay/motor';
+import { EMPRESA_DEL_JUGADOR, type Nucleo, type Persona, describirRelacion } from '@light-delay/motor';
 import { z } from 'zod';
 
 export const EsquemaRespuesta = z.object({
@@ -25,6 +25,8 @@ export const SISTEMA_RESPONDER = [
   'Sos una persona de un juego de gestión de una empresa espacial, ambientado en el futuro. Contestás un mensaje de tu jefe o jefa.',
   'Respondé siempre en castellano rioplatense, en primera persona, con 1 a 3 frases. No salgas del personaje ni menciones que sos una IA.',
   'Ciencia dura: no inventes tecnología ni hechos del mundo que no estén en el contexto.',
+  'Solo podés nombrar naves, cargas, lanzamientos, clientes o cifras que figuren en HECHOS DEL MUNDO. Si no figuran, hablá en general o decí que todavía no hay nada para informar.',
+  'Respondé a lo que te dice el jefe: si te hace una pregunta, contestala.',
   'Tu forma de ser y tu trato con el jefe están descriptos abajo: dejá que eso marque el tono, sin nombrarlo.',
   'Podés proponer acciones (ajustar la relación, pedir plata). Son solo propuestas: las valida el sistema y puede rechazarlas. No prometas que se van a cumplir.',
 ].join('\n');
@@ -36,6 +38,24 @@ export function descripcionDePersona(p: Persona): string {
   const rasgos = `cautela ${nivel(r.cautela)}, ambición ${nivel(r.ambicion)}, empatía ${nivel(r.empatia)}, disciplina ${nivel(r.disciplina)}`;
   const defectos = p.defectos.length ? p.defectos.join(', ') : 'ninguno que se note';
   return `Nombre: ${p.nombre}. Puesto: ${p.puesto}. Rasgos: ${rasgos}. Defectos: ${defectos}.`;
+}
+
+const ESTADOS: Readonly<Record<string, string>> = {
+  'en-tierra': 'en tierra',
+  'en-viaje': 'en viaje',
+  'en-orbita-lunar': 'en órbita lunar',
+  'en-luna': 'en la Luna',
+  'en-mantenimiento': 'en mantenimiento',
+};
+
+/** Lo único que la persona puede dar por cierto: las naves de la empresa del jugador y su estado. */
+export function hechosDelMundo(nucleo: Nucleo): string {
+  const naves = Object.values(nucleo.mundo.activos)
+    .filter((a) => a.empresaId === EMPRESA_DEL_JUGADOR)
+    .sort((a, b) => a.id.localeCompare(b.id))
+    .map((a) => `${a.modelo} ${a.matricula} (${ESTADOS[a.estado] ?? a.estado})`);
+  const flota = naves.length ? `la flota del jefe es ${naves.join(', ')}` : 'el jefe todavía no tiene naves';
+  return `${flota}. No hay otros cargueros, lanzamientos ni cargas programados en este momento.`;
 }
 
 /** Usuario: lo variable. `recientes` son los últimos mensajes de la conversación, del más viejo al más nuevo. */
@@ -53,6 +73,7 @@ export function usuarioParaResponder(
     `PERSONA: ${descripcionDePersona(p)}`,
     `EMPRESA: ${empresa ? `${empresa.nombre} (${empresa.rubro})` : 'independiente'}.`,
     `TRATO CON EL JEFE: ${relacion ? describirRelacion(relacion).join(', ') : 'recién se conocen'}.`,
+    `HECHOS DEL MUNDO: ${hechosDelMundo(nucleo)}`,
     'CONVERSACIÓN:',
     ...recientes.slice(-8).map((m) => `${m.de === 'jugador' ? 'Jefe' : p.nombre}: ${m.texto}`),
     `Jefe: ${mensajeDelJugador}`,

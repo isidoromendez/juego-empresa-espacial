@@ -15,6 +15,14 @@ describe('contexto para la IA', () => {
     expect(u.endsWith('Lucía Pereyra:')).toBe(true);
   });
 
+  it('incluye los hechos del mundo: la flota real y que no hay otros lanzamientos', () => {
+    const u = usuarioParaResponder(n(), 'p-piloto', 'hola');
+    expect(u).toContain('HECHOS DEL MUNDO: la flota del jefe es');
+    expect(u).toContain('LN-CG-0001');
+    expect(u).toContain('No hay otros cargueros, lanzamientos ni cargas programados');
+    expect(SISTEMA_RESPONDER).toContain('HECHOS DEL MUNDO');
+  });
+
   it('lo variable va al final y la conversación reciente se limita', () => {
     const recientes = Array.from({ length: 12 }, (_, i) => ({ de: (i % 2 ? 'persona' : 'jugador') as 'jugador' | 'persona', texto: `m${i}` }));
     const u = usuarioParaResponder(n(), 'p-selene', 'último', recientes);
