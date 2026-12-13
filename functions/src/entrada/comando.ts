@@ -1,9 +1,8 @@
-import { getFirestore } from 'firebase-admin/firestore';
-import { initializeApp, getApps } from 'firebase-admin/app';
 import { defineSecret } from 'firebase-functions/params';
 import { HttpsError, onCall } from 'firebase-functions/v2/https';
 import { ModeloGemini } from '../adaptadores/genkit/modeloGemini.js';
 import { ErrorDeComando, ejecutarComando } from '../aplicacion/ejecutarComando.js';
+import { baseDeDatos } from '../adaptadores/firestore/baseDeDatos.js';
 import { CuotaFirestore } from '../adaptadores/firestore/cuotaFirestore.js';
 import { RepositorioFirestore } from '../adaptadores/firestore/repositorioFirestore.js';
 import { huellaSha256 } from '../adaptadores/huella/sha256.js';
@@ -16,13 +15,13 @@ const GEMINI_API_KEY = defineSecret('GEMINI_API_KEY');
 export const comando = onCall(
   { region: 'us-central1', secrets: [GEMINI_API_KEY], enforceAppCheck: true, memory: '512MiB', timeoutSeconds: 30, concurrency: 80, minInstances: 0 },
   async (peticion) => {
-    if (getApps().length === 0) initializeApp();
+    const db = baseDeDatos();
     try {
       return await ejecutarComando(peticion.auth?.uid, peticion.data, {
         reloj: relojDelSistema,
-        repositorio: new RepositorioFirestore(getFirestore()),
+        repositorio: new RepositorioFirestore(db),
         huella: huellaSha256,
-        cuota: new CuotaFirestore(getFirestore()),
+        cuota: new CuotaFirestore(db),
         modelo: new ModeloGemini(() => GEMINI_API_KEY.value()),
       });
     } catch (e) {
