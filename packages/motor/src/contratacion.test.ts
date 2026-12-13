@@ -105,7 +105,7 @@ describe('contratar y despedir', () => {
   });
 
   it('no se puede despedir a quien no trabaja en la empresa', () => {
-    expect(() => despedir(partida(), EMPRESA_DEL_JUGADOR, 'p-orbital')).toThrow(PersonalInvalido);
+    expect(() => despedir(partida(), EMPRESA_DEL_JUGADOR, 'p-selene')).toThrow(PersonalInvalido);
     expect(() => despedir(partida(), EMPRESA_DEL_JUGADOR, 'nadie')).toThrow(PersonalInvalido);
   });
 });

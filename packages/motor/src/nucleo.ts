@@ -13,7 +13,7 @@ import type { Ubicacion } from './espacio.js';
 import type { Defecto, Rasgos, Relacion } from './personas.js';
 import type { Trayectoria } from './trayectoria.js';
 
-export const VERSION_NUCLEO = 3;
+export const VERSION_NUCLEO = 4;
 
 export interface Empresa {
   readonly id: string;
@@ -197,6 +197,28 @@ export const MIGRACIONES: Readonly<Record<number, Migracion>> = {
           empresas: {
             ...mundo.empresas,
             'e-jugador': { ...empresa, finanzas: { ...empresa.finanzas, sueldos: [...empresa.finanzas.sueldos, { id: RRHH_DEL_JUGADOR.id, mensual: RRHH_DEL_JUGADOR.sueldoMensual }] } },
+          },
+        },
+      },
+    };
+  },
+  /** v3 → v4: Tomás Aguirre pasa a ser gerente de operaciones de la empresa del jugador, con su sueldo. */
+  3: (dato) => {
+    const nucleo = dato['nucleo'] as { mundo?: { personas?: Record<string, { empresaId: unknown; relaciones?: Record<string, unknown> }>; empresas?: Record<string, { finanzas?: { sueldos?: { id: string }[] } }> } } | undefined;
+    const mundo = nucleo?.mundo;
+    const tomas = mundo?.personas?.['p-orbital'];
+    const empresa = mundo?.empresas?.['e-jugador'];
+    if (!nucleo || !mundo?.personas || !tomas || !empresa?.finanzas?.sueldos || tomas.empresaId === 'e-jugador') return dato;
+    return {
+      ...dato,
+      nucleo: {
+        ...nucleo,
+        mundo: {
+          ...mundo,
+          personas: { ...mundo.personas, 'p-orbital': { ...tomas, empresaId: 'e-jugador', relaciones: { ...(tomas.relaciones ?? {}), 'e-jugador': { confianza: 0, lealtad: 0.3, roces: 0 } } } },
+          empresas: {
+            ...mundo.empresas,
+            'e-jugador': { ...empresa, finanzas: { ...empresa.finanzas, sueldos: [...empresa.finanzas.sueldos.filter((s) => s.id !== 'p-orbital'), { id: 'p-orbital', mensual: 6000 }] } },
           },
         },
       },
