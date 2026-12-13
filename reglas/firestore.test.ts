@@ -117,3 +117,36 @@ describe('usuarios', () => {
     await assertFails(getDoc(doc(como('beto'), 'usuarios/ana')));
   });
 });
+
+
+describe('dispositivos con push', () => {
+  const token = 'x'.repeat(40);
+  const valido = () => ({ token, plataforma: 'web', actualizadoEn: serverTimestamp() });
+
+  it('cada persona registra, lee y quita los suyos', async () => {
+    const db = como('ana');
+    await assertSucceeds(setDoc(doc(db, 'usuarios/ana/dispositivos/d1'), valido()));
+    await assertSucceeds(getDoc(doc(db, 'usuarios/ana/dispositivos/d1')));
+    await assertSucceeds(setDoc(doc(db, 'usuarios/ana/dispositivos/d1'), valido()));
+  });
+
+  it('no se tocan los de otra persona ni sin sesión', async () => {
+    await assertFails(setDoc(doc(como('beto'), 'usuarios/ana/dispositivos/d1'), valido()));
+    await assertFails(getDoc(doc(como('beto'), 'usuarios/ana/dispositivos/d1')));
+    await assertFails(setDoc(doc(como(null), 'usuarios/ana/dispositivos/d1'), valido()));
+  });
+
+  it('rechaza campos de más, tokens cortos, plataformas raras y horas inventadas', async () => {
+    const db = como('ana');
+    await assertFails(setDoc(doc(db, 'usuarios/ana/dispositivos/d1'), { ...valido(), extra: 1 }));
+    await assertFails(setDoc(doc(db, 'usuarios/ana/dispositivos/d1'), { ...valido(), token: 'corto' }));
+    await assertFails(setDoc(doc(db, 'usuarios/ana/dispositivos/d1'), { ...valido(), plataforma: 'tostadora' }));
+    await assertFails(setDoc(doc(db, 'usuarios/ana/dispositivos/d1'), { ...valido(), actualizadoEn: Timestamp.fromMillis(0) }));
+  });
+
+  it('el tope diario de avisos no se lee ni se escribe desde la app', async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => setDoc(doc(ctx.firestore(), 'usuarios/ana/avisosDia/2026-12-13'), { enviados: 1 }));
+    await assertFails(getDoc(doc(como('ana'), 'usuarios/ana/avisosDia/2026-12-13')));
+    await assertFails(setDoc(doc(como('ana'), 'usuarios/ana/avisosDia/2026-12-13'), { enviados: 0 }));
+  });
+});

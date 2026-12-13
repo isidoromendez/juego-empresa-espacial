@@ -49,6 +49,7 @@ export const manejadorEventoDeViaje: Manejador<DatosMundo> = ({ mundo, evento, a
     azar,
     nuevos: decision ? [{ en: decision.venceMs, tipo: DECISION_VENCE, datos: { decisionId } }] : [],
     salidas: [
+      ...(decision ? [{ tipo: 'decision-nueva', datos: { empresaId: pedido.empresaId, decisionId, titulo: decision.titulo, venceMs: decision.venceMs } }] : []),
       {
         tipo: 'mensaje-de-iniciativa',
         datos: { id: `ini-${pedidoId}-${clase}`, canalId: idDeCanal(personaId), texto: TEXTOS[clase](pedido.carga), txMs: evento.en, demoraMs },
