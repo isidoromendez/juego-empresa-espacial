@@ -13,6 +13,7 @@ Cómo se anota cada idea: **Qué es**, **Por qué**, **Cómo encaja** (con la ar
 | 3 | [Traer tu propia clave de IA (proveedor y modelo a elección)](#3-traer-tu-propia-clave-de-ia-proveedor-y-modelo-a-elección) | 13/12/2026 | idea |
 | 4 | [Varias empresas por cuenta (grupo de empresas)](#4-varias-empresas-por-cuenta-grupo-de-empresas) | 13/12/2026 | idea |
 | 5 | [Página web del juego](#5-página-web-del-juego) | 13/12/2026 | idea |
+| 6 | [Wiki del juego (física real)](#6-wiki-del-juego-física-real) | 13/12/2026 | idea |
 
 ## 1. Versión para la tele (Android TV)
 
@@ -59,3 +60,13 @@ Cómo se anota cada idea: **Qué es**, **Por qué**, **Cómo encaja** (con la ar
 - **A resolver:** (1) Si la página es un sitio aparte o una ruta de la misma PWA (afecta el peso de la app y el SEO). (2) Qué se promete: nada del multijugador ni de la suscripción hasta que estén decididos; el límite del plan gratis tampoco está definido. (3) Chequeo formal del nombre (marcas, dominios, tiendas) antes de publicar ([preguntas-abiertas.md](preguntas-abiertas.md)), y dominio propio. (4) Qué sería "tiempo real" en la página sin multijugador (por ejemplo la posición real de los planetas de hoy, que ya calcula el motor con efemérides); con multijugador, datos vivos del mundo compartido, cuidando privacidad y costo de lecturas. (5) Idioma: castellano primero, como el juego. (6) Cómo se mide si funciona (visitas que instalan), sin sumar Analytics si no se decide.
 - **Costo o riesgo:** bajo en infraestructura (Hosting estático); el trabajo está en el diseño, el texto y las animaciones. Riesgo de prometer de más antes de que el juego lo cumpla.
 - **Estado:** idea.
+
+## 6. Wiki del juego (física real)
+
+- **Qué es:** una wiki dentro de la web del juego con información común del espacio y del mundo del juego. Ejemplo: si tengo una nave en mi empresa, busco ahí sus características: de qué se trata, qué tripulación lleva, qué capacidad de carga tiene, dónde se fabrica, cuánto cuesta y qué energía o propulsión usa. Se arma por partes; un primer tema posible son los tipos de naves disponibles.
+- **Por qué:** sostiene la regla de la **ciencia dura**: la física real es la máxima del juego. Se admiten licencias para simplificar lo que lo haría sumamente complejo, pero todo parte de física real. Una wiki hace visible esa seriedad, ayuda a decidir (qué nave conviene para cada trabajo) y le da profundidad a quien quiere aprender.
+- **Cómo encaja:** hay un paquete previsto para los datos hechos a mano y versionados (`packages/contenido`: lugares, modelos de naves, números de la economía; [arquitectura.md](arquitectura.md)). La propuesta es que **la wiki se genere desde esos mismos datos** que usa el motor, para que lo que dice la wiki y lo que pasa en el juego no se contradigan. Cada entrada podría enlazar desde el juego (la ficha de una nave en Operaciones lleva a su página de la wiki) y vivir en la web de la idea 5 o dentro de la PWA.
+- **Contenido posible, por partes:** tipos de naves; dónde se fabrican (astilleros, [rubros.md](rubros.md)); costos; propulsión y energía; tripulación y carga; lugares del sistema solar ([mundo.md](mundo.md)); cómo funciona la demora de señal.
+- **A resolver:** (1) Qué se simplifica en cada tema y cómo se dice: cada página debería tener una sección "Simplificaciones" que indique en qué se aparta de la física real y por qué, para no mezclar lo real con lo de juego. (2) Fuente de los datos reales (hoy no hay números de naves fijados; los modelos son propuesta y lo que se escriba tiene que ser coherente con la economía del 03/12). (3) Si la wiki se escribe a mano, con ayuda de la IA o desde los datos (y cómo se revisa que la física sea correcta). (4) Qué se muestra a quien no es jugador: la wiki abierta podría atraer gente a la página (idea 5). (5) Qué no debe revelar: lo oculto del motor (personalidad y defectos de las personas, estado interno de la economía) no va a la wiki. (6) Idioma: castellano primero.
+- **Costo o riesgo:** bajo en infraestructura (contenido estático generado en el build); el trabajo grande es el contenido y la revisión de la física. Riesgo de inconsistencia si los datos viven en dos lugares.
+- **Estado:** idea. Primer tema sugerido si se elige: tipos de naves.
