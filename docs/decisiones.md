@@ -199,4 +199,4 @@ Isidoro aprobó la arquitectura técnica. Detalle en [arquitectura.md](arquitect
 ## Arreglo del 13/12/2026 (encontrado en el playtest)
 
 - El mundo solo se ponía al día al abrir la pestaña Operaciones; como la app abre en Hoy, los candidatos, pedidos y pagos no avanzaban hasta entrar ahí. Ahora se pone al día al abrir la app (cualquier pestaña) y al volver a primer plano, como mucho una vez por minuto.
-- **Pendiente (propuesta):** no hay un reloj en el servidor: si nadie abre la app, el mundo no avanza ni salen los avisos push de eventos. Hace falta una función programada que lo avance (Cloud Scheduler); queda para decidir con Isidoro porque tiene costo y permisos.
+- **Corrección (verificada el 13/12/2026 en Cloud Scheduler y en los registros):** sí hay reloj en el servidor. `motorProgramado` corre cada 10 minutos desde el PR 36, sin errores, y avanza los mundos con eventos vencidos (por ejemplo, a las 17:21 hizo llegar los candidatos de piloto). Lo que fallaba era solo el avance al abrir la app, ya corregido. El mundo avanza hasta con la app cerrada, con una demora de hasta 10 minutos; se hiberna a los 3 días sin abrirla.
