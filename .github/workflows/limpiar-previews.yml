@@ -1,0 +1,37 @@
+# Los previews de cada PR duran 7 días y Firebase Hosting admite una cantidad limitada de canales:
+# al cerrar un PR se borra el suyo, y a mano ("Run workflow") se borran todos los que sobren.
+name: limpiar-previews
+
+on:
+  pull_request:
+    types: [closed]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  limpiar:
+    runs-on: ubuntu-latest
+    env:
+      FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_LIGHT_DELAY }}
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Borrar canales de preview
+        if: env.FIREBASE_SERVICE_ACCOUNT != ''
+        run: |
+          printf '%s' "$FIREBASE_SERVICE_ACCOUNT" > "$RUNNER_TEMP/cuenta.json"
+          export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/cuenta.json"
+          npx -y firebase-tools@latest hosting:channel:list --project light-delay --json > "$RUNNER_TEMP/canales.json"
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            filtro="pr${{ github.event.pull_request.number }}-"
+          else
+            filtro="pr"
+          fi
+          for id in $(jq -r '.result.channels[]?.name | split("/") | last' "$RUNNER_TEMP/canales.json" | grep "^$filtro" || true); do
+            echo "Borrando $id"
+            npx -y firebase-tools@latest hosting:channel:delete "$id" --project light-delay --force || true
+          done
+          rm -f "$RUNNER_TEMP/cuenta.json"
