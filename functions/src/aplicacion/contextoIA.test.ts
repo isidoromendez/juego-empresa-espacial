@@ -1,0 +1,41 @@
+import { crearPartida } from '@light-delay/motor';
+import { describe, expect, it } from 'vitest';
+import { EsquemaRespuesta, SISTEMA_RESPONDER, usuarioParaResponder } from './contextoIA.js';
+
+const n = () => crearPartida({ semilla: 5, ahoraMs: 0, duenoUid: 'u1', nombreEmpresa: 'Astilleros', rubro: 'turismo' });
+
+describe('contexto para la IA', () => {
+  it('describe a la persona y el trato en palabras, nunca con números', () => {
+    const u = usuarioParaResponder(n(), 'p-piloto', 'Hola, ¿cómo va todo?');
+    expect(u).toContain('Nombre: Lucía Pereyra. Puesto: Piloto.');
+    expect(u).toMatch(/cautela (alta|media|baja)/);
+    expect(u).toContain('EMPRESA: Astilleros (turismo).');
+    expect(u).toContain('TRATO CON EL JEFE:');
+    expect(u).not.toMatch(/\d\.\d/); // ningún decimal de los rasgos ni de la relación
+    expect(u.endsWith('Lucía Pereyra:')).toBe(true);
+  });
+
+  it('lo variable va al final y la conversación reciente se limita', () => {
+    const recientes = Array.from({ length: 12 }, (_, i) => ({ de: (i % 2 ? 'persona' : 'jugador') as 'jugador' | 'persona', texto: `m${i}` }));
+    const u = usuarioParaResponder(n(), 'p-selene', 'último', recientes);
+    expect(u).not.toContain('m3');
+    expect(u).toContain('m11');
+    expect(u.indexOf('PERSONA:')).toBeLessThan(u.indexOf('CONVERSACIÓN:'));
+  });
+
+  it('es determinístico (sirve de snapshot) y las instrucciones son estables', () => {
+    expect(usuarioParaResponder(n(), 'p-piloto', 'hola')).toBe(usuarioParaResponder(n(), 'p-piloto', 'hola'));
+    expect(SISTEMA_RESPONDER).toContain('castellano rioplatense');
+  });
+
+  it('el esquema rechaza lo que no sirve y completa propuestas', () => {
+    expect(EsquemaRespuesta.parse({ texto: 'Ok' }).propuestas).toEqual([]);
+    expect(() => EsquemaRespuesta.parse({ texto: '' })).toThrow();
+    expect(() => EsquemaRespuesta.parse({ texto: 'a'.repeat(601) })).toThrow();
+    expect(() => EsquemaRespuesta.parse({ texto: 'x', propuestas: [{ tipo: 'hackear' }] })).toThrow();
+  });
+
+  it('personas distintas dan contextos distintos', () => {
+    expect(usuarioParaResponder(n(), 'p-piloto', 'hola')).not.toBe(usuarioParaResponder(n(), 'p-selene', 'hola'));
+  });
+});

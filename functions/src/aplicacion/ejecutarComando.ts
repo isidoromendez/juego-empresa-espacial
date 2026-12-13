@@ -1,9 +1,11 @@
 import { PedidoComando, type RespuestaComando, mundoDe } from '@light-delay/modelo';
-import { EMPRESA_DEL_JUGADOR, crearPartida, personaDeCanal, planificarMensaje } from '@light-delay/motor';
+import { EMPRESA_DEL_JUGADOR, type Json, aplicarPropuestas, crearPartida, migrar, personaDeCanal, planificarMensaje } from '@light-delay/motor';
 import type { Huella } from '../puertos/huella.js';
+import type { ModeloIA } from '../puertos/modeloIA.js';
 import type { Reloj } from '../puertos/reloj.js';
 import type { RepositorioMundo } from '../puertos/repositorioMundo.js';
 import { operacionDeAvance } from './avance.js';
+import { EsquemaRespuesta, type RespuestaIA, SISTEMA_RESPONDER, usuarioParaResponder } from './contextoIA.js';
 import { MundoInexistente, crearEnUnidad, ejecutarEnUnidad } from './unidadDeTrabajo.js';
 
 export type CodigoDeError = 'no-autenticado' | 'pedido-invalido' | 'sin-partida';
@@ -23,10 +25,32 @@ export interface Dependencias {
   reloj: Reloj;
   repositorio: RepositorioMundo;
   huella: Huella;
+  /** Si no hay modelo (o falla), las respuestas salen de plantillas del motor. */
+  modelo?: ModeloIA;
 }
 
 /** Semilla del azar derivada de la clave de idempotencia: reintentar da el mismo mundo. */
 const semillaDe = (huella: Huella, idempotencia: string): number => parseInt(huella(idempotencia).slice(0, 8), 16);
+
+const aJson = (x: unknown): Json => JSON.parse(JSON.stringify(x)) as Json;
+
+const ESPERA_MAXIMA_IA_MS = 15_000;
+
+/** Pide la respuesta a la IA fuera de toda transacción. Si no hay modelo, falla o tarda, devuelve `null` y se usa la plantilla. */
+async function respuestaDeIA(deps: Dependencias, uid: string, personaId: string, texto: string, idempotencia: string): Promise<{ r: RespuestaIA; uso: unknown } | null> {
+  if (!deps.modelo) return null;
+  try {
+    const previo = await deps.repositorio.transaccion(mundoDe(uid), async (tx) => ({ comando: await tx.leerComando(idempotencia), nucleo: await tx.leerNucleo() }));
+    if (previo.comando || !previo.nucleo) return null; // ya procesado (no se gasta IA) o sin mundo
+    const nucleo = migrar(previo.nucleo.guardado);
+    const pedido = { tarea: 'responder' as const, sistema: SISTEMA_RESPONDER, usuario: usuarioParaResponder(nucleo, personaId, texto), esquema: EsquemaRespuesta, limiteTokensSalida: 300 };
+    const timeout = new Promise<never>((_, rechazar) => setTimeout(() => rechazar(new Error('La IA tardó demasiado')), ESPERA_MAXIMA_IA_MS));
+    const { salida, uso } = await Promise.race([deps.modelo.generar(pedido), timeout]);
+    return { r: salida, uso };
+  } catch {
+    return null;
+  }
+}
 
 /** Caso de uso: valida el pedido y ejecuta el comando. */
 export async function ejecutarComando(uid: string | undefined, datos: unknown, deps: Dependencias): Promise<RespuestaComando> {
@@ -59,6 +83,7 @@ export async function ejecutarComando(uid: string | undefined, datos: unknown, d
     case 'enviarMensaje': {
       const personaId = personaDeCanal(cmd.canalId);
       const ms = ahora.getTime();
+      const ia = personaId ? await respuestaDeIA(deps, uid, personaId, cmd.texto, idempotencia) : null;
       try {
         const r = await ejecutarEnUnidad(deps.repositorio, deps.huella, {
           mundoId: mundoDe(uid),
@@ -70,15 +95,19 @@ export async function ejecutarComando(uid: string | undefined, datos: unknown, d
             const accesible = persona && (persona.empresaId === EMPRESA_DEL_JUGADOR || empresa?.duenoUid === null);
             if (!personaId || !persona || !accesible) throw new ErrorDeComando('pedido-invalido', 'Ese canal no existe.');
             const p = planificarMensaje(n, personaId, ms);
+            // Si contestó la IA, su texto reemplaza al de la plantilla (los tiempos son los del motor) y el motor valida lo que propone.
+            const texto = ia ? ia.r.texto : p.plan.respuesta.texto;
+            const validadas = ia ? aplicarPropuestas({ ...n, azar: p.azar }, personaId, ia.r.propuestas) : null;
             const ruta = `empresas/${EMPRESA_DEL_JUGADOR}/canales/${cmd.canalId}/mensajes`;
             const base = { demoraMs: p.plan.demoraMs, marcasDeTiempo: ['visibleDesde'] };
             const mio = { de: 'jugador', texto: cmd.texto, txMs: p.plan.txMs, rxMs: p.plan.rxMs, ackMs: p.plan.ackMs, demoraMs: base.demoraMs, visibleDesde: p.plan.txMs };
-            const suyo = { de: 'persona', texto: p.plan.respuesta.texto, txMs: p.plan.respuesta.envioMs, rxMs: p.plan.respuesta.llegadaMs, ackMs: p.plan.respuesta.llegadaMs, demoraMs: base.demoraMs, visibleDesde: p.plan.respuesta.llegadaMs };
+            const suyo = { de: 'persona', texto, txMs: p.plan.respuesta.envioMs, rxMs: p.plan.respuesta.llegadaMs, ackMs: p.plan.respuesta.llegadaMs, demoraMs: base.demoraMs, visibleDesde: p.plan.respuesta.llegadaMs };
             const respuesta: RespuestaComando = { tipo: 'mensaje-enviado', mensajeId: idempotencia, demoraMs: p.plan.demoraMs, txMs: p.plan.txMs, rxMs: p.plan.rxMs, ackMs: p.plan.ackMs };
             return {
-              nucleo: { ...n, azar: p.azar },
+              nucleo: validadas ? validadas.nucleo : { ...n, azar: p.azar },
               respuesta,
               anexos: [
+                ...(ia ? [{ datos: { tipo: 'uso-ia', enMs: ms, personaId, uso: aJson(ia.uso), aplicadas: aJson(validadas!.aplicadas), rechazadas: aJson(validadas!.rechazadas) } }] : []),
                 { ruta: `${ruta}/${idempotencia}`, datos: mio, marcasDeTiempo: base.marcasDeTiempo },
                 { ruta: `${ruta}/${idempotencia}-r`, datos: suyo, marcasDeTiempo: base.marcasDeTiempo },
               ],
