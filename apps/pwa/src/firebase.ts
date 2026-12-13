@@ -1,7 +1,7 @@
 import { initializeApp } from 'firebase/app';
 import { initializeAppCheck, ReCaptchaEnterpriseProvider } from 'firebase/app-check';
 import { getAuth } from 'firebase/auth';
-import { getFirestore } from 'firebase/firestore';
+import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager } from 'firebase/firestore';
 import { connectFunctionsEmulator, getFunctions } from 'firebase/functions';
 
 /** Configuración pública de la app web de Firebase. No es un secreto: la seguridad
@@ -35,6 +35,7 @@ if (CLAVE_RECAPTCHA || usaEmuladores) {
 }
 
 export const auth = getAuth(app);
-export const db = getFirestore(app);
+/** Con caché local en el dispositivo: sin conexión se sigue viendo lo último que se leyó (PR 8.4). */
+export const db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) });
 export const functions = getFunctions(app, 'us-central1');
 if (usaEmuladores) connectFunctionsEmulator(functions, '127.0.0.1', 5001);

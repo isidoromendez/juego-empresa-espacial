@@ -6,6 +6,8 @@ import { type MensajeVista, esperandoRespuesta, estadoDeMensaje, respuestaMinima
 import { db } from './firebase.js';
 import { NOMBRE_DE_LUGAR, type Lugar } from './mapa.js';
 import { type TrayectoriaDeNave, telemetriaDe } from '@light-delay/modelo';
+import { enLinea } from './conexion.js';
+import { textoDeError } from './errores.js';
 
 interface Canal {
   id: string;
@@ -134,7 +136,7 @@ function Conversacion({ uid, canal, volver }: { uid: string; canal: Canal; volve
       }
       setTexto('');
     } catch (e) {
-      setError((e as { message?: string }).message ?? 'No pudimos enviar el mensaje.');
+      setError(textoDeError(e, enLinea(), 'No pudimos enviar el mensaje.'));
     } finally {
       setEnviando(false);
     }

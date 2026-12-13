@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useEnLinea } from './conexion.js';
 import { Canales } from './Canales.js';
 import { Diagnostico } from './Diagnostico.js';
 import { Equipo } from './Equipo.js';
@@ -17,6 +18,7 @@ export function App() {
 
 function Consola({ uid }: { uid: string }) {
   const [activa, setActiva] = useState<PestanaId>(() => pestanaDeLaDireccion(location.search));
+  const enLinea = useEnLinea();
   const pestana = PESTANAS.find((p) => p.id === activa) ?? PESTANAS[0];
 
   return (
@@ -28,6 +30,8 @@ function Consola({ uid }: { uid: string }) {
           Salir
         </button>
       </header>
+
+      {!enLinea && <p className="sin-conexion" role="status">Sin conexión: ves lo último que se guardó. Los pedidos y mensajes se pueden enviar cuando vuelva.</p>}
 
       <main className="contenido" id={`panel-${pestana.id}`} role="tabpanel" aria-labelledby={`tab-${pestana.id}`}>
         {location.hash === '#diagnostico' ? (

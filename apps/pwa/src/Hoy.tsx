@@ -6,6 +6,8 @@ import { db } from './firebase.js';
 import { mesesDeCajaVista, textoCreditos, textoMeses } from './mapa.js';
 import { Decisiones } from './Panel.js';
 import type { PestanaId } from './pestanas.js';
+import { enLinea } from './conexion.js';
+import { textoDeError } from './errores.js';
 
 interface Parte {
   caja: number | null;
@@ -39,7 +41,7 @@ function Avisos({ uid }: { uid: string }) {
     try {
       setEstado(await activarAvisos(uid));
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'No se pudieron activar los avisos.');
+      setError(textoDeError(e, enLinea(), 'No se pudieron activar los avisos.'));
     }
   }
 

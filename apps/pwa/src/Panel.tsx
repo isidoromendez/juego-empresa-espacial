@@ -4,6 +4,8 @@ import { useEffect, useState } from 'react';
 import { ejecutar } from './api.js';
 import { db } from './firebase.js';
 import { type Lugar, MAPA, NOMBRE_DE_LUGAR, type TrayectoriaVista, mesesDeCajaVista, posicionEnMapa, progresoDelViaje, textoCreditos, textoMeses } from './mapa.js';
+import { enLinea } from './conexion.js';
+import { textoDeError } from './errores.js';
 
 interface Empresa {
   nombre: string;
@@ -105,7 +107,7 @@ export function Decisiones({ uid, ahora }: { uid: string; ahora: number }) {
       const r = await ejecutar({ tipo: 'decidir', decisionId, opcionId });
       if (r.tipo === 'decidido') setResultado(r.texto);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'No se pudo registrar la decisión.');
+      setError(textoDeError(e, enLinea(), 'No se pudo registrar la decisión.'));
     } finally {
       setEnviando(null);
     }
@@ -294,7 +296,7 @@ function Pedidos({ uid, naves, ahora }: { uid: string; naves: Nave[]; ahora: num
       await ejecutar({ tipo: 'aceptarPedido', pedidoId, activoId: nave, pilotoId: piloto });
       setEligiendo(null);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'No se pudo aceptar el pedido.');
+      setError(textoDeError(e, enLinea(), 'No se pudo aceptar el pedido.'));
     } finally {
       setEnviando(false);
     }

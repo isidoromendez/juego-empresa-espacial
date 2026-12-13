@@ -4,6 +4,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { ejecutar } from './api.js';
 import { Panel } from './Panel.js';
 import { db } from './firebase.js';
+import { enLinea } from './conexion.js';
+import { textoDeError } from './errores.js';
 
 interface Resumen {
   nombre: string;
@@ -79,7 +81,7 @@ export function Partida({ uid }: { uid: string }) {
       await ejecutar({ tipo: 'crearPartida', nombreEmpresa: nombre, rubro });
       await cargar();
     } catch (e) {
-      setError((e as { message?: string }).message ?? 'No pudimos crear la partida.');
+      setError(textoDeError(e, enLinea(), 'No pudimos crear la partida.'));
     } finally {
       setCreando(false);
     }
