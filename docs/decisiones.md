@@ -117,3 +117,7 @@ Isidoro aprobó la arquitectura técnica. Detalle en [arquitectura.md](arquitect
 - **(propuesta)** Por ahora todos son envíos a la Luna para Selene Minerales, de 200 a 800 kg. Pagan 30.000 más 30 por kilo; al cobrar se descuenta el 10 % de impuesto automático.
 - **(propuesta)** Aceptar exige una nave en la Tierra y un piloto de tu empresa que no esté en otro viaje. La nave sale en el acto y tarda 72 horas.
 - **(propuesta)** Al llegar se entrega y se cobra. La nave descarga 12 horas y vuelve 72 horas más; el regreso todavía no tiene trayectoria dibujada. Al volver, nave y piloto quedan libres.
+
+## Propuestas del 13/12/2026 (detalle de la operación, PR 6.2)
+
+- **(propuesta)** El margen estimado de un viaje es lo que paga el cliente menos el 10 % de impuesto, menos 6 días de alquiler de la nave y de sueldo del piloto (alquiler y sueldo mensuales divididos en 30).
