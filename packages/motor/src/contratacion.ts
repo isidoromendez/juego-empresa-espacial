@@ -22,6 +22,9 @@ const HORA = 60 * MIN;
 /** (propuesta) El primero llega entre 30 y 90 minutos; cada otro, entre 2 y 10 horas después del anterior. */
 const PRIMERO_MS = [30 * MIN, 90 * MIN] as const;
 const ENTRE_MS = [2 * HORA, 10 * HORA] as const;
+/** (propuesta) En la primera sesión los candidatos llegan en minutos: el primero entre 1 y 2, los otros entre 1 y 2 después. */
+const PRIMERO_INDUCCION_MS = [1 * MIN, 2 * MIN] as const;
+const ENTRE_INDUCCION_MS = [1 * MIN, 2 * MIN] as const;
 
 const NOMBRES = ['Valentina', 'Joaquín', 'Camila', 'Mateo', 'Sofía', 'Nicolás', 'Julieta', 'Facundo', 'Renata', 'Ignacio', 'Mariana', 'Santiago'];
 const APELLIDOS = ['Ferreyra', 'Quiroga', 'Salas', 'Benítez', 'Lombardi', 'Paz', 'Domínguez', 'Ibarra', 'Castro', 'Vega', 'Moreno', 'Sosa'];
@@ -55,7 +58,8 @@ export function publicarAviso(nucleo: Nucleo, empresaId: string, puesto: string,
   let en = ahoraMs;
   const eventos: NuevoEvento[] = [];
   for (let i = 0; i < CANDIDATOS_POR_AVISO; i++) {
-    const [min, max] = i === 0 ? PRIMERO_MS : ENTRE_MS;
+    const comprimido = nucleo.mundo.fase === 'induccion';
+    const [min, max] = i === 0 ? (comprimido ? PRIMERO_INDUCCION_MS : PRIMERO_MS) : comprimido ? ENTRE_INDUCCION_MS : ENTRE_MS;
     const s = enteroEntre(azar, min, max);
     azar = s.azar;
     en += s.valor;

@@ -102,7 +102,7 @@ Lo hace Isidoro porque requiere su cuenta o un medio de pago:
 
 | PR | Qué | Listo cuando |
 |---|---|---|
-| 8.1 | Inducción de 15–20 minutos con tiempo comprimido | Describo la empresa, conozco a RRHH, elijo piloto, sale el primer envío y queda el gancho |
+| 8.1 | Inducción de 15–20 minutos con tiempo comprimido | Describo la empresa, conozco a RRHH, elijo piloto, sale el primer envío y queda el gancho (parcial 13/12/2026: arranque sin piloto, candidatos en minutos, primer envío fácil y guía en Hoy; falta que la IA arme la plantilla y la presentación de Marina) |
 | 8.2 | Ecosistema con nombres y caras generados por IA (números del motor) | Cada mundo nuevo tiene empresas distintas y la economía cierra |
 | 8.3 | Prueba: la IA arma la plantilla de otro rubro del catálogo cerrado | La plantilla valida contra el esquema y se ve en Operaciones |
 | 8.4 | Pulido: instalación, modo sin conexión, errores, tablero de costo de IA | Playtest de una semana con datos de costo real |

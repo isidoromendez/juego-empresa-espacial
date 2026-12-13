@@ -290,6 +290,7 @@ export async function ejecutarComando(uid: string | undefined, datos: unknown, d
           duenoUid: uid,
           nombreEmpresa: cmd.nombreEmpresa,
           rubro: cmd.rubro,
+          induccion: cmd.induccion ?? true,
         }),
         respuesta,
       });

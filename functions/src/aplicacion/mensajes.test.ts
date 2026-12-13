@@ -20,7 +20,7 @@ const run = (repo: RepositorioEnMemoria, cmd: unknown, p = pedido(cmd), ms = T0)
 
 async function conPartida() {
   const repo = new RepositorioEnMemoria();
-  await run(repo, { tipo: 'crearPartida', nombreEmpresa: 'X', rubro: 'y' });
+  await run(repo, { tipo: 'crearPartida', nombreEmpresa: 'X', rubro: 'y', induccion: false });
   return repo;
 }
 const docs = (repo: RepositorioEnMemoria) => repo.mundos.get(mundoDe('u1'))!.documentos;

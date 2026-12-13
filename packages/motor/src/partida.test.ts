@@ -62,3 +62,36 @@ describe('Tomás Aguirre en el equipo', () => {
     expect(r.mundo.personas['p-orbital']!.relaciones['e-orbital']).toBeDefined();
   });
 });
+
+describe('primera sesión (inducción)', () => {
+  const ahora = Date.parse('2026-12-12T00:00:00Z');
+  const nueva = () => crearPartida({ semilla: 4, ahoraMs: ahora, duenoUid: 'u', nombreEmpresa: 'X', rubro: 'y', induccion: true });
+
+  it('arranca sin piloto, con Marina y Tomás, y el primer envío fácil llega al minuto', async () => {
+    const { avanzarMundo } = await import('./mundo.js');
+    const { pedidosDe } = await import('./pedidos.js');
+    const n = nueva();
+    expect(n.mundo.fase).toBe('induccion');
+    expect(n.mundo.personas['p-piloto']).toBeUndefined();
+    expect(n.mundo.personas['p-rrhh']).toBeDefined();
+    const r = avanzarMundo(n, ahora + 2 * 60_000).nucleo;
+    const p = Object.values(pedidosDe(r.mundo));
+    expect(p).toHaveLength(1);
+    expect(p[0]).toMatchObject({ estado: 'abierto', kg: 250, carga: 'Víveres para la base' });
+  });
+
+  it('los candidatos llegan en minutos y, al salir el primer envío, se acaba la inducción', async () => {
+    const { avanzarMundo } = await import('./mundo.js');
+    const { publicarAviso, contratar } = await import('./contratacion.js');
+    const { aceptarPedido, pedidosDe } = await import('./pedidos.js');
+    let n = avanzarMundo(nueva(), ahora + 2 * 60_000).nucleo;
+    n = publicarAviso(n, 'e-jugador', 'Piloto', ahora + 2 * 60_000).nucleo;
+    n = avanzarMundo(n, ahora + 12 * 60_000).nucleo; // 10 minutos después ya llegaron los 3
+    const cand = Object.values(n.mundo.personas).filter((x) => x.candidatura);
+    expect(cand).toHaveLength(3);
+    n = contratar(n, 'e-jugador', cand[0]!.id).nucleo;
+    const pedido = Object.values(pedidosDe(n.mundo))[0]!;
+    const r = aceptarPedido(n, 'e-jugador', pedido.id, 'a-nave', cand[0]!.id, ahora + 12 * 60_000);
+    expect(r.nucleo.mundo.fase).toBeUndefined();
+  });
+});

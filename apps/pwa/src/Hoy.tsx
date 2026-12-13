@@ -62,6 +62,61 @@ function Avisos({ uid }: { uid: string }) {
   );
 }
 
+interface Avance {
+  hayPiloto: boolean;
+  avisoAbierto: boolean;
+  candidatos: number;
+  pedidosAbiertos: number;
+  yaSalioUnEnvio: boolean;
+}
+
+/** Primeros pasos (PR 8.1): guía a quien todavía no mandó su primer envío, según lo que ya hizo. */
+function PrimerosPasos({ uid, irA }: { uid: string; irA: (p: PestanaId) => void }) {
+  const [a, setA] = useState<Avance | null>(null);
+
+  useEffect(() => {
+    const base = `mundos/${mundoDe(uid)}/empresas/${EMPRESA_DEL_JUGADOR}`;
+    const cambiar = (c: Partial<Avance>) => setA((x) => ({ hayPiloto: false, avisoAbierto: false, candidatos: 0, pedidosAbiertos: 0, yaSalioUnEnvio: false, ...x, ...c }));
+    const bajas = [
+      onSnapshot(collection(db, `${base}/legajos`), (q) => cambiar({ hayPiloto: q.docs.some((d) => d.get('puesto') === 'Piloto') }), () => undefined),
+      onSnapshot(collection(db, `${base}/avisos`), (q) => cambiar({ avisoAbierto: q.docs.some((d) => d.get('puesto') === 'Piloto' && d.get('estado') === 'abierto') }), () => undefined),
+      onSnapshot(collection(db, `${base}/candidaturas`), (q) => cambiar({ candidatos: q.docs.filter((d) => d.get('puesto') === 'Piloto').length }), () => undefined),
+      onSnapshot(
+        collection(db, `${base}/trabajos`),
+        (q) =>
+          cambiar({
+            pedidosAbiertos: q.docs.filter((d) => d.get('estado') === 'abierto' && Number(d.get('venceMs')) > Date.now()).length,
+            yaSalioUnEnvio: q.docs.some((d) => d.get('estado') === 'en-curso' || d.get('estado') === 'entregado'),
+          }),
+        () => undefined,
+      ),
+    ];
+    return () => bajas.forEach((b) => b());
+  }, [uid]);
+
+  if (!a || a.yaSalioUnEnvio) return null;
+  const paso = !a.hayPiloto
+    ? a.candidatos > 0
+      ? { texto: 'Ya llegaron candidatos a piloto. Pedile un informe a Marina Soler, tu jefa de RRHH, y contratá al que te cierre.', boton: 'Ir a Equipo', ir: 'equipo' as const }
+      : a.avisoAbierto
+        ? { texto: 'El aviso para piloto está publicado. Los candidatos llegan en unos minutos.', boton: null, ir: null }
+        : { texto: 'Necesitás un piloto para tu primera nave. Publicá un aviso en Equipo.', boton: 'Ir a Equipo', ir: 'equipo' as const }
+    : a.pedidosAbiertos > 0
+      ? { texto: 'Ya tenés un piloto y un pedido esperando. Aceptalo en Operaciones y asignale la nave y el piloto.', boton: 'Ir a Operaciones', ir: 'operaciones' as const }
+      : { texto: 'Ya tenés piloto. En un momento llega tu primer pedido.', boton: null, ir: null };
+  return (
+    <section className="bloque" aria-label="Primeros pasos">
+      <h3 className="subtitulo">Primeros pasos</h3>
+      <p>{paso.texto}</p>
+      {paso.ir && paso.boton && (
+        <button type="button" className="boton" onClick={() => irA(paso.ir)}>
+          {paso.boton}
+        </button>
+      )}
+    </section>
+  );
+}
+
 /** Hoy (PR 7.1): el parte de la jornada y las decisiones por urgencia; lo demás está a un toque. */
 export function Hoy({ uid, irA }: { uid: string; irA: (p: PestanaId) => void }) {
   const [parte, setParte] = useState<Parte>({ caja: null, gastoMensual: 0, enViaje: 0, pedidosAbiertos: 0 });
@@ -89,6 +144,8 @@ export function Hoy({ uid, irA }: { uid: string; irA: (p: PestanaId) => void }) 
   const meses = parte.caja === null ? null : mesesDeCajaVista(parte.caja, parte.gastoMensual);
   return (
     <>
+      <PrimerosPasos uid={uid} irA={irA} />
+
       <section className="bloque" aria-label="Parte">
         <h3 className="subtitulo">Parte de la jornada</h3>
         <p className="vacio">

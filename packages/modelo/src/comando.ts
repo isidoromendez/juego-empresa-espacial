@@ -31,6 +31,8 @@ export const Comando = z.discriminatedUnion('tipo', [
     tipo: z.literal('crearPartida'),
     nombreEmpresa: z.string().trim().min(1).max(60),
     rubro: z.string().trim().min(1).max(60),
+    /** Primera sesión guiada (por defecto sí). Con `false` el mundo arranca ya con piloto y en tiempo real. */
+    induccion: z.boolean().optional(),
   }),
 ]);
 export type Comando = z.infer<typeof Comando>;
