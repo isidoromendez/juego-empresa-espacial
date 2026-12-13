@@ -42,6 +42,8 @@ export interface Finanzas {
   readonly alquileres: readonly Gasto[];
   /** Parte de la empresa que sigue siendo del dueño (1 = toda). */
   readonly participacionDueno: number;
+  /** Día del mes (1 a 28) en que se pagan los sueldos: lo elige el dueño. */
+  readonly diaPagoSueldos: number;
 }
 
 export interface Movimiento {
@@ -56,7 +58,7 @@ export interface ResultadoFinanzas {
 }
 
 export function finanzasIniciales(p: ParametrosEconomia = PARAMETROS_ECONOMIA): Finanzas {
-  return { caja: p.capitalSemilla, sueldos: [], alquileres: [], participacionDueno: 1 };
+  return { caja: p.capitalSemilla, sueldos: [], alquileres: [], participacionDueno: 1, diaPagoSueldos: 1 };
 }
 
 const suma = (gs: readonly Gasto[]) => gs.reduce((t, g) => t + g.mensual, 0);
@@ -76,14 +78,29 @@ export function necesitaRescate(f: Finanzas): boolean {
   return f.caja < gastoMensual(f);
 }
 
-/** Paga el mes: sueldos y alquileres salen de la caja. */
-export function pagarMes(f: Finanzas): ResultadoFinanzas {
+/** Paga los sueldos: salen de la caja. */
+export function pagarSueldos(f: Finanzas): ResultadoFinanzas {
   const s = suma(f.sueldos);
+  return { finanzas: { ...f, caja: f.caja - s }, movimientos: s > 0 ? [{ concepto: 'sueldos', monto: -s }] : [] };
+}
+
+/** Paga los alquileres: salen de la caja. */
+export function pagarAlquileres(f: Finanzas): ResultadoFinanzas {
   const a = suma(f.alquileres);
-  const movimientos: Movimiento[] = [];
-  if (s > 0) movimientos.push({ concepto: 'sueldos', monto: -s });
-  if (a > 0) movimientos.push({ concepto: 'alquileres', monto: -a });
-  return { finanzas: { ...f, caja: f.caja - s - a }, movimientos };
+  return { finanzas: { ...f, caja: f.caja - a }, movimientos: a > 0 ? [{ concepto: 'alquileres', monto: -a }] : [] };
+}
+
+/** Paga todo el mes junto (sueldos y alquileres). */
+export function pagarMes(f: Finanzas): ResultadoFinanzas {
+  const s = pagarSueldos(f);
+  const a = pagarAlquileres(s.finanzas);
+  return { finanzas: a.finanzas, movimientos: [...s.movimientos, ...a.movimientos] };
+}
+
+/** El dueño elige qué día del mes (1 a 28) se pagan los sueldos. Rige desde el próximo pago. */
+export function elegirDiaDePagoSueldos(f: Finanzas, dia: number): Finanzas {
+  if (!Number.isInteger(dia) || dia < 1 || dia > 28) throw new RangeError('El día de pago debe ser un entero de 1 a 28');
+  return { ...f, diaPagoSueldos: dia };
 }
 
 /** Cobra un trabajo: entra lo facturado y el motor descuenta el impuesto sin decisiones. */
@@ -110,30 +127,61 @@ export function aceptarRescate(f: Finanzas, p: ParametrosEconomia = PARAMETROS_E
 export const sueldoPorPuesto = (nivel: 'comun' | 'senior', p: ParametrosEconomia = PARAMETROS_ECONOMIA): number =>
   nivel === 'senior' ? p.sueldoSenior : p.sueldoComun;
 
-/** Primer instante (real) del mes siguiente del calendario del juego, a las 00:00 UTC. */
-export function proximoInicioDeMes(msReal: number): number {
+/** Los alquileres se pagan siempre el día 1 (lo fija el contrato, no el dueño). */
+export const DIA_PAGO_ALQUILERES = 1;
+
+/**
+ * Próxima vez, estrictamente después de `msReal`, que en el calendario del
+ * juego es el `dia` del mes (1 a 28) a las 00:00 UTC. Devuelve instante real.
+ */
+export function proximoDiaDelMes(msReal: number, dia: number): number {
+  if (!Number.isInteger(dia) || dia < 1 || dia > 28) throw new RangeError('El día debe ser un entero de 1 a 28');
   const j = new Date(aInstanteJuego(msReal));
-  return aInstanteReal(Date.UTC(j.getUTCFullYear(), j.getUTCMonth() + 1, 1));
+  let candidato = Date.UTC(j.getUTCFullYear(), j.getUTCMonth(), dia);
+  if (candidato <= aInstanteJuego(msReal)) candidato = Date.UTC(j.getUTCFullYear(), j.getUTCMonth() + 1, dia);
+  return aInstanteReal(candidato);
 }
 
-/** Evento de la agenda que cierra el mes. */
-export const CIERRE_DE_MES = 'cierre-de-mes';
+export const PAGO_SUELDOS = 'pago-sueldos';
+export const PAGO_ALQUILERES = 'pago-alquileres';
 
-export function eventoCierreDeMes(desdeMs: number): NuevoEvento {
-  return { en: proximoInicioDeMes(desdeMs), tipo: CIERRE_DE_MES };
+export function eventoPagoSueldos(desdeMs: number, f: Finanzas): NuevoEvento {
+  return { en: proximoDiaDelMes(desdeMs, f.diaPagoSueldos), tipo: PAGO_SUELDOS };
 }
 
-/** Manejador del cierre de mes para cualquier mundo que tenga `finanzas`. */
-export function manejadorCierreDeMes<M extends { readonly finanzas: Finanzas }>(): Manejador<M> {
+export function eventoPagoAlquileres(desdeMs: number): NuevoEvento {
+  return { en: proximoDiaDelMes(desdeMs, DIA_PAGO_ALQUILERES), tipo: PAGO_ALQUILERES };
+}
+
+type ConFinanzas = { readonly finanzas: Finanzas };
+
+function salidasDelPago(r: ResultadoFinanzas): Salida[] {
+  const salidas: Salida[] = [{ tipo: 'movimientos', datos: r.movimientos }];
+  if (necesitaRescate(r.finanzas)) salidas.push({ tipo: 'caja-baja', datos: { caja: r.finanzas.caja } });
+  return salidas;
+}
+
+/** Manejador del pago de sueldos: lee el día que tenga elegido el dueño para agendar el siguiente. */
+export function manejadorPagoSueldos<M extends ConFinanzas>(): Manejador<M> {
   return ({ mundo, evento, azar }) => {
-    const r = pagarMes(mundo.finanzas);
-    const salidas: Salida[] = [{ tipo: 'movimientos', datos: r.movimientos }];
-    if (necesitaRescate(r.finanzas)) salidas.push({ tipo: 'caja-baja', datos: { caja: r.finanzas.caja } });
+    const r = pagarSueldos(mundo.finanzas);
     return {
       mundo: { ...mundo, finanzas: r.finanzas },
       azar,
-      nuevos: [eventoCierreDeMes(evento.en)],
-      salidas,
+      nuevos: [eventoPagoSueldos(evento.en, r.finanzas)],
+      salidas: salidasDelPago(r),
+    };
+  };
+}
+
+export function manejadorPagoAlquileres<M extends ConFinanzas>(): Manejador<M> {
+  return ({ mundo, evento, azar }) => {
+    const r = pagarAlquileres(mundo.finanzas);
+    return {
+      mundo: { ...mundo, finanzas: r.finanzas },
+      azar,
+      nuevos: [eventoPagoAlquileres(evento.en)],
+      salidas: salidasDelPago(r),
     };
   };
 }
