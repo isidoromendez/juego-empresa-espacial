@@ -160,3 +160,19 @@ describe('enviarMensaje con IA', () => {
     expect(modelo.pedidos[0]!.usuario).not.toBe(modelo.pedidos[1]!.usuario);
   });
 });
+
+describe('memoria de la conversación', () => {
+  it('la segunda respuesta de la IA ve lo que ya se habló', async () => {
+    const repo = await conPartida();
+    const modelo = new ModeloFalso(() => ({ texto: 'Recibido, jefe.' }));
+    const d = { reloj: { ahora: () => new Date(T0) }, repositorio: repo, huella: huellaSha256, modelo };
+    const enviar = (texto: string) => ejecutarComando('u1', pedido({ tipo: 'enviarMensaje', canalId: 'c-p-selene', texto }), d);
+    await enviar('Primero revisá el combustible');
+    await enviar('¿Y qué encontraste?');
+    const segundo = modelo.pedidos[1]!.usuario;
+    expect(segundo).toContain('Jefe: Primero revisá el combustible');
+    expect(segundo).toContain('Hana Okafor: Recibido, jefe.');
+    expect(modelo.pedidos[0]!.usuario.match(/Primero revisá/g)).toHaveLength(1); // solo el mensaje actual, sin historial
+    expect(segundo.match(/Primero revisá/g)).toHaveLength(1); // el historial no duplica el mensaje de recién
+  });
+});

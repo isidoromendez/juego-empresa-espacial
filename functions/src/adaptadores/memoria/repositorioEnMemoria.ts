@@ -74,6 +74,13 @@ export class RepositorioEnMemoria implements RepositorioMundo, ConsultaMundos {
       const existia = m !== undefined;
       let pendiente: CambiosDelMundo | undefined;
       const tx: TransaccionMundo = {
+        leerMensajesRecientes: async (ruta, limite) =>
+          [...(m?.documentos ?? [])]
+            .filter(([r]) => r.startsWith(`${ruta}/`))
+            .map(([, d]) => d as { de: 'jugador' | 'persona'; texto: string; visibleDesde: number })
+            .sort((a, b) => a.visibleDesde - b.visibleDesde)
+            .slice(-limite)
+            .map(({ de, texto }) => ({ de, texto })),
         leerComando: async (id) => m?.comandos.get(id),
         leerNucleo: async () => (m ? { guardado: structuredClone(m.guardado), huellas: { ...m.huellas } } : undefined),
         guardar: async (cambios) => {

@@ -42,19 +42,23 @@ const aJson = (x: unknown): Json => JSON.parse(JSON.stringify(x)) as Json;
 const ESPERA_MAXIMA_IA_MS = 15_000;
 
 /** Pide la respuesta a la IA fuera de toda transacción. Si no hay modelo, falla o tarda, devuelve `null` y se usa la plantilla. */
-async function respuestaDeIA(deps: Dependencias, uid: string, personaId: string, texto: string, idempotencia: string): Promise<{ r: RespuestaIA; uso: unknown } | null> {
+async function respuestaDeIA(deps: Dependencias, uid: string, personaId: string, canalId: string, texto: string, idempotencia: string): Promise<{ r: RespuestaIA; uso: unknown } | null> {
   if (!deps.modelo) return null;
   const dia = deps.reloj.ahora().toISOString().slice(0, 10);
   let reservada = false;
   try {
-    const previo = await deps.repositorio.transaccion(mundoDe(uid), async (tx) => ({ comando: await tx.leerComando(idempotencia), nucleo: await tx.leerNucleo() }));
+    const previo = await deps.repositorio.transaccion(mundoDe(uid), async (tx) => ({
+      comando: await tx.leerComando(idempotencia),
+      nucleo: await tx.leerNucleo(),
+      recientes: await tx.leerMensajesRecientes(`empresas/${EMPRESA_DEL_JUGADOR}/canales/${canalId}/mensajes`, 8),
+    }));
     if (previo.comando || !previo.nucleo) return null; // ya procesado (no se gasta IA) o sin mundo
     if (deps.cuota) {
       if (!(await deps.cuota.reservar(uid, dia, deps.cuotaDiariaIA ?? CONFIGURACION_POR_DEFECTO.cuotaDiariaIA))) return null; // sin cupo: plantilla
       reservada = true;
     }
     const nucleo = migrar(previo.nucleo.guardado);
-    const pedido = { tarea: 'responder' as const, sistema: SISTEMA_RESPONDER, usuario: usuarioParaResponder(nucleo, personaId, texto), esquema: EsquemaRespuesta, limiteTokensSalida: 300 };
+    const pedido = { tarea: 'responder' as const, sistema: SISTEMA_RESPONDER, usuario: usuarioParaResponder(nucleo, personaId, texto, previo.recientes), esquema: EsquemaRespuesta, limiteTokensSalida: 300 };
     const timeout = new Promise<never>((_, rechazar) => setTimeout(() => rechazar(new Error('La IA tardó demasiado')), ESPERA_MAXIMA_IA_MS));
     const { salida, uso } = await Promise.race([deps.modelo.generar(pedido), timeout]);
     return { r: salida, uso };
@@ -95,7 +99,7 @@ export async function ejecutarComando(uid: string | undefined, datos: unknown, d
     case 'enviarMensaje': {
       const personaId = personaDeCanal(cmd.canalId);
       const ms = ahora.getTime();
-      const ia = personaId ? await respuestaDeIA(deps, uid, personaId, cmd.texto, idempotencia) : null;
+      const ia = personaId ? await respuestaDeIA(deps, uid, personaId, cmd.canalId, cmd.texto, idempotencia) : null;
       try {
         const r = await ejecutarEnUnidad(deps.repositorio, deps.huella, {
           mundoId: mundoDe(uid),

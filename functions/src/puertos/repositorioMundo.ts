@@ -44,7 +44,15 @@ export interface CambiosDelMundo {
   readonly comando: RegistroComando;
 }
 
+/** Un mensaje de un canal, tal como lo necesita la memoria de la conversación. */
+export interface MensajeGuardado {
+  readonly de: 'jugador' | 'persona';
+  readonly texto: string;
+}
+
 export interface TransaccionMundo {
+  /** Los últimos `limite` mensajes de la colección `ruta`, del más viejo al más nuevo. */
+  leerMensajesRecientes(ruta: string, limite: number): Promise<readonly MensajeGuardado[]>;
   leerComando(idempotencia: string): Promise<RegistroComando | undefined>;
   /** El núcleo guardado y las huellas de las proyecciones, o `undefined` si el mundo no existe. */
   leerNucleo(): Promise<{ readonly guardado: unknown; readonly huellas: Readonly<Record<string, string>> } | undefined>;
