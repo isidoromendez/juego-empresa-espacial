@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { huellaSha256 } from '../adaptadores/huella/sha256.js';
 import { RepositorioEnMemoria } from '../adaptadores/memoria/repositorioEnMemoria.js';
 import { ModeloFalso } from '../adaptadores/ia/modeloFalso.js';
+import { CuotaEnMemoria } from '../adaptadores/memoria/cuotaEnMemoria.js';
 import type { ModeloIA } from '../puertos/modeloIA.js';
 import { ejecutarComando } from './ejecutarComando.js';
 
@@ -109,6 +110,28 @@ describe('enviarMensaje con IA', () => {
       expect(r).toMatchObject({ tipo: 'mensaje-enviado' });
       expect(respuestaGuardada(repo, r).texto.length).toBeGreaterThan(0);
     }
+  });
+
+  const conCuota = (repo: RepositorioEnMemoria, modelo: ModeloIA, cuota: CuotaEnMemoria, limite: number) =>
+    ejecutarComando('u1', pedido({ tipo: 'enviarMensaje', canalId: 'c-p-selene', texto: 'hola' }), { ...deps(repo, modelo), cuota, cuotaDiariaIA: limite });
+
+  it('pasado el límite diario contesta la plantilla y no se llama a la IA', async () => {
+    const repo = await conPartida();
+    const modelo = new ModeloFalso(() => ({ texto: 'IA' }));
+    const cuota = new CuotaEnMemoria();
+    const r1 = await conCuota(repo, modelo, cuota, 1);
+    const r2 = await conCuota(repo, modelo, cuota, 1);
+    expect(respuestaGuardada(repo, r1).texto).toBe('IA');
+    expect(respuestaGuardada(repo, r2).texto).not.toBe('IA');
+    expect(respuestaGuardada(repo, r2).texto.length).toBeGreaterThan(0);
+    expect(modelo.pedidos).toHaveLength(1);
+  });
+
+  it('si la IA falla, el cupo se devuelve', async () => {
+    const repo = await conPartida();
+    const cuota = new CuotaEnMemoria();
+    await conCuota(repo, new ModeloFalso(() => { throw new Error('caído'); }), cuota, 5);
+    expect([...cuota.usos.values()]).toEqual([0]);
   });
 
   it('pedirle plata a alguien sin autoridad no cambia la caja', async () => {

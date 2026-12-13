@@ -1,0 +1,6 @@
+/** Cuota diaria de llamadas a la IA por jugador. Se reserva antes de llamar y se devuelve si la llamada falla. */
+export interface CuotaIA {
+  /** `true` si quedaba cupo y lo reservó; `false` si se superó el límite del día. */
+  reservar(uid: string, dia: string, limite: number): Promise<boolean>;
+  devolver(uid: string, dia: string): Promise<void>;
+}
