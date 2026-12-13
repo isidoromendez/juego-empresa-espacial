@@ -98,3 +98,9 @@ Isidoro aprobó la arquitectura técnica. Detalle en [arquitectura.md](arquitect
 - **(propuesta)** Cada aviso trae 3 candidatos: el primero entre 30 y 90 minutos después de publicarlo y cada uno de los otros entre 2 y 10 horas después del anterior (tiempo real).
 - **(propuesta)** Cada candidato sale del azar del motor (nombre, lugar, rasgos y defectos ocultos) y pide entre el 90 % y el 130 % del sueldo común. Rasgos y defectos nunca salen del servidor.
 - **(propuesta)** Hasta el 5.2 el aviso lo publica el dueño; después, la jefa de RRHH.
+
+## Propuestas del 13/12/2026 (informe de RRHH, PR 5.2)
+
+- **(propuesta)** La empresa del jugador arranca con una jefa de RRHH, Marina Soler (sueldo común, rasgos fijos). Los mundos que ya existen la reciben por migración.
+- **(propuesta)** RRHH capta el defecto oculto de un candidato si el promedio de su empatía y su disciplina es 0,55 o más; si no, no nota nada. Lo dice como una impresión, nunca nombra el defecto.
+- **(propuesta)** El informe sale al pedirlo y queda guardado: pedirlo otra vez no gasta IA ni lo cambia. La IA solo redacta lo que el motor le pasa; nunca ve rasgos ni defectos.

@@ -16,6 +16,8 @@ export const Comando = z.discriminatedUnion('tipo', [
   z.object({ tipo: z.literal('enviarMensaje'), canalId: z.string().min(1).max(100), texto: z.string().trim().min(1).max(1000) }),
   /** Publica un aviso para un puesto: con el tiempo llegan candidatos. */
   z.object({ tipo: z.literal('publicarAviso'), puesto: z.string().trim().min(1).max(60) }),
+  /** Pide el informe de RRHH sobre un candidato (lo redacta la IA con lo que RRHH percibió). */
+  z.object({ tipo: z.literal('pedirInforme'), candidatoId: z.string().min(1).max(100) }),
   /** Crea el mundo del jugador con su empresa. El rubro es libre (la logística es solo un ejemplo). */
   z.object({
     tipo: z.literal('crearPartida'),
@@ -37,6 +39,7 @@ export const RespuestaComando = z.discriminatedUnion('tipo', [
   z.object({ tipo: z.literal('pong'), uid: z.string(), ahora: z.iso.datetime() }),
   z.object({ tipo: z.literal('partida-creada'), mundoId: z.string().min(1) }),
   z.object({ tipo: z.literal('aviso-publicado'), avisoId: z.string().min(1) }),
+  z.object({ tipo: z.literal('informe'), candidatoId: z.string().min(1), texto: z.string().min(1) }),
   z.object({
     tipo: z.literal('mensaje-enviado'),
     mensajeId: z.string().min(1),

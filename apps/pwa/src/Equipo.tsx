@@ -78,6 +78,7 @@ interface Candidatura {
   nombre: string;
   puesto: string;
   sueldoPedido: number;
+  informe: string | null;
 }
 
 const empresa = (uid: string) => `mundos/${mundoDe(uid)}/empresas/${EMPRESA_DEL_JUGADOR}`;
@@ -87,6 +88,7 @@ function Contratar({ uid }: { uid: string }) {
   const [avisos, setAvisos] = useState<Aviso[]>([]);
   const [candidatos, setCandidatos] = useState<Candidatura[]>([]);
   const [publicando, setPublicando] = useState<string | null>(null);
+  const [pidiendo, setPidiendo] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(
@@ -113,7 +115,7 @@ function Contratar({ uid }: { uid: string }) {
         collection(db, `${empresa(uid)}/candidaturas`),
         (q) =>
           setCandidatos(
-            q.docs.map((d) => ({ id: d.id, nombre: String(d.get('nombre')), puesto: String(d.get('puesto')), sueldoPedido: Number(d.get('sueldoPedido')) })),
+            q.docs.map((d) => ({ id: d.id, nombre: String(d.get('nombre')), puesto: String(d.get('puesto')), sueldoPedido: Number(d.get('sueldoPedido')), informe: (d.get('informe') as string | null | undefined) ?? null })),
           ),
         () => setCandidatos([]),
       ),
@@ -129,6 +131,18 @@ function Contratar({ uid }: { uid: string }) {
       setError((e as { message?: string }).message ?? 'No pudimos publicar el aviso.');
     } finally {
       setPublicando(null);
+    }
+  }
+
+  async function pedirInforme(candidatoId: string) {
+    setPidiendo(candidatoId);
+    setError(null);
+    try {
+      await ejecutar({ tipo: 'pedirInforme', candidatoId });
+    } catch (e) {
+      setError((e as { message?: string }).message ?? 'No pudimos pedir el informe.');
+    } finally {
+      setPidiendo(null);
     }
   }
 
@@ -162,6 +176,13 @@ function Contratar({ uid }: { uid: string }) {
             {candidatos.map((c) => (
               <li key={c.id}>
                 <span>{c.nombre}</span> <span className="vacio">{c.puesto} · pide {textoCreditos(c.sueldoPedido)} por mes</span>
+                {c.informe ? (
+                  <p className="informe"><span className="etiqueta">Informe de RRHH</span> {c.informe}</p>
+                ) : (
+                  <button type="button" className="boton" disabled={pidiendo !== null} onClick={() => void pedirInforme(c.id)}>
+                    {pidiendo === c.id ? 'Pidiendo…' : 'Pedir informe a RRHH'}
+                  </button>
+                )}
               </li>
             ))}
           </ul>

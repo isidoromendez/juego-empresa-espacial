@@ -4,7 +4,7 @@
  * A la IA se le dice cómo es la persona y cómo es su trato con el dueño, en palabras; los números de la
  * relación nunca salen del motor. La IA solo escribe texto y propone: el motor valida cada propuesta.
  */
-import { EMPRESA_DEL_JUGADOR, type Nucleo, type Persona, describirRelacion } from '@light-delay/motor';
+import { EMPRESA_DEL_JUGADOR, type HechosDelInforme, type Nucleo, type Persona, describirRelacion } from '@light-delay/motor';
 import { z } from 'zod';
 
 export const EsquemaRespuesta = z.object({
@@ -80,4 +80,26 @@ export function usuarioParaResponder(
     `${p.nombre}:`,
   ];
   return lineas.join('\n');
+}
+
+export const EsquemaInforme = z.object({ texto: z.string().trim().min(1).max(700) });
+export const FORMATO_INFORME = 'Contestá SOLO con un objeto JSON válido: {"texto": string}.';
+
+export const SISTEMA_INFORME = [
+  'Sos la jefa de RRHH de una empresa espacial, en un juego ambientado en el futuro. Le escribís a tu jefe un informe breve sobre un candidato que entrevistaste.',
+  'Respondé en castellano rioplatense, en primera persona, en 2 a 4 frases. No salgas del personaje ni menciones que sos una IA.',
+  'Usá SOLO los datos de abajo. Si hay una OBSERVACIÓN, incluila con tus palabras, como una impresión y no como un hecho; si no la hay, decí que no notaste nada preocupante.',
+  'No inventes experiencia, empresas anteriores, títulos ni cifras. No nombres defectos ni rasgos que no estén en la observación.',
+].join('\n');
+
+/** Usuario del informe: RRHH y lo que percibió. Nunca lleva rasgos ni defectos del candidato. */
+export function usuarioParaInforme(nucleo: Nucleo, rrhhId: string, h: HechosDelInforme): string {
+  const rrhh = nucleo.mundo.personas[rrhhId];
+  if (!rrhh) throw new RangeError(`No existe la persona ${rrhhId}`);
+  return [
+    `RRHH: ${rrhh.nombre}, ${rrhh.puesto}.`,
+    `CANDIDATO: ${h.candidato}. Puesto: ${h.puesto}. Pide ${h.sueldoPedido} por mes.`,
+    `OBSERVACIÓN: ${h.pista ?? 'ninguna'}`,
+    'INFORME:',
+  ].join('\n');
 }

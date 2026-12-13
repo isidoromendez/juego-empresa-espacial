@@ -8,7 +8,7 @@ import { PARAMETROS_ECONOMIA, elegirDiaDePagoSueldos } from './economia.js';
 import { type Estado } from './agenda.js';
 import type { Ubicacion } from './espacio.js';
 import { asegurarAgenda } from './mundo.js';
-import { type DatosMundo, type Empresa, type Nucleo, type Persona, crearNucleoVacio, nuevaEmpresa } from './nucleo.js';
+import { type DatosMundo, type Empresa, type Nucleo, type Persona, RRHH_DEL_JUGADOR, crearNucleoVacio, nuevaEmpresa } from './nucleo.js';
 import { RELACION_INICIAL, generarDefectos, generarRasgos, siguienteMatricula } from './personas.js';
 
 export interface ParametrosPartida {
@@ -73,11 +73,25 @@ export function crearPartida(p: ParametrosPartida): Nucleo {
     ...base,
     finanzas: {
       ...elegirDiaDePagoSueldos(base.finanzas, 1),
-      sueldos: [{ id: PERSONA_DEL_JUGADOR.id, mensual: PARAMETROS_ECONOMIA.sueldoComun }],
+      sueldos: [
+        { id: PERSONA_DEL_JUGADOR.id, mensual: PARAMETROS_ECONOMIA.sueldoComun },
+        { id: RRHH_DEL_JUGADOR.id, mensual: RRHH_DEL_JUGADOR.sueldoMensual },
+      ],
       alquileres: [{ id: 'a-nave', mensual: PARAMETROS_ECONOMIA.alquilerNaveChica }],
     },
   };
   personas[PERSONA_DEL_JUGADOR.id] = nuevaPersona(PERSONA_DEL_JUGADOR, EMPRESA_DEL_JUGADOR);
+  // Marina Soler: sus rasgos son fijos (el informe depende de lo buena que sea en su trabajo).
+  personas[RRHH_DEL_JUGADOR.id] = {
+    id: RRHH_DEL_JUGADOR.id,
+    nombre: RRHH_DEL_JUGADOR.nombre,
+    puesto: RRHH_DEL_JUGADOR.puesto,
+    empresaId: EMPRESA_DEL_JUGADOR,
+    ubicacion: KOUROU,
+    rasgos: RRHH_DEL_JUGADOR.rasgos,
+    defectos: [],
+    relaciones: { [EMPRESA_DEL_JUGADOR]: RELACION_INICIAL },
+  };
 
   const empresas: Record<string, Empresa> = { [EMPRESA_DEL_JUGADOR]: empresaJugador };
   for (const s of SIMULADAS) {

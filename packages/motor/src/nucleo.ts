@@ -13,7 +13,7 @@ import type { Ubicacion } from './espacio.js';
 import type { Defecto, Rasgos, Relacion } from './personas.js';
 import type { Trayectoria } from './trayectoria.js';
 
-export const VERSION_NUCLEO = 2;
+export const VERSION_NUCLEO = 3;
 
 export interface Empresa {
   readonly id: string;
@@ -37,7 +37,7 @@ export interface Persona {
   /** Relación con cada empresa (en el multijugador una persona trata con varios dueños). */
   readonly relaciones: Readonly<Record<string, Relacion>>;
   /** Solo en los candidatos: a qué aviso respondieron y cuánto piden por mes. */
-  readonly candidatura?: { readonly avisoId: string; readonly empresaId: string; readonly sueldoPedido: number };
+  readonly candidatura?: { readonly avisoId: string; readonly empresaId: string; readonly sueldoPedido: number; readonly informe?: string };
 }
 
 /** Un aviso de empleo publicado por una empresa del jugador. */
@@ -119,7 +119,47 @@ export const MIGRACIONES: Readonly<Record<number, Migracion>> = {
       },
     };
   },
+  /** v2 → v3: la empresa del jugador suma a su jefa de RRHH (Marina Soler), con su sueldo. */
+  2: (dato) => {
+    const nucleo = dato['nucleo'] as { mundo?: { personas?: Record<string, unknown>; empresas?: Record<string, { finanzas?: { sueldos?: unknown[] } }> } } | undefined;
+    const mundo = nucleo?.mundo;
+    const empresa = mundo?.empresas?.['e-jugador'];
+    if (!nucleo || !mundo?.personas || !empresa?.finanzas?.sueldos || mundo.personas[RRHH_DEL_JUGADOR.id]) return dato;
+    const rrhh = {
+      id: RRHH_DEL_JUGADOR.id,
+      nombre: RRHH_DEL_JUGADOR.nombre,
+      puesto: RRHH_DEL_JUGADOR.puesto,
+      empresaId: 'e-jugador',
+      ubicacion: { tipo: 'tierra', latitudGrados: 5.2, longitudGrados: -52.8 },
+      rasgos: RRHH_DEL_JUGADOR.rasgos,
+      defectos: [],
+      relaciones: { 'e-jugador': { confianza: 0, lealtad: 0.3, roces: 0 } },
+    };
+    return {
+      ...dato,
+      nucleo: {
+        ...nucleo,
+        mundo: {
+          ...mundo,
+          personas: { ...mundo.personas, [RRHH_DEL_JUGADOR.id]: rrhh },
+          empresas: {
+            ...mundo.empresas,
+            'e-jugador': { ...empresa, finanzas: { ...empresa.finanzas, sueldos: [...empresa.finanzas.sueldos, { id: RRHH_DEL_JUGADOR.id, mensual: RRHH_DEL_JUGADOR.sueldoMensual }] } },
+          },
+        },
+      },
+    };
+  },
 };
+
+/** La jefa de RRHH que trae la partida nueva (contenido a mano). Los mundos viejos la reciben en la migración 2 → 3. */
+export const RRHH_DEL_JUGADOR = {
+  id: 'p-rrhh',
+  nombre: 'Marina Soler',
+  puesto: 'Jefa de RRHH',
+  rasgos: { cautela: 0.6, ambicion: 0.4, empatia: 0.7, disciplina: 0.7 },
+  sueldoMensual: 6_000,
+} as const;
 
 function esObjeto(x: unknown): x is Record<string, unknown> {
   return typeof x === 'object' && x !== null && !Array.isArray(x);

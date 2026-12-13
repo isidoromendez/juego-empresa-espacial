@@ -48,6 +48,8 @@ export const CandidaturaProyectada = z.strictObject({
   puesto: z.string().min(1),
   sueldoPedido: z.number().min(0),
   avisoId: z.string().min(1),
+  /** El informe de RRHH, cuando se pidió. */
+  informe: z.string().nullable(),
   lugar: Lugar,
 });
 

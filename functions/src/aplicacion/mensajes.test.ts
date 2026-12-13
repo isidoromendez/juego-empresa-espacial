@@ -32,6 +32,7 @@ describe('canales', () => {
     expect(canales.sort()).toEqual([
       'empresas/e-jugador/canales/c-p-orbital',
       'empresas/e-jugador/canales/c-p-piloto',
+      'empresas/e-jugador/canales/c-p-rrhh',
       'empresas/e-jugador/canales/c-p-selene',
       'empresas/e-jugador/canales/n-a-nave-alertas',
       'empresas/e-jugador/canales/n-a-nave-puente',
@@ -202,5 +203,49 @@ describe('publicarAviso', () => {
     const cand = [...repo.mundos.get(mundoDe('u1'))!.proyecciones].filter(([r]) => r.includes('/candidaturas/'));
     expect(cand).toHaveLength(3);
     for (const [ruta, datos] of cand) expect(validarProyeccion(ruta, datos), ruta).toEqual({ ok: true });
+  });
+});
+
+describe('informe de RRHH', () => {
+  const candidatoDe = async (repo: RepositorioEnMemoria) => {
+    await run(repo, { tipo: 'publicarAviso', puesto: 'Piloto' });
+    await run(repo, { tipo: 'abrirSesion' }, pedido({ tipo: 'abrirSesion' }), T0 + 48 * 3_600_000);
+    return [...repo.mundos.get(mundoDe('u1'))!.proyecciones.keys()].find((r) => r.includes('/candidaturas/'))!.split('/').pop()!;
+  };
+  const deps = (repo: RepositorioEnMemoria, modelo?: ModeloIA) => ({ reloj: { ahora: () => new Date(T0 + 48 * 3_600_000) }, repositorio: repo, huella: huellaSha256, ...(modelo ? { modelo } : {}) });
+  const pedirInforme = (repo: RepositorioEnMemoria, candidatoId: string, modelo?: ModeloIA) =>
+    ejecutarComando('u1', pedido({ tipo: 'pedirInforme', candidatoId }), deps(repo, modelo));
+
+  it('sin IA sale el informe de plantilla, queda guardado en la candidatura y no se cambia después', async () => {
+    const repo = await conPartida();
+    const id = await candidatoDe(repo);
+    const r = (await pedirInforme(repo, id)) as { tipo: string; texto: string };
+    expect(r.tipo).toBe('informe');
+    expect(r.texto).toContain('se postuló como piloto');
+    const doc = repo.mundos.get(mundoDe('u1'))!.proyecciones.get(`empresas/e-jugador/candidaturas/${id}`) as { informe: string };
+    expect(doc.informe).toBe(r.texto);
+    expect(validarProyeccion(`empresas/e-jugador/candidaturas/${id}`, doc)).toEqual({ ok: true });
+    const otra = new ModeloFalso(() => ({ texto: 'Otro informe distinto.' }));
+    const r2 = (await pedirInforme(repo, id, otra)) as { texto: string };
+    expect(r2.texto).toBe(r.texto);
+    expect(otra.pedidos).toHaveLength(0); // ya había informe: no se gasta IA
+  });
+
+  it('con IA se usa su texto, y a la IA nunca le llegan rasgos ni defectos del candidato', async () => {
+    const repo = await conPartida();
+    const id = await candidatoDe(repo);
+    const modelo = new ModeloFalso(() => ({ texto: 'Me cayó bien; llegó puntual y claro.' }));
+    const r = (await pedirInforme(repo, id, modelo)) as { texto: string };
+    expect(r.texto).toBe('Me cayó bien; llegó puntual y claro.');
+    const p = modelo.pedidos[0]!;
+    expect(p.tarea).toBe('informe');
+    expect(p.usuario + p.sistema).not.toMatch(/cautela|ambición|empatía|disciplina|temerario|rencoroso|desorganizado|vanidoso|mentiroso|impuntual/i);
+    expect(JSON.stringify(repo.mundos.get(mundoDe('u1'))!.anexos)).toContain('uso-ia');
+  });
+
+  it('un candidato que no existe da error', async () => {
+    const repo = await conPartida();
+    await expect(pedirInforme(repo, 'p-c-av-9-1')).rejects.toMatchObject({ codigo: 'pedido-invalido' });
+    await expect(pedirInforme(repo, 'p-piloto')).rejects.toMatchObject({ codigo: 'pedido-invalido' });
   });
 });

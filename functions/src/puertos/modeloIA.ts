@@ -1,6 +1,6 @@
 import type { ZodType } from 'zod';
 
-export type TipoTrabajoIA = 'responder';
+export type TipoTrabajoIA = 'responder' | 'informe';
 
 export interface UsoIA {
   readonly modelo: string;
@@ -17,6 +17,8 @@ export interface PedidoIA<T> {
   readonly usuario: string;
   readonly esquema: ZodType<T>;
   readonly limiteTokensSalida: number;
+  /** Cómo debe verse el JSON de la respuesta (si no se indica, el de `responder`). */
+  readonly formatoJson?: string;
 }
 
 /** Puerto del modelo de lenguaje. El adaptador real (Genkit + Gemini) llega con la clave de la API. */
