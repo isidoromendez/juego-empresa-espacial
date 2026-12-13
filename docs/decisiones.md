@@ -139,3 +139,8 @@ Isidoro aprobó la arquitectura técnica. Detalle en [arquitectura.md](arquitect
 
 - **(propuesta)** Tocar una nave en Operaciones abre su página: matrícula con explicación (registro, tipo y número de orden), modelo, dónde está, misión actual con piloto y llegada, contrato de alquiler y mantenimiento.
 - **(propuesta)** Por ahora no hay telemetría ni sistemas con desgaste: el mantenimiento figura "sin novedades". Es un lugar reservado para cuando la nave tenga estado propio.
+
+## Decisión de Isidoro del 13/12/2026 (Tomás en el equipo)
+
+- **Decidido por Isidoro:** Tomás Aguirre es gerente de operaciones de la empresa del jugador desde el inicio, como si siempre hubiera sido parte del equipo. Conserva su canal y su historial.
+- **(propuesta)** Su sueldo es el común (6.000 por mes). Los mundos que ya existían lo reciben con la migración 3 → 4. Orbital Sur sigue existiendo como empresa simulada, sin gente propia por ahora.

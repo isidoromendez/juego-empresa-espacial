@@ -59,6 +59,6 @@ describe('migración 2 → 3', () => {
     expect(r.mundo.personas['p-piloto']).toEqual(nuevo.mundo.personas['p-piloto']);
     expect(migrar(JSON.parse(JSON.stringify(guardable(r))) as unknown)).toEqual(r); // ya migrado: no cambia
     expect(MIGRACIONES[2]).toBeDefined();
-    expect(VERSION_NUCLEO).toBe(3);
+    expect(VERSION_NUCLEO).toBeGreaterThanOrEqual(3);
   });
 });

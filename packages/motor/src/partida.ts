@@ -31,13 +31,14 @@ interface Semilla {
   readonly ubicacion?: Ubicacion;
 }
 
+/** Tomás Aguirre es el gerente de operaciones de la empresa del jugador desde el inicio. Mantiene su id `p-orbital` por su canal. */
+const GERENTE_DEL_JUGADOR: Semilla = { id: 'p-orbital', nombre: 'Tomás Aguirre', puesto: 'Gerente de operaciones' };
+/** Orbital Sur: empresa simulada sin gente propia, otra empresa del mundo. */
+const ORBITAL_SUR = { id: 'e-orbital', nombre: 'Orbital Sur', rubro: 'transporte orbital' } as const;
+
 const PERSONA_DEL_JUGADOR: Semilla = { id: 'p-piloto', nombre: 'Lucía Pereyra', puesto: 'Piloto' };
 
 const SIMULADAS: readonly { readonly empresa: Omit<Empresa, 'finanzas'>; readonly persona: Semilla }[] = [
-  {
-    empresa: { id: 'e-orbital', nombre: 'Orbital Sur', rubro: 'transporte orbital', duenoUid: null },
-    persona: { id: 'p-orbital', nombre: 'Tomás Aguirre', puesto: 'Gerente de operaciones' },
-  },
   {
     empresa: { id: 'e-selene', nombre: 'Selene Minerales', rubro: 'minería lunar', duenoUid: null },
     persona: { id: 'p-selene', nombre: 'Hana Okafor', puesto: 'Jefa de planta', ubicacion: BASE_SELENE },
@@ -74,11 +75,13 @@ export function crearPartida(p: ParametrosPartida): Nucleo {
       sueldos: [
         { id: PERSONA_DEL_JUGADOR.id, mensual: PARAMETROS_ECONOMIA.sueldoComun },
         { id: RRHH_DEL_JUGADOR.id, mensual: RRHH_DEL_JUGADOR.sueldoMensual },
+        { id: GERENTE_DEL_JUGADOR.id, mensual: PARAMETROS_ECONOMIA.sueldoComun },
       ],
       alquileres: [{ id: 'a-nave', mensual: PARAMETROS_ECONOMIA.alquilerNaveChica }],
     },
   };
   personas[PERSONA_DEL_JUGADOR.id] = nuevaPersona(PERSONA_DEL_JUGADOR, EMPRESA_DEL_JUGADOR);
+  personas[GERENTE_DEL_JUGADOR.id] = nuevaPersona(GERENTE_DEL_JUGADOR, EMPRESA_DEL_JUGADOR);
   // Marina Soler: sus rasgos son fijos (el informe depende de lo buena que sea en su trabajo).
   personas[RRHH_DEL_JUGADOR.id] = {
     id: RRHH_DEL_JUGADOR.id,
@@ -91,7 +94,10 @@ export function crearPartida(p: ParametrosPartida): Nucleo {
     relaciones: { [EMPRESA_DEL_JUGADOR]: RELACION_INICIAL },
   };
 
-  const empresas: Record<string, Empresa> = { [EMPRESA_DEL_JUGADOR]: empresaJugador };
+  const empresas: Record<string, Empresa> = {
+    [EMPRESA_DEL_JUGADOR]: empresaJugador,
+    [ORBITAL_SUR.id]: nuevaEmpresa(ORBITAL_SUR.id, ORBITAL_SUR.nombre, ORBITAL_SUR.rubro, null),
+  };
   for (const s of SIMULADAS) {
     empresas[s.empresa.id] = nuevaEmpresa(s.empresa.id, s.empresa.nombre, s.empresa.rubro, null);
     personas[s.persona.id] = nuevaPersona(s.persona, s.empresa.id);
