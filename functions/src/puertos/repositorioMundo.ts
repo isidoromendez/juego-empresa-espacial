@@ -7,6 +7,17 @@ export interface RegistroComando {
   readonly procesadoEn: number;
 }
 
+/**
+ * Un documento de solo agregar. Sin `ruta`, va a `mundos/{m}/anexos` con id automático.
+ * Los campos listados en `marcasDeTiempo` vienen en ms y se guardan como marca de tiempo
+ * (las reglas comparan contra la hora del servidor).
+ */
+export interface Anexo {
+  readonly ruta?: string;
+  readonly datos: { readonly [k: string]: Json };
+  readonly marcasDeTiempo?: readonly string[];
+}
+
 /** Datos del documento `mundos/{m}` que usa el avance en segundo plano. Lo que no se indica, no se toca. */
 export interface MetaDelMundo {
   /** Instante del próximo evento de la agenda, o `null` si no hay. */
@@ -27,7 +38,7 @@ export interface CambiosDelMundo {
   /** Proyecciones que dejaron de existir. */
   readonly borrar: readonly string[];
   /** Colecciones de solo agregar: mensajes, bitácora, movimientos. */
-  readonly anexos: readonly Json[];
+  readonly anexos: readonly Anexo[];
   /** Bandeja de salida: push y trabajos de IA (se escribe en la misma transacción). */
   readonly salida: readonly Json[];
   readonly comando: RegistroComando;

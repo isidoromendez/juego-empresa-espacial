@@ -11,7 +11,7 @@
  * Las transacciones de Firestore ya reintentan solas ante choques de escritura.
  * PROPUESTA: el núcleo en un solo documento tiene tope de 1 MiB; si crece, se parte.
  */
-import type { Firestore } from 'firebase-admin/firestore';
+import { type Firestore, Timestamp } from 'firebase-admin/firestore';
 import type { Json } from '@light-delay/motor';
 import type { CambiosDelMundo, ConsultaMundos, MundoPendiente, RepositorioMundo, TransaccionMundo } from '../../puertos/repositorioMundo.js';
 
@@ -55,7 +55,11 @@ export class RepositorioFirestore implements RepositorioMundo, ConsultaMundos {
           });
           for (const p of c.escribir) t.set(this.db.doc(`mundos/${mundoId}/${p.ruta}`), p.datos as Record<string, unknown>);
           for (const ruta of c.borrar) t.delete(this.db.doc(`mundos/${mundoId}/${ruta}`));
-          for (const a of c.anexos) t.set(mundo.collection('anexos').doc(), a as Record<string, unknown>);
+          for (const a of c.anexos) {
+            const datos: Record<string, unknown> = { ...a.datos };
+            for (const campo of a.marcasDeTiempo ?? []) datos[campo] = Timestamp.fromMillis(datos[campo] as number);
+            t.set(a.ruta ? this.db.doc(`mundos/${mundoId}/${a.ruta}`) : mundo.collection('anexos').doc(), datos);
+          }
           for (const s of c.salida) t.set(mundo.collection('salida').doc(), s as Record<string, unknown>);
           t.set(mundo.collection('comandos').doc(c.comando.idempotencia), {
             respuesta: JSON.stringify(c.comando.respuesta),

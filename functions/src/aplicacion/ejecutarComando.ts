@@ -1,5 +1,5 @@
 import { PedidoComando, type RespuestaComando, mundoDe } from '@light-delay/modelo';
-import { crearPartida } from '@light-delay/motor';
+import { EMPRESA_DEL_JUGADOR, crearPartida, personaDeCanal, planificarMensaje } from '@light-delay/motor';
 import type { Huella } from '../puertos/huella.js';
 import type { Reloj } from '../puertos/reloj.js';
 import type { RepositorioMundo } from '../puertos/repositorioMundo.js';
@@ -51,6 +51,41 @@ export async function ejecutarComando(uid: string | undefined, datos: unknown, d
         });
         const { procesados, resumido } = r.respuesta as { procesados: number; resumido: boolean };
         return { tipo: 'sesion-abierta', procesados, resumido };
+      } catch (e) {
+        if (e instanceof MundoInexistente) throw new ErrorDeComando('sin-partida', 'Todavía no creaste tu empresa.');
+        throw e;
+      }
+    }
+    case 'enviarMensaje': {
+      const personaId = personaDeCanal(cmd.canalId);
+      const ms = ahora.getTime();
+      try {
+        const r = await ejecutarEnUnidad(deps.repositorio, deps.huella, {
+          mundoId: mundoDe(uid),
+          idempotencia,
+          ahoraMs: ms,
+          operacion: (n) => {
+            const persona = personaId ? n.mundo.personas[personaId] : undefined;
+            const empresa = persona?.empresaId ? n.mundo.empresas[persona.empresaId] : undefined;
+            const accesible = persona && (persona.empresaId === EMPRESA_DEL_JUGADOR || empresa?.duenoUid === null);
+            if (!personaId || !persona || !accesible) throw new ErrorDeComando('pedido-invalido', 'Ese canal no existe.');
+            const p = planificarMensaje(n, personaId, ms);
+            const ruta = `empresas/${EMPRESA_DEL_JUGADOR}/canales/${cmd.canalId}/mensajes`;
+            const base = { demoraMs: p.plan.demoraMs, marcasDeTiempo: ['visibleDesde'] };
+            const mio = { de: 'jugador', texto: cmd.texto, txMs: p.plan.txMs, rxMs: p.plan.rxMs, ackMs: p.plan.ackMs, demoraMs: base.demoraMs, visibleDesde: p.plan.txMs };
+            const suyo = { de: 'persona', texto: p.plan.respuesta.texto, txMs: p.plan.respuesta.envioMs, rxMs: p.plan.respuesta.llegadaMs, ackMs: p.plan.respuesta.llegadaMs, demoraMs: base.demoraMs, visibleDesde: p.plan.respuesta.llegadaMs };
+            const respuesta: RespuestaComando = { tipo: 'mensaje-enviado', mensajeId: idempotencia, demoraMs: p.plan.demoraMs, txMs: p.plan.txMs, rxMs: p.plan.rxMs, ackMs: p.plan.ackMs };
+            return {
+              nucleo: { ...n, azar: p.azar },
+              respuesta,
+              anexos: [
+                { ruta: `${ruta}/${idempotencia}`, datos: mio, marcasDeTiempo: base.marcasDeTiempo },
+                { ruta: `${ruta}/${idempotencia}-r`, datos: suyo, marcasDeTiempo: base.marcasDeTiempo },
+              ],
+            };
+          },
+        });
+        return r.respuesta as RespuestaComando;
       } catch (e) {
         if (e instanceof MundoInexistente) throw new ErrorDeComando('sin-partida', 'Todavía no creaste tu empresa.');
         throw e;

@@ -16,3 +16,4 @@ export * from './nucleo.js';
 export * from './proyecciones.js';
 export * from './partida.js';
 export * from './mundo.js';
+export * from './comunicaciones.js';

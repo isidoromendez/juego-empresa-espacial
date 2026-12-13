@@ -142,3 +142,9 @@ body {
 .fila { width: 100%; min-height: 48px; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 0 4px; background: transparent; color: var(--texto); border: 0; border-bottom: 1px solid var(--linea); font: inherit; text-align: left; cursor: pointer; }
 .nota-texto { width: 100%; margin-bottom: 8px; padding: 10px; background: transparent; color: var(--texto); border: 1px solid var(--linea); font: inherit; resize: vertical; }
 .notas li { display: flex; flex-direction: column; gap: 2px; padding: 8px 0; border-bottom: 1px solid var(--linea); font-family: inherit; }
+
+/* Canales (PR 3.1) */
+.mensajes li { display: flex; flex-direction: column; gap: 2px; padding: 8px 0; border-bottom: 1px solid var(--linea); font-family: inherit; }
+.mensajes li.mio { border-left: 2px solid var(--gris); padding-left: 10px; }
+.mensajes li.suyo { border-left: 2px solid var(--ambar); padding-left: 10px; }
+.mensajes { margin: 12px 0; }

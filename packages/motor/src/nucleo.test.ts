@@ -49,3 +49,18 @@ describe('núcleo', () => {
     expect(() => migrar({ version: VERSION_NUCLEO, nucleo: { mundo: {} } })).toThrow(/incompleto/);
   });
 });
+
+describe('migración v1 → v2', () => {
+  it('mueve a Selene a la Luna y no toca lo demás', () => {
+    const v1 = {
+      version: 1,
+      nucleo: {
+        mundo: { personas: { 'p-selene': { id: 'p-selene', ubicacion: { tipo: 'tierra', latitudGrados: 5.2, longitudGrados: -52.8 } }, otra: { id: 'otra' } } },
+        agenda: [],
+      },
+    };
+    const n = migrar(v1) as unknown as { mundo: { personas: Record<string, { ubicacion?: { tipo: string } }> } };
+    expect(n.mundo.personas['p-selene']!.ubicacion!.tipo).toBe('luna');
+    expect(n.mundo.personas['otra']).toEqual({ id: 'otra' });
+  });
+});
