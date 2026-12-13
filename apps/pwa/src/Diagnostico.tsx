@@ -1,4 +1,4 @@
-import { collection, limit, onSnapshot, orderBy, query } from 'firebase/firestore';
+import { collection, limit, onSnapshot, query } from 'firebase/firestore';
 import { useEffect, useState } from 'react';
 import { ejecutar } from './api.js';
 import { type UsoDelDia, resumir, textoDeCosto, usoDeDocumento } from './costoIA.js';
@@ -12,10 +12,11 @@ function CostoDeIA({ uid }: { uid: string }) {
   useEffect(
     () =>
       onSnapshot(
-        query(collection(db, `usuarios/${uid}/usoIA`), orderBy('__name__', 'desc'), limit(7)),
+        query(collection(db, `usuarios/${uid}/usoIA`), limit(400)),
         (q) => {
           setFalla(null);
-          setDias(q.docs.map((d) => usoDeDocumento(d.id, d.data())));
+          // Sin orden en la consulta (pedir el id descendente exige un índice): se ordena acá y se quedan los 7 días más nuevos.
+          setDias(q.docs.map((d) => usoDeDocumento(d.id, d.data())).sort((a, b) => b.dia.localeCompare(a.dia)).slice(0, 7));
         },
         (e) => {
           setFalla(e.code);
