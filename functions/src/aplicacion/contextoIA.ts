@@ -1,0 +1,62 @@
+/**
+ * Armado del contexto para que la IA conteste como una persona (docs/arquitectura-backend.md, sección 9).
+ * Funciones puras. Lo más estable va primero (las instrucciones), lo más variable al final (la conversación).
+ * A la IA se le dice cómo es la persona y cómo es su trato con el dueño, en palabras; los números de la
+ * relación nunca salen del motor. La IA solo escribe texto y propone: el motor valida cada propuesta.
+ */
+import { type Nucleo, type Persona, describirRelacion } from '@light-delay/motor';
+import { z } from 'zod';
+
+export const EsquemaRespuesta = z.object({
+  texto: z.string().trim().min(1).max(600),
+  propuestas: z
+    .array(
+      z.discriminatedUnion('tipo', [
+        z.object({ tipo: z.literal('ajustar-relacion'), confianza: z.number().optional(), lealtad: z.number().optional(), roces: z.number().optional() }),
+        z.object({ tipo: z.literal('gastar'), monto: z.number(), concepto: z.string().max(80) }),
+      ]),
+    )
+    .max(3)
+    .default([]),
+});
+export type RespuestaIA = z.infer<typeof EsquemaRespuesta>;
+
+export const SISTEMA_RESPONDER = [
+  'Sos una persona de un juego de gestión de una empresa espacial, ambientado en el futuro. Contestás un mensaje de tu jefe o jefa.',
+  'Respondé siempre en castellano rioplatense, en primera persona, con 1 a 3 frases. No salgas del personaje ni menciones que sos una IA.',
+  'Ciencia dura: no inventes tecnología ni hechos del mundo que no estén en el contexto.',
+  'Tu forma de ser y tu trato con el jefe están descriptos abajo: dejá que eso marque el tono, sin nombrarlo.',
+  'Podés proponer acciones (ajustar la relación, pedir plata). Son solo propuestas: las valida el sistema y puede rechazarlas. No prometas que se van a cumplir.',
+].join('\n');
+
+const nivel = (x: number): string => (x >= 0.67 ? 'alta' : x >= 0.34 ? 'media' : 'baja');
+
+export function descripcionDePersona(p: Persona): string {
+  const r = p.rasgos;
+  const rasgos = `cautela ${nivel(r.cautela)}, ambición ${nivel(r.ambicion)}, empatía ${nivel(r.empatia)}, disciplina ${nivel(r.disciplina)}`;
+  const defectos = p.defectos.length ? p.defectos.join(', ') : 'ninguno que se note';
+  return `Nombre: ${p.nombre}. Puesto: ${p.puesto}. Rasgos: ${rasgos}. Defectos: ${defectos}.`;
+}
+
+/** Usuario: lo variable. `recientes` son los últimos mensajes de la conversación, del más viejo al más nuevo. */
+export function usuarioParaResponder(
+  nucleo: Nucleo,
+  personaId: string,
+  mensajeDelJugador: string,
+  recientes: readonly { readonly de: 'jugador' | 'persona'; readonly texto: string }[] = [],
+): string {
+  const p = nucleo.mundo.personas[personaId];
+  if (!p) throw new RangeError(`No existe la persona ${personaId}`);
+  const empresa = p.empresaId ? nucleo.mundo.empresas[p.empresaId] : undefined;
+  const relacion = p.empresaId ? p.relaciones[p.empresaId] : undefined;
+  const lineas = [
+    `PERSONA: ${descripcionDePersona(p)}`,
+    `EMPRESA: ${empresa ? `${empresa.nombre} (${empresa.rubro})` : 'independiente'}.`,
+    `TRATO CON EL JEFE: ${relacion ? describirRelacion(relacion).join(', ') : 'recién se conocen'}.`,
+    'CONVERSACIÓN:',
+    ...recientes.slice(-8).map((m) => `${m.de === 'jugador' ? 'Jefe' : p.nombre}: ${m.texto}`),
+    `Jefe: ${mensajeDelJugador}`,
+    `${p.nombre}:`,
+  ];
+  return lineas.join('\n');
+}

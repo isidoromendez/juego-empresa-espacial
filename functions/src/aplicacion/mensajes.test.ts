@@ -3,6 +3,8 @@ import type { RespuestaComando } from '@light-delay/modelo';
 import { describe, expect, it } from 'vitest';
 import { huellaSha256 } from '../adaptadores/huella/sha256.js';
 import { RepositorioEnMemoria } from '../adaptadores/memoria/repositorioEnMemoria.js';
+import { ModeloFalso } from '../adaptadores/ia/modeloFalso.js';
+import type { ModeloIA } from '../puertos/modeloIA.js';
 import { ejecutarComando } from './ejecutarComando.js';
 
 const T0 = Date.parse('2026-12-12T22:00:00.000Z');
@@ -79,5 +81,59 @@ describe('enviarMensaje', () => {
 
   it('sin partida da error claro', async () => {
     await expect(run(new RepositorioEnMemoria(), { tipo: 'enviarMensaje', canalId: 'c-p-selene', texto: 'hola' })).rejects.toMatchObject({ codigo: 'sin-partida' });
+  });
+});
+
+describe('enviarMensaje con IA', () => {
+  const deps = (repo: RepositorioEnMemoria, modelo?: ModeloIA) => ({ reloj: { ahora: () => new Date(T0) }, repositorio: repo, huella: huellaSha256, ...(modelo ? { modelo } : {}) });
+  const enviar = (repo: RepositorioEnMemoria, canalId: string, modelo?: ModeloIA, p = pedido({ tipo: 'enviarMensaje', canalId, texto: 'Necesito plata para la nave' })) =>
+    ejecutarComando('u1', p, deps(repo, modelo));
+  const respuestaGuardada = (repo: RepositorioEnMemoria, r: unknown) =>
+    docs(repo).get(`empresas/e-jugador/canales/c-p-selene/mensajes/${(r as { mensajeId: string }).mensajeId}-r`) as { texto: string };
+  const caja = (repo: RepositorioEnMemoria) => (repo.mundos.get(mundoDe('u1'))!.guardado as { nucleo: { mundo: { empresas: Record<string, { finanzas: { caja: number } }> } } }).nucleo.mundo.empresas['e-jugador']!.finanzas.caja;
+
+  it('la respuesta sale del modelo y queda registrado su uso', async () => {
+    const repo = await conPartida();
+    const modelo = new ModeloFalso(() => ({ texto: 'Dale, jefe, lo veo hoy mismo.' }));
+    const r = await enviar(repo, 'c-p-selene', modelo);
+    expect(respuestaGuardada(repo, r).texto).toBe('Dale, jefe, lo veo hoy mismo.');
+    expect(modelo.pedidos).toHaveLength(1);
+    expect(modelo.pedidos[0]!.usuario).toContain('Hana Okafor');
+    expect(JSON.stringify(repo.mundos.get(mundoDe('u1'))!.anexos)).toContain('uso-ia');
+  });
+
+  it('sin modelo, o si el modelo falla o contesta mal, se usa la plantilla y el mensaje sale igual', async () => {
+    for (const modelo of [undefined, new ModeloFalso(() => { throw new Error('caído'); }), new ModeloFalso(() => ({ texto: '' }))]) {
+      const repo = await conPartida();
+      const r = await enviar(repo, 'c-p-selene', modelo);
+      expect(r).toMatchObject({ tipo: 'mensaje-enviado' });
+      expect(respuestaGuardada(repo, r).texto.length).toBeGreaterThan(0);
+    }
+  });
+
+  it('pedirle plata a alguien sin autoridad no cambia la caja', async () => {
+    const repo = await conPartida();
+    const antes = caja(repo);
+    const modelo = new ModeloFalso(() => ({ texto: 'Hecho, te transfiero.', propuestas: [{ tipo: 'gastar', monto: 9000, concepto: 'regalo' }] }));
+    await enviar(repo, 'c-p-piloto', modelo);
+    expect(caja(repo)).toBe(antes);
+    expect(JSON.stringify(repo.mundos.get(mundoDe('u1'))!.anexos)).toContain('autoridad');
+  });
+
+  it('repetir el envío no vuelve a llamar al modelo', async () => {
+    const repo = await conPartida();
+    const modelo = new ModeloFalso(() => ({ texto: 'Ok.' }));
+    const p = pedido({ tipo: 'enviarMensaje', canalId: 'c-p-selene', texto: 'hola' });
+    await enviar(repo, 'c-p-selene', modelo, p);
+    await enviar(repo, 'c-p-selene', modelo, p);
+    expect(modelo.pedidos).toHaveLength(1);
+  });
+
+  it('dos personas distintas reciben contextos distintos', async () => {
+    const repo = await conPartida();
+    const modelo = new ModeloFalso(() => ({ texto: 'Ok.' }));
+    await enviar(repo, 'c-p-selene', modelo);
+    await enviar(repo, 'c-p-piloto', modelo);
+    expect(modelo.pedidos[0]!.usuario).not.toBe(modelo.pedidos[1]!.usuario);
   });
 });
