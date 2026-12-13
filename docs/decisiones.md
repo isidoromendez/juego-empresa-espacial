@@ -144,3 +144,8 @@ Isidoro aprobó la arquitectura técnica. Detalle en [arquitectura.md](arquitect
 
 - **Decidido por Isidoro:** Tomás Aguirre es gerente de operaciones de la empresa del jugador desde el inicio, como si siempre hubiera sido parte del equipo. Conserva su canal y su historial.
 - **(propuesta)** Su sueldo es el común (6.000 por mes). Los mundos que ya existían lo reciben con la migración 3 → 4. Orbital Sur sigue existiendo como empresa simulada, sin gente propia por ahora.
+
+## Propuestas del 13/12/2026 (pantalla Hoy, PR 7.1)
+
+- **(propuesta)** Hoy muestra el parte de la jornada (hora de la Tierra, fecha del juego, caja y meses que alcanza, naves en viaje, pedidos abiertos), atajos a Operaciones y Canales, y las decisiones pendientes con la más urgente primero.
+- **(propuesta)** Todavía no hay "día de operación" ni resumen de lo ocurrido mientras estabas ausente; queda para cuando haya historial para resumir.

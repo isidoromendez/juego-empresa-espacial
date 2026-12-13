@@ -68,7 +68,7 @@ interface DecisionVista {
 }
 
 /** Decisiones pendientes (PR 6.4): cada opción muestra costo y riesgo; si vence el plazo rige la de por defecto. */
-function Decisiones({ uid, ahora }: { uid: string; ahora: number }) {
+export function Decisiones({ uid, ahora }: { uid: string; ahora: number }) {
   const [decisiones, setDecisiones] = useState<DecisionVista[]>([]);
   const [enviando, setEnviando] = useState<string | null>(null);
   const [resultado, setResultado] = useState<string | null>(null);
@@ -90,7 +90,8 @@ function Decisiones({ uid, ahora }: { uid: string; ahora: number }) {
                 opciones: d.get('opciones') as OpcionVista[],
                 porDefecto: String(d.get('porDefecto')),
                 venceMs: Number(d.get('venceMs')),
-              })),
+              }))
+              .sort((a, b) => a.venceMs - b.venceMs), // la más urgente primero
           ),
         () => setDecisiones([]),
       ),
