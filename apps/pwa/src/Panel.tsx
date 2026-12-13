@@ -134,6 +134,77 @@ function Decisiones({ uid, ahora }: { uid: string; ahora: number }) {
   );
 }
 
+const SIGNIFICADO_DE_MATRICULA = (m: string): string => {
+  const [registro, tipo, numero] = m.split('-');
+  const tipos: Record<string, string> = { CG: 'carguero' };
+  return `${registro}: registro de la flota. ${tipo}: ${tipos[tipo ?? ''] ?? 'tipo de nave'}. ${Number(numero)}: número de orden en el mundo; nunca se repite.`;
+};
+
+/** Página de la nave (PR 6.5): matrícula explicada, estado, viaje actual, contrato y mantenimiento. */
+function PaginaDeNave({ uid, nave, ahora, cerrar }: { uid: string; nave: Nave; ahora: number; cerrar: () => void }) {
+  const [explicar, setExplicar] = useState(false);
+  const [viaje, setViaje] = useState<Trabajo | null>(null);
+  const [piloto, setPiloto] = useState<string | null>(null);
+  const base = `mundos/${mundoDe(uid)}/empresas/${EMPRESA_DEL_JUGADOR}`;
+
+  useEffect(() => {
+    const bajas = [
+      onSnapshot(
+        collection(db, `${base}/trabajos`),
+        (q) => {
+          const d = q.docs.find((x) => x.get('estado') === 'en-curso' && x.get('activoId') === nave.id);
+          setViaje(
+            d
+              ? {
+                  id: d.id,
+                  cliente: String(d.get('cliente')),
+                  carga: String(d.get('carga')),
+                  kg: Number(d.get('kg')),
+                  pago: Number(d.get('pago')),
+                  venceMs: Number(d.get('venceMs')),
+                  estado: 'en-curso',
+                  activoId: nave.id,
+                  pilotoId: (d.get('pilotoId') as string | null) ?? null,
+                  llegadaMs: (d.get('llegadaMs') as number | null) ?? null,
+                }
+              : null,
+          );
+        },
+        () => setViaje(null),
+      ),
+    ];
+    return () => bajas.forEach((b) => b());
+  }, [base, nave.id]);
+
+  useEffect(() => {
+    if (!viaje?.pilotoId) {
+      setPiloto(null);
+      return;
+    }
+    return onSnapshot(doc(db, `${base}/legajos/${viaje.pilotoId}`), (d) => setPiloto(d.exists() ? String(d.get('nombre')) : null), () => setPiloto(null));
+  }, [base, viaje?.pilotoId]);
+
+  return (
+    <section className="bloque" aria-label="Nave">
+      <h3 className="subtitulo">{nave.matricula}</h3>
+      <button type="button" className="boton" onClick={() => setExplicar(!explicar)} aria-expanded={explicar}>
+        ¿Qué significa la matrícula?
+      </button>
+      {explicar && <p className="vacio">{SIGNIFICADO_DE_MATRICULA(nave.matricula)}</p>}
+      <ul className="lista">
+        <li>Modelo: {nave.modelo}</li>
+        <li>Ahora: {NOMBRE_DE_LUGAR[nave.lugar]}</li>
+        <li>
+          Misión: {viaje ? `${viaje.carga} · ${viaje.kg} kg para ${viaje.cliente}${piloto ? `, con ${piloto}` : ''}${viaje.llegadaMs ? ` · llega en ${textoCuenta(viaje.llegadaMs - ahora)}` : ''}` : 'sin misión, disponible'}
+        </li>
+        <li>Contrato: alquilada, {textoCreditos(ALQUILER_NAVE_CHICA)} por mes.</li>
+        <li>Mantenimiento: sin novedades. El plan de mantenimiento todavía no está en el juego.</li>
+      </ul>
+      <button type="button" className="boton" onClick={cerrar}>Volver</button>
+    </section>
+  );
+}
+
 const textoHoras = (ms: number): string => {
   const h = Math.max(0, Math.round(ms / 3_600_000));
   return h >= 48 ? `${Math.round(h / 24)} días` : `${h} h`;
@@ -309,6 +380,7 @@ export function Panel({ uid }: { uid: string }) {
   const [finanzas, setFinanzas] = useState<Finanzas | null>(null);
   const [naves, setNaves] = useState<Nave[]>([]);
   const [ahora, setAhora] = useState(Date.now());
+  const [naveAbierta, setNaveAbierta] = useState<string | null>(null);
 
   useEffect(() => {
     const base = `mundos/${mundoDe(uid)}/empresas/${EMPRESA_DEL_JUGADOR}`;
@@ -385,6 +457,10 @@ export function Panel({ uid }: { uid: string }) {
         )}
       </section>
 
+      {naves.find((n) => n.id === naveAbierta) && (
+        <PaginaDeNave uid={uid} nave={naves.find((n) => n.id === naveAbierta)!} ahora={ahora} cerrar={() => setNaveAbierta(null)} />
+      )}
+
       <section className="bloque" aria-label="Naves">
         <h3 className="subtitulo">Naves</h3>
         {naves.length === 0 ? (
@@ -393,7 +469,9 @@ export function Panel({ uid }: { uid: string }) {
           <ul className="lista">
             {naves.map((n) => (
               <li key={n.id}>
-                <span>{n.matricula}</span> <span className="vacio">{n.modelo} · {NOMBRE_DE_LUGAR[n.lugar]}</span>
+                <button type="button" className="boton" onClick={() => setNaveAbierta(n.id)}>
+                  {n.matricula} <span className="vacio">{n.modelo} · {NOMBRE_DE_LUGAR[n.lugar]}</span>
+                </button>
               </li>
             ))}
           </ul>

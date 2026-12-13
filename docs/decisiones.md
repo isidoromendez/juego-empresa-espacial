@@ -134,3 +134,8 @@ Isidoro aprobó la arquitectura técnica. Detalle en [arquitectura.md](arquitect
 - **(propuesta)** El plazo es de 6 horas desde que te llega el mensaje. Si no respondés, rige la opción gratis y arriesgada.
 - **(propuesta)** Si sale mal, el cliente descuenta el 15 % del pago de ese pedido por la entrega comprometida. No hay retrasos ni daños a la nave todavía.
 - **(propuesta)** El gasto de la opción cara se registra como "reparación" en los movimientos de caja.
+
+## Propuestas del 13/12/2026 (página de la nave, PR 6.5)
+
+- **(propuesta)** Tocar una nave en Operaciones abre su página: matrícula con explicación (registro, tipo y número de orden), modelo, dónde está, misión actual con piloto y llegada, contrato de alquiler y mantenimiento.
+- **(propuesta)** Por ahora no hay telemetría ni sistemas con desgaste: el mantenimiento figura "sin novedades". Es un lugar reservado para cuando la nave tenga estado propio.
