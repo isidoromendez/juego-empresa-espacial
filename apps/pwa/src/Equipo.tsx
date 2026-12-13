@@ -1,6 +1,7 @@
-import { EMPRESA_DEL_JUGADOR, mundoDe, textoFechaJuego } from '@light-delay/modelo';
+import { EMPRESA_DEL_JUGADOR, PUESTOS_CONTRATABLES, mundoDe, textoFechaJuego } from '@light-delay/modelo';
 import { addDoc, collection, onSnapshot, orderBy, query, serverTimestamp, type Timestamp } from 'firebase/firestore';
 import { useEffect, useState } from 'react';
+import { ejecutar } from './api.js';
 import { db } from './firebase.js';
 import { textoCreditos } from './mapa.js';
 import { MAXIMO_DE_NOTA, textoDeNota } from './notas.js';
@@ -50,15 +51,123 @@ export function Equipo({ uid }: { uid: string }) {
   if (elegida) return <Legajo uid={uid} persona={elegida} volver={() => setAbierta(null)} />;
 
   return (
-    <ul className="lista lista-toque">
-      {personas.map((p) => (
-        <li key={p.id}>
-          <button type="button" className="fila" onClick={() => setAbierta(p.id)}>
-            <span>{p.nombre}</span> <span className="vacio">{p.puesto}</span>
+    <>
+      <ul className="lista lista-toque">
+        {personas.map((p) => (
+          <li key={p.id}>
+            <button type="button" className="fila" onClick={() => setAbierta(p.id)}>
+              <span>{p.nombre}</span> <span className="vacio">{p.puesto}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+      <Contratar uid={uid} />
+    </>
+  );
+}
+
+interface Aviso {
+  id: string;
+  puesto: string;
+  estado: string;
+  esperados: number;
+  recibidos: number;
+}
+interface Candidatura {
+  id: string;
+  nombre: string;
+  puesto: string;
+  sueldoPedido: number;
+}
+
+const empresa = (uid: string) => `mundos/${mundoDe(uid)}/empresas/${EMPRESA_DEL_JUGADOR}`;
+
+/** Contratación (PR 5.1): publicar un aviso y ver cómo llegan los candidatos. */
+function Contratar({ uid }: { uid: string }) {
+  const [avisos, setAvisos] = useState<Aviso[]>([]);
+  const [candidatos, setCandidatos] = useState<Candidatura[]>([]);
+  const [publicando, setPublicando] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(
+    () =>
+      onSnapshot(
+        collection(db, `${empresa(uid)}/avisos`),
+        (q) =>
+          setAvisos(
+            q.docs.map((d) => ({
+              id: d.id,
+              puesto: String(d.get('puesto')),
+              estado: String(d.get('estado')),
+              esperados: Number(d.get('esperados')),
+              recibidos: Number(d.get('recibidos')),
+            })),
+          ),
+        () => setAvisos([]),
+      ),
+    [uid],
+  );
+  useEffect(
+    () =>
+      onSnapshot(
+        collection(db, `${empresa(uid)}/candidaturas`),
+        (q) =>
+          setCandidatos(
+            q.docs.map((d) => ({ id: d.id, nombre: String(d.get('nombre')), puesto: String(d.get('puesto')), sueldoPedido: Number(d.get('sueldoPedido')) })),
+          ),
+        () => setCandidatos([]),
+      ),
+    [uid],
+  );
+
+  async function publicar(puesto: string) {
+    setPublicando(puesto);
+    setError(null);
+    try {
+      await ejecutar({ tipo: 'publicarAviso', puesto });
+    } catch (e) {
+      setError((e as { message?: string }).message ?? 'No pudimos publicar el aviso.');
+    } finally {
+      setPublicando(null);
+    }
+  }
+
+  const abiertos = new Set(avisos.filter((a) => a.estado === 'abierto').map((a) => a.puesto));
+  return (
+    <section className="bloque" aria-label="Contratar">
+      <h3 className="subtitulo">Contratar</h3>
+      <p className="vacio">Publicá un aviso: con el tiempo se postulan tres candidatos.</p>
+      <div className="opciones" style={{ marginTop: 12 }}>
+        {PUESTOS_CONTRATABLES.map((puesto) => (
+          <button key={puesto} type="button" className="opcion" disabled={abiertos.has(puesto) || publicando !== null} onClick={() => void publicar(puesto)}>
+            <span className="opcion-titulo">{puesto}</span>
+            <span className="opcion-detalle">{abiertos.has(puesto) ? 'Aviso abierto' : publicando === puesto ? 'Publicando…' : 'Publicar aviso'}</span>
           </button>
-        </li>
-      ))}
-    </ul>
+        ))}
+      </div>
+      {error && <p className="error">{error}</p>}
+      {avisos.length > 0 && (
+        <ul className="lista" style={{ marginTop: 16 }}>
+          {avisos.map((a) => (
+            <li key={a.id}>
+              <span>{a.puesto}</span> <span className="vacio">{a.recibidos} de {a.esperados} candidatos</span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {candidatos.length > 0 && (
+        <>
+          <h3 className="subtitulo" style={{ marginTop: 16 }}>Candidatos</h3>
+          <ul className="lista">
+            {candidatos.map((c) => (
+              <li key={c.id}>
+                <span>{c.nombre}</span> <span className="vacio">{c.puesto} · pide {textoCreditos(c.sueldoPedido)} por mes</span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </section>
   );
 }
 

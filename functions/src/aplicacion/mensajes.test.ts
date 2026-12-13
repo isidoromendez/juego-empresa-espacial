@@ -1,4 +1,4 @@
-import { VERSION_API, mundoDe, nuevaIdempotencia, validarProyeccion } from '@light-delay/modelo';
+import { PUESTOS_CONTRATABLES as PUESTOS_DEL_MODELO, VERSION_API, mundoDe, nuevaIdempotencia, validarProyeccion } from '@light-delay/modelo';
 import type { RespuestaComando } from '@light-delay/modelo';
 import { describe, expect, it } from 'vitest';
 import { huellaSha256 } from '../adaptadores/huella/sha256.js';
@@ -174,5 +174,33 @@ describe('memoria de la conversación', () => {
     expect(segundo).toContain('Hana Okafor: Recibido, jefe.');
     expect(modelo.pedidos[0]!.usuario.match(/Primero revisá/g)).toHaveLength(1); // solo el mensaje actual, sin historial
     expect(segundo.match(/Primero revisá/g)).toHaveLength(1); // el historial no duplica el mensaje de recién
+  });
+});
+
+describe('publicarAviso', () => {
+  it('la lista de puestos del contrato es la misma que la del motor', async () => {
+    const { PUESTOS_CONTRATABLES } = await import('@light-delay/motor');
+    expect([...PUESTOS_DEL_MODELO]).toEqual([...PUESTOS_CONTRATABLES]);
+  });
+
+  it('publica el aviso, lo proyecta y rechaza repetirlo o un puesto inexistente', async () => {
+    const repo = await conPartida();
+    const r = await run(repo, { tipo: 'publicarAviso', puesto: 'Piloto' });
+    expect(r).toMatchObject({ tipo: 'aviso-publicado', avisoId: 'av-1' });
+    const m = repo.mundos.get(mundoDe('u1'))!;
+    const aviso = m.proyecciones.get('empresas/e-jugador/avisos/av-1')!;
+    expect(validarProyeccion('empresas/e-jugador/avisos/av-1', aviso)).toEqual({ ok: true });
+    expect(m.meta.proximoEventoMs).toBeLessThanOrEqual(T0 + 91 * 60_000); // se despierta para el primer candidato
+    await expect(run(repo, { tipo: 'publicarAviso', puesto: 'Piloto' })).rejects.toMatchObject({ codigo: 'pedido-invalido' });
+    await expect(run(repo, { tipo: 'publicarAviso', puesto: 'Astronauta' })).rejects.toMatchObject({ codigo: 'pedido-invalido' });
+  });
+
+  it('los candidatos aparecen al abrir la sesión pasado el tiempo y sus proyecciones son válidas', async () => {
+    const repo = await conPartida();
+    await run(repo, { tipo: 'publicarAviso', puesto: 'Piloto' });
+    await run(repo, { tipo: 'abrirSesion' }, pedido({ tipo: 'abrirSesion' }), T0 + 48 * 3_600_000);
+    const cand = [...repo.mundos.get(mundoDe('u1'))!.proyecciones].filter(([r]) => r.includes('/candidaturas/'));
+    expect(cand).toHaveLength(3);
+    for (const [ruta, datos] of cand) expect(validarProyeccion(ruta, datos), ruta).toEqual({ ok: true });
   });
 });

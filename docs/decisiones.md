@@ -91,3 +91,10 @@ Isidoro aprobó la arquitectura técnica. Detalle en [arquitectura.md](arquitect
 ## Propuestas del 13/12/2026 (pantalla de empresa nueva)
 
 - **(propuesta)** Al crear la empresa se elige el rubro entre las tres plantillas hechas a mano (logística, taller y astillero, minería lunar) o "Otro rubro", que se escribe libre. Así se respeta "rubro libre" y no hay que tipear lo que ya existe. Cuando haya plantillas por rubro en el motor, la lista sale de ahí.
+
+## Propuestas del 13/12/2026 (contratación, PR 5.1)
+
+- **(propuesta)** Puestos publicables: Piloto, Mecánico y Gerente de operaciones. Un solo aviso abierto por puesto.
+- **(propuesta)** Cada aviso trae 3 candidatos: el primero entre 30 y 90 minutos después de publicarlo y cada uno de los otros entre 2 y 10 horas después del anterior (tiempo real).
+- **(propuesta)** Cada candidato sale del azar del motor (nombre, lugar, rasgos y defectos ocultos) y pide entre el 90 % y el 130 % del sueldo común. Rasgos y defectos nunca salen del servidor.
+- **(propuesta)** Hasta el 5.2 el aviso lo publica el dueño; después, la jefa de RRHH.

@@ -51,7 +51,20 @@ export function proyectar(nucleo: Nucleo): readonly Proyeccion[] {
     });
   }
 
+  for (const a of Object.values(nucleo.mundo.avisos ?? {})) {
+    salida.push({
+      ruta: `empresas/${a.empresaId}/avisos/${a.id}`,
+      datos: { puesto: a.puesto, estado: a.estado, esperados: a.esperados, recibidos: a.recibidos, publicadoEn: a.publicadoEn },
+    });
+  }
+
   for (const p of Object.values(personas)) {
+    if (p.candidatura) {
+      salida.push({
+        ruta: `empresas/${p.candidatura.empresaId}/candidaturas/${p.id}`,
+        datos: { nombre: p.nombre, puesto: p.puesto, sueldoPedido: p.candidatura.sueldoPedido, avisoId: p.candidatura.avisoId, lugar: lugar(p.ubicacion) },
+      });
+    }
     salida.push({
       ruta: `personas/${p.id}`,
       datos: { nombre: p.nombre, puesto: p.puesto, empresaId: p.empresaId, lugar: lugar(p.ubicacion) },
