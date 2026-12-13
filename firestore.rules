@@ -25,5 +25,65 @@ service cloud.firestore {
 
       allow update, delete: if false;
     }
+
+    // ---- mundos/{m} (PROPUESTA, PR 2.1) ----
+    // El servidor (Admin SDK) escribe todo. La PWA solo lee, y solo lo que le corresponde.
+    // Sin acceso para nadie desde la app: nucleo, comandos, salida, personasPrivado
+    // (no hay regla que los abra, así que quedan cerradas).
+    // Sin comodines recursivos: cada colección se abre por nombre.
+
+    function esMiembro(m) {
+      return request.auth != null
+        && request.auth.uid in get(/databases/$(database)/documents/mundos/$(m)).data.miembros;
+    }
+
+    function esDueno(m, e) {
+      return request.auth != null
+        && get(/databases/$(database)/documents/mundos/$(m)/empresas/$(e)).data.duenoUid == request.auth.uid;
+    }
+
+    match /mundos/{m} {
+      allow read: if request.auth != null && request.auth.uid in resource.data.miembros;
+      allow write: if false;
+
+      // Lo que ve cualquier miembro del mundo.
+      match /lugares/{id} { allow read: if esMiembro(m); }
+      match /mercado/{id} { allow read: if esMiembro(m); }
+      match /personas/{id} { allow read: if esMiembro(m); }
+
+      match /empresas/{e} {
+        allow read: if esMiembro(m);
+        allow write: if false;
+
+        // Lo de la empresa: solo su dueño.
+        match /privado/{id} { allow read: if esDueno(m, e); }
+        match /canales/{id} { allow read: if esDueno(m, e); }
+        match /decisiones/{id} { allow read: if esDueno(m, e); }
+        match /partes/{id} { allow read: if esDueno(m, e); }
+        match /trabajos/{id} { allow read: if esDueno(m, e); }
+        match /activos/{id} { allow read: if esDueno(m, e); }
+        match /legajos/{id} { allow read: if esDueno(m, e); }
+        match /avisos/{id} { allow read: if esDueno(m, e); }
+        match /candidaturas/{id} { allow read: if esDueno(m, e); }
+        match /bitacora/{id} { allow read: if esDueno(m, e); }
+
+        // Los mensajes solo se ven cuando les llegó la señal (la demora de la luz).
+        match /canales/{c}/mensajes/{id} {
+          allow read: if esDueno(m, e) && resource.data.visibleDesde <= request.time;
+        }
+
+        // Las notas del dueño sobre una persona: las escribe él mismo, con campos validados.
+        match /legajos/{p}/notas/{id} {
+          allow read: if esDueno(m, e);
+          allow create: if esDueno(m, e)
+            && request.resource.data.keys().hasOnly(['texto', 'creadoEn'])
+            && request.resource.data.keys().hasAll(['texto', 'creadoEn'])
+            && request.resource.data.texto is string
+            && request.resource.data.texto.size() > 0
+            && request.resource.data.texto.size() <= 500
+            && request.resource.data.creadoEn == request.time;
+        }
+      }
+    }
   }
 }

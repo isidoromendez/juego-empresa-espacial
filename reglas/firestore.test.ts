@@ -1,0 +1,98 @@
+/**
+ * Pruebas de las reglas de Firestore. Necesitan el emulador, así que no corren con
+ * `npm test`: se corren con `npm run test:reglas` (y en la CI).
+ */
+import { readFileSync } from 'node:fs';
+import { assertFails, assertSucceeds, initializeTestEnvironment, type RulesTestEnvironment } from '@firebase/rules-unit-testing';
+import { Timestamp, collection, doc, getDoc, getDocs, setDoc, serverTimestamp } from 'firebase/firestore';
+import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
+
+let env: RulesTestEnvironment;
+
+beforeAll(async () => {
+  env = await initializeTestEnvironment({
+    projectId: 'light-delay-reglas',
+    firestore: { rules: readFileSync('firestore.rules', 'utf8'), host: '127.0.0.1', port: 8080 },
+  });
+});
+afterAll(async () => env.cleanup());
+
+beforeEach(async () => {
+  await env.clearFirestore();
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    const db = ctx.firestore();
+    const base = 'mundos/m1';
+    await setDoc(doc(db, base), { miembros: ['ana', 'beto'] });
+    await setDoc(doc(db, `${base}/nucleo/actual`), { version: 1 });
+    await setDoc(doc(db, `${base}/comandos/c1`), { respuesta: {} });
+    await setDoc(doc(db, `${base}/salida/s1`), { estado: 'pendiente' });
+    await setDoc(doc(db, `${base}/personasPrivado/p1`), { rasgos: { cautela: 0.5 } });
+    await setDoc(doc(db, `${base}/lugares/luna`), { nombre: 'Luna' });
+    await setDoc(doc(db, `${base}/mercado/x`), { precio: 1 });
+    await setDoc(doc(db, `${base}/personas/p1`), { nombre: 'Lucía' });
+    await setDoc(doc(db, `${base}/empresas/e1`), { nombre: 'Transportes Lunares', duenoUid: 'ana' });
+    await setDoc(doc(db, `${base}/empresas/e1/privado/finanzas`), { caja: 1000 });
+    await setDoc(doc(db, `${base}/empresas/e1/legajos/p1`), { nombre: 'Lucía' });
+    await setDoc(doc(db, `${base}/empresas/e1/activos/a1`), { matricula: 'LN-CG-0001' });
+    await setDoc(doc(db, `${base}/empresas/e1/canales/c1`), { titulo: 'x' });
+    await setDoc(doc(db, `${base}/empresas/e1/canales/c1/mensajes/pasado`), { visibleDesde: Timestamp.fromMillis(Date.now() - 60_000) });
+    await setDoc(doc(db, `${base}/empresas/e1/canales/c1/mensajes/futuro`), { visibleDesde: Timestamp.fromMillis(Date.now() + 3_600_000) });
+  });
+});
+
+const como = (uid: string | null) => (uid ? env.authenticatedContext(uid).firestore() : env.unauthenticatedContext().firestore());
+
+describe('mundos', () => {
+  it('la app nunca lee el núcleo, los comandos, la salida ni lo privado de las personas', async () => {
+    const db = como('ana');
+    for (const ruta of ['nucleo/actual', 'comandos/c1', 'salida/s1', 'personasPrivado/p1']) {
+      await assertFails(getDoc(doc(db, `mundos/m1/${ruta}`)));
+    }
+  });
+
+  it('un miembro lee el mundo y lo público; un extraño o anónimo no', async () => {
+    for (const ruta of ['', '/lugares/luna', '/mercado/x', '/personas/p1', '/empresas/e1']) {
+      await assertSucceeds(getDoc(doc(como('beto'), `mundos/m1${ruta}`)));
+      await assertFails(getDoc(doc(como('zoe'), `mundos/m1${ruta}`)));
+      await assertFails(getDoc(doc(como(null), `mundos/m1${ruta}`)));
+    }
+  });
+
+  it('lo privado de la empresa lo lee solo su dueño, no otro miembro', async () => {
+    for (const ruta of ['privado/finanzas', 'legajos/p1', 'activos/a1', 'canales/c1']) {
+      await assertSucceeds(getDoc(doc(como('ana'), `mundos/m1/empresas/e1/${ruta}`)));
+      await assertFails(getDoc(doc(como('beto'), `mundos/m1/empresas/e1/${ruta}`)));
+    }
+  });
+
+  it('los mensajes no se leen antes de que llegue la señal', async () => {
+    const db = como('ana');
+    await assertSucceeds(getDoc(doc(db, 'mundos/m1/empresas/e1/canales/c1/mensajes/pasado')));
+    await assertFails(getDoc(doc(db, 'mundos/m1/empresas/e1/canales/c1/mensajes/futuro')));
+    await assertFails(getDocs(collection(db, 'mundos/m1/empresas/e1/canales/c1/mensajes')));
+  });
+
+  it('nadie escribe desde la app, ni el dueño', async () => {
+    const db = como('ana');
+    await assertFails(setDoc(doc(db, 'mundos/m1/empresas/e1/privado/finanzas'), { caja: 999999 }));
+    await assertFails(setDoc(doc(db, 'mundos/m1/empresas/e1'), { duenoUid: 'ana', nombre: 'x' }));
+    await assertFails(setDoc(doc(db, 'mundos/m1'), { miembros: ['ana', 'zoe'] }));
+  });
+
+  it('el dueño crea notas válidas y no otras', async () => {
+    const nota = (db: ReturnType<typeof como>, datos: Record<string, unknown>, id = 'n1') =>
+      setDoc(doc(db, `mundos/m1/empresas/e1/legajos/p1/notas/${id}`), datos);
+    await assertSucceeds(nota(como('ana'), { texto: 'Siempre llega tarde', creadoEn: serverTimestamp() }));
+    await assertFails(nota(como('beto'), { texto: 'hola', creadoEn: serverTimestamp() }, 'n2'));
+    await assertFails(nota(como('ana'), { texto: '', creadoEn: serverTimestamp() }, 'n3'));
+    await assertFails(nota(como('ana'), { texto: 'x', creadoEn: serverTimestamp(), extra: 1 }, 'n4'));
+  });
+});
+
+describe('usuarios', () => {
+  it('cada uno lee solo lo suyo', async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => setDoc(doc(ctx.firestore(), 'usuarios/ana'), { nombre: 'Ana' }));
+    await assertSucceeds(getDoc(doc(como('ana'), 'usuarios/ana')));
+    await assertFails(getDoc(doc(como('beto'), 'usuarios/ana')));
+  });
+});

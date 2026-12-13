@@ -19,13 +19,16 @@
     "lint": "eslint .",
     "typecheck": "tsc --build",
     "arquitectura": "depcruise packages/motor/src packages/modelo/src functions/src apps/pwa/src --config .dependency-cruiser.cjs",
-    "emuladores": "npx --yes firebase-tools@15 emulators:start --only functions,auth"
+    "emuladores": "npx --yes firebase-tools@15 emulators:start --only functions,auth",
+    "test:reglas": "npx --yes firebase-tools@15 emulators:exec --only firestore --project light-delay-reglas \"vitest run --config vitest.reglas.config.ts\""
   },
   "devDependencies": {
     "@eslint/js": "^9.39.0",
+    "@firebase/rules-unit-testing": "^5.0.2",
     "dependency-cruiser": "^18.9.1",
     "esbuild": "^0.28.2",
     "eslint": "^9.39.0",
+    "firebase": "^12.19.0",
     "typescript": "^5.9.0",
     "typescript-eslint": "^8.46.0",
     "vitest": "^3.2.0"

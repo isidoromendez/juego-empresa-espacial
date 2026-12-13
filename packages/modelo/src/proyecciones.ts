@@ -1,0 +1,66 @@
+/**
+ * Contrato de los documentos de lectura que la PWA ve (proyecciones del núcleo).
+ * Son `strict`: si el motor agrega un campo que no está acá, la validación falla
+ * y nadie lo publica sin querer (por ejemplo algo de lo oculto).
+ */
+import { z } from 'zod';
+
+export const Lugar = z.enum(['tierra', 'orbita-terrestre', 'luna', 'orbita-lunar', 'transito']);
+
+export const EmpresaProyectada = z.strictObject({
+  nombre: z.string().min(1),
+  rubro: z.string().min(1),
+  duenoUid: z.string().nullable(),
+});
+
+export const FinanzasProyectadas = z.strictObject({
+  caja: z.number(),
+  gastoMensual: z.number().min(0),
+  diaPagoSueldos: z.number().int().min(1).max(28),
+  participacionDueno: z.number().min(0).max(1),
+});
+
+export const PersonaProyectada = z.strictObject({
+  nombre: z.string().min(1),
+  puesto: z.string().min(1),
+  empresaId: z.string().nullable(),
+  lugar: Lugar,
+});
+
+export const LegajoProyectado = z.strictObject({
+  nombre: z.string().min(1),
+  puesto: z.string().min(1),
+  sueldo: z.number().min(0),
+  /** La relación con el dueño, en palabras (nunca números). */
+  trato: z.array(z.string()),
+});
+
+export const ActivoProyectado = z.strictObject({
+  matricula: z.string().regex(/^[A-Z]{2}-[A-Z]{2}-\d{4}$/),
+  modelo: z.string().min(1),
+  estado: z.enum(['en-tierra', 'en-viaje', 'en-orbita-lunar', 'en-luna', 'en-mantenimiento']),
+  lugar: Lugar,
+  trayectoria: z
+    .strictObject({
+      salidaMs: z.number(),
+      llegadaMs: z.number(),
+      puntos: z.array(z.strictObject({ tMs: z.number(), posicionKm: z.tuple([z.number(), z.number(), z.number()]) })),
+    })
+    .nullable(),
+});
+
+const RUTAS: readonly (readonly [RegExp, z.ZodType])[] = [
+  [/^empresas\/[^/]+$/, EmpresaProyectada],
+  [/^empresas\/[^/]+\/privado\/finanzas$/, FinanzasProyectadas],
+  [/^empresas\/[^/]+\/legajos\/[^/]+$/, LegajoProyectado],
+  [/^empresas\/[^/]+\/activos\/[^/]+$/, ActivoProyectado],
+  [/^personas\/[^/]+$/, PersonaProyectada],
+];
+
+/** Valida el documento de una proyección según su ruta. Falla si la ruta no está en el contrato. */
+export function validarProyeccion(ruta: string, datos: unknown): { ok: true } | { ok: false; motivo: string } {
+  const esquema = RUTAS.find(([re]) => re.test(ruta))?.[1];
+  if (!esquema) return { ok: false, motivo: `La ruta ${ruta} no está en el contrato` };
+  const r = esquema.safeParse(datos);
+  return r.success ? { ok: true } : { ok: false, motivo: r.error.message };
+}

@@ -12,3 +12,5 @@ export * from './agenda.js';
 export * from './economia.js';
 export * from './trayectoria.js';
 export * from './personas.js';
+export * from './nucleo.js';
+export * from './proyecciones.js';
