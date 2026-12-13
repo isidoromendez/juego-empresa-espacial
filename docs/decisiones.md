@@ -86,3 +86,4 @@ Isidoro aprobó la arquitectura técnica. Detalle en [arquitectura.md](arquitect
 ## Decisiones del 12/12/2026 (mundo del MVP)
 
 - **Un mundo por persona para el MVP** (id `m-{uid}`). Primero se prueba cómo se siente el juego y recién después se va al multijugador. Cambiarlo después es de esfuerzo moderado (el id pasaría a un registro de membresías y habría que ajustar las reglas); migrar mundos existentes cuesta más con cada partida real, y hoy no hay ninguna. Queda como deuda conocida.
+- **Versiones y vuelta atrás (`releases.md`) después del MVP:** primero se llega a la primera versión del MVP y recién entonces se define cómo se publican versiones y cómo se vuelve atrás. Mientras no haya jugadores reales ni problemas de compatibilidad hacia atrás, no hay apuro.
