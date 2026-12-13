@@ -24,6 +24,7 @@ self.addEventListener('push', (evento) => {
       renotify: true,
       icon: '/icons/icon-192.png',
       badge: '/icons/icon-192.png',
+      ...(d.imagen ? { image: d.imagen } : {}),
       data: { enlace: d.enlace ?? '/' },
     }),
   );

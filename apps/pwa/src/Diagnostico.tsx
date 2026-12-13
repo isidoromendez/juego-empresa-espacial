@@ -2,6 +2,8 @@ import { collection, limit, onSnapshot, query } from 'firebase/firestore';
 import { useEffect, useState } from 'react';
 import { ejecutar } from './api.js';
 import { type UsoDelDia, resumir, textoDeCosto, usoDeDocumento } from './costoIA.js';
+import { enLinea } from './conexion.js';
+import { textoDeError } from './errores.js';
 import { db } from './firebase.js';
 
 /** Pantalla de prueba de conexión con el servidor. Se abre con `#diagnostico` en la dirección. */
@@ -45,6 +47,41 @@ function CostoDeIA({ uid }: { uid: string }) {
   );
 }
 
+const LETRAS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const codigoAlAzar = (): string => Array.from(crypto.getRandomValues(new Uint8Array(5)), (b) => LETRAS[b % LETRAS.length]).join('');
+
+/** Manda un aviso push completo (título, texto e imagen) a este usuario; el código al lado del botón lo identifica. */
+function ProbarPush() {
+  const [codigo, setCodigo] = useState(codigoAlAzar);
+  const [estado, setEstado] = useState('');
+  const [enviando, setEnviando] = useState(false);
+  async function mandar() {
+    setEnviando(true);
+    try {
+      const r = await ejecutar({ tipo: 'probarPush', codigo });
+      if (r.tipo !== 'push-probado') throw new Error('Respuesta inesperada');
+      setEstado(r.dispositivos === 0 ? 'No hay dispositivos registrados: activá los avisos primero.' : `Mandado el aviso ${codigo} a ${r.enviados} de ${r.dispositivos} dispositivo(s).`);
+      setCodigo(codigoAlAzar());
+    } catch (e) {
+      setEstado(textoDeError(e, enLinea(), 'No se pudo mandar el aviso de prueba.'));
+    } finally {
+      setEnviando(false);
+    }
+  }
+  return (
+    <section className="bloque" aria-label="Probar aviso push">
+      <h3 className="subtitulo">Probar aviso push</h3>
+      <p>
+        <button type="button" className="boton" onClick={() => void mandar()} disabled={enviando}>
+          {enviando ? 'Mandando…' : 'Mandarme un aviso de prueba'}
+        </button>{' '}
+        <code>{codigo}</code>
+      </p>
+      <p className="vacio">El aviso llega con título, texto, imagen y el mismo código de al lado. {estado}</p>
+    </section>
+  );
+}
+
 export function Diagnostico({ uid }: { uid: string }) {
   const [salida, setSalida] = useState<string>('Sin probar.');
   const [probando, setProbando] = useState(false);
@@ -68,6 +105,7 @@ export function Diagnostico({ uid }: { uid: string }) {
         {probando ? 'Probando…' : 'Probar comando'}
       </button>
       <pre className="diagnostico">{salida}</pre>
+      <ProbarPush />
       <CostoDeIA uid={uid} />
     </>
   );

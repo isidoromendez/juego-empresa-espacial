@@ -420,3 +420,36 @@ describe('primera sesión: bienvenida de Marina y gancho del piloto', () => {
     expect(textoDelGancho(10 * 3_600_000)).toContain('en unos 1 día.');
   });
 });
+
+describe('probar push', () => {
+  const ejecutarConAvisos = (disp: { id: string; token: string }[], invalidos: string[] = []) => {
+    const enviados: { tokens: readonly string[]; titulo: string; imagen?: string; texto: string }[] = [];
+    const quitados: string[] = [];
+    const avisos = {
+      registro: { dispositivos: async () => disp, quitar: async (_u: string, id: string) => void quitados.push(id), zonaHoraria: async () => null, reservarDelDia: async () => true },
+      notificador: { enviar: async (tokens: readonly string[], a: { titulo: string; texto: string; imagen?: string }) => (enviados.push({ tokens, ...a }), { invalidos }) },
+    };
+    return { enviados, quitados, correr: () => ejecutarComando('u1', pedido({ tipo: 'probarPush', codigo: 'AB3KX' }), { reloj: { ahora: () => new Date(T0) }, repositorio: new RepositorioEnMemoria(), huella: huellaSha256, avisos }) };
+  };
+
+  it('manda un aviso completo con el código, título, texto e imagen', async () => {
+    const t = ejecutarConAvisos([{ id: 'd1', token: 'tok1' }]);
+    expect(await t.correr()).toEqual({ tipo: 'push-probado', dispositivos: 1, enviados: 1 });
+    expect(t.enviados[0]!.titulo).toContain('AB3KX');
+    expect(t.enviados[0]!.texto).toContain('AB3KX');
+    expect(t.enviados[0]!.imagen).toMatch(/^https:\/\//);
+  });
+
+  it('quita los dispositivos que FCM da por inválidos y no cuenta su envío', async () => {
+    const t = ejecutarConAvisos([{ id: 'd1', token: 'a' }, { id: 'd2', token: 'b' }], ['b']);
+    expect(await t.correr()).toEqual({ tipo: 'push-probado', dispositivos: 2, enviados: 1 });
+    expect(t.quitados).toEqual(['d2']);
+  });
+
+  it('sin dispositivos no manda nada; el código tiene que ser válido', async () => {
+    const t = ejecutarConAvisos([]);
+    expect(await t.correr()).toEqual({ tipo: 'push-probado', dispositivos: 0, enviados: 0 });
+    expect(t.enviados).toHaveLength(0);
+    await expect(ejecutarComando('u1', pedido({ tipo: 'probarPush', codigo: 'x y' }), { reloj: { ahora: () => new Date(T0) }, repositorio: new RepositorioEnMemoria(), huella: huellaSha256 })).rejects.toThrow();
+  });
+});
