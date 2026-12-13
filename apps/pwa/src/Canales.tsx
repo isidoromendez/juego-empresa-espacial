@@ -1,16 +1,19 @@
 import { EMPRESA_DEL_JUGADOR, mundoDe } from '@light-delay/modelo';
-import { collection, getDocs, onSnapshot, orderBy, query, Timestamp, where } from 'firebase/firestore';
+import { collection, doc, getDocs, onSnapshot, orderBy, query, Timestamp, where } from 'firebase/firestore';
 import { useEffect, useRef, useState } from 'react';
 import { ejecutar } from './api.js';
 import { type MensajeVista, esperandoRespuesta, estadoDeMensaje, respuestaMinimaMs, segundosParaAck, textoDuracion, unirMensajes } from './canal.js';
 import { db } from './firebase.js';
 import { NOMBRE_DE_LUGAR, type Lugar } from './mapa.js';
+import { type TrayectoriaDeNave, telemetriaDe } from '@light-delay/modelo';
 
 interface Canal {
   id: string;
   titulo: string;
   subtitulo: string;
   lugar: Lugar;
+  tipo: 'persona' | 'puente' | 'telemetria' | 'alertas';
+  activoId: string | null;
 }
 
 const base = (uid: string) => `mundos/${mundoDe(uid)}/empresas/${EMPRESA_DEL_JUGADOR}/canales`;
@@ -33,6 +36,8 @@ export function Canales({ uid }: { uid: string }) {
               titulo: String(d.get('titulo')),
               subtitulo: String(d.get('subtitulo')),
               lugar: d.get('lugar') as Lugar,
+              tipo: (d.get('tipo') as Canal['tipo'] | undefined) ?? 'persona',
+              activoId: (d.get('activoId') as string | undefined) ?? null,
             })),
           ),
         () => setCanales([]),
@@ -43,6 +48,8 @@ export function Canales({ uid }: { uid: string }) {
   if (canales === null) return <p className="vacio">Cargando…</p>;
   if (canales.length === 0) return <p className="vacio">Sin canales abiertos todavía.</p>;
   const canal = canales.find((c) => c.id === abierto);
+  if (canal?.tipo === 'telemetria' && canal.activoId) return <CanalDeTelemetria uid={uid} canal={canal} activoId={canal.activoId} volver={() => setAbierto(null)} />;
+  if (canal && canal.tipo !== 'persona') return <CanalDeNave canal={canal} volver={() => setAbierto(null)} />;
   if (canal) return <Conversacion uid={uid} canal={canal} volver={() => setAbierto(null)} />;
 
   return (
@@ -173,6 +180,70 @@ function Conversacion({ uid, canal, volver }: { uid: string; canal: Canal; volve
         </button>
         {error && <p className="error">{error}</p>}
       </form>
+    </>
+  );
+}
+
+function CanalDeNave({ canal, volver }: { canal: Canal; volver: () => void }) {
+  return (
+    <>
+      <button type="button" className="boton" onClick={volver}>
+        Volver
+      </button>
+      <h2 className="subtitulo" style={{ marginTop: 16 }}>{canal.titulo}</h2>
+      <p className="vacio">{canal.subtitulo}</p>
+      <p className="vacio" style={{ marginTop: 12 }}>
+        {canal.tipo === 'alertas' ? 'Sin alertas.' : 'Sin novedades del puente.'}
+      </p>
+    </>
+  );
+}
+
+/** Telemetría "en vivo": se calcula en el celular a partir de la trayectoria y la hora; no se guarda nada por segundo. */
+function CanalDeTelemetria({ uid, canal, activoId, volver }: { uid: string; canal: Canal; activoId: string; volver: () => void }) {
+  const [nave, setNave] = useState<{ matricula: string; lugar: Lugar; trayectoria: TrayectoriaDeNave | null } | null>(null);
+  const [ahora, setAhora] = useState(Date.now());
+
+  useEffect(() => {
+    const baja = onSnapshot(doc(db, `mundos/${mundoDe(uid)}/empresas/${EMPRESA_DEL_JUGADOR}/activos/${activoId}`), (d) =>
+      setNave(d.exists() ? { matricula: String(d.get('matricula')), lugar: d.get('lugar') as Lugar, trayectoria: (d.get('trayectoria') as TrayectoriaDeNave | null) ?? null } : null),
+    );
+    const reloj = setInterval(() => setAhora(Date.now()), 1000);
+    return () => {
+      baja();
+      clearInterval(reloj);
+    };
+  }, [uid, activoId]);
+
+  // La señal viaja: lo que se ve es lo que pasaba hace Δt.
+  const t = nave ? telemetriaDe(nave.matricula, nave.lugar, nave.trayectoria, ahora - telemetriaDe(nave.matricula, nave.lugar, nave.trayectoria, ahora).demoraMs) : null;
+  const fmt = (n: number, d = 0) => n.toLocaleString('es-AR', { maximumFractionDigits: d });
+  return (
+    <>
+      <button type="button" className="boton" onClick={volver}>
+        Volver
+      </button>
+      <h2 className="subtitulo" style={{ marginTop: 16 }}>{canal.titulo}</h2>
+      <p className="vacio">{canal.subtitulo}</p>
+      {t ? (
+        <dl className="datos" style={{ marginTop: 12 }}>
+          <dt>Δt</dt>
+          <dd>−{textoDuracion(t.demoraMs)}</dd>
+          <dt>Distancia a la Tierra</dt>
+          <dd>{fmt(t.distanciaTierraKm)} km</dd>
+          <dt>Velocidad</dt>
+          <dd>{fmt(t.velocidadKmS, 2)} km/s</dd>
+          <dt>Combustible</dt>
+          <dd>{fmt(t.combustiblePct, 1)} %</dd>
+          <dt>Temp. casco</dt>
+          <dd>{t.temperaturaCasco} °C</dd>
+          <dt>Temp. motor</dt>
+          <dd>{t.temperaturaMotor} °C</dd>
+        </dl>
+      ) : (
+        <p className="vacio">Sin datos de la nave.</p>
+      )}
+      <p className="vacio" style={{ marginTop: 12 }}>Lo que ves es lo que pasaba hace Δt: la señal tarda en llegar.</p>
     </>
   );
 }

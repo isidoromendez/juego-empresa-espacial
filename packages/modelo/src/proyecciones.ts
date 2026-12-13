@@ -49,12 +49,16 @@ export const ActivoProyectado = z.strictObject({
     .nullable(),
 });
 
-export const CanalProyectado = z.strictObject({
-  titulo: z.string().min(1),
-  subtitulo: z.string(),
-  personaId: z.string().min(1),
-  lugar: Lugar,
-});
+export const CanalProyectado = z.discriminatedUnion('tipo', [
+  z.strictObject({ tipo: z.literal('persona'), titulo: z.string().min(1), subtitulo: z.string(), personaId: z.string().min(1), lugar: Lugar }),
+  z.strictObject({
+    tipo: z.enum(['puente', 'telemetria', 'alertas']),
+    titulo: z.string().min(1),
+    subtitulo: z.string(),
+    activoId: z.string().min(1),
+    lugar: Lugar,
+  }),
+]);
 
 /** Mensaje de un canal (anexo, no proyección): lo escribe el servidor y la app lo lee cuando llega su hora.
  *  En Firestore `visibleDesde` se guarda como marca de tiempo; acá va en ms. */

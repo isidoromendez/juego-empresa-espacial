@@ -23,13 +23,16 @@ async function conPartida() {
 const docs = (repo: RepositorioEnMemoria) => repo.mundos.get(mundoDe('u1'))!.documentos;
 
 describe('canales', () => {
-  it('la partida trae un canal por cada persona con la que se puede hablar', async () => {
+  it('la partida trae un canal por cada persona con la que se puede hablar y tres por nave', async () => {
     const repo = await conPartida();
     const canales = [...repo.mundos.get(mundoDe('u1'))!.proyecciones.keys()].filter((r) => r.includes('/canales/'));
     expect(canales.sort()).toEqual([
       'empresas/e-jugador/canales/c-p-orbital',
       'empresas/e-jugador/canales/c-p-piloto',
       'empresas/e-jugador/canales/c-p-selene',
+      'empresas/e-jugador/canales/n-a-nave-alertas',
+      'empresas/e-jugador/canales/n-a-nave-puente',
+      'empresas/e-jugador/canales/n-a-nave-telemetria',
     ]);
     for (const [ruta, datos] of repo.mundos.get(mundoDe('u1'))!.proyecciones) expect(validarProyeccion(ruta, datos), ruta).toEqual({ ok: true });
   });
