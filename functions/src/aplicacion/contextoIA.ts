@@ -55,7 +55,11 @@ export function hechosDelMundo(nucleo: Nucleo): string {
     .sort((a, b) => a.id.localeCompare(b.id))
     .map((a) => `${a.modelo} ${a.matricula} (${ESTADOS[a.estado] ?? a.estado})`);
   const flota = naves.length ? `la flota del jefe es ${naves.join(', ')}` : 'el jefe todavía no tiene naves';
-  return `${flota}. No hay otros cargueros, lanzamientos ni cargas programados en este momento.`;
+  const avisos = Object.values(nucleo.mundo.avisos ?? {})
+    .filter((a) => a.empresaId === EMPRESA_DEL_JUGADOR)
+    .map((a) => `aviso de ${a.puesto.toLowerCase()} ${a.estado === 'abierto' ? 'abierto' : 'cerrado'} (${a.recibidos} de ${a.esperados} candidatos recibidos)`);
+  const contratacion = avisos.length ? `Contratación: ${avisos.join('; ')}.` : 'Contratación: no hay avisos publicados.';
+  return `${flota}. ${contratacion} No hay otros cargueros, lanzamientos ni cargas programados en este momento.`;
 }
 
 /** Usuario: lo variable. `recientes` son los últimos mensajes de la conversación, del más viejo al más nuevo. */
