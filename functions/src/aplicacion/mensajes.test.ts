@@ -249,3 +249,36 @@ describe('informe de RRHH', () => {
     await expect(pedirInforme(repo, 'p-piloto')).rejects.toMatchObject({ codigo: 'pedido-invalido' });
   });
 });
+
+describe('contratar y despedir (comandos)', () => {
+  const conCandidatos = async () => {
+    const repo = await conPartida();
+    await run(repo, { tipo: 'publicarAviso', puesto: 'Piloto' });
+    await run(repo, { tipo: 'abrirSesion' }, pedido({ tipo: 'abrirSesion' }), T0 + 48 * 3_600_000);
+    const id = [...repo.mundos.get(mundoDe('u1'))!.proyecciones.keys()].find((r) => r.includes('/candidaturas/'))!.split('/').pop()!;
+    return { repo, id };
+  };
+  const gasto = (repo: RepositorioEnMemoria) => (repo.mundos.get(mundoDe('u1'))!.proyecciones.get('empresas/e-jugador/privado/finanzas') as { gastoMensual: number }).gastoMensual;
+
+  it('contratar: el sueldo aparece en el gasto mensual y el legajo en el equipo', async () => {
+    const { repo, id } = await conCandidatos();
+    const antes = gasto(repo);
+    const r = (await run(repo, { tipo: 'contratar', candidatoId: id }, pedido({ tipo: 'contratar', candidatoId: id }), T0 + 48 * 3_600_000)) as { tipo: string; sueldo: number };
+    expect(r.tipo).toBe('contratado');
+    expect(gasto(repo)).toBe(antes + r.sueldo);
+    const m = repo.mundos.get(mundoDe('u1'))!;
+    expect(validarProyeccion(`empresas/e-jugador/legajos/${id}`, m.proyecciones.get(`empresas/e-jugador/legajos/${id}`))).toEqual({ ok: true });
+    expect([...m.proyecciones.keys()].some((k) => k.includes('/candidaturas/'))).toBe(false);
+    await expect(run(repo, { tipo: 'contratar', candidatoId: id })).rejects.toMatchObject({ codigo: 'pedido-invalido' }); // ya no es candidato
+  });
+
+  it('despedir: baja el gasto, se paga la indemnización y desaparece el legajo', async () => {
+    const repo = await conPartida();
+    const antes = gasto(repo);
+    const r = (await run(repo, { tipo: 'despedir', personaId: 'p-piloto' })) as { tipo: string; indemnizacion: number };
+    expect(r).toMatchObject({ tipo: 'despedido', indemnizacion: 6_000 });
+    expect(gasto(repo)).toBe(antes - 6_000);
+    expect(repo.mundos.get(mundoDe('u1'))!.proyecciones.has('empresas/e-jugador/legajos/p-piloto')).toBe(false);
+    await expect(run(repo, { tipo: 'despedir', personaId: 'p-piloto' })).rejects.toMatchObject({ codigo: 'pedido-invalido' });
+  });
+});

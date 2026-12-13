@@ -79,7 +79,7 @@ Lo hace Isidoro porque requiere su cuenta o un medio de pago:
 |---|---|---|
 | 5.1 | RRHH publica un aviso; el motor programa 3 candidaturas | Aparecen 3 candidatos con el tiempo (hecho: por ahora publica el dueño desde Equipo; la jefa de RRHH que lo haga por él llega con el 5.2) |
 | 5.2 | Informe de RRHH por IA y charla completa a pedido | El informe insinúa el defecto oculto si RRHH es buena (hecho el informe: Marina Soler, jefa de RRHH, nota el defecto si su empatía y disciplina promedian 0,55 o más, y la IA lo redacta sin ver rasgos ni defectos; falta la charla completa a pedido) |
-| 5.3 | Contratar y despedir, con efectos en la caja y en el equipo | El sueldo nuevo aparece en el gasto mensual |
+| 5.3 | Contratar y despedir, con efectos en la caja y en el equipo | El sueldo nuevo aparece en el gasto mensual (hecho: al contratar se descartan los otros candidatos del aviso; al despedir se paga un mes de indemnización, (propuesta)) |
 
 ## Etapa 6 — Trabajos y decisiones
 

@@ -6,10 +6,10 @@
  */
 import { type Manejador, type NuevoEvento, agendar } from './agenda.js';
 import { type EstadoAzar, enteroEntre, siguiente } from './azar.js';
-import { PARAMETROS_ECONOMIA } from './economia.js';
+import { type Movimiento, PARAMETROS_ECONOMIA } from './economia.js';
 import type { Ubicacion } from './espacio.js';
 import type { Aviso, DatosMundo, Nucleo, Persona } from './nucleo.js';
-import { generarDefectos, generarRasgos } from './personas.js';
+import { RELACION_INICIAL, ajustarRelacion, generarDefectos, generarRasgos } from './personas.js';
 
 export const CANDIDATURA = 'candidatura';
 
@@ -105,3 +105,88 @@ export const manejadorCandidatura: Manejador<DatosMundo> = ({ mundo, evento, aza
   };
 };
 
+
+export class PersonalInvalido extends Error {
+  constructor(mensaje: string) {
+    super(mensaje);
+    this.name = 'PersonalInvalido';
+  }
+}
+
+/**
+ * Contrata a un candidato: pasa a trabajar en la empresa, su sueldo entra al gasto mensual y
+ * el aviso de donde salió se cierra (los demás candidatos de ese aviso quedan descartados).
+ */
+export function contratar(nucleo: Nucleo, empresaId: string, candidatoId: string): { readonly nucleo: Nucleo; readonly sueldo: number } {
+  const c = nucleo.mundo.personas[candidatoId];
+  const empresa = nucleo.mundo.empresas[empresaId];
+  if (!empresa || empresa.duenoUid === null) throw new PersonalInvalido('Esa empresa no puede contratar.');
+  if (!c?.candidatura || c.candidatura.empresaId !== empresaId) throw new PersonalInvalido('Ese candidato no existe.');
+  const { avisoId, sueldoPedido } = c.candidatura;
+  const { candidatura: _quitada, ...sinCandidatura } = c;
+  void _quitada;
+  const contratado: Persona = { ...sinCandidatura, empresaId, relaciones: { [empresaId]: RELACION_INICIAL } };
+  const personas: Record<string, Persona> = {};
+  for (const [id, p] of Object.entries(nucleo.mundo.personas)) {
+    if (id !== candidatoId && p.candidatura?.avisoId === avisoId) continue; // descartado: otro candidato del mismo aviso
+    personas[id] = id === candidatoId ? contratado : p;
+  }
+  const avisos = avisosDe(nucleo.mundo);
+  const aviso = avisos[avisoId];
+  return {
+    nucleo: {
+      ...nucleo,
+      mundo: {
+        ...nucleo.mundo,
+        personas,
+        avisos: aviso ? { ...avisos, [avisoId]: { ...aviso, estado: 'cerrado' } } : avisos,
+        empresas: {
+          ...nucleo.mundo.empresas,
+          [empresaId]: { ...empresa, finanzas: { ...empresa.finanzas, sueldos: [...empresa.finanzas.sueldos, { id: candidatoId, mensual: sueldoPedido }] } },
+        },
+      },
+    },
+    sueldo: sueldoPedido,
+  };
+}
+
+/** (propuesta) Al despedir se paga un mes de sueldo de indemnización, en el acto. */
+export const MESES_DE_INDEMNIZACION = 1;
+
+/**
+ * Despide a una persona del equipo: deja de cobrar, se le paga la indemnización de la caja y
+ * queda independiente, con la relación resentida (un roce más y algo menos de confianza).
+ */
+export function despedir(
+  nucleo: Nucleo,
+  empresaId: string,
+  personaId: string,
+): { readonly nucleo: Nucleo; readonly indemnizacion: number; readonly movimientos: readonly Movimiento[] } {
+  const p = nucleo.mundo.personas[personaId];
+  const empresa = nucleo.mundo.empresas[empresaId];
+  if (!empresa || empresa.duenoUid === null) throw new PersonalInvalido('Esa empresa no puede despedir.');
+  if (!p || p.empresaId !== empresaId) throw new PersonalInvalido('Esa persona no trabaja en tu empresa.');
+  const sueldo = empresa.finanzas.sueldos.find((s) => s.id === personaId)?.mensual ?? 0;
+  const indemnizacion = sueldo * MESES_DE_INDEMNIZACION;
+  const relacion = ajustarRelacion(p.relaciones[empresaId] ?? RELACION_INICIAL, { roces: 0.1, confianza: -0.1 });
+  const salida: Persona = { ...p, empresaId: null, relaciones: { ...p.relaciones, [empresaId]: relacion } };
+  const movimientos: readonly Movimiento[] = indemnizacion > 0 ? [{ concepto: 'indemnizacion', monto: -indemnizacion }] : [];
+  return {
+    nucleo: {
+      ...nucleo,
+      mundo: {
+        ...nucleo.mundo,
+        personas: { ...nucleo.mundo.personas, [personaId]: salida },
+        empresas: {
+          ...nucleo.mundo.empresas,
+          [empresaId]: {
+            ...empresa,
+            finanzas: { ...empresa.finanzas, caja: empresa.finanzas.caja - indemnizacion, sueldos: empresa.finanzas.sueldos.filter((s) => s.id !== personaId) },
+          },
+        },
+      },
+    },
+    indemnizacion,
+    movimientos,
+  };
+}
