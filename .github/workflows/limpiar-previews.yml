@@ -24,7 +24,11 @@ jobs:
         run: |
           printf '%s' "$FIREBASE_SERVICE_ACCOUNT" > "$RUNNER_TEMP/cuenta.json"
           export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/cuenta.json"
-          npx -y firebase-tools@latest hosting:channel:list --project light-delay --json > "$RUNNER_TEMP/canales.json"
+          if ! npx -y firebase-tools@latest hosting:channel:list --project light-delay --site light-delay --json > "$RUNNER_TEMP/canales.json" 2> "$RUNNER_TEMP/error.txt"; then
+            echo "No se pudo listar los canales:"; cat "$RUNNER_TEMP/canales.json" "$RUNNER_TEMP/error.txt"
+            rm -f "$RUNNER_TEMP/cuenta.json"
+            exit 1
+          fi
           if [ "${{ github.event_name }}" = "pull_request" ]; then
             filtro="pr${{ github.event.pull_request.number }}-"
           else
@@ -32,6 +36,6 @@ jobs:
           fi
           for id in $(jq -r '.result.channels[]?.name | split("/") | last' "$RUNNER_TEMP/canales.json" | grep "^$filtro" || true); do
             echo "Borrando $id"
-            npx -y firebase-tools@latest hosting:channel:delete "$id" --project light-delay --force || true
+            npx -y firebase-tools@latest hosting:channel:delete "$id" --project light-delay --site light-delay --force || echo "No se pudo borrar $id"
           done
           rm -f "$RUNNER_TEMP/cuenta.json"
