@@ -3,7 +3,7 @@ import { collection, doc, onSnapshot } from 'firebase/firestore';
 import { useEffect, useState } from 'react';
 import { ejecutar } from './api.js';
 import { db } from './firebase.js';
-import { type Lugar, MAPA, NOMBRE_DE_LUGAR, type TrayectoriaVista, mesesDeCajaVista, posicionEnMapa, textoCreditos, textoMeses } from './mapa.js';
+import { type Lugar, MAPA, NOMBRE_DE_LUGAR, type TrayectoriaVista, mesesDeCajaVista, posicionEnMapa, progresoDelViaje, textoCreditos, textoMeses } from './mapa.js';
 
 interface Empresa {
   nombre: string;
@@ -37,7 +37,20 @@ interface Trabajo {
 interface Piloto {
   id: string;
   nombre: string;
+  sueldo: number;
 }
+
+/** (propuesta) Impuesto automático del 10 % y costo del viaje: 6 días de alquiler de la nave y de sueldo del piloto. */
+const IMPUESTO = 0.1;
+const ALQUILER_NAVE_CHICA = 20_000;
+const DIAS_DE_VIAJE = 6;
+
+const textoCuenta = (ms: number): string => {
+  const m = Math.max(0, Math.floor(ms / 60_000));
+  const d = Math.floor(m / 1440);
+  const h = Math.floor((m % 1440) / 60);
+  return d > 0 ? `${d} d ${h} h` : `${h} h ${m % 60} min`;
+};
 
 const textoHoras = (ms: number): string => {
   const h = Math.max(0, Math.round(ms / 3_600_000));
@@ -45,6 +58,34 @@ const textoHoras = (ms: number): string => {
 };
 
 /** Pedidos de clientes (PR 6.1): se aceptan eligiendo una nave en la Tierra y un piloto libre. */
+function DetalleDeOperacion({ t, naves, pilotos, ahora, cerrar }: { t: Trabajo; naves: Nave[]; pilotos: Piloto[]; ahora: number; cerrar: () => void }) {
+  const nave = naves.find((n) => n.id === t.activoId);
+  const piloto = pilotos.find((p) => p.id === t.pilotoId);
+  const progreso = nave ? progresoDelViaje(nave.trayectoria, ahora) : 0;
+  const neto = Math.round(t.pago * (1 - IMPUESTO));
+  const costo = Math.round(((ALQUILER_NAVE_CHICA + (piloto?.sueldo ?? 0)) * DIAS_DE_VIAJE) / 30);
+  const margen = neto - costo;
+  return (
+    <div className="formulario" aria-label="Detalle de la operación">
+      <strong>{t.carga}</strong>
+      <span className="vacio">
+        {t.kg} kg · {t.cliente} · {nave ? `${nave.matricula}` : 'nave'}{piloto ? ` · ${piloto.nombre}` : ''}
+      </span>
+      {nave?.lugar === 'transito' && t.llegadaMs ? (
+        <>
+          <progress max={1} value={progreso} aria-label="Progreso del viaje" />
+          <span>{Math.round(progreso * 100)} % del viaje · llega en {textoCuenta(t.llegadaMs - ahora)}</span>
+        </>
+      ) : (
+        <span>{t.llegadaMs && t.llegadaMs > ahora ? `Llega en ${textoCuenta(t.llegadaMs - ahora)}` : 'Ya llegó.'}</span>
+      )}
+      <span>Paga {textoCreditos(t.pago)} · neto {textoCreditos(neto)} (con el 10 % de impuesto)</span>
+      <span>Costo estimado del viaje {textoCreditos(costo)} · margen {textoCreditos(margen)}</span>
+      <button type="button" className="boton" onClick={cerrar}>Cerrar</button>
+    </div>
+  );
+}
+
 function Pedidos({ uid, naves, ahora }: { uid: string; naves: Nave[]; ahora: number }) {
   const [trabajos, setTrabajos] = useState<Trabajo[]>([]);
   const [pilotos, setPilotos] = useState<Piloto[]>([]);
@@ -53,6 +94,7 @@ function Pedidos({ uid, naves, ahora }: { uid: string; naves: Nave[]; ahora: num
   const [piloto, setPiloto] = useState('');
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [detalle, setDetalle] = useState<string | null>(null);
   const base = `mundos/${mundoDe(uid)}/empresas/${EMPRESA_DEL_JUGADOR}`;
 
   useEffect(() => {
@@ -78,7 +120,7 @@ function Pedidos({ uid, naves, ahora }: { uid: string; naves: Nave[]; ahora: num
       ),
       onSnapshot(
         collection(db, `${base}/legajos`),
-        (q) => setPilotos(q.docs.filter((d) => d.get('puesto') === 'Piloto').map((d) => ({ id: d.id, nombre: String(d.get('nombre')) }))),
+        (q) => setPilotos(q.docs.filter((d) => d.get('puesto') === 'Piloto').map((d) => ({ id: d.id, nombre: String(d.get('nombre')), sueldo: Number(d.get('sueldo')) }))),
         () => setPilotos([]),
       ),
     ];
@@ -163,7 +205,13 @@ function Pedidos({ uid, naves, ahora }: { uid: string; naves: Nave[]; ahora: num
           <ul className="lista">
             {enCurso.map((t) => (
               <li key={t.id} className="pedido">
-                {t.carga} · {t.kg} kg <span className="vacio">· llega en {t.llegadaMs ? textoHoras(t.llegadaMs - ahora) : '?'} · {textoCreditos(t.pago)}</span>
+                {detalle === t.id ? (
+                  <DetalleDeOperacion t={t} naves={naves} pilotos={pilotos} ahora={ahora} cerrar={() => setDetalle(null)} />
+                ) : (
+                  <button type="button" className="boton" onClick={() => setDetalle(t.id)}>
+                    {t.carga} · {t.kg} kg · llega en {t.llegadaMs ? textoHoras(t.llegadaMs - ahora) : '?'}
+                  </button>
+                )}
               </li>
             ))}
           </ul>
