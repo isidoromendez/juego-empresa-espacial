@@ -1,0 +1,22 @@
+import { type Firestore, FieldValue } from 'firebase-admin/firestore';
+import type { CuotaIA } from '../../puertos/cuotaIA.js';
+
+/** Contador en `usuarios/{uid}/usoIA/{día}` (solo el servidor lo toca: las reglas lo niegan). */
+export class CuotaFirestore implements CuotaIA {
+  constructor(private readonly db: Firestore) {}
+  private ref(uid: string, dia: string) {
+    return this.db.doc(`usuarios/${uid}/usoIA/${dia}`);
+  }
+  reservar(uid: string, dia: string, limite: number): Promise<boolean> {
+    const ref = this.ref(uid, dia);
+    return this.db.runTransaction(async (tx) => {
+      const n = ((await tx.get(ref)).data()?.['llamadas'] as number | undefined) ?? 0;
+      if (n >= limite) return false;
+      tx.set(ref, { llamadas: n + 1 }, { merge: true });
+      return true;
+    });
+  }
+  async devolver(uid: string, dia: string): Promise<void> {
+    await this.ref(uid, dia).set({ llamadas: FieldValue.increment(-1) }, { merge: true });
+  }
+}

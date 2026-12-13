@@ -71,7 +71,7 @@ Lo hace Isidoro porque requiere su cuenta o un medio de pago:
 | 4.2 | Agente que contesta con personalidad, relación en palabras y memoria | Dos agentes distintos contestan distinto a lo mismo (parcial: contexto por persona con rasgos, defectos y trato en palabras, probado con el modelo falso; falta la memoria y probar con Gemini) |
 | 4.3 | Acciones propuestas por la IA y validadas por el motor | Pedirle al capitán algo fuera de su autoridad no cambia la caja (hecho: el motor valida cada propuesta; sin autoridad no cambia la caja) |
 | 4.4 | Redacción diferida ("RX · DECODIFICANDO") | Un evento sin abrir no gasta IA; al abrir el canal se redacta |
-| 4.5 | Cuota diaria y respuestas de plantilla al superarla | Pasado el límite el juego sigue sin IA |
+| 4.5 | Cuota diaria y respuestas de plantilla al superarla | Pasado el límite el juego sigue sin IA (hecho: 100 llamadas por jugador y por día, (propuesta); se devuelve el cupo si la llamada falla) |
 
 ## Etapa 5 — Contratación
 

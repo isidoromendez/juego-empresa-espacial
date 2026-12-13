@@ -1,10 +1,12 @@
 import { PedidoComando, type RespuestaComando, mundoDe } from '@light-delay/modelo';
 import { EMPRESA_DEL_JUGADOR, type Json, aplicarPropuestas, crearPartida, migrar, personaDeCanal, planificarMensaje } from '@light-delay/motor';
 import type { Huella } from '../puertos/huella.js';
+import type { CuotaIA } from '../puertos/cuotaIA.js';
 import type { ModeloIA } from '../puertos/modeloIA.js';
 import type { Reloj } from '../puertos/reloj.js';
 import type { RepositorioMundo } from '../puertos/repositorioMundo.js';
 import { operacionDeAvance } from './avance.js';
+import { CONFIGURACION_POR_DEFECTO } from './configuracion.js';
 import { EsquemaRespuesta, type RespuestaIA, SISTEMA_RESPONDER, usuarioParaResponder } from './contextoIA.js';
 import { MundoInexistente, crearEnUnidad, ejecutarEnUnidad } from './unidadDeTrabajo.js';
 
@@ -27,6 +29,9 @@ export interface Dependencias {
   huella: Huella;
   /** Si no hay modelo (o falla), las respuestas salen de plantillas del motor. */
   modelo?: ModeloIA;
+  /** Sin cuota, la IA no tiene límite diario. */
+  cuota?: CuotaIA;
+  cuotaDiariaIA?: number;
 }
 
 /** Semilla del azar derivada de la clave de idempotencia: reintentar da el mismo mundo. */
@@ -39,15 +44,22 @@ const ESPERA_MAXIMA_IA_MS = 15_000;
 /** Pide la respuesta a la IA fuera de toda transacción. Si no hay modelo, falla o tarda, devuelve `null` y se usa la plantilla. */
 async function respuestaDeIA(deps: Dependencias, uid: string, personaId: string, texto: string, idempotencia: string): Promise<{ r: RespuestaIA; uso: unknown } | null> {
   if (!deps.modelo) return null;
+  const dia = deps.reloj.ahora().toISOString().slice(0, 10);
+  let reservada = false;
   try {
     const previo = await deps.repositorio.transaccion(mundoDe(uid), async (tx) => ({ comando: await tx.leerComando(idempotencia), nucleo: await tx.leerNucleo() }));
     if (previo.comando || !previo.nucleo) return null; // ya procesado (no se gasta IA) o sin mundo
+    if (deps.cuota) {
+      if (!(await deps.cuota.reservar(uid, dia, deps.cuotaDiariaIA ?? CONFIGURACION_POR_DEFECTO.cuotaDiariaIA))) return null; // sin cupo: plantilla
+      reservada = true;
+    }
     const nucleo = migrar(previo.nucleo.guardado);
     const pedido = { tarea: 'responder' as const, sistema: SISTEMA_RESPONDER, usuario: usuarioParaResponder(nucleo, personaId, texto), esquema: EsquemaRespuesta, limiteTokensSalida: 300 };
     const timeout = new Promise<never>((_, rechazar) => setTimeout(() => rechazar(new Error('La IA tardó demasiado')), ESPERA_MAXIMA_IA_MS));
     const { salida, uso } = await Promise.race([deps.modelo.generar(pedido), timeout]);
     return { r: salida, uso };
   } catch {
+    if (reservada) await deps.cuota?.devolver(uid, dia).catch(() => undefined); // la llamada falló: el cupo no se gasta
     return null;
   }
 }

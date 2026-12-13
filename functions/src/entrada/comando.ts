@@ -4,6 +4,7 @@ import { defineSecret } from 'firebase-functions/params';
 import { HttpsError, onCall } from 'firebase-functions/v2/https';
 import { ModeloGemini } from '../adaptadores/genkit/modeloGemini.js';
 import { ErrorDeComando, ejecutarComando } from '../aplicacion/ejecutarComando.js';
+import { CuotaFirestore } from '../adaptadores/firestore/cuotaFirestore.js';
 import { RepositorioFirestore } from '../adaptadores/firestore/repositorioFirestore.js';
 import { huellaSha256 } from '../adaptadores/huella/sha256.js';
 import { relojDelSistema } from '../adaptadores/reloj/relojDelSistema.js';
@@ -21,6 +22,7 @@ export const comando = onCall(
         reloj: relojDelSistema,
         repositorio: new RepositorioFirestore(getFirestore()),
         huella: huellaSha256,
+        cuota: new CuotaFirestore(getFirestore()),
         modelo: new ModeloGemini(() => GEMINI_API_KEY.value()),
       });
     } catch (e) {
