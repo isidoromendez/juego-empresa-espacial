@@ -21,7 +21,7 @@ const CLAVE_RECAPTCHA = '6LcRNUYuAAAAAJUeTGiKBXr9p2K5QuOWURbGdHo4';
 
 /** Clave pública de Web Push (la de "Certificados push web" en Cloud Messaging, en la consola de Firebase).
  *  No es un secreto. Mientras esté vacía, la PWA no ofrece activar los avisos. */
-export const CLAVE_VAPID = '';
+export const CLAVE_VAPID = 'BGHYiWdO15ZISwuZ-gKV7inZPUtrnTvretpivICwtc9zdcTE-SDv1aRaR1I8baY7asxDY_B2uluAJTwx7Fw6FB8';
 
 /** Contra los emuladores (`npm run emuladores`) se trabaja con `VITE_EMULADORES=true`. */
 const usaEmuladores = import.meta.env.VITE_EMULADORES === 'true';

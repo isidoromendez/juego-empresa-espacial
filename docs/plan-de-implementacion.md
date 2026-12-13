@@ -96,7 +96,7 @@ Lo hace Isidoro porque requiere su cuenta o un medio de pago:
 | PR | Qué | Listo cuando |
 |---|---|---|
 | 7.1 | Hoy: parte de la mano derecha y decisiones por urgencia; hora Tierra / día de operación | Una sesión típica de 3–10 minutos se puede jugar entera desde Hoy (hecho 13/12/2026: parte, hora Tierra y decisiones por urgencia) |
-| 7.2 | Push con FCM desde la bandeja de salida: política de avisos (tope, agrupado, silencio), tokens, guía de instalación en iPhone | Me llega el aviso de la avería con la app cerrada (servidor y PWA hechos 13/12/2026; falta generar la clave pública de Web Push para activarlo) |
+| 7.2 | Push con FCM desde la bandeja de salida: política de avisos (tope, agrupado, silencio), tokens, guía de instalación en iPhone | Me llega el aviso de la avería con la app cerrada (servidor y PWA hechos 13/12/2026; clave pública de Web Push generada) |
 
 ## Etapa 8 — Primera sesión y pruebas del MVP
 

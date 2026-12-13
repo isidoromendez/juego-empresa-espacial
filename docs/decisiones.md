@@ -161,4 +161,4 @@ Isidoro aprobó la arquitectura técnica. Detalle en [arquitectura.md](arquitect
 
 - **(propuesta)** La app tiene un service worker propio que precarga la app y muestra los avisos. Tocar un aviso abre la app en la pestaña que corresponde (por ejemplo Hoy para una decisión).
 - **(propuesta)** En Hoy hay una sección "Avisos" con un botón para activarlos en ese dispositivo. En iPhone explica cómo instalar la app en la pantalla de inicio (hace falta iOS 16.4 o más).
-- **Pendiente de Isidoro:** generar en la consola de Firebase la clave pública de Web Push y ponerla en `CLAVE_VAPID` de `apps/pwa/src/firebase.ts`. Hasta entonces la sección dice que los avisos todavía no están disponibles.
+- La clave pública de Web Push se generó el 13/12/2026 en la consola de Firebase (Cloud Messaging) y está en `CLAVE_VAPID` de `apps/pwa/src/firebase.ts`. Es pública, no un secreto.
