@@ -24,7 +24,7 @@ jobs:
         run: |
           printf '%s' "$FIREBASE_SERVICE_ACCOUNT" > "$RUNNER_TEMP/cuenta.json"
           export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/cuenta.json"
-          npx -y firebase-tools@latest hosting:channel:list --project light-delay --json > "$RUNNER_TEMP/canales.json"
+          npx -y firebase-tools@latest hosting:channel:list --project light-delay --json > "$RUNNER_TEMP/canales.json" || { cat "$RUNNER_TEMP/canales.json"; rm -f "$RUNNER_TEMP/cuenta.json"; exit 1; }
           if [ "${{ github.event_name }}" = "pull_request" ]; then
             filtro="pr${{ github.event.pull_request.number }}-"
           else
