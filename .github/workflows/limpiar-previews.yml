@@ -1,0 +1,46 @@
+name: limpiar-previews
+
+# Borra los canales de preview de Firebase Hosting:
+# - al cerrar un PR (mergeado o no): el canal de ese PR (prNN-...);
+# - a mano (Actions > limpiar-previews > Run workflow): todos los previews, menos el live.
+# Hosting tiene un tope de 50 canales por sitio; sin esto el preview de los PR nuevos falla (429).
+on:
+  pull_request:
+    types: [closed]
+  workflow_dispatch:
+
+jobs:
+  limpiar:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    env:
+      FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_LIGHT_DELAY }}
+      PROYECTO: light-delay
+      SITIO: light-delay
+    # En PR de forks no hay secretos: se saltea.
+    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository
+    steps:
+      - name: Borrar previews
+        if: env.FIREBASE_SERVICE_ACCOUNT != ''
+        env:
+          EVENTO: ${{ github.event_name }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          printf '%s' "$FIREBASE_SERVICE_ACCOUNT" > "$RUNNER_TEMP/sa.json"
+          export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/sa.json"
+          FB="npx --yes firebase-tools@latest"
+          $FB hosting:channel:list --project "$PROYECTO" --site "$SITIO" --json > "$RUNNER_TEMP/canales.json"
+          ids=$(jq -r '.result.channels[].name | split("/") | last' "$RUNNER_TEMP/canales.json" | grep -v '^live$' || true)
+          if [ "$EVENTO" = "pull_request" ]; then
+            ids=$(printf '%s\n' "$ids" | grep -E "^pr${PR}-" || true)
+          fi
+          if [ -z "$ids" ]; then echo "No hay previews para borrar."; exit 0; fi
+          for id in $ids; do
+            echo "Borrando $id"
+            $FB hosting:channel:delete "$id" --force --project "$PROYECTO" --site "$SITIO"
+          done
+      - name: Sin secreto
+        if: env.FIREBASE_SERVICE_ACCOUNT == ''
+        run: echo "No existe FIREBASE_SERVICE_ACCOUNT_LIGHT_DELAY: no se borra nada."
