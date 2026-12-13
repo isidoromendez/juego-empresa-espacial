@@ -19,7 +19,7 @@ const pedido = (cmd: unknown) => ({
 const en = (ms: number) => ({ ahora: () => new Date(ms) });
 const run = (repo: RepositorioEnMemoria, ms: number, cmd: unknown, uid = 'u1') =>
   ejecutarComando(uid, pedido(cmd), { reloj: en(ms), repositorio: repo, huella: huellaSha256 });
-const crear = { tipo: 'crearPartida', nombreEmpresa: 'X', rubro: 'y' };
+const crear = { tipo: 'crearPartida', nombreEmpresa: 'X', rubro: 'y', induccion: false };
 const caja = (repo: RepositorioEnMemoria, uid = 'u1') =>
   (repo.mundos.get(mundoDe(uid))!.guardado as NucleoGuardado).nucleo.mundo.empresas['e-jugador']!.finanzas.caja;
 

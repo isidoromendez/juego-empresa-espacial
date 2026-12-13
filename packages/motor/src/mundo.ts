@@ -69,7 +69,7 @@ export function asegurarAgenda(nucleo: Nucleo): Nucleo {
     if (!tiene(PAGO_SUELDOS)) faltan.push(conEmpresa(eventoPagoSueldos(nucleo.avanzadoHasta, e.finanzas), e.id));
     if (!tiene(PAGO_ALQUILERES)) faltan.push(conEmpresa(eventoPagoAlquileres(nucleo.avanzadoHasta), e.id));
     if (!tiene(PEDIDO_NUEVO)) {
-      const p = primerPedido(azar, nucleo.avanzadoHasta, e.id);
+      const p = primerPedido(azar, nucleo.avanzadoHasta, e.id, nucleo.mundo.fase === 'induccion');
       azar = p.azar;
       faltan.push(p.evento);
     }

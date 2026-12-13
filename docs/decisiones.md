@@ -162,3 +162,12 @@ Isidoro aprobó la arquitectura técnica. Detalle en [arquitectura.md](arquitect
 - **(propuesta)** La app tiene un service worker propio que precarga la app y muestra los avisos. Tocar un aviso abre la app en la pestaña que corresponde (por ejemplo Hoy para una decisión).
 - **(propuesta)** En Hoy hay una sección "Avisos" con un botón para activarlos en ese dispositivo. En iPhone explica cómo instalar la app en la pantalla de inicio (hace falta iOS 16.4 o más).
 - La clave pública de Web Push se generó el 13/12/2026 en la consola de Firebase (Cloud Messaging) y está en `CLAVE_VAPID` de `apps/pwa/src/firebase.ts`. Es pública, no un secreto.
+
+## Propuestas del 13/12/2026 (primera sesión, PR 8.1)
+
+- **(propuesta)** La empresa nueva arranca en fase "inducción": sin piloto, con Marina Soler (RRHH) y Tomás Aguirre (gerente de operaciones) ya en el equipo.
+- **(propuesta)** En la inducción los candidatos a un aviso llegan en minutos (cada uno entre 1 y 2 minutos del anterior, el primero entre 1 y 2 minutos del aviso). Fuera de la inducción siguen los tiempos reales.
+- **(propuesta)** Al minuto de crear la empresa llega un primer envío fácil: 250 kg de víveres para la base, 45.000 de pago y una semana para aceptarlo.
+- **(propuesta)** La inducción termina al aceptar ese primer envío: desde ahí todo corre en tiempo real y el viaje dura lo que tiene que durar.
+- **(propuesta)** En Hoy hay "Primeros pasos", que te dice el siguiente paso según lo que ya hiciste, hasta que sale tu primer envío.
+- **Pendiente:** que la IA arme la plantilla de la empresa a partir de tu descripción y que Marina se presente con un mensaje propio. Las empresas que ya existían (como la tuya) no cambian.

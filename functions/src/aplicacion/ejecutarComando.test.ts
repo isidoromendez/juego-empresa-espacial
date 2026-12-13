@@ -11,7 +11,7 @@ const reloj: Reloj = { ahora: () => new Date('2026-12-12T22:00:00.000Z') };
 const deps = (repositorio = new RepositorioEnMemoria()) => ({ reloj, repositorio, huella: huellaSha256 });
 const clave = (n = 3) => nuevaIdempotencia(1_800_000_000_000, new Uint8Array(10).fill(n));
 const pedido = (cmd: unknown = { tipo: 'ping' }, n = 3) => ({ idempotencia: clave(n), versionApi: VERSION_API, cmd });
-const crear = { tipo: 'crearPartida', nombreEmpresa: 'Astilleros del Plata', rubro: 'turismo espacial' };
+const crear = { tipo: 'crearPartida', nombreEmpresa: 'Astilleros del Plata', rubro: 'turismo espacial', induccion: false };
 
 async function codigoDeError(p: Promise<unknown>): Promise<string> {
   try {

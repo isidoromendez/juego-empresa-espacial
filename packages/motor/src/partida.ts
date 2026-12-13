@@ -19,6 +19,8 @@ export interface ParametrosPartida {
   readonly nombreEmpresa: string;
   /** Libre: la logística es solo un ejemplo. */
   readonly rubro: string;
+  /** Primera sesión (propuesta 8.1): sin piloto todavía, con el primer envío ya esperando y los candidatos en minutos. */
+  readonly induccion?: boolean;
 }
 
 export { BASE_SELENE } from './lugares.js';
@@ -73,14 +75,14 @@ export function crearPartida(p: ParametrosPartida): Nucleo {
     finanzas: {
       ...elegirDiaDePagoSueldos(base.finanzas, 1),
       sueldos: [
-        { id: PERSONA_DEL_JUGADOR.id, mensual: PARAMETROS_ECONOMIA.sueldoComun },
+        ...(p.induccion ? [] : [{ id: PERSONA_DEL_JUGADOR.id, mensual: PARAMETROS_ECONOMIA.sueldoComun }]),
         { id: RRHH_DEL_JUGADOR.id, mensual: RRHH_DEL_JUGADOR.sueldoMensual },
         { id: GERENTE_DEL_JUGADOR.id, mensual: PARAMETROS_ECONOMIA.sueldoComun },
       ],
       alquileres: [{ id: 'a-nave', mensual: PARAMETROS_ECONOMIA.alquilerNaveChica }],
     },
   };
-  personas[PERSONA_DEL_JUGADOR.id] = nuevaPersona(PERSONA_DEL_JUGADOR, EMPRESA_DEL_JUGADOR);
+  if (!p.induccion) personas[PERSONA_DEL_JUGADOR.id] = nuevaPersona(PERSONA_DEL_JUGADOR, EMPRESA_DEL_JUGADOR);
   personas[GERENTE_DEL_JUGADOR.id] = nuevaPersona(GERENTE_DEL_JUGADOR, EMPRESA_DEL_JUGADOR);
   // Marina Soler: sus rasgos son fijos (el informe depende de lo buena que sea en su trabajo).
   personas[RRHH_DEL_JUGADOR.id] = {
@@ -119,6 +121,7 @@ export function crearPartida(p: ParametrosPartida): Nucleo {
       },
     },
     contadorMatriculas: mat.contador,
+    ...(p.induccion ? { fase: 'induccion' as const } : {}),
   };
   const inicial: Estado<DatosMundo> = crearNucleoVacio(p.semilla, p.ahoraMs);
   return asegurarAgenda({ ...inicial, azar, mundo });

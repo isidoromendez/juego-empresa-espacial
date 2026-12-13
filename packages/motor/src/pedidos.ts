@@ -27,6 +27,8 @@ const ENTRE_PEDIDOS_MS = [6 * HORA, 18 * HORA] as const;
 export const MAXIMO_DE_PEDIDOS_ABIERTOS = 3;
 /** (propuesta) La oferta vale 48 horas. */
 export const VIGENCIA_DEL_PEDIDO_MS = 48 * HORA;
+/** (propuesta) El primer envío de la primera sesión vale una semana. */
+const VIGENCIA_INDUCCION_MS = 7 * 24 * HORA;
 /** (propuesta) Descarga en la Luna y vuelta: 12 horas más los 3 días de regreso. */
 export const DESCARGA_MS = 12 * HORA;
 export const REGRESO_MS = 72 * HORA;
@@ -47,7 +49,8 @@ export const pedidosDe = (mundo: DatosMundo): Readonly<Record<string, Pedido>> =
 export const eventoPedidoNuevo = (en: number, empresaId: string): NuevoEvento => ({ en, tipo: PEDIDO_NUEVO, datos: { empresaId } });
 
 /** Hora del primer pedido de una empresa que todavía no tiene la cadena en marcha. */
-export function primerPedido(azar: EstadoAzar, ahoraMs: number, empresaId: string): { readonly evento: NuevoEvento; readonly azar: EstadoAzar } {
+export function primerPedido(azar: EstadoAzar, ahoraMs: number, empresaId: string, induccion = false): { readonly evento: NuevoEvento; readonly azar: EstadoAzar } {
+  if (induccion) return { evento: eventoPedidoNuevo(ahoraMs + MIN, empresaId), azar };
   const s = enteroEntre(azar, PRIMER_PEDIDO_MS[0], PRIMER_PEDIDO_MS[1]);
   return { evento: eventoPedidoNuevo(ahoraMs + s.valor, empresaId), azar: s.azar };
 }
@@ -59,6 +62,16 @@ export const manejadorPedidoNuevo: Manejador<DatosMundo> = ({ mundo, evento, aza
   const siguiente = eventoPedidoNuevo(evento.en + espera.valor, empresaId);
   const abiertos = Object.values(pedidosDe(mundo)).filter((p) => p.empresaId === empresaId && p.estado === 'abierto').length;
   if (abiertos >= MAXIMO_DE_PEDIDOS_ABIERTOS) return { mundo, azar: espera.azar, nuevos: [siguiente] };
+  if (mundo.fase === 'induccion' && Object.keys(pedidosDe(mundo)).length === 0) {
+    // (propuesta) Primer envío fácil: poca carga, buen pago y una semana para decidir.
+    const facil: Pedido = { id: 'ped-1', empresaId, clienteId: 'e-selene', cliente: 'Selene Minerales', carga: 'Víveres para la base', kg: 250, destino: 'luna', pago: 45_000, venceMs: evento.en + VIGENCIA_INDUCCION_MS, estado: 'abierto' };
+    return {
+      mundo: { ...mundo, pedidos: { ...pedidosDe(mundo), [facil.id]: facil } },
+      azar: espera.azar,
+      nuevos: [siguiente, { en: facil.venceMs, tipo: PEDIDO_VENCE, datos: { pedidoId: facil.id } }],
+      salidas: [{ tipo: 'pedido-nuevo', datos: { empresaId, pedidoId: facil.id } }],
+    };
+  }
   const c = enteroEntre(espera.azar, 0, CLIENTES.length - 1);
   const k = enteroEntre(c.azar, 0, CARGAS.length - 1);
   const kg = enteroEntre(k.azar, 200, 800);
@@ -123,9 +136,11 @@ export function aceptarPedido(
     pilotoId,
   };
   const aceptado: Pedido = { ...pedido, estado: 'en-curso', activoId, pilotoId, salidaMs: ahoraMs, llegadaMs: trayectoria.llegadaMs };
+  const { fase: _fase, ...mundoSinFase } = nucleo.mundo; // sale el primer envío: se acaba la primera sesión
+  void _fase;
   const conPedido: Nucleo = {
     ...nucleo,
-    mundo: { ...nucleo.mundo, pedidos: { ...pedidosDe(nucleo.mundo), [pedidoId]: aceptado }, activos: { ...nucleo.mundo.activos, [activoId]: viajando } },
+    mundo: { ...mundoSinFase, pedidos: { ...pedidosDe(nucleo.mundo), [pedidoId]: aceptado }, activos: { ...nucleo.mundo.activos, [activoId]: viajando } },
   };
   const ev = sortearEventoDeViaje(conPedido.azar, pedidoId, trayectoria.salidaMs, trayectoria.llegadaMs);
   return {

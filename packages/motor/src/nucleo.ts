@@ -121,6 +121,8 @@ export interface DatosMundo {
   readonly avisos?: Readonly<Record<string, Aviso>>;
   /** Pedidos de clientes (ausente en los mundos anteriores a la etapa 6: se lee como vacío). */
   readonly pedidos?: Readonly<Record<string, Pedido>>;
+  /** `induccion` durante la primera sesión (tiempos comprimidos); termina al salir el primer envío. Ausente = tiempo real normal. */
+  readonly fase?: 'induccion';
   /** Decisiones pendientes y resueltas (ausente antes de la 6.4). */
   readonly decisiones?: Readonly<Record<string, Decision>>;
 }

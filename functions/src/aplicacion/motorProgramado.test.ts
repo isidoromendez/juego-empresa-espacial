@@ -11,7 +11,7 @@ const T0 = Date.parse('2026-12-12T22:00:00.000Z');
 const crear = async (repo: RepositorioEnMemoria, uid: string) =>
   ejecutarComando(
     uid,
-    { idempotencia: nuevaIdempotencia(1_800_000_000_000, new Uint8Array(10).fill(uid.length * 7)), versionApi: VERSION_API, cmd: { tipo: 'crearPartida', nombreEmpresa: 'X', rubro: 'y' } },
+    { idempotencia: nuevaIdempotencia(1_800_000_000_000, new Uint8Array(10).fill(uid.length * 7)), versionApi: VERSION_API, cmd: { tipo: 'crearPartida', nombreEmpresa: 'X', rubro: 'y', induccion: false } },
     { reloj: { ahora: () => new Date(T0) }, repositorio: repo, huella: huellaSha256 },
   );
 const LARGA = { diasHibernacion: 100 };
