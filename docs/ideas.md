@@ -14,6 +14,7 @@ Cómo se anota cada idea: **Qué es**, **Por qué**, **Cómo encaja** (con la ar
 | 4 | [Varias empresas por cuenta (grupo de empresas)](#4-varias-empresas-por-cuenta-grupo-de-empresas) | 13/12/2026 | idea |
 | 5 | [Página web del juego](#5-página-web-del-juego) | 13/12/2026 | idea |
 | 6 | [Wiki del juego (física real)](#6-wiki-del-juego-física-real) | 13/12/2026 | idea |
+| 7 | [Lineamientos del dueño para la empresa](#7-lineamientos-del-dueño-para-la-empresa) | 13/12/2026 | idea |
 
 ## 1. Versión para la tele (Android TV)
 
@@ -70,3 +71,13 @@ Cómo se anota cada idea: **Qué es**, **Por qué**, **Cómo encaja** (con la ar
 - **A resolver:** (1) Qué se simplifica en cada tema y cómo se dice: cada página debería tener una sección "Simplificaciones" que indique en qué se aparta de la física real y por qué, para no mezclar lo real con lo de juego. (2) Fuente de los datos reales (hoy no hay números de naves fijados; los modelos son propuesta y lo que se escriba tiene que ser coherente con la economía del 03/12). (3) Si la wiki se escribe a mano, con ayuda de la IA o desde los datos (y cómo se revisa que la física sea correcta). (4) Qué se muestra a quien no es jugador: la wiki abierta podría atraer gente a la página (idea 5). (5) Qué no debe revelar: lo oculto del motor (personalidad y defectos de las personas, estado interno de la economía) no va a la wiki. (6) Idioma: castellano primero.
 - **Costo o riesgo:** bajo en infraestructura (contenido estático generado en el build); el trabajo grande es el contenido y la revisión de la física. Riesgo de inconsistencia si los datos viven en dos lugares.
 - **Estado:** idea. Primer tema sugerido si se elige: tipos de naves.
+
+## 7. Lineamientos del dueño para la empresa
+
+- **Qué es:** que el dueño pueda cargar en algún lugar bajadas de línea para la empresa y su gente. Ejemplo dado por Isidoro: "los empleados tienen que andar de corbata roja". Puede ser algo trivial, de estilo o de cultura, o algo que cambia cómo se trabaja ("no se vuela de noche", "siempre dos revisiones antes de despegar").
+- **Por qué:** es lo que hace que la empresa sea de uno y no una genérica: el dueño le pone su sello. Va con la regla de que los agentes tienen personalidad y recuerdan cómo los trataste: cada uno reacciona distinto (el que cumple sin chistar, el que protesta, el que lo cumple a medias).
+- **Cómo encaja:** los lineamientos serían datos de la empresa que el motor guarda (alta, cambio y baja por comando, como el resto de las acciones del dueño) y que el armado de contexto de la IA suma al de cada agente ([arquitectura-backend.md](arquitectura-backend.md)), para que lo digan, lo cumplan o lo discutan según su personalidad. Un lugar natural para cargarlos es la pestaña Equipo ([ui.md](ui.md)), por ejemplo una sección "Lineamientos" o "Cultura de la empresa".
+- **Dos clases posibles (a decidir):** (a) *de ambientación*, texto libre sin efecto en las reglas, que solo cambia cómo se escribe y se actúa (la corbata roja); (b) *con efecto en el juego*, elegidos de un catálogo cerrado con consecuencias que calcula el motor (por ejemplo una política de seguridad que baja el riesgo de averías pero demora los despachos). Respeta "la IA propone, el motor dispone": el texto libre nunca cambia números por sí solo.
+- **A resolver:** (1) Demora de señal: un lineamiento llega a cada persona según su distancia; a un capitán en Marte le llega minutos después, y puede haber un período de transición. (2) Costo de IA: cada lineamiento suma tokens al contexto de cada agente; hace falta un tope de cantidad y largo, y prioridad frente a lo demás del contexto. (3) Seguridad: el texto libre del jugador entra a los prompts, así que hay que tratarlo como entrada no confiable (límites, filtrado) y que no pueda pisar las reglas del juego ni la ciencia dura. (4) Si se puede ordenar algo imposible o absurdo (¿qué pasa?, ¿el agente lo discute?). (5) Efecto en la relación: dar órdenes que molestan debería pesar en cómo te ven (se enlaza con la memoria de cómo los trataste). (6) Historial: poder ver y deshacer lineamientos, con fecha. (7) Si algunos aplican a todos o solo a un puesto, una nave o un rubro.
+- **Costo o riesgo:** bajo a medio; lo de ambientación es casi gratis (texto que entra al contexto), lo de efectos reales necesita diseño del motor y de la economía.
+- **Estado:** idea.
