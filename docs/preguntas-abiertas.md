@@ -14,3 +14,5 @@ Lo que queda abierto:
 - **Versión para la tele (Android TV)** (idea a futuro, no para el MVP): ahora vive en [ideas.md](ideas.md).
 - **Ideas de otras verticales** (ver [verticales.md](verticales.md)).
 - **Multijugador y hibernación** (planteado por Isidoro el 12/12/2026): en un mundo compartido el reloj es del mundo y no de cada jugador, así que no debería hibernar mientras haya miembros activos, porque las interacciones entre jugadores no pueden quedar dormidas ni desincronizarse al volver uno. Falta decidir qué pasa si todos los miembros se van (¿hiberna igual?, ¿cuándo?) y cómo se reparte el costo de mantener vivos los mundos compartidos. Hoy es un mundo por jugador y la hibernación es a los 3 días.
+
+- **Naves que esperan en la Luna:** hoy, si no toman un pedido de vuelta, regresan vacías a las 84 horas de llegar. ¿Que esperen allá hasta que el dueño las mande (con costo de espera) o que vuelvan solas como ahora? (propuesta de pedidos de vuelta, 16/12/2026)

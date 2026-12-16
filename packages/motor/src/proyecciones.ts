@@ -75,6 +75,7 @@ export function proyectar(nucleo: Nucleo): readonly Proyeccion[] {
         cliente: t.cliente,
         carga: t.carga,
         kg: t.kg,
+        origen: t.origen ?? 'tierra',
         destino: t.destino,
         pago: t.pago,
         venceMs: t.venceMs,

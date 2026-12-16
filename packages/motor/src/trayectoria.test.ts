@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { demoraSenialSegundos, posicionCuerpoKm, type Vec3 } from './espacio.js';
 import {
   planificarViajeALaLuna,
+  planificarViajeALaTierra,
   posicionEnTrayectoria,
   ubicacionEnTrayectoria,
 } from './trayectoria.js';
@@ -92,5 +93,35 @@ describe('viaje Tierra–Luna', () => {
     expect(() => planificarViajeALaLuna({ salidaMs: SALIDA, duracionMs: 1 * DIA })).toThrow(RangeError);
     expect(() => planificarViajeALaLuna({ salidaMs: SALIDA, duracionMs: 9 * DIA })).toThrow(RangeError);
     expect(() => planificarViajeALaLuna({ salidaMs: Number.NaN })).toThrow(RangeError);
+  });
+});
+
+describe('viaje Luna–Tierra (vuelta)', () => {
+  const v = planificarViajeALaTierra({ salidaMs: SALIDA });
+
+  it('dura 3 días y está marcado como vuelta', () => {
+    expect(v.salidaMs).toBe(SALIDA);
+    expect(v.llegadaMs - v.salidaMs).toBe(3 * DIA);
+    expect(v.inversa).toBe(true);
+  });
+
+  it('sale del centro de la Luna donde está al salir (dentro de 1 km)', () => {
+    expect(dist(posicionEnTrayectoria(v, SALIDA), posicionCuerpoKm('luna', SALIDA))).toBeLessThan(1);
+  });
+
+  it('llega a la órbita baja de la Tierra (6.678 km del centro)', () => {
+    expect(norma(posicionEnTrayectoria(v, v.llegadaMs))).toBeCloseTo(6678.137, 3);
+  });
+
+  it('es la ida recorrida al revés: a mitad de camino pasa por el mismo punto', () => {
+    const ida = planificarViajeALaLuna({ salidaMs: SALIDA - 3 * DIA });
+    expect(dist(posicionEnTrayectoria(v, SALIDA + 1.5 * DIA), posicionEnTrayectoria(ida, SALIDA - 1.5 * DIA))).toBeLessThan(1e-6);
+  });
+
+  it('los puntos para dibujar van de la salida a la llegada, en orden', () => {
+    expect(v.puntos[0]!.tMs).toBe(SALIDA);
+    expect(v.puntos[v.puntos.length - 1]!.tMs).toBe(v.llegadaMs);
+    expect(dist(v.puntos[0]!.posicionKm, posicionEnTrayectoria(v, SALIDA))).toBeLessThan(1e-6);
+    expect(dist(v.puntos[30]!.posicionKm, posicionEnTrayectoria(v, v.puntos[30]!.tMs))).toBeLessThan(1e-6);
   });
 });

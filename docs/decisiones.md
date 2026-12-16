@@ -114,9 +114,20 @@ Isidoro aprobó la arquitectura técnica. Detalle en [arquitectura.md](arquitect
 ## Propuestas del 13/12/2026 (pedidos de clientes, PR 6.1)
 
 - **(propuesta)** Los pedidos llegan solos: el primero a los 20–60 minutos de crear la empresa y después uno cada 6 a 18 horas, con hasta 3 abiertos a la vez. Cada oferta vale 48 horas.
-- **(propuesta)** Por ahora todos son envíos a la Luna para Selene Minerales, de 200 a 800 kg. Pagan 30.000 más 30 por kilo; al cobrar se descuenta el 10 % de impuesto automático.
-- **(propuesta)** Aceptar exige una nave en la Tierra y un piloto de tu empresa que no esté en otro viaje. La nave sale en el acto y tarda 72 horas.
+- **(propuesta)** Por ahora todos son envíos de Selene Minerales (a la Luna y, desde el 16/12, también de vuelta; ver más abajo), de 200 a 800 kg. Pagan 30.000 más 30 por kilo; al cobrar se descuenta el 10 % de impuesto automático.
+- **(propuesta)** Aceptar exige una nave en el origen del pedido (la Tierra, salvo los de vuelta) y un piloto de tu empresa que no esté en otro viaje. La nave sale en el acto y tarda 72 horas.
 - **(propuesta)** Al llegar se entrega y se cobra. La nave descarga 12 horas y vuelve 72 horas más; el regreso todavía no tiene trayectoria dibujada. Al volver, nave y piloto quedan libres.
+
+## Propuestas del 16/12/2026 (pedidos de ida y de vuelta)
+
+Isidoro notó que todos los pedidos iban de la Tierra a la Luna: no era casualidad, el motor no podía generar otros. Su idea: la minera planifica sus envíos, así que el pedido de vuelta no depende de que la nave descargue; el cliente lo hace cuando quiere y a veces no hay.
+
+- **Decidido por Isidoro (16/12/2026):** los pedidos de vuelta existen, son independientes de la descarga (el cliente los pide cuando quiere, por sorteo) y el diseño tiene que servir para más cuerpos que Tierra y Luna.
+- **(propuesta)** Cada pedido tiene origen y destino. El cliente sortea la ruta con pesos; Selene Minerales pide 3 de cada 5 a la Luna y 2 de cada 5 de vuelta a la Tierra. El sorteo no mira dónde están las naves del dueño: puede haber pedidos que hoy no se pueden tomar.
+- **(propuesta)** Aceptar exige una nave parada en el origen. Desde la Luna el piloto es el que ya viene a bordo (no se elige otro), la nave no sale hasta terminar de descargar el pedido anterior (12 horas) y deja de valer su regreso vacío.
+- **(propuesta)** La vuelta tarda 72 horas, con trayectoria dibujada: es la ida recorrida al revés en el tiempo. Los pedidos de vuelta pagan igual que los de ida (30.000 más 30 por kilo) y llevan cargas de la minera (ilmenita, hielo, regolito, helio-3).
+- **(propuesta)** Si la nave no toma un pedido de vuelta, sigue volviendo vacía a las 84 horas de llegar. Es una simplificación: la ventana para tomar un pedido de la Luna es corta. Alternativa a decidir: que la nave espere en la Luna hasta que el dueño la mande.
+- **Para sumar un sitio** (Marte, una estación): agregarlo al tipo `Sitio` (`lugares.ts`), su ubicación y sus rutas a `rutas.ts`, y las rutas que piden los clientes en `pedidos.ts`.
 
 ## Propuestas del 13/12/2026 (detalle de la operación, PR 6.2)
 

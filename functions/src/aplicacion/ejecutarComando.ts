@@ -295,7 +295,8 @@ export async function ejecutarComando(uid: string | undefined, datos: unknown, d
               const enInduccion = n.mundo.fase === 'induccion';
               const a = aceptarPedido(n, EMPRESA_DEL_JUGADOR, cmd.pedidoId, cmd.activoId, cmd.pilotoId, ahora.getTime());
               // El gancho de la primera sesión: el piloto avisa que despegó y cuánto falta.
-              const anexos = enInduccion ? [mensajeDePersona(`c-${cmd.pilotoId}`, `gancho-${cmd.pedidoId}`, textoDelGancho(a.llegadaMs - ahora.getTime()), ahora.getTime(), 20_000)] : [];
+              const pilotoDelViaje = a.nucleo.mundo.activos[cmd.activoId]?.pilotoId ?? cmd.pilotoId;
+              const anexos = enInduccion ? [mensajeDePersona(`c-${pilotoDelViaje}`, `gancho-${cmd.pedidoId}`, textoDelGancho(a.llegadaMs - ahora.getTime()), ahora.getTime(), 20_000)] : [];
               return { nucleo: a.nucleo, respuesta: { tipo: 'pedido-aceptado', pedidoId: cmd.pedidoId, llegadaMs: a.llegadaMs } satisfies RespuestaComando, anexos };
             } catch (e) {
               if (e instanceof PedidoInvalido) throw new ErrorDeComando('pedido-invalido', e.message);
