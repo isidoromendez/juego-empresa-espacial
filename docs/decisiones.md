@@ -221,3 +221,14 @@ Isidoro aprobó la arquitectura técnica. Detalle en [arquitectura.md](arquitect
 - **(propuesta)** Tope de 5 notificaciones por día (el diseño original en `arquitectura-backend.md` hablaba de 4; queda 5 como estaba en el código), al menos 15 minutos entre una y otra y silencio de 23:00 a 08:00 en tu hora. Lo que no sale por eso espera en la cola: el servidor la revisa al entrar algo nuevo y cada 10 minutos (el mismo reloj de `motorProgramado`), así que un aviso puede demorar hasta unos 10 minutos más allá del intervalo.
 - **(propuesta)** Una notificación con una sola novedad muestra esa novedad; con varias, "N novedades en tu empresa" y un resumen corto ("Candidato nuevo ×3 · Marina te escribió"). Al tocarla abre la pestaña de la novedad (o Hoy si son de varias).
 - **(propuesta)** Cada ítem de la bandeja de salida guarda cómo terminó (`resultado`: `enviado`, `visto`, `sin-dispositivos`, `no-avisa`, `fallo-fcm`) y, al enviar, cuántos dispositivos aceptaron y los códigos de error de FCM, para poder diagnosticar desde la consola.
+
+## Escala de prioridades de lo que pasa en la empresa (charla del 16/12/2026, sin implementar)
+
+- **Decidido por Isidoro:** el jugador se entera siempre de lo que resuelve el equipo; lo que cambia según la prioridad es **por dónde le llega**. Lo de baja prioridad puede enterarse recién al abrir la app.
+- **Decidido por Isidoro:** hay una escala de prioridades. Cuatro niveles (los nombres y qué cae en cada uno son propuesta): **emergencia** (algo se rompe ahora y no espera, como una nave en peligro), **urgente** (plazo corto y consecuencias), **decisión** (te toca elegir, pero hay tiempo) e **informativo** (algo que ya resolvió el equipo).
+- **Decidido por Isidoro:** la **emergencia se saltea el tope diario y el horario de silencio** de los avisos push.
+- **Decidido por Isidoro:** la prioridad **la propone el miembro que decide**, según su personalidad y el tamaño del riesgo; no la fija el motor por reglas. Es el mismo principio de [agentes.md](agentes.md): un gerente cauto avisa más, y si acepta algo que compromete la caja, él mismo lo sube.
+- **Decidido por Isidoro:** lo informativo va en un **parte en Hoy**, con lo que pasó mientras no estabas, y no mezclado con las novedades.
+- **(propuesta)** El motor pone un **piso**: ciertos hechos (por ejemplo caja en riesgo o una nave en peligro) no pueden quedar por debajo de cierto nivel, para que un miembro no pueda esconder algo grave.
+- **(propuesta)** Urgente sale por push respetando el silencio; decisión aparece en Hoy y puede entrar en la notificación agrupada; informativo no sale por push. La prioridad ordena la cola de avisos que ya existe (tope de 5, 15 minutos entre avisos, silencio de 23:00 a 08:00).
+- Pendiente: cómo se lleva el parte (¿por día?, ¿hasta cuándo se guarda?, ¿qué cuenta como "visto"?) y cómo se combina con el "día de operación" que todavía no existe.
