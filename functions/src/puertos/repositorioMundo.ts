@@ -24,6 +24,8 @@ export interface MetaDelMundo {
   readonly proximoEventoMs?: number | null;
   /** Última vez que alguien abrió la sesión (para la hibernación). */
   readonly ultimaAperturaMs?: number;
+  /** Hay avisos esperando en la bandeja de salida: el barrido periódico tiene que mirar este mundo. */
+  readonly avisosEnCola?: boolean;
 }
 
 export interface CambiosDelMundo {

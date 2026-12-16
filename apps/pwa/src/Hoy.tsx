@@ -26,7 +26,7 @@ const TEXTO_DE_AVISOS: Record<Exclude<EstadoDeAvisos, 'cargando' | 'por-activar'
   bloqueado: 'Los avisos están bloqueados. Se habilitan desde los ajustes del navegador o del celular, en los permisos de este sitio.',
 };
 
-/** Avisos push (PR 7.2): pocos y urgentes; de 23 a 8 no suenan y hay un tope de 5 por día. */
+/** Avisos push (PR 7.2): lo importante que no viste, juntado en pocas notificaciones; de 23 a 8 no suenan, hay un tope de 5 por día y lo que sobra espera. */
 function Avisos({ uid }: { uid: string }) {
   const [estado, setEstado] = useState<EstadoDeAvisos>('cargando');
   const [error, setError] = useState<string | null>(null);
@@ -53,7 +53,7 @@ function Avisos({ uid }: { uid: string }) {
         <p className="vacio">Activados en este dispositivo. Te avisamos sólo de lo urgente, como una decisión nueva.</p>
       ) : estado === 'por-activar' ? (
         <>
-          <p className="vacio">Recibí un aviso en el celular cuando haya una decisión urgente, aunque la app esté cerrada.</p>
+          <p className="vacio">Recibí un aviso en el celular cuando haya novedades importantes (decisiones, mensajes, candidatos, pedidos), aunque la app esté cerrada. Si hay varias juntas, llegan en una sola notificación.</p>
           <button type="button" className="boton" onClick={() => void activar()}>Activar avisos</button>
         </>
       ) : (

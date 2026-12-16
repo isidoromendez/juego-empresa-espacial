@@ -16,13 +16,16 @@ export class RegistroFirestore implements RegistroDeAvisos {
     const z = d.get('zonaHoraria');
     return typeof z === 'string' ? z : null;
   }
-  reservarDelDia(uid: string, dia: string, limite: number): Promise<boolean> {
+  reservar(uid: string, dia: string, ahoraMs: number, limite: number, intervaloMs: number): Promise<'reservado' | 'tope' | 'espera'> {
     const ref = this.db.doc(`usuarios/${uid}/avisosDia/${dia}`);
     return this.db.runTransaction(async (tx) => {
-      const n = ((await tx.get(ref)).data()?.['enviados'] as number | undefined) ?? 0;
-      if (n >= limite) return false;
-      tx.set(ref, { enviados: n + 1 }, { merge: true });
-      return true;
+      const d = (await tx.get(ref)).data();
+      const n = (d?.['enviados'] as number | undefined) ?? 0;
+      const ultimo = (d?.['ultimoEnMs'] as number | undefined) ?? 0;
+      if (n >= limite) return 'tope';
+      if (ahoraMs - ultimo < intervaloMs) return 'espera';
+      tx.set(ref, { enviados: n + 1, ultimoEnMs: ahoraMs }, { merge: true });
+      return 'reservado';
     });
   }
 }

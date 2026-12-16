@@ -152,9 +152,9 @@ Isidoro aprobó la arquitectura técnica. Detalle en [arquitectura.md](arquitect
 
 ## Propuestas del 13/12/2026 (avisos push, PR 7.2, parte servidor)
 
-- **(propuesta)** Solo avisan por push lo urgente: una decisión nueva y la caja en riesgo. Los pedidos nuevos y los mensajes no.
-- **(propuesta)** Tope de 5 avisos por día y horario de silencio de 23:00 a 08:00 en tu hora (la de tu perfil). Lo que cae en silencio no se manda después: lo ves al abrir la app.
-- **(propuesta)** Los avisos se agrupan por etiqueta: uno nuevo reemplaza al anterior del mismo tipo en el celular. Texto de plantilla, sin IA.
+- ~~Solo avisan por push lo urgente: una decisión nueva y la caja en riesgo.~~ **Reemplazada el 16/12/2026** (ver más abajo).
+- **(propuesta)** Tope de 5 avisos por día y horario de silencio de 23:00 a 08:00 en tu hora (la de tu perfil). ~~Lo que cae en silencio no se manda después.~~ **Reemplazada el 16/12/2026:** ahora lo que cae en silencio o en el tope espera en una cola y sale después.
+- **(propuesta)** Texto de plantilla, sin IA. ~~Los avisos se agrupan por etiqueta (uno nuevo reemplaza al anterior).~~ **Reemplazada el 16/12/2026:** cada notificación lleva una etiqueta propia para que una no tape a otra; se agrupan en una sola notificación con varias novedades.
 - **(propuesta)** Los tokens que FCM da por inválidos se borran solos.
 
 ## Propuestas del 13/12/2026 (avisos push, PR 7.2, parte PWA)
@@ -212,3 +212,12 @@ Isidoro aprobó la arquitectura técnica. Detalle en [arquitectura.md](arquitect
 - **(propuesta)** Primera sesión: al crear la empresa, Marina deja un mensaje propio en su canal (se presenta y explica que hay que publicar un aviso de piloto). Al aceptar el primer envío, el piloto escribe que despegó y en cuántos días llega (el gancho). Los dos textos son fijos, sin IA.
 
 - **Decidido por Isidoro (13/12/2026):** en Diagnóstico hay un botón que manda un aviso push completo de prueba (título, texto, imagen y enlace), con un código al azar al lado para reconocerlo. Sale por el mismo camino que los avisos reales (FCM, service worker), sin horario de silencio ni tope diario.
+
+## Decidido por Isidoro (16/12/2026): avisos push de todo lo importante que no viste, en cola y agrupados
+
+- **Decidido por Isidoro:** se avisa por push **todo lo importante que todavía no viste**, no solo las decisiones. Si hay más para avisar de lo que permite el tope, **no se pierde ni se manda de a uno**: se encola y sale en **una sola notificación** que puede traer varias novedades.
+- Qué avisa (**propuesta** de la lista): decisión nueva, caja baja, mensaje de una persona (de iniciativa propia o respuesta a lo que escribiste), candidato nuevo, pedido nuevo y pedido entregado. No avisa lo que es solo historia: movimientos de plata, resúmenes de ausencia y naves que vuelven.
+- **(propuesta)** "Ya lo viste" = abriste la app después de que apareciera. Un mensaje que viaja con demora de señal se avisa **cuando llega**, no cuando se escribe.
+- **(propuesta)** Tope de 5 notificaciones por día (el diseño original en `arquitectura-backend.md` hablaba de 4; queda 5 como estaba en el código), al menos 15 minutos entre una y otra y silencio de 23:00 a 08:00 en tu hora. Lo que no sale por eso espera en la cola: el servidor la revisa al entrar algo nuevo y cada 10 minutos (el mismo reloj de `motorProgramado`), así que un aviso puede demorar hasta unos 10 minutos más allá del intervalo.
+- **(propuesta)** Una notificación con una sola novedad muestra esa novedad; con varias, "N novedades en tu empresa" y un resumen corto ("Candidato nuevo ×3 · Marina te escribió"). Al tocarla abre la pestaña de la novedad (o Hoy si son de varias).
+- **(propuesta)** Cada ítem de la bandeja de salida guarda cómo terminó (`resultado`: `enviado`, `visto`, `sin-dispositivos`, `no-avisa`, `fallo-fcm`) y, al enviar, cuántos dispositivos aceptaron y los códigos de error de FCM, para poder diagnosticar desde la consola.
