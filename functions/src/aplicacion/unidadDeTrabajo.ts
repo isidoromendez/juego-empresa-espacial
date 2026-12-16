@@ -68,6 +68,7 @@ export async function ejecutarEnUnidad(
       meta: {
         proximoEventoMs: proximoEventoDelMundo(resultado.nucleo),
         ...(pedido.apertura ? { ultimaAperturaMs: pedido.ahoraMs } : {}),
+        ...(resultado.salida?.length ? { avisosEnCola: true } : {}),
       },
       huellas,
       escribir,

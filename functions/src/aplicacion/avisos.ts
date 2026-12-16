@@ -1,33 +1,88 @@
 /**
- * Política de avisos push: pocos y que valgan la pena. Solo avisan lo urgente (una decisión nueva,
- * la caja en riesgo); hay un tope por día y un horario de silencio. Todos los números son propuestas.
+ * Política de avisos push: pocos, que valgan la pena y juntos. Avisa todo lo importante que la persona todavía
+ * no vio (decisiones, mensajes de su gente, candidatos, pedidos, caja baja). Todo lo que hay para avisar espera
+ * en una cola por mundo y sale en UNA sola notificación con varias novedades; hay un tope por día, un intervalo
+ * mínimo entre notificaciones y un horario de silencio, y lo que no sale por eso queda en la cola para la
+ * próxima oportunidad (nada se pierde). Todos los números son propuestas.
  */
 import { mundoDe } from '@light-delay/modelo';
-import type { AvisoPush, Notificador, RegistroDeAvisos } from '../puertos/avisos.js';
+import type { Json } from '@light-delay/motor';
+import type { AvisoPush, BandejaDeSalida, ItemDeSalida, Notificador, RegistroDeAvisos } from '../puertos/avisos.js';
 
 export const TOPE_DE_AVISOS_POR_DIA = 5;
+/** Entre una notificación y la siguiente pasa al menos esto; lo que llega en el medio se junta en la próxima (propuesta). */
+export const INTERVALO_ENTRE_AVISOS_MS = 15 * 60_000;
 /** Silencio de 23:00 a 08:00 en la hora de la persona. */
 export const SILENCIO_DESDE_HORA = 23;
 export const SILENCIO_HASTA_HORA = 8;
 export const ZONA_POR_DEFECTO = 'America/Argentina/Buenos_Aires';
 
-export type ResultadoDeAviso = 'enviado' | 'silencio' | 'tope' | 'sin-dispositivos' | 'no-avisa';
+/** Los tipos de la bandeja de salida que terminan en un aviso. El resto (movimientos, resúmenes, naves que vuelven) es historia. */
+export const TIPOS_QUE_AVISAN: ReadonlySet<string> = new Set(['decision-nueva', 'caja-baja', 'mensaje-de-persona', 'candidato-nuevo', 'pedido-nuevo', 'pedido-entregado']);
 
-export interface PartidaDeSalida {
-  readonly tipo?: string;
-  readonly datos?: Record<string, unknown> | null;
+export type ResultadoDeCola = 'sin-pendientes' | 'enviado' | 'silencio' | 'tope' | 'espera' | 'sin-dispositivos' | 'no-avisa' | 'visto' | 'fallo-fcm';
+
+/** Un ítem de la bandeja de salida listo para la cola de avisos (`despachado: false` es lo que la cola busca). */
+export function itemParaAvisar(tipo: string, datos: Json, enMs: number, creadoEn: number, avisarDesdeMs: number): Json {
+  return { tipo, enMs, datos, estado: 'pendiente', intentos: 0, creadoEn, despachado: false, avisarDesdeMs };
 }
 
-/** Texto de plantilla (sin IA) de lo que se avisa; `null` si ese tipo no genera push. */
-export function avisoDeSalida(item: PartidaDeSalida): AvisoPush | null {
+/** Un recorte del texto de un mensaje para el aviso. */
+export const recortar = (t: string, max = 110): string => (t.length > max ? `${t.slice(0, max - 1).trimEnd()}…` : t);
+
+interface Novedad {
+  readonly titulo: string;
+  readonly texto: string;
+  /** Línea corta para cuando hay varias novedades juntas. */
+  readonly linea: string;
+  readonly enlace: string;
+}
+
+/** Texto de plantilla (sin IA) de lo que se avisa; `null` si ese tipo no genera aviso. */
+export function novedadDeItem(item: Pick<ItemDeSalida, 'tipo' | 'datos'>): Novedad | null {
   const d = item.datos ?? {};
-  if (item.tipo === 'decision-nueva') {
-    return { titulo: 'Decisión pendiente', texto: `${String(d['titulo'] ?? 'Hay algo para resolver')}. Tenés unas horas para responder.`, etiqueta: 'decision', enlace: '/?pestana=hoy' };
+  switch (item.tipo) {
+    case 'decision-nueva': {
+      const t = String(d['titulo'] ?? 'Hay algo para resolver');
+      return { titulo: 'Decisión pendiente', texto: `${t}. Tenés unas horas para responder.`, linea: `Decisión: ${t}`, enlace: '/?pestana=hoy' };
+    }
+    case 'caja-baja':
+      return { titulo: 'Caja baja', texto: 'La caja de tu empresa está por debajo de lo que necesitás para el mes.', linea: 'Caja baja', enlace: '/?pestana=operaciones' };
+    case 'mensaje-de-persona': {
+      const quien = typeof d['nombre'] === 'string' && d['nombre'] ? d['nombre'] : 'Alguien de tu gente';
+      const texto = typeof d['texto'] === 'string' ? recortar(d['texto']) : 'Te escribió.';
+      return { titulo: `${quien} te escribió`, texto, linea: `${quien} te escribió`, enlace: '/?pestana=canales' };
+    }
+    case 'candidato-nuevo':
+      return { titulo: 'Candidato nuevo', texto: 'Llegó un candidato para tu aviso. Mirá su informe en Equipo.', linea: 'Candidato nuevo', enlace: '/?pestana=equipo' };
+    case 'pedido-nuevo':
+      return { titulo: 'Pedido nuevo', texto: 'Entró un pedido para tu empresa.', linea: 'Pedido nuevo', enlace: '/?pestana=operaciones' };
+    case 'pedido-entregado':
+      return { titulo: 'Pedido entregado', texto: 'Tu nave entregó el pedido y el cliente pagó.', linea: 'Pedido entregado', enlace: '/?pestana=operaciones' };
+    default:
+      return null;
   }
-  if (item.tipo === 'caja-baja') {
-    return { titulo: 'Caja baja', texto: 'La caja de tu empresa está por debajo de lo que necesitás para el mes.', etiqueta: 'caja', enlace: '/?pestana=operaciones' };
-  }
-  return null;
+}
+
+/**
+ * Una sola notificación con todo lo que esperaba. Con una novedad es esa novedad; con varias, un resumen corto
+ * (repetidas juntas: "Candidato nuevo ×3"). La etiqueta es única para que una notificación no tape a la anterior.
+ */
+export function avisoDeLote(items: readonly Pick<ItemDeSalida, 'tipo' | 'datos'>[], ahoraMs: number): AvisoPush {
+  const novedades = items.flatMap((i) => {
+    const n = novedadDeItem(i);
+    return n ? [n] : [];
+  });
+  const etiqueta = `aviso-${ahoraMs}`;
+  const primera = novedades[0]!;
+  if (novedades.length === 1) return { titulo: primera.titulo, texto: primera.texto, etiqueta, enlace: primera.enlace };
+  const cuentas = new Map<string, number>();
+  for (const n of novedades) cuentas.set(n.linea, (cuentas.get(n.linea) ?? 0) + 1);
+  const lineas = [...cuentas].map(([l, c]) => (c > 1 ? `${l} ×${c}` : l));
+  const MAXIMO = 4;
+  const texto = lineas.length > MAXIMO ? `${lineas.slice(0, MAXIMO).join(' · ')} · y ${lineas.length - MAXIMO} más` : lineas.join(' · ');
+  const mismoLugar = novedades.every((n) => n.enlace === primera.enlace);
+  return { titulo: `${novedades.length} novedades en tu empresa`, texto, etiqueta, enlace: mismoLugar ? primera.enlace : '/?pestana=hoy' };
 }
 
 export function partesLocales(ms: number, zona: string): { hora: number; dia: string } {
@@ -48,28 +103,93 @@ function zonaValida(z: string | null): string {
   }
 }
 
-/** Decide y manda el aviso de un ítem de la bandeja de salida. */
-export async function despacharAviso(
-  deps: { registro: RegistroDeAvisos; notificador: Notificador },
-  mundoId: string,
-  item: PartidaDeSalida,
-  ahoraMs: number,
-): Promise<ResultadoDeAviso> {
-  const aviso = avisoDeSalida(item);
-  if (!aviso) return 'no-avisa';
+export interface DependenciasDeAvisos {
+  readonly registro: RegistroDeAvisos;
+  readonly notificador: Notificador;
+  readonly bandeja: BandejaDeSalida;
+}
+
+/**
+ * Procesa la cola de avisos de un mundo: descarta lo que no avisa o que la persona ya vio, y con lo que queda
+ * manda UNA notificación si corresponde (fuera del silencio, con cupo del día y pasado el intervalo). Si no
+ * corresponde todavía, deja todo en la cola. Se llama cuando entra un ítem nuevo y en cada barrido periódico.
+ */
+export async function despacharCola(deps: DependenciasDeAvisos, mundoId: string, ahoraMs: number): Promise<{ readonly resultado: ResultadoDeCola; readonly items: number }> {
+  const { bandeja, registro, notificador } = deps;
+  const reclamados = await bandeja.reclamar(mundoId, ahoraMs);
+  if (reclamados.length === 0) {
+    await bandeja.cerrarColaSiVacia(mundoId);
+    return { resultado: 'sin-pendientes', items: 0 };
+  }
+  const ids = (xs: readonly ItemDeSalida[]) => xs.map((x) => x.id);
+  const terminar = async (xs: readonly ItemDeSalida[], resultado: ResultadoDeCola, detalle?: Record<string, unknown>) => {
+    if (xs.length) await bandeja.cerrar(mundoId, ids(xs), resultado, detalle);
+  };
+
   const uid = mundoId.startsWith('m-') ? mundoId.slice(2) : null;
-  if (!uid || mundoDe(uid) !== mundoId) return 'no-avisa';
-  const dispositivos = await deps.registro.dispositivos(uid);
-  if (dispositivos.length === 0) return 'sin-dispositivos';
-  const zona = zonaValida(await deps.registro.zonaHoraria(uid));
+  if (!uid || mundoDe(uid) !== mundoId) {
+    await terminar(reclamados, 'no-avisa');
+    await bandeja.cerrarColaSiVacia(mundoId);
+    return { resultado: 'no-avisa', items: reclamados.length };
+  }
+
+  const sinAviso = reclamados.filter((i) => novedadDeItem(i) === null);
+  await terminar(sinAviso, 'no-avisa');
+  const conAviso = reclamados.filter((i) => novedadDeItem(i) !== null);
+
+  // Lo que la persona ya vio (abrió la app después de que apareciera) no hace falta avisarlo.
+  const apertura = await bandeja.ultimaAperturaMs(mundoId);
+  const vistos = conAviso.filter((i) => i.avisarDesdeMs <= apertura);
+  await terminar(vistos, 'visto');
+  const pendientes = conAviso.filter((i) => i.avisarDesdeMs > apertura);
+  if (pendientes.length === 0) {
+    await bandeja.cerrarColaSiVacia(mundoId);
+    return { resultado: vistos.length ? 'visto' : 'no-avisa', items: reclamados.length };
+  }
+
+  const dispositivos = await registro.dispositivos(uid);
+  if (dispositivos.length === 0) {
+    await terminar(pendientes, 'sin-dispositivos');
+    await bandeja.cerrarColaSiVacia(mundoId);
+    return { resultado: 'sin-dispositivos', items: pendientes.length };
+  }
+
+  const zona = zonaValida(await registro.zonaHoraria(uid));
   const { hora, dia } = partesLocales(ahoraMs, zona);
-  if (enSilencio(hora)) return 'silencio';
-  if (!(await deps.registro.reservarDelDia(uid, dia, TOPE_DE_AVISOS_POR_DIA))) return 'tope';
-  const r = await deps.notificador.enviar(
+  if (enSilencio(hora)) {
+    await bandeja.liberar(mundoId, ids(pendientes));
+    return { resultado: 'silencio', items: pendientes.length };
+  }
+  const reserva = await registro.reservar(uid, dia, ahoraMs, TOPE_DE_AVISOS_POR_DIA, INTERVALO_ENTRE_AVISOS_MS);
+  if (reserva !== 'reservado') {
+    await bandeja.liberar(mundoId, ids(pendientes));
+    return { resultado: reserva, items: pendientes.length };
+  }
+
+  const r = await notificador.enviar(
     dispositivos.map((x) => x.token),
-    aviso,
+    avisoDeLote(pendientes, ahoraMs),
   );
   const malos = new Set(r.invalidos);
-  for (const x of dispositivos) if (malos.has(x.token)) await deps.registro.quitar(uid, x.id);
-  return 'enviado';
+  for (const x of dispositivos) if (malos.has(x.token)) await registro.quitar(uid, x.id);
+  const detalle = { dispositivos: dispositivos.length, aceptados: r.aceptados, errores: [...r.errores] };
+  const resultado: ResultadoDeCola = r.aceptados > 0 ? 'enviado' : 'fallo-fcm';
+  await terminar(pendientes, resultado, detalle);
+  await bandeja.cerrarColaSiVacia(mundoId);
+  return { resultado, items: pendientes.length };
+}
+
+/** Barrido periódico: mira los mundos con avisos en cola (silencio que terminó, nuevo día, intervalo cumplido, mensajes que recién llegan). */
+export async function barridoDeAvisos(deps: DependenciasDeAvisos, ahoraMs: number, tope = 50): Promise<{ readonly mundos: number; readonly enviados: number; readonly fallidos: readonly string[] }> {
+  const mundos = await deps.bandeja.mundosConAvisosEnCola();
+  let enviados = 0;
+  const fallidos: string[] = [];
+  for (const m of mundos.slice(0, tope)) {
+    try {
+      if ((await despacharCola(deps, m, ahoraMs)).resultado === 'enviado') enviados++;
+    } catch {
+      fallidos.push(m);
+    }
+  }
+  return { mundos: mundos.length, enviados, fallidos };
 }

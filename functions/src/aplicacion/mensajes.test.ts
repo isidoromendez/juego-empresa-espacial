@@ -426,8 +426,8 @@ describe('probar push', () => {
     const enviados: { tokens: readonly string[]; titulo: string; imagen?: string; texto: string }[] = [];
     const quitados: string[] = [];
     const avisos = {
-      registro: { dispositivos: async () => disp, quitar: async (_u: string, id: string) => void quitados.push(id), zonaHoraria: async () => null, reservarDelDia: async () => true },
-      notificador: { enviar: async (tokens: readonly string[], a: { titulo: string; texto: string; imagen?: string }) => (enviados.push({ tokens, ...a }), { invalidos }) },
+      registro: { dispositivos: async () => disp, quitar: async (_u: string, id: string) => void quitados.push(id), zonaHoraria: async () => null, reservar: async () => 'reservado' as const },
+      notificador: { enviar: async (tokens: readonly string[], a: { titulo: string; texto: string; imagen?: string }) => (enviados.push({ tokens, ...a }), { invalidos, aceptados: tokens.length - invalidos.length, errores: [] }) },
     };
     return { enviados, quitados, correr: () => ejecutarComando('u1', pedido({ tipo: 'probarPush', codigo: 'AB3KX' }), { reloj: { ahora: () => new Date(T0) }, repositorio: new RepositorioEnMemoria(), huella: huellaSha256, avisos }) };
   };

@@ -19,7 +19,7 @@ interface MundoEnMemoria {
   documentos: Map<string, unknown>;
   salida: unknown[];
   miembros: string[];
-  meta: { proximoEventoMs?: number | null; ultimaAperturaMs?: number };
+  meta: { proximoEventoMs?: number | null; ultimaAperturaMs?: number; avisosEnCola?: boolean };
 }
 
 /**

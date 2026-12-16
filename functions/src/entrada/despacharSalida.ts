@@ -1,27 +1,21 @@
 import { onDocumentCreated } from 'firebase-functions/v2/firestore';
+import { BandejaFirestore } from '../adaptadores/firestore/bandejaFirestore.js';
 import { NotificadorFcm } from '../adaptadores/firestore/notificadorFcm.js';
 import { baseDeDatos } from '../adaptadores/firestore/baseDeDatos.js';
 import { RegistroFirestore } from '../adaptadores/firestore/registroFirestore.js';
 import { relojDelSistema } from '../adaptadores/reloj/relojDelSistema.js';
-import { despacharAviso } from '../aplicacion/avisos.js';
+import { despacharCola } from '../aplicacion/avisos.js';
 
-/** Cada ítem nuevo de la bandeja de salida de un mundo: si corresponde, un push. Se marca para no repetir. */
+/**
+ * Cada ítem nuevo de la bandeja de salida de un mundo: se procesa la cola de ese mundo. Si corresponde sale una
+ * notificación con todo lo que esperaba; si no (silencio, tope del día, intervalo), queda en la cola para el barrido.
+ */
 export const despacharSalida = onDocumentCreated({ region: 'us-central1', document: 'mundos/{mundoId}/salida/{id}', memory: '256MiB' }, async (evento) => {
-  const snap = evento.data;
-  if (!snap) return;
   const db = baseDeDatos();
-  const reclamado = await db.runTransaction(async (tx) => {
-    const d = await tx.get(snap.ref);
-    if (d.get('despachado') === true) return false;
-    tx.update(snap.ref, { despachado: true });
-    return true;
-  });
-  if (!reclamado) return;
-  const resultado = await despacharAviso(
-    { registro: new RegistroFirestore(db), notificador: new NotificadorFcm() },
+  const r = await despacharCola(
+    { registro: new RegistroFirestore(db), notificador: new NotificadorFcm(), bandeja: new BandejaFirestore(db) },
     evento.params.mundoId,
-    snap.data() as { tipo?: string; datos?: Record<string, unknown> | null },
     relojDelSistema.ahora().getTime(),
   );
-  await snap.ref.update({ resultado });
+  console.log(JSON.stringify({ despacharSalida: evento.params.mundoId, ...r }));
 });

@@ -1,69 +1,231 @@
 import { describe, expect, it } from 'vitest';
-import type { AvisoPush, Dispositivo, Notificador, RegistroDeAvisos } from '../puertos/avisos.js';
-import { TOPE_DE_AVISOS_POR_DIA, avisoDeSalida, despacharAviso, enSilencio, partesLocales } from './avisos.js';
+import type { AvisoPush, BandejaDeSalida, Dispositivo, ItemDeSalida, Notificador, RegistroDeAvisos, ResultadoDeEnvio } from '../puertos/avisos.js';
+import { INTERVALO_ENTRE_AVISOS_MS, TOPE_DE_AVISOS_POR_DIA, avisoDeLote, barridoDeAvisos, despacharCola, enSilencio, novedadDeItem, partesLocales, recortar } from './avisos.js';
 
+/** Registro con el tope diario y el intervalo como los aplica Firestore. */
 class RegistroFalso implements RegistroDeAvisos {
   quitados: string[] = [];
   enviadosHoy = 0;
+  ultimoMs = 0;
   constructor(private readonly disp: Dispositivo[] = [{ id: 'd1', token: 'T1' }], private readonly zona: string | null = 'America/Argentina/Buenos_Aires') {}
   async dispositivos() { return this.disp; }
   async quitar(_u: string, id: string) { this.quitados.push(id); }
   async zonaHoraria() { return this.zona; }
-  async reservarDelDia(_u: string, _d: string, limite: number) {
-    if (this.enviadosHoy >= limite) return false;
+  async reservar(_u: string, _d: string, ahoraMs: number, limite: number, intervaloMs: number) {
+    if (this.enviadosHoy >= limite) return 'tope' as const;
+    if (ahoraMs - this.ultimoMs < intervaloMs) return 'espera' as const;
     this.enviadosHoy++;
-    return true;
+    this.ultimoMs = ahoraMs;
+    return 'reservado' as const;
   }
 }
 class NotificadorFalso implements Notificador {
   enviados: { tokens: readonly string[]; aviso: AvisoPush }[] = [];
-  constructor(private readonly invalidos: string[] = []) {}
-  async enviar(tokens: readonly string[], aviso: AvisoPush) {
+  constructor(private readonly invalidos: string[] = [], private readonly acepta = true) {}
+  async enviar(tokens: readonly string[], aviso: AvisoPush): Promise<ResultadoDeEnvio> {
     this.enviados.push({ tokens, aviso });
-    return { invalidos: this.invalidos };
+    return { invalidos: this.invalidos, aceptados: this.acepta ? tokens.length - this.invalidos.length : 0, errores: this.acepta ? [] : ['messaging/internal-error'] };
   }
 }
+interface Fila extends ItemDeSalida {
+  despachado: boolean;
+  reclamado: boolean;
+  resultado?: string;
+}
+/** La cola en memoria, con la misma regla que la de Firestore: reclamar toma lo que ya vale y no está tomado. */
+class BandejaFalsa implements BandejaDeSalida {
+  filas: Fila[] = [];
+  aperturaMs = 0;
+  enCola = false;
+  private n = 0;
+  agregar(tipo: string, datos: Record<string, unknown> | null = null, avisarDesdeMs = 1): void {
+    this.filas.push({ id: `i${++this.n}`, tipo, datos, avisarDesdeMs, despachado: false, reclamado: false });
+    this.enCola = true;
+  }
+  async reclamar(_m: string, ahoraMs: number) {
+    const tomar = this.filas.filter((f) => !f.despachado && !f.reclamado && f.avisarDesdeMs <= ahoraMs);
+    for (const f of tomar) f.reclamado = true;
+    return tomar.map(({ id, tipo, datos, avisarDesdeMs }) => ({ id, tipo, datos, avisarDesdeMs }));
+  }
+  async cerrar(_m: string, ids: readonly string[], resultado: string) {
+    for (const f of this.filas) if (ids.includes(f.id)) Object.assign(f, { despachado: true, reclamado: false, resultado });
+  }
+  async liberar(_m: string, ids: readonly string[]) {
+    for (const f of this.filas) if (ids.includes(f.id)) f.reclamado = false;
+  }
+  async ultimaAperturaMs() { return this.aperturaMs; }
+  async cerrarColaSiVacia() { if (this.filas.every((f) => f.despachado)) this.enCola = false; }
+  async mundosConAvisosEnCola() { return this.enCola ? ['m-u1'] : []; }
+  pendientes() { return this.filas.filter((f) => !f.despachado); }
+}
+
 /** 15:00 en Buenos Aires = 18:00 UTC. */
 const TARDE = Date.parse('2026-12-13T18:00:00Z');
 /** 02:00 en Buenos Aires = 05:00 UTC. */
 const MADRUGADA = Date.parse('2026-12-13T05:00:00Z');
-const decision = { tipo: 'decision-nueva', datos: { titulo: 'Falla en el control térmico' } };
+const MIN = 60_000;
+const armar = (disp?: Dispositivo[], zona?: string | null) => {
+  const registro = new RegistroFalso(disp, zona);
+  const notificador = new NotificadorFalso();
+  const bandeja = new BandejaFalsa();
+  return { registro, notificador, bandeja, deps: { registro, notificador, bandeja } };
+};
+const decision = { titulo: 'Falla en el control térmico' };
 
-describe('avisos push', () => {
-  it('una decisión nueva avisa a todos los dispositivos con el texto de plantilla', async () => {
-    const n = new NotificadorFalso();
-    expect(await despacharAviso({ registro: new RegistroFalso(), notificador: n }, 'm-u1', decision, TARDE)).toBe('enviado');
-    expect(n.enviados[0]!.aviso.texto).toContain('Falla en el control térmico');
-    expect(n.enviados[0]!.tokens).toEqual(['T1']);
+describe('qué avisa', () => {
+  it('avisa lo importante: decisión, caja baja, mensajes, candidatos y pedidos', () => {
+    for (const tipo of ['decision-nueva', 'caja-baja', 'mensaje-de-persona', 'candidato-nuevo', 'pedido-nuevo', 'pedido-entregado']) {
+      expect(novedadDeItem({ tipo, datos: null }), tipo).not.toBeNull();
+    }
+    expect(novedadDeItem({ tipo: 'movimientos', datos: null })).toBeNull();
+    expect(novedadDeItem({ tipo: 'nave-de-regreso', datos: null })).toBeNull();
   });
 
-  it('lo que no es urgente no avisa', async () => {
-    const n = new NotificadorFalso();
-    expect(await despacharAviso({ registro: new RegistroFalso(), notificador: n }, 'm-u1', { tipo: 'pedido-nuevo' }, TARDE)).toBe('no-avisa');
-    expect(avisoDeSalida({ tipo: 'otra-cosa' })).toBeNull();
-    expect(n.enviados).toHaveLength(0);
+  it('un mensaje dice quién escribió y un recorte de lo que dijo', () => {
+    const n = novedadDeItem({ tipo: 'mensaje-de-persona', datos: { nombre: 'Marina', texto: 'x'.repeat(300) } })!;
+    expect(n.titulo).toBe('Marina te escribió');
+    expect(n.texto.length).toBeLessThanOrEqual(110);
+    expect(recortar('corto')).toBe('corto');
+  });
+});
+
+describe('una sola notificación con varias novedades', () => {
+  it('con una novedad, es esa novedad', () => {
+    const a = avisoDeLote([{ tipo: 'decision-nueva', datos: decision }], TARDE);
+    expect(a.titulo).toBe('Decisión pendiente');
+    expect(a.texto).toContain('Falla en el control térmico');
+    expect(a.enlace).toBe('/?pestana=hoy');
   });
 
-  it('de noche no manda; sin dispositivos tampoco', async () => {
-    const n = new NotificadorFalso();
-    expect(await despacharAviso({ registro: new RegistroFalso(), notificador: n }, 'm-u1', decision, MADRUGADA)).toBe('silencio');
-    expect(await despacharAviso({ registro: new RegistroFalso([]), notificador: n }, 'm-u1', decision, TARDE)).toBe('sin-dispositivos');
-    expect(n.enviados).toHaveLength(0);
+  it('con varias, un resumen; las repetidas se cuentan y cada notificación tiene su etiqueta', () => {
+    const items = [
+      { tipo: 'decision-nueva', datos: decision },
+      { tipo: 'candidato-nuevo', datos: null },
+      { tipo: 'candidato-nuevo', datos: null },
+      { tipo: 'candidato-nuevo', datos: null },
+      { tipo: 'mensaje-de-persona', datos: { nombre: 'Marina', texto: 'Hola' } },
+    ];
+    const a = avisoDeLote(items, TARDE);
+    expect(a.titulo).toBe('5 novedades en tu empresa');
+    expect(a.texto).toContain('Candidato nuevo ×3');
+    expect(a.texto).toContain('Marina te escribió');
+    expect(a.enlace).toBe('/?pestana=hoy');
+    expect(avisoDeLote(items, TARDE + 1).etiqueta).not.toBe(a.etiqueta);
   });
 
-  it('respeta el tope diario', async () => {
-    const n = new NotificadorFalso();
-    const r = new RegistroFalso();
-    const res: string[] = [];
-    for (let i = 0; i < TOPE_DE_AVISOS_POR_DIA + 1; i++) res.push(await despacharAviso({ registro: r, notificador: n }, 'm-u1', decision, TARDE));
-    expect(res.filter((x) => x === 'enviado')).toHaveLength(TOPE_DE_AVISOS_POR_DIA);
-    expect(res.at(-1)).toBe('tope');
+  it('si todas llevan al mismo lugar, el toque va ahí', () => {
+    const a = avisoDeLote([{ tipo: 'candidato-nuevo', datos: null }, { tipo: 'candidato-nuevo', datos: null }], TARDE);
+    expect(a.enlace).toBe('/?pestana=equipo');
+  });
+});
+
+describe('la cola de avisos', () => {
+  it('lo que se acumuló sale junto, en una notificación, y no queda nada en cola', async () => {
+    const t = armar();
+    t.bandeja.agregar('decision-nueva', decision);
+    t.bandeja.agregar('mensaje-de-persona', { nombre: 'Marina', texto: 'Jefe, despegamos' });
+    t.bandeja.agregar('candidato-nuevo');
+    expect((await despacharCola(t.deps, 'm-u1', TARDE)).resultado).toBe('enviado');
+    expect(t.notificador.enviados).toHaveLength(1);
+    expect(t.notificador.enviados[0]!.aviso.titulo).toBe('3 novedades en tu empresa');
+    expect(t.notificador.enviados[0]!.tokens).toEqual(['T1']);
+    expect(t.bandeja.pendientes()).toHaveLength(0);
+    expect(t.bandeja.enCola).toBe(false);
   });
 
-  it('borra los tokens que FCM da por inválidos', async () => {
-    const r = new RegistroFalso([{ id: 'd1', token: 'T1' }, { id: 'd2', token: 'T2' }]);
-    await despacharAviso({ registro: r, notificador: new NotificadorFalso(['T2']) }, 'm-u1', decision, TARDE);
-    expect(r.quitados).toEqual(['d2']);
+  it('un disparo repetido sobre lo ya tomado o enviado no manda de nuevo', async () => {
+    const t = armar();
+    t.bandeja.agregar('decision-nueva', decision);
+    await despacharCola(t.deps, 'm-u1', TARDE);
+    expect((await despacharCola(t.deps, 'm-u1', TARDE + 20 * MIN)).resultado).toBe('sin-pendientes');
+    expect(t.notificador.enviados).toHaveLength(1);
+  });
+
+  it('de noche no manda y no pierde nada: sale en el primer barrido después del silencio', async () => {
+    const t = armar();
+    t.bandeja.agregar('decision-nueva', decision);
+    t.bandeja.agregar('candidato-nuevo');
+    expect((await despacharCola(t.deps, 'm-u1', MADRUGADA)).resultado).toBe('silencio');
+    expect(t.notificador.enviados).toHaveLength(0);
+    expect(t.bandeja.pendientes()).toHaveLength(2);
+    expect(t.bandeja.enCola).toBe(true);
+    const MANANA = Date.parse('2026-12-13T11:10:00Z'); // 08:10 en Buenos Aires
+    expect(await barridoDeAvisos(t.deps, MANANA)).toMatchObject({ mundos: 1, enviados: 1 });
+    expect(t.notificador.enviados).toHaveLength(1);
+    expect(t.notificador.enviados[0]!.aviso.titulo).toBe('2 novedades en tu empresa');
+  });
+
+  it('entre una notificación y la siguiente pasa un intervalo; lo que llega en el medio se junta', async () => {
+    const t = armar();
+    t.bandeja.agregar('decision-nueva', decision);
+    await despacharCola(t.deps, 'm-u1', TARDE);
+    t.bandeja.agregar('pedido-nuevo');
+    expect((await despacharCola(t.deps, 'm-u1', TARDE + 2 * MIN)).resultado).toBe('espera');
+    t.bandeja.agregar('candidato-nuevo');
+    expect((await despacharCola(t.deps, 'm-u1', TARDE + 3 * MIN)).resultado).toBe('espera');
+    expect(t.notificador.enviados).toHaveLength(1);
+    expect((await despacharCola(t.deps, 'm-u1', TARDE + INTERVALO_ENTRE_AVISOS_MS)).resultado).toBe('enviado');
+    expect(t.notificador.enviados).toHaveLength(2);
+    expect(t.notificador.enviados[1]!.aviso.titulo).toBe('2 novedades en tu empresa');
+  });
+
+  it('respeta el tope diario y lo que sobra espera al día siguiente', async () => {
+    const t = armar();
+    for (let i = 0; i < TOPE_DE_AVISOS_POR_DIA; i++) {
+      t.bandeja.agregar('pedido-nuevo');
+      expect((await despacharCola(t.deps, 'm-u1', TARDE + i * INTERVALO_ENTRE_AVISOS_MS)).resultado).toBe('enviado');
+    }
+    t.bandeja.agregar('decision-nueva', decision);
+    expect((await despacharCola(t.deps, 'm-u1', TARDE + 6 * INTERVALO_ENTRE_AVISOS_MS)).resultado).toBe('tope');
+    expect(t.notificador.enviados).toHaveLength(TOPE_DE_AVISOS_POR_DIA);
+    expect(t.bandeja.pendientes()).toHaveLength(1);
+  });
+
+  it('un mensaje que todavía está viajando no se avisa hasta que llega', async () => {
+    const t = armar();
+    t.bandeja.agregar('mensaje-de-persona', { nombre: 'Marina', texto: 'Llegamos' }, TARDE + 40 * MIN);
+    expect((await despacharCola(t.deps, 'm-u1', TARDE)).resultado).toBe('sin-pendientes');
+    expect(t.bandeja.enCola).toBe(true);
+    expect((await despacharCola(t.deps, 'm-u1', TARDE + 41 * MIN)).resultado).toBe('enviado');
+    expect(t.notificador.enviados[0]!.aviso.titulo).toBe('Marina te escribió');
+  });
+
+  it('lo que la persona ya vio al abrir la app no se avisa', async () => {
+    const t = armar();
+    t.bandeja.agregar('decision-nueva', decision, TARDE - 5 * MIN);
+    t.bandeja.agregar('candidato-nuevo', null, TARDE + 1 * MIN);
+    t.bandeja.aperturaMs = TARDE;
+    expect((await despacharCola(t.deps, 'm-u1', TARDE + 2 * MIN)).resultado).toBe('enviado');
+    expect(t.notificador.enviados[0]!.aviso.titulo).toBe('Candidato nuevo');
+    expect(t.bandeja.filas[0]!.resultado).toBe('visto');
+  });
+
+  it('lo que no es aviso (historia) se descarta sin avisar', async () => {
+    const t = armar();
+    t.bandeja.agregar('movimientos');
+    expect((await despacharCola(t.deps, 'm-u1', TARDE)).resultado).toBe('no-avisa');
+    expect(t.notificador.enviados).toHaveLength(0);
+    expect(t.bandeja.filas[0]!.resultado).toBe('no-avisa');
+  });
+
+  it('sin dispositivos no queda cola eterna', async () => {
+    const t = armar([]);
+    t.bandeja.agregar('decision-nueva', decision);
+    expect((await despacharCola(t.deps, 'm-u1', TARDE)).resultado).toBe('sin-dispositivos');
+    expect(t.bandeja.pendientes()).toHaveLength(0);
+  });
+
+  it('borra los tokens inválidos y registra si FCM no aceptó ninguno', async () => {
+    const t1 = armar([{ id: 'd1', token: 'T1' }, { id: 'd2', token: 'T2' }]);
+    const n1 = new NotificadorFalso(['T2']);
+    t1.bandeja.agregar('decision-nueva', decision);
+    await despacharCola({ ...t1.deps, notificador: n1 }, 'm-u1', TARDE);
+    expect(t1.registro.quitados).toEqual(['d2']);
+
+    const t2 = armar();
+    t2.bandeja.agregar('decision-nueva', decision);
+    expect((await despacharCola({ ...t2.deps, notificador: new NotificadorFalso([], false) }, 'm-u1', TARDE)).resultado).toBe('fallo-fcm');
+    expect(t2.bandeja.filas[0]!.resultado).toBe('fallo-fcm');
   });
 
   it('el silencio usa la hora de la persona y una zona rara cae a la de Buenos Aires', async () => {
@@ -71,11 +233,15 @@ describe('avisos push', () => {
     expect(enSilencio(23)).toBe(true);
     expect(enSilencio(7)).toBe(true);
     expect(enSilencio(8)).toBe(false);
-    const n = new NotificadorFalso();
-    expect(await despacharAviso({ registro: new RegistroFalso([{ id: 'd', token: 'T' }], 'Marte/Olimpo'), notificador: n }, 'm-u1', decision, TARDE)).toBe('enviado');
+    const t = armar([{ id: 'd', token: 'T' }], 'Marte/Olimpo');
+    t.bandeja.agregar('decision-nueva', decision);
+    expect((await despacharCola(t.deps, 'm-u1', TARDE)).resultado).toBe('enviado');
   });
 
   it('un mundo que no es de una persona no avisa', async () => {
-    expect(await despacharAviso({ registro: new RegistroFalso(), notificador: new NotificadorFalso() }, 'otro', decision, TARDE)).toBe('no-avisa');
+    const t = armar();
+    t.bandeja.agregar('decision-nueva', decision);
+    expect((await despacharCola(t.deps, 'otro', TARDE)).resultado).toBe('no-avisa');
+    expect(t.notificador.enviados).toHaveLength(0);
   });
 });

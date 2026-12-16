@@ -68,7 +68,7 @@ Un solo *codebase* de Cloud Functions (2.ª generación, Node 22, región según
 | `colaMotor` | Cola (`onTaskDispatched`) | Avanza **un** mundo. La usan el programador y los comandos que dejan trabajo pesado (ausencias largas) | 512 MiB, 120 s, 20 envíos concurrentes, 5 reintentos |
 | `colaIA` | Cola (`onTaskDispatched`) | Ejecuta un trabajo de redacción con Gemini y aplica el resultado | 512 MiB, 60 s, concurrencia según la cuota de Gemini, 5 reintentos con espera creciente |
 | `motorProgramado` | Programada (`onSchedule`, cada 10 min) | Busca mundos con eventos vencidos y encola un `colaMotor` por mundo; re-encola trabajos trabados | 256 MiB, 60 s |
-| `despacharSalida` | Disparador de Firestore (`onDocumentCreated` en `salida`) | Toma cada ítem de la bandeja de salida: manda el push o encola el trabajo de IA | 256 MiB, 30 s, reintentos activados |
+| `despacharSalida` | Disparador de Firestore (`onDocumentCreated` en `salida`) | Procesa la cola de avisos del mundo: una notificación agrupada si corresponde, o espera (el barrido de `motorProgramado` la retoma) | 256 MiB, 30 s, reintentos activados |
 
 **¿Por qué una sola función para todos los comandos?** Con Cloud Functions de 2.ª generación una instancia atiende muchas peticiones a la vez. Una función `comando` se mantiene caliente con poco tráfico; diez funciones, una por comando, tendrían diez arranques en frío. Autenticación, App Check, validación y cuota quedan en un solo lugar. Lo que tiene otro perfil de recursos y de fallas (la IA, el avance masivo) va en su propia cola.
 
@@ -312,7 +312,9 @@ El adaptador real usa Genkit con el plugin de la API de Gemini; el modelo sale d
 ## 10. Avisos push
 
 - El motor emite `avisar` con categoría y plantilla; nunca texto libre de la IA.
-- `politicaAvisos(historial, aviso, preferencias, ahora)` es pura y decide: mandar, agrupar con otros de los últimos 15 minutos ("3 novedades en tu empresa") o descartar. Tope diario (4 para empezar) y horario de silencio según la zona horaria del jugador. Lo urgente **no** rompe el silencio (ausencia sin castigo fuerte).
+- La política vive en `functions/src/aplicacion/avisos.ts` (`despacharCola`, `avisoDeLote`): cada ítem avisable de la bandeja de salida (`despachado: false`) espera en una **cola por mundo**; al entrar algo nuevo y en cada barrido de `motorProgramado` (cada 10 minutos, mundos con `avisosEnCola`) se toma todo lo pendiente y se manda **una sola notificación** ("3 novedades en tu empresa") si corresponde. Se descarta lo que la persona ya vio (abrió la app después) y lo que es solo historia. Un mensaje con demora de señal se avisa al llegar (`avisarDesdeMs`).
+- Tope diario (5 para empezar; el primer diseño decía 4), intervalo mínimo de 15 minutos entre notificaciones y horario de silencio según la zona horaria del jugador. Lo que no sale por silencio, tope o intervalo **queda en la cola** y sale en la primera oportunidad. Lo urgente **no** rompe el silencio (ausencia sin castigo fuerte).
+- El reclamo de los ítems es transaccional (`estado: 'reclamado'`): dos disparos a la vez no mandan el mismo aviso dos veces; un reclamo abandonado más de 5 minutos se reintenta.
 - **(propuesta de diseño)** el motor evita que una decisión venza durante la noche del jugador: estira el plazo hasta la mañana.
 - El adaptador de FCM manda a todos los dispositivos del usuario, con link directo al canal, y borra los tokens que FCM informa como inválidos.
 

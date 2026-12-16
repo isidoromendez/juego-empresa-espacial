@@ -3,7 +3,8 @@
  * Los efectos de lo que pasó se reparten: lo que se acumula como historia (movimientos, resúmenes)
  * va a los anexos; lo que después dispara avisos (caja baja) va a la bandeja de salida.
  */
-import { DIAS_PARA_RESUMIR, EMPRESA_DEL_JUGADOR, type Json, type Nucleo, avanzarMundo, avanzarResumido } from '@light-delay/motor';
+import { DIAS_PARA_RESUMIR, EMPRESA_DEL_JUGADOR, type Json, type Nucleo, avanzarMundo, avanzarResumido, personaDeCanal } from '@light-delay/motor';
+import { TIPOS_QUE_AVISAN, itemParaAvisar, recortar } from './avisos.js';
 import { type ConfiguracionDelMotor, CONFIGURACION_POR_DEFECTO, MS_POR_DIA } from './configuracion.js';
 import type { Huella } from '../puertos/huella.js';
 import type { Anexo, ConsultaMundos, RepositorioMundo } from '../puertos/repositorioMundo.js';
@@ -32,8 +33,14 @@ export function operacionDeAvance(ahoraMs: number): (n: Nucleo) => ResultadoOper
           datos: { de: 'persona', texto: d.texto, txMs: d.txMs, rxMs, ackMs: rxMs, demoraMs: d.demoraMs, visibleDesde: rxMs },
           marcasDeTiempo: ['visibleDesde'],
         });
-      } else if (s.tipo === 'caja-baja' || s.tipo === 'decision-nueva') salida.push({ ...item, estado: 'pendiente', intentos: 0, creadoEn: ahoraMs });
-      else anexos.push({ datos: item });
+        // El aviso sale cuando el mensaje llega (la demora de señal), no cuando el motor lo procesa.
+        const quien = n.mundo.personas[personaDeCanal(d.canalId) ?? '']?.nombre ?? null;
+        salida.push(itemParaAvisar('mensaje-de-persona', { canalId: d.canalId, nombre: quien, texto: recortar(d.texto) }, hasta, ahoraMs, rxMs));
+      } else if (TIPOS_QUE_AVISAN.has(s.tipo)) {
+        salida.push(itemParaAvisar(item.tipo, item.datos, item.enMs, ahoraMs, ahoraMs));
+        // Lo que ya iba a la historia (candidatos, pedidos) sigue yendo, además de avisarse.
+        if (s.tipo !== 'caja-baja' && s.tipo !== 'decision-nueva') anexos.push({ datos: item });
+      } else anexos.push({ datos: item });
     }
     return { nucleo: r.nucleo, respuesta: { procesados: r.procesados, resumido }, anexos, salida };
   };

@@ -7,6 +7,7 @@ import type { ModeloIA, PedidoIA } from '../puertos/modeloIA.js';
 import type { Reloj } from '../puertos/reloj.js';
 import type { RepositorioMundo } from '../puertos/repositorioMundo.js';
 import { operacionDeAvance } from './avance.js';
+import { itemParaAvisar, recortar } from './avisos.js';
 import { CONFIGURACION_POR_DEFECTO } from './configuracion.js';
 import { plantillaDesdeIA, plantillaGenerica, plantillaManual } from './plantillas.js';
 import { EsquemaPlantilla, FORMATO_PLANTILLA, SISTEMA_PLANTILLA, usuarioParaPlantilla, EsquemaEcosistema, FORMATO_ECOSISTEMA, SISTEMA_ECOSISTEMA, usuarioParaEcosistema, EsquemaInforme, EsquemaRespuesta, FORMATO_INFORME, type RespuestaIA, SISTEMA_INFORME, SISTEMA_RESPONDER, usuarioParaInforme, usuarioParaResponder } from './contextoIA.js';
@@ -153,7 +154,7 @@ export async function ejecutarComando(uid: string | undefined, datos: unknown, d
       const r = await deps.avisos.notificador.enviar(dispositivos.map((x) => x.token), avisoDePrueba(cmd.codigo));
       const malos = new Set(r.invalidos);
       for (const x of dispositivos) if (malos.has(x.token)) await deps.avisos.registro.quitar(uid, x.id);
-      return { tipo: 'push-probado', dispositivos: dispositivos.length, enviados: dispositivos.length - malos.size };
+      return { tipo: 'push-probado', dispositivos: dispositivos.length, enviados: r.aceptados };
     }
     case 'abrirSesion': {
       try {
@@ -202,6 +203,8 @@ export async function ejecutarComando(uid: string | undefined, datos: unknown, d
                 { ruta: `${ruta}/${idempotencia}`, datos: mio, marcasDeTiempo: base.marcasDeTiempo },
                 { ruta: `${ruta}/${idempotencia}-r`, datos: suyo, marcasDeTiempo: base.marcasDeTiempo },
               ],
+              // La respuesta se avisa cuando llega (demora de señal), si para entonces la persona no la vio.
+              salida: [itemParaAvisar('mensaje-de-persona', { canalId: cmd.canalId, nombre: persona.nombre, texto: recortar(texto) }, ms, ms, p.plan.respuesta.llegadaMs)],
             };
           },
         });
