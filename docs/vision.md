@@ -20,6 +20,7 @@ Un juego de rol de gestión, conversacional, para el celular. El jugador es **el
 3. **Creíble.** Lo más realista y ajustado a la ciencia posible.
 4. **Delegar es parte del juego.** El dueño puede hacer todo él mismo, o contratar gente que lo haga por él.
 5. **Tiempo real.** El tiempo del juego corre a la par del real.
+6. **Los miembros del equipo deciden como personas, no como reglas fijas.** *(Decidido por Isidoro, 16/12/2026; es el eje central del juego.)* El juego no define cómo se maneja una empresa: modela cómo se comportan sus miembros, y cada jugador la maneja distinto. Ante una situación, cada miembro, según su puesto, su personalidad y lo que sabe del dueño, decide si resuelve solo, se lo consulta, lo deduce de algo que el dueño dijo o se lo delega a otro. Evitamos las decisiones estrictas y las elecciones fijas; ante "¿qué hace el juego cuando…?" la respuesta es casi siempre "depende de quién sea y de cómo lo tenga ya hablado con el dueño". Ver [agentes.md](agentes.md).
 
 ## Lo que no es (por ahora)
 

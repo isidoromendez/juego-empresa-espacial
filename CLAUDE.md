@@ -5,6 +5,7 @@ Este repo es el diseño y el código de Light Delay, un juego conversacional de 
 - Leé primero `README.md` y después `docs/`. `docs/preguntas-abiertas.md` tiene lo que falta decidir.
 - Idioma: castellano rioplatense.
 - Distinguí siempre lo que **decidió Isidoro** de lo que es **propuesta**: en los documentos, lo propuesto está marcado como "(propuesta)". No conviertas una propuesta en decisión sin que él la confirme.
+- **Eje central (Isidoro, 16/12/2026):** los miembros del equipo deciden como personas (según su puesto, personalidad y relación con el dueño: resuelven solos, consultan, deducen o delegan), no con reglas fijas ni elecciones estrictas. Ante una duda de diseño del tipo "¿qué hace el juego cuando…?", no inventes una regla: la respuesta es "depende del miembro" (`docs/agentes.md`). Si dudás, preguntale a Isidoro.
 - Reglas firmes de diseño: rubro libre (la logística es solo un ejemplo), ciencia dura, sandbox sin final, tiempo real, PWA mobile-first, agentes que toman la iniciativa y la demora de señal según la posición de cada uno.
 - Para cambios, usá ramas y pull requests.
 
