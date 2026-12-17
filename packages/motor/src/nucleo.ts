@@ -10,6 +10,7 @@ import { type Estado, estadoInicial } from './agenda.js';
 import type { Finanzas } from './economia.js';
 import { finanzasIniciales } from './economia.js';
 import type { Ubicacion } from './espacio.js';
+import type { MemoriaDeMiembro } from './memoria.js';
 import type { Defecto, Rasgos, Relacion } from './personas.js';
 import type { Trayectoria } from './trayectoria.js';
 
@@ -125,6 +126,8 @@ export interface DatosMundo {
   readonly fase?: 'induccion';
   /** Decisiones pendientes y resueltas (ausente antes de la 6.4). */
   readonly decisiones?: Readonly<Record<string, Decision>>;
+  /** Memoria de cada miembro del equipo (ausente antes de las memorias: se lee como vacía). Ver `memoria.ts`. */
+  readonly memorias?: Readonly<Record<string, MemoriaDeMiembro>>;
 }
 
 /** Reloj, azar, contador de eventos, agenda y datos del mundo. */

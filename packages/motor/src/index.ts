@@ -25,3 +25,4 @@ export * from './eventosDeViaje.js';
 export * from './decisiones.js';
 export * from './ecosistema.js';
 export * from './lugares.js';
+export * from './memoria.js';
