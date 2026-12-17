@@ -288,3 +288,13 @@ Primer uso real de "los miembros deciden como personas". Se apoya en los pedidos
 - **(propuesta)** Lo que resuelve sale como aviso informativo (`resolvio-un-miembro`) y lo que consulta como decisión (`consulta-de-miembro`, que sí avisa por push respetando el tope y el silencio). Los informativos todavía no se muestran en la app: eso es el paso 3 (escala de prioridades y parte).
 - **Todavía no está:** que el dueño pueda contestar una consulta hablando con el miembro (paso 4); que el piloto aporte las condiciones del espacio (falta el clima espacial, idea 9); que la confianza y la autonomía crezcan con los resultados.
 - **Para charlar:** con el gerente trabajando, la empresa gana plata sin que el dueño haga nada. Es consecuencia directa del principio, pero cambia el equilibrio de la economía (en los tests, un mes sin tocar nada pasó de perder plata a ganarla). Hay que decidir si se ajustan los pagos, los costos o las demoras.
+
+## Propuestas del 17/12/2026 (prioridades y parte, paso 3 de la implementación)
+
+Lo decidido el 16/12 (escala de cuatro niveles, la propone el miembro, la emergencia salta el tope y el silencio, lo informativo va al parte y se ve al abrir la app) ya está en el código. Lo que sigue es **(propuesta)**.
+
+- **(propuesta)** Qué prioridad lleva cada aviso que no la trae: la caja baja es urgente; las decisiones, las consultas de un miembro, los mensajes, los candidatos y los pedidos siguen avisando como antes (nivel "decisión"); lo que un miembro resuelve y sus partes son informativos; lo desconocido, también. Si quien avisa propone otra, manda esa.
+- **(propuesta)** Una emergencia sale ya, sola, sin esperar el silencio ni el tope del día, y no cuenta en él. Lo demás de la cola sigue sus reglas. En una notificación con varias novedades, lo más urgente va primero. Todavía no hay freno contra un miembro que proponga "emergencia" por cualquier cosa.
+- **(propuesta)** Lo informativo nunca suena. Se guarda en los partes de la empresa y se lee en Hoy, en la sección "Tu equipo": arriba lo que pide tu atención (por urgencia), abajo los partes, del más nuevo al más viejo.
+- **(propuesta)** Parte por defecto: Tomás manda un resumen corto por día (qué entregó y cobró, y lo que queda pendiente). Cada cuánto lo manda es una costumbre suya que el dueño puede moldear: la clave `parteCadaHoras` (de 1 a 168; 0 = no manda). Lo que el parte dice, por ahora, sale de una plantilla; más adelante la IA lo redacta con su voz y su nivel de detalle.
+- **No está todavía:** que la costumbre se pueda moldear hablando con el miembro (paso 4); partes de otros miembros y distintos tipos de parte; los avisos de lo resuelto durante una ausencia de más de 7 días (ese avance se resume y no guarda los partes de ese período).

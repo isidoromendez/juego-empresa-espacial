@@ -64,6 +64,23 @@ export function disposicionAResolverSolo(p: Persona, relacion: Relacion = RELACI
   return acotar01(0.35 + 0.35 * r.ambicion + 0.25 * (1 - r.cautela) + 0.15 * relacion.confianza + 0.1 * (r.disciplina - 0.5));
 }
 
+/**
+ * Las costumbres de trabajo del miembro (clase `costumbre` de su memoria; el motor solo lee estas claves). (propuesta)
+ * - `parteCadaHoras`: cada cuánto te manda su parte (de 1 a 168; `0` = no manda). Sin costumbre dicha, uno por día.
+ */
+export interface Costumbres {
+  readonly parteCadaHoras?: number;
+}
+export const PARTE_POR_DEFECTO_HORAS = 24;
+
+export function costumbresDe(memoria: MemoriaDeMiembro, ahoraMs: number): Costumbres {
+  for (const d of porPrecedencia(vigentes(memoria, ahoraMs, 'costumbre').filter((x) => x.estructura !== undefined))) {
+    const h = (d.estructura as Record<string, unknown>)['parteCadaHoras'];
+    if (typeof h === 'number' && Number.isFinite(h) && h >= 0 && h <= 168) return { parteCadaHoras: h === 0 ? 0 : Math.max(1, Math.round(h)) };
+  }
+  return {};
+}
+
 export type DecisionSobrePedido = 'aceptar' | 'consultar';
 
 /** (propuesta) Qué tan importante le parece un pedido: de 0 (chico) a 1 (grande), según lo que paga. */

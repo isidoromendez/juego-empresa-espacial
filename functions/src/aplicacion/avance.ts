@@ -5,6 +5,7 @@
  */
 import { DIAS_PARA_RESUMIR, EMPRESA_DEL_JUGADOR, type Json, type Nucleo, avanzarMundo, avanzarResumido, personaDeCanal } from '@light-delay/motor';
 import { TIPOS_QUE_AVISAN, itemParaAvisar, recortar } from './avisos.js';
+import { anexoDeNovedad } from './novedades.js';
 import { type ConfiguracionDelMotor, CONFIGURACION_POR_DEFECTO, MS_POR_DIA } from './configuracion.js';
 import type { Huella } from '../puertos/huella.js';
 import type { Anexo, ConsultaMundos, RepositorioMundo } from '../puertos/repositorioMundo.js';
@@ -23,7 +24,10 @@ export function operacionDeAvance(ahoraMs: number): (n: Nucleo) => ResultadoOper
     const r = resumido ? avanzarResumido(n, hasta) : avanzarMundo(n, hasta);
     const anexos: Anexo[] = [];
     const salida: Json[] = [];
+    let orden = 0;
     for (const s of r.salidas) {
+      const novedad = anexoDeNovedad(s, hasta, orden++, r.nucleo);
+      if (novedad) anexos.push(novedad);
       const item = { tipo: s.tipo, enMs: hasta, datos: (s.datos ?? null) as Json };
       if (s.tipo === 'mensaje-de-iniciativa') {
         const d = s.datos as { id: string; canalId: string; texto: string; txMs: number; demoraMs: number };

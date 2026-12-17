@@ -6,15 +6,18 @@
  * - `DECISION_DE_NAVE`: una nave quedó en la Luna terminando de descargar. Espera una carga de vuelta o la
  *   manda vacía, según cuánta paciencia tenga. Reemplaza al regreso fijo a las 84 horas.
  *
+ * Además, el gerente manda su parte (`PARTE_DEL_MIEMBRO`): un resumen corto de lo que pasó desde el anterior. Por
+ * defecto uno por día; cada cuánto lo manda es una costumbre suya que el dueño puede moldear (`parteCadaHoras`).
+ *
  * Lo que resuelve sale como `resolvio-un-miembro` (informativo); lo que consulta, como `consulta-de-miembro`
  * (decisión). Todavía falta que el jugador pueda ver los informativos (paso 3) y contestar las consultas
  * hablando con el miembro (paso 4); mientras tanto el dueño puede aceptar pedidos como siempre. El piloto
  * todavía no aporta las condiciones del espacio: no hay clima espacial en el motor. Todo propuesta.
  */
 import { type Manejador, type NuevoEvento, type Salida } from './agenda.js';
-import { REVISION_DE_NAVE_MS, criteriosDe, decidirSobrePedido, deberiaConsultar, gerenteDe, pacienciaConLaNaveMs } from './gerencia.js';
+import { PARTE_POR_DEFECTO_HORAS, REVISION_DE_NAVE_MS, costumbresDe, criteriosDe, decidirSobrePedido, deberiaConsultar, esGerenteDeOperaciones, gerenteDe, pacienciaConLaNaveMs } from './gerencia.js';
 import { memoriaDe } from './memoria.js';
-import type { DatosMundo, Pedido, Persona } from './nucleo.js';
+import type { DatosMundo, Nucleo, Pedido, Persona } from './nucleo.js';
 import { DECISION_DE_NAVE, REGRESO_DE_NAVE, REGRESO_MS, REVISION_DE_PEDIDO, PedidoInvalido, iniciarViaje, origenDe, pedidosDe } from './pedidos.js';
 import { RELACION_INICIAL } from './personas.js';
 import { sitioDeActivo } from './rutas.js';
@@ -93,4 +96,43 @@ export const manejadorDecisionDeNave: Manejador<DatosMundo> = ({ mundo, evento, 
     return { mundo, azar, nuevos: [proxima(true)], salidas: [{ tipo: 'consulta-de-miembro', datos: { empresaId: nave.empresaId, ...quien(gerente), motivo: 'nave', activoId, prioridad: 'decision' } }] };
   }
   return { mundo, azar, nuevos: [proxima(consultado === true)] };
+};
+
+/** El gerente manda su parte: qué entregó, qué cobró y cómo está lo pendiente desde el parte anterior. */
+export const PARTE_DEL_MIEMBRO = 'parte-del-miembro';
+
+/**
+ * Agenda el primer parte de la empresa si tiene gerente, todavía no hay uno agendado y su costumbre no es no mandar.
+ * (Lo llama `asegurarAgenda`, así que es idempotente.)
+ */
+export function eventoDeParteInicial(nucleo: Nucleo, empresaId: string): NuevoEvento | null {
+  const g = gerenteDe(nucleo.mundo, empresaId);
+  if (!g || nucleo.mundo.fase === 'induccion') return null;
+  if (nucleo.agenda.some((x) => x.tipo === PARTE_DEL_MIEMBRO && (x.datos as { empresaId?: string } | undefined)?.empresaId === empresaId)) return null;
+  const cada = costumbresDe(memoriaDe(nucleo.mundo, g.id), nucleo.avanzadoHasta).parteCadaHoras ?? PARTE_POR_DEFECTO_HORAS;
+  if (cada === 0) return null;
+  return { en: nucleo.avanzadoHasta + cada * HORA, tipo: PARTE_DEL_MIEMBRO, datos: { empresaId, personaId: g.id, desdeMs: nucleo.avanzadoHasta } };
+}
+
+export const manejadorParteDelMiembro: Manejador<DatosMundo> = ({ mundo, evento, azar }) => {
+  const { empresaId, personaId, desdeMs } = evento.datos as { empresaId: string; personaId: string; desdeMs: number };
+  const g = mundo.personas[personaId];
+  if (!g || g.empresaId !== empresaId || !esGerenteDeOperaciones(g) || !mundo.empresas[empresaId]) return { mundo, azar }; // si cambió el gerente, `asegurarAgenda` agenda el del nuevo
+  const cada = costumbresDe(memoriaDe(mundo, g.id), evento.en).parteCadaHoras ?? PARTE_POR_DEFECTO_HORAS;
+  const pedidos = Object.values(pedidosDe(mundo)).filter((p) => p.empresaId === empresaId);
+  const entregados = pedidos.filter((p) => p.estado === 'entregado' && (p.llegadaMs ?? 0) > desdeMs && (p.llegadaMs ?? 0) <= evento.en);
+  const datos = {
+    empresaId,
+    ...quien(g),
+    desdeMs,
+    hastaMs: evento.en,
+    entregados: entregados.length,
+    cobrado: entregados.reduce((t, p) => t + p.pago, 0),
+    enCurso: pedidos.filter((p) => p.estado === 'en-curso').length,
+    abiertos: pedidos.filter((p) => p.estado === 'abierto' && p.venceMs > evento.en).length,
+    esperandoEnLaLuna: Object.values(mundo.activos).filter((a) => a.empresaId === empresaId && a.estado === 'en-luna').length,
+    prioridad: 'informativo',
+  };
+  const nuevos: NuevoEvento[] = cada > 0 ? [{ en: evento.en + cada * HORA, tipo: PARTE_DEL_MIEMBRO, datos: { empresaId, personaId, desdeMs: evento.en } }] : [];
+  return { mundo, azar, nuevos, salidas: [{ tipo: 'parte-de-miembro', datos }] };
 };

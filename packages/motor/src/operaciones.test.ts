@@ -5,6 +5,7 @@ import { avanzarMundo } from './mundo.js';
 import type { Nucleo, Pedido } from './nucleo.js';
 import { crearPartida } from './partida.js';
 import { aceptarPedido, DESCARGA_MS, origenDe, pedidosDe, REVISION_DE_PEDIDO } from './pedidos.js';
+import { PARTE_DEL_MIEMBRO } from './operaciones.js';
 
 const HORA = 3_600_000;
 const T0 = Date.parse('2026-12-12T00:00:00Z');
@@ -140,5 +141,36 @@ describe('el gerente de operaciones y las naves en la Luna', () => {
     const fin = avanzarMundo(r.nucleo, llegadaMs + HORA + 90 * HORA);
     expect(pedidosDe(fin.nucleo.mundo)['ped-vuelta']!.estado).toBe('entregado');
     expect(fin.salidas.some((x) => x.tipo === 'nave-de-regreso')).toBe(false); // nunca volvió vacía (y después puede haber salido con otra carga)
+  });
+});
+
+describe('el parte del gerente', () => {
+  const partesDe = (n: Nucleo, hasta: number) => avanzarMundo(n, hasta).salidas.filter((s) => s.tipo === 'parte-de-miembro');
+
+  it('por defecto manda uno por día, informativo y con lo que pasó', () => {
+    const n = conGerente({}, { autonomia: 'decide-solo' });
+    expect(n.agenda.some((e) => e.tipo === PARTE_DEL_MIEMBRO)).toBe(true);
+    const partes = partesDe(n, T0 + 3.5 * 24 * HORA);
+    expect(partes).toHaveLength(3);
+    expect(partes[0]!.datos).toMatchObject({ personaId: GERENTE, prioridad: 'informativo', desdeMs: T0 });
+    expect(partes.reduce((t, p) => t + (p.datos as { entregados: number }).entregados, 0)).toBeGreaterThanOrEqual(0);
+  });
+
+  it('el dueño lo puede moldear: cada 12 horas, o ninguno', () => {
+    const costumbre = (estructura: Record<string, unknown>): Nucleo => {
+      const n = conGerente({});
+      const d: DatoDeMemoria = { id: 'k', clase: 'costumbre', texto: 'cómo me quiere informar', estructura, origen: 'dueno-en-chat', desdeMs: T0 };
+      const mundo = conMemoria(n.mundo, { personaId: GERENTE, datos: [d] });
+      return { ...n, mundo, agenda: n.agenda.filter((e) => e.tipo !== PARTE_DEL_MIEMBRO) };
+    };
+    expect(partesDe(costumbre({ parteCadaHoras: 12 }), T0 + 2.5 * 24 * HORA)).toHaveLength(5);
+    expect(partesDe(costumbre({ parteCadaHoras: 0 }), T0 + 5 * 24 * HORA)).toHaveLength(0);
+  });
+
+  it('cuenta lo entregado y lo cobrado en el período', () => {
+    const base = conGerente({}, { autonomia: 'consulta-siempre' });
+    const entregado: Pedido = { id: 'ped-e', empresaId: 'e-jugador', clienteId: 'e-selene', cliente: 'Selene', carga: 'x', kg: 1, origen: 'tierra', destino: 'luna', pago: 40_000, venceMs: T0, estado: 'entregado', llegadaMs: T0 + 10 * HORA };
+    const n = { ...base, mundo: { ...base.mundo, pedidos: { ...pedidosDe(base.mundo), [entregado.id]: entregado } } };
+    expect(partesDe(n, T0 + 25 * HORA)[0]!.datos).toMatchObject({ entregados: 1, cobrado: 40_000 });
   });
 });

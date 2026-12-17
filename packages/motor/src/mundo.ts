@@ -18,7 +18,7 @@ import { CANDIDATURA, manejadorCandidatura } from './contratacion.js';
 import { DECISION_VENCE, manejadorDecisionVence } from './decisiones.js';
 import { EVENTO_DE_VIAJE, manejadorEventoDeViaje } from './eventosDeViaje.js';
 import { DECISION_DE_NAVE, LLEGADA_DE_PEDIDO, PEDIDO_NUEVO, PEDIDO_VENCE, REGRESO_DE_NAVE, REVISION_DE_PEDIDO, manejadorLlegadaDePedido, manejadorPedidoNuevo, manejadorPedidoVence, manejadorRegresoDeNave, primerPedido } from './pedidos.js';
-import { manejadorDecisionDeNave, manejadorRevisionDePedido } from './operaciones.js';
+import { PARTE_DEL_MIEMBRO, eventoDeParteInicial, manejadorDecisionDeNave, manejadorParteDelMiembro, manejadorRevisionDePedido } from './operaciones.js';
 import type { DatosMundo, Nucleo } from './nucleo.js';
 
 export interface DatosPago {
@@ -57,6 +57,7 @@ export const MANEJADORES_DEL_MUNDO: Manejadores<DatosMundo> = {
   [REGRESO_DE_NAVE]: manejadorRegresoDeNave,
   [REVISION_DE_PEDIDO]: manejadorRevisionDePedido,
   [DECISION_DE_NAVE]: manejadorDecisionDeNave,
+  [PARTE_DEL_MIEMBRO]: manejadorParteDelMiembro,
 };
 
 /**
@@ -76,6 +77,8 @@ export function asegurarAgenda(nucleo: Nucleo): Nucleo {
       azar = p.azar;
       faltan.push(p.evento);
     }
+    const parte = eventoDeParteInicial(nucleo, e.id);
+    if (parte) faltan.push(parte);
   }
   return faltan.length ? agendar({ ...nucleo, azar }, faltan) : nucleo;
 }

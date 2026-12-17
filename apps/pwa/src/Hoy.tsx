@@ -1,10 +1,11 @@
 import { EMPRESA_DEL_JUGADOR, mundoDe, textoFechaJuego } from '@light-delay/modelo';
-import { collection, doc, onSnapshot } from 'firebase/firestore';
+import { collection, doc, limit, onSnapshot, orderBy, query } from 'firebase/firestore';
 import { useEffect, useState } from 'react';
 import { activarAvisos, estadoDeAvisos, renovarAvisos, type EstadoDeAvisos } from './avisos.js';
 import { db } from './firebase.js';
 import { mesesDeCajaVista, textoCreditos, textoMeses } from './mapa.js';
 import { Decisiones } from './Panel.js';
+import { ETIQUETA_DE_PRIORIDAD, type NovedadDelEquipo, haceCuanto, leerNovedad, ordenarNovedades } from './partes.js';
 import type { PestanaId } from './pestanas.js';
 import { enLinea } from './conexion.js';
 import { textoDeError } from './errores.js';
@@ -119,6 +120,39 @@ function PrimerosPasos({ uid, irA }: { uid: string; irA: (p: PestanaId) => void 
   );
 }
 
+/** Lo que resolvió, consulta o te cuenta tu equipo (los partes de los miembros). Lo informativo no suena: se lee acá. */
+function NovedadesDelEquipo({ uid, ahora }: { uid: string; ahora: number }) {
+  const [novedades, setNovedades] = useState<readonly NovedadDelEquipo[]>([]);
+
+  useEffect(() => {
+    const base = `mundos/${mundoDe(uid)}/empresas/${EMPRESA_DEL_JUGADOR}`;
+    return onSnapshot(
+      query(collection(db, `${base}/partes`), orderBy('enMs', 'desc'), limit(12)),
+      (q) => setNovedades(ordenarNovedades(q.docs.flatMap((d) => leerNovedad(d.id, d.data()) ?? []))),
+      () => undefined,
+    );
+  }, [uid]);
+
+  if (novedades.length === 0) return null;
+  return (
+    <section className="bloque" aria-label="Novedades de tu equipo">
+      <h3 className="subtitulo">Tu equipo</h3>
+      <ul className="lista">
+        {novedades.map((n) => (
+          <li key={n.id}>
+            <span className="etiqueta">
+              {ETIQUETA_DE_PRIORIDAD[n.prioridad]}
+              {n.nombre ? ` · ${n.nombre}` : ''} · {haceCuanto(n.enMs, ahora)}
+            </span>
+            <br />
+            {n.texto}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 /** Hoy (PR 7.1): el parte de la jornada y las decisiones por urgencia; lo demás está a un toque. */
 export function Hoy({ uid, irA, abrirDiagnostico }: { uid: string; irA: (p: PestanaId) => void; abrirDiagnostico: () => void }) {
   const [parte, setParte] = useState<Parte>({ caja: null, gastoMensual: 0, enViaje: 0, pedidosAbiertos: 0 });
@@ -166,6 +200,7 @@ export function Hoy({ uid, irA, abrirDiagnostico }: { uid: string; irA: (p: Pest
         </div>
       </section>
       <Decisiones uid={uid} ahora={ahora} />
+      <NovedadesDelEquipo uid={uid} ahora={ahora} />
 
       <Avisos uid={uid} />
 
