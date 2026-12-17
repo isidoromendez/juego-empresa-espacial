@@ -20,8 +20,8 @@ export const Comando = z.discriminatedUnion('tipo', [
   z.object({ tipo: z.literal('pedirInforme'), candidatoId: z.string().min(1).max(100) }),
   /** Elige una opción de una decisión abierta. */
   z.object({ tipo: z.literal('decidir'), decisionId: z.string().min(1).max(100), opcionId: z.string().min(1).max(100) }),
-  /** Acepta un pedido de un cliente y le asigna una nave y un piloto: la nave sale ya. */
-  z.object({ tipo: z.literal('aceptarPedido'), pedidoId: z.string().min(1).max(100), activoId: z.string().min(1).max(100), pilotoId: z.string().min(1).max(100) }),
+  /** Acepta un pedido de un cliente y le asigna una nave y un piloto: la nave sale ya. Si la nave sale de la Luna, el piloto es el que ya viene a bordo y `pilotoId` se omite. */
+  z.object({ tipo: z.literal('aceptarPedido'), pedidoId: z.string().min(1).max(100), activoId: z.string().min(1).max(100), pilotoId: z.string().min(1).max(100).optional() }),
   /** Contrata a un candidato por el sueldo que pide. */
   z.object({ tipo: z.literal('contratar'), candidatoId: z.string().min(1).max(100) }),
   z.object({ tipo: z.literal('descartarCandidato'), candidatoId: z.string().min(1).max(100) }),

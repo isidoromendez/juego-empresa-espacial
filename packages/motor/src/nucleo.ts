@@ -11,6 +11,7 @@ import type { Finanzas } from './economia.js';
 import { finanzasIniciales } from './economia.js';
 import type { Ubicacion } from './espacio.js';
 import type { MemoriaDeMiembro } from './memoria.js';
+import type { Sitio } from './lugares.js';
 import type { Defecto, Rasgos, Relacion } from './personas.js';
 import type { Trayectoria } from './trayectoria.js';
 
@@ -92,7 +93,7 @@ export interface Decision {
   readonly salioMal?: boolean;
 }
 
-/** Un envío a la Luna que pide un cliente. */
+/** Un envío que pide un cliente entre dos sitios (hoy Tierra y Luna). */
 export interface Pedido {
   readonly id: string;
   readonly empresaId: string;
@@ -100,7 +101,9 @@ export interface Pedido {
   readonly cliente: string;
   readonly carga: string;
   readonly kg: number;
-  readonly destino: 'luna';
+  /** De dónde sale la carga. Ausente en los pedidos anteriores a los de vuelta: se lee como la Tierra. */
+  readonly origen?: Sitio;
+  readonly destino: Sitio;
   /** Lo que paga el cliente, en créditos, antes del impuesto. */
   readonly pago: number;
   /** Hasta cuándo se puede aceptar (ms reales). */

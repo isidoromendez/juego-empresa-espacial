@@ -21,6 +21,15 @@ No esperan a que les hables. Te escriben cuando pasa algo:
 
 Y vos podés escribirle a cualquiera de tu equipo, o a otros agentes del sistema.
 
+## Cómo decide un agente (decidido por Isidoro, 16/12/2026)
+
+Es el eje del juego. **No hay reglas fijas de cómo se maneja la empresa**: el motor pone las leyes del mundo (física, tiempos, plata) y los miembros del equipo toman las decisiones del trabajo, cada uno a su manera.
+
+- Cada miembro decide, según su puesto, su personalidad y su relación con el dueño, si **resuelve solo**, **se lo pregunta al dueño**, **lo deduce de algo que el dueño dijo antes** o **se lo delega** a otro. Si tiene una duda, es él quien se la plantea al dueño; el diseño no se la resuelve de antemano.
+- Cada jugador tiene una empresa distinta y la quiere manejar distinto (que el gerente apruebe lo de rutina, que proponga y el dueño confirme, que aplique criterios que el dueño le dio, otra cosa). Todas son válidas y el comportamiento tiene que poder adaptarse a eso.
+- Ejemplo: **cuándo vuelve una nave y qué pedidos se aceptan** lo deciden el gerente de operaciones (que es quien evalúa y confirma los pedidos, sin que el dueño tenga que mirarlos todos) y el piloto (que aporta lo que ve de las condiciones en el espacio). No hay un plazo fijo ni una regla del motor que mande la nave de vuelta: la nave no hace nada por sí misma.
+- Cuidado con el costo: decidir como persona suele pedir IA. Sigue valiendo "si no se lee, no se gasta IA"; qué decide el motor con perfiles y qué decide la IA queda como pregunta abierta ([preguntas-abiertas.md](preguntas-abiertas.md)).
+
 ## Agentes que hablan entre ellos
 
 - RRHH entrevista candidatos.

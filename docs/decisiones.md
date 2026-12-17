@@ -114,9 +114,23 @@ Isidoro aprobó la arquitectura técnica. Detalle en [arquitectura.md](arquitect
 ## Propuestas del 13/12/2026 (pedidos de clientes, PR 6.1)
 
 - **(propuesta)** Los pedidos llegan solos: el primero a los 20–60 minutos de crear la empresa y después uno cada 6 a 18 horas, con hasta 3 abiertos a la vez. Cada oferta vale 48 horas.
-- **(propuesta)** Por ahora todos son envíos a la Luna para Selene Minerales, de 200 a 800 kg. Pagan 30.000 más 30 por kilo; al cobrar se descuenta el 10 % de impuesto automático.
-- **(propuesta)** Aceptar exige una nave en la Tierra y un piloto de tu empresa que no esté en otro viaje. La nave sale en el acto y tarda 72 horas.
+- **(propuesta)** Por ahora todos son envíos de Selene Minerales (a la Luna y, desde el 16/12, también de vuelta; ver más abajo), de 200 a 800 kg. Pagan 30.000 más 30 por kilo; al cobrar se descuenta el 10 % de impuesto automático.
+- **(propuesta)** Aceptar exige una nave en el origen del pedido (la Tierra, salvo los de vuelta) y un piloto de tu empresa que no esté en otro viaje. La nave sale en el acto y tarda 72 horas.
 - **(propuesta)** Al llegar se entrega y se cobra. La nave descarga 12 horas y vuelve 72 horas más; el regreso todavía no tiene trayectoria dibujada. Al volver, nave y piloto quedan libres.
+
+## Propuestas del 16/12/2026 (pedidos de ida y de vuelta)
+
+Isidoro notó que todos los pedidos iban de la Tierra a la Luna: no era casualidad, el motor no podía generar otros. Su idea: la minera planifica sus envíos, así que el pedido de vuelta no depende de que la nave descargue; el cliente lo hace cuando quiere y a veces no hay.
+
+- **Decidido por Isidoro (16/12/2026):** los pedidos de vuelta existen, son independientes de la descarga (el cliente los pide cuando quiere, por sorteo) y el diseño tiene que servir para más cuerpos que Tierra y Luna.
+- **(propuesta)** Cada pedido tiene origen y destino. El cliente sortea la ruta con pesos; Selene Minerales pide 3 de cada 5 a la Luna y 2 de cada 5 de vuelta a la Tierra. El sorteo no mira dónde están las naves del dueño: puede haber pedidos que hoy no se pueden tomar.
+- **(propuesta)** Aceptar exige una nave parada en el origen. Desde la Luna el piloto es el que ya viene a bordo (no se elige otro), la nave no sale hasta terminar de descargar el pedido anterior (12 horas) y deja de valer su regreso vacío.
+- **(propuesta)** La vuelta tarda 72 horas, con trayectoria dibujada: es la ida recorrida al revés en el tiempo. Los pedidos de vuelta pagan igual que los de ida (30.000 más 30 por kilo) y llevan cargas de la minera (ilmenita, hielo, regolito, helio-3).
+- **Provisorio (no es una regla del juego):** si la nave no toma un pedido de vuelta, hoy vuelve vacía a las 84 horas de llegar. Isidoro lo descartó (16/12/2026): el 84 no significa nada; cuándo vuelve la nave lo deciden el gerente de operaciones y el piloto (ver más abajo). Queda en el código solo hasta que existan esas decisiones, para que las naves no se queden varadas.
+- **Decidido por Isidoro (16/12/2026):** cuándo vuelve una nave no es una regla del motor. Lo decide el gerente de operaciones (Tomás Aguirre) con el piloto: según haya o no carga esperando y las condiciones del espacio. El gerente también evalúa, acepta y confirma pedidos: el dueño no tiene que revisar todos.
+- **Decidido por Isidoro (16/12/2026), principio general:** los miembros del equipo deciden como personas y no con reglas fijas; cada uno decide si resuelve solo, consulta al dueño, lo deduce de algo que dijo o delega. Si el gerente tiene una duda, se la plantea al dueño. Ver [vision.md](vision.md) (principio 6) y [agentes.md](agentes.md).
+- Observación de Isidoro: en el playtest escribió a la piloto y Tomás no le habló nunca. Un gerente con iniciativa tendría que haberse presentado y avisado de los pedidos que maneja.
+- **Para sumar un sitio** (Marte, una estación): agregarlo al tipo `Sitio` (`lugares.ts`), su ubicación y sus rutas a `rutas.ts`, y las rutas que piden los clientes en `pedidos.ts`.
 
 ## Propuestas del 13/12/2026 (detalle de la operación, PR 6.2)
 
@@ -231,3 +245,34 @@ Primer paso del plan para que los miembros decidan como personas: solo el conten
 - **(propuesta)** Topes: 40 datos por miembro, 300 caracteres por texto y 8 claves de estructura. Al llenarse se descartan primero los vencidos y después el más viejo que no sea un criterio; los criterios (lo que dijo el dueño) se pierden al final.
 - **(propuesta)** Para resolver choques: primero lo último que dijo el dueño en un chat, después un lineamiento de la empresa, después lo que concluyó el miembro y al final lo que viene por defecto.
 - Todavía no se usa en ninguna decisión ni se muestra en la app. Falta definir el vocabulario de `estructura` a medida que el motor lo necesite.
+## Escala de prioridades de lo que pasa en la empresa (charla del 16/12/2026, sin implementar)
+
+- **Decidido por Isidoro:** el jugador se entera siempre de lo que resuelve el equipo; lo que cambia según la prioridad es **por dónde le llega**. Lo de baja prioridad puede enterarse recién al abrir la app.
+- **Decidido por Isidoro:** hay una escala de prioridades. Cuatro niveles (los nombres y qué cae en cada uno son propuesta): **emergencia** (algo se rompe ahora y no espera, como una nave en peligro), **urgente** (plazo corto y consecuencias), **decisión** (te toca elegir, pero hay tiempo) e **informativo** (algo que ya resolvió el equipo).
+- **Decidido por Isidoro:** la **emergencia se saltea el tope diario y el horario de silencio** de los avisos push.
+- **Decidido por Isidoro:** la prioridad **la propone el miembro que decide**, según su personalidad y el tamaño del riesgo; no la fija el motor por reglas. Es el mismo principio de [agentes.md](agentes.md): un gerente cauto avisa más, y si acepta algo que compromete la caja, él mismo lo sube.
+- **Decidido por Isidoro:** lo informativo va en un **parte en Hoy**, con lo que pasó mientras no estabas, y no mezclado con las novedades.
+- **(propuesta)** El motor pone un **piso**: ciertos hechos (por ejemplo caja en riesgo o una nave en peligro) no pueden quedar por debajo de cierto nivel, para que un miembro no pueda esconder algo grave.
+- **(propuesta)** Urgente sale por push respetando el silencio; decisión aparece en Hoy y puede entrar en la notificación agrupada; informativo no sale por push. La prioridad ordena la cola de avisos que ya existe (tope de 5, 15 minutos entre avisos, silencio de 23:00 a 08:00).
+- Pendiente: cómo se lleva el parte (¿por día?, ¿hasta cuándo se guarda?, ¿qué cuenta como "visto"?) y cómo se combina con el "día de operación" que todavía no existe.
+
+## Cómo deciden los miembros del equipo (charla del 16/12/2026, sin implementar)
+
+Sigue el principio de que los miembros deciden como personas y no con reglas fijas (ver [vision.md](vision.md) y [agentes.md](agentes.md) si ya están mergeados desde el PR #85).
+
+- **Decidido por Isidoro:** lo que el dueño le dice a un miembro depende de cuánto lo diga. Dicho a uno en un chat, queda en la memoria de ese miembro (los demás se enteran solo si él se lo cuenta). Cargado como lineamiento de la empresa ([idea 7](ideas.md)), lo conocen todos los miembros que corresponda.
+- **Decidido por Isidoro:** la confianza (y con ella la autonomía) de un miembro crece con las dos cosas: con **lo que pasa** (si acierta, si hay problemas) y con **cómo lo trata el dueño** (le da lugar, lo escucha, no lo corrige).
+- **Decidido por Isidoro:** la decisión sale del **motor**, a partir del perfil del miembro y de los criterios que ya tiene guardados; la IA solo redacta lo que se decidió, con la manera de hablar de cada uno. Así un miembro decide siempre igual ante lo mismo, se puede probar y casi no gasta IA.
+- **Decidido por Isidoro (variante):** lo que el dueño le dice a un miembro en un chat lo interpreta la IA **una sola vez** y se guarda como criterio estructurado en el perfil de ese miembro (por ejemplo, "pedidos chicos: aceptar solo"); desde ahí lo aplica el motor. La IA vuelve a decidir solo cuando ningún criterio cubre el caso y hay una duda real, o cuando el dueño va a leer la respuesta.
+- **(propuesta)** El perfil liviano de un miembro tiene rasgos como qué tan prudente es, cuánto consulta y cuánto riesgo banca, y un límite de autonomía que sale de su puesto y de la confianza que tiene. Un gerente nuevo consulta todo; uno con historia resuelve solo hasta cierto punto.
+- **(propuesta)** Cuando un miembro resuelve solo, el dueño se entera siempre, con la prioridad que él mismo propone (ver la escala de arriba).
+- **Decidido por Isidoro:** los criterios son **libres**, no un catálogo cerrado: lo que el dueño dice lo interpreta la IA, sin limitarse a una lista de reglas posibles.
+- **Decidido por Isidoro:** lo que el motor no puede aplicar (por ejemplo "fijate con este cliente, me falló una vez") el miembro **lo guarda como recuerdo** y se lo tiene presente cuando corresponde; recién ahí entra la IA. Lo que sí se puede volver condiciones sobre datos concretos (monto, cliente, ruta) lo aplica el motor.
+- **Decidido por Isidoro:** los criterios y recuerdos de un miembro **no se ven**: no hay en la app una lista de lo que "tiene presente". El dueño lo descubre por cómo se comporta, como con una persona de verdad.
+- **Decidido por Isidoro:** los criterios se corrigen hablando con el miembro, y **lo último que dijo el dueño manda**, salvo que el miembro lo discuta según su personalidad (un cauto puede pedir que se lo confirmen; uno terco puede seguir haciendo lo de antes).
+- **Decidido por Isidoro:** un recuerdo no dispara IA en cada decisión. La primera vez la IA lo sopesa y deja una **postura corta** guardada (por ejemplo "con este cliente, pedir confirmación al dueño"); desde ahí la aplica el motor. La IA vuelve a entrar solo cuando pasa algo nuevo (un incidente con ese cliente, algo que dice el dueño, o mucho tiempo). **(propuesta)** Como red de seguridad, un tope de consultas de IA por día para cada miembro: pasado el tope decide el motor con su perfil y, si duda, consulta al dueño.
+- **Decidido por Isidoro (17/12/2026):** cada miembro (y, más adelante, la empresa) tiene un **objeto de configuración persistente** donde se guardan como datos sus criterios, sus recuerdos y posturas y también **sus costumbres de trabajo**, como cada cuánto reporta, qué tan largo y con qué forma. Nada de eso es fijo: arranca según su personalidad y puesto y lo va moldeando el dueño en el trato diario ("no me mandes informes tan largos"), y puede cambiar. El motor lee esos datos; la IA solo redacta.
+- **Decidido por Isidoro (17/12/2026):** por eso el **parte** no es una funcionalidad con reglas fijas sino un hábito de un miembro: lo informativo llega a Hoy, pero la forma, la frecuencia y el largo dependen de quién lo manda y de cómo lo moldeó el dueño (un mensajito diario corto, un informe completo, otra cosa). Puede haber más de uno (por ejemplo operaciones y gente).
+- **(propuesta)** Orden cuando dos cosas chocan: lo último que dijo el dueño, después el criterio del miembro, después el lineamiento de la empresa, después el valor por defecto de su personalidad. Cada dato guarda de dónde salió, desde cuándo vale y si vence. Debe haber un valor por defecto mínimo (un mensaje corto por jornada) para que un jugador nuevo no tenga el parte vacío.
+- Pendiente: la forma concreta del vocabulario que el motor entiende para las costumbres (frecuencia, largo, nivel de detalle, canal); lo que no entra queda como recuerdo.
+
