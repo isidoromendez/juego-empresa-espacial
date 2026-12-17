@@ -4,9 +4,11 @@ export interface ConfiguracionDelMotor {
   readonly diasHibernacion: number;
   /** Llamadas a la IA por jugador y por día; pasado el límite, contestan las plantillas. */
   readonly cuotaDiariaIA: number;
+  /** Llamadas a la IA por miembro del equipo y por día (propuesta): pasado el tope, ese miembro contesta con plantilla y los demás siguen igual. */
+  readonly cuotaDiariaIAPorMiembro: number;
 }
 
 /** Decidido por Isidoro el 04/12/2026: 3 días; se sube cuando haya más jugadores. */
-export const CONFIGURACION_POR_DEFECTO: ConfiguracionDelMotor = { diasHibernacion: 3, cuotaDiariaIA: 100 }; // cuotaDiariaIA: (propuesta)
+export const CONFIGURACION_POR_DEFECTO: ConfiguracionDelMotor = { diasHibernacion: 3, cuotaDiariaIA: 100, cuotaDiariaIAPorMiembro: 20 }; // cuotas: (propuesta)
 
 export const MS_POR_DIA = 24 * 3600 * 1000;

@@ -132,7 +132,30 @@ describe('enviarMensaje con IA', () => {
     const repo = await conPartida();
     const cuota = new CuotaEnMemoria();
     await conCuota(repo, new ModeloFalso(() => { throw new Error('caído'); }), cuota, 5);
-    expect([...cuota.usos.values()]).toEqual([0]);
+    expect([...cuota.usos.values()].every((v) => v === 0)).toBe(true); // el del jugador y el del miembro
+  });
+
+  it('cada miembro tiene su cupo diario: uno que lo gasta contesta con plantilla y otro sigue con IA', async () => {
+    const repo = await conPartida();
+    const modelo = new ModeloFalso(() => ({ texto: 'IA' }));
+    const cuota = new CuotaEnMemoria();
+    const a = (canalId: string) => ejecutarComando('u1', pedido({ tipo: 'enviarMensaje', canalId, texto: 'hola' }), { ...deps(repo, modelo), cuota, cuotaDiariaIAPorMiembro: 1 });
+    const r1 = await a('c-p-selene');
+    const r2 = await a('c-p-selene');
+    const r3 = await a('c-p-orbital');
+    expect(respuestaGuardada(repo, r1).texto).toBe('IA');
+    expect(respuestaGuardada(repo, r2).texto).not.toBe('IA');
+    expect((docs(repo).get(`empresas/e-jugador/canales/c-p-orbital/mensajes/${(r3 as { mensajeId: string }).mensajeId}-r`) as { texto: string }).texto).toBe('IA');
+    expect(modelo.pedidos).toHaveLength(2);
+  });
+
+  it('si no queda cupo del jugador, no se gasta el del miembro', async () => {
+    const repo = await conPartida();
+    const modelo = new ModeloFalso(() => ({ texto: 'IA' }));
+    const cuota = new CuotaEnMemoria();
+    await ejecutarComando('u1', pedido({ tipo: 'enviarMensaje', canalId: 'c-p-selene', texto: 'hola' }), { ...deps(repo, modelo), cuota, cuotaDiariaIA: 0 });
+    expect([...cuota.usos.values()].every((v) => v === 0)).toBe(true);
+    expect(modelo.pedidos).toHaveLength(0);
   });
 
   it('pedirle plata a alguien sin autoridad no cambia la caja', async () => {

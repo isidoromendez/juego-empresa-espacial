@@ -7,7 +7,7 @@ const FORMATO =
   'Contestá SOLO con un objeto JSON válido, sin texto alrededor, con esta forma: ' +
   '{"texto": string, "propuestas": [{"tipo":"ajustar-relacion","confianza"?:number,"lealtad"?:number,"roces"?:number} | {"tipo":"gastar","monto":number,"concepto":string} | ' +
   '{"tipo":"guardar-criterio","texto":string,"autonomia"?:"decide-solo"|"consulta-siempre","pagoMaximoSinConsultar"?:number} | ' +
-  '{"tipo":"guardar-recuerdo","texto":string} | {"tipo":"cambiar-costumbre","texto":string,"parteCadaHoras"?:number}]}. ' +
+  '{"tipo":"guardar-recuerdo","texto":string} | {"tipo":"cambiar-costumbre","texto":string,"parteCadaHoras"?:number,"largoDelParte"?:"breve"|"normal"|"completo"}]}. ' +
   '"propuestas" puede ir vacío.';
 
 /**

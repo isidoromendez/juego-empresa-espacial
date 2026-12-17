@@ -30,6 +30,7 @@ export function textoDeNovedad(tipo: string, datos: Record<string, Json>, nucleo
   }
   if (tipo === 'parte-de-miembro') {
     const entregados = num(datos['entregados']);
+    if (datos['largo'] === 'breve') return entregados > 0 ? `${unaONadie(entregados, 'entrega', 'entregas')}, ${creditos(num(datos['cobrado']))} cobrados.` : 'Sin entregas.';
     const partes: string[] = [];
     partes.push(entregados > 0 ? `Entregamos ${unaONadie(entregados, 'pedido', 'pedidos')} y se cobraron ${creditos(num(datos['cobrado']))}.` : 'No hubo entregas.');
     const enCurso = num(datos['enCurso']);
@@ -41,6 +42,8 @@ export function textoDeNovedad(tipo: string, datos: Record<string, Json>, nucleo
       esperando > 0 ? `${unaONadie(esperando, 'nave esperando en la Luna', 'naves esperando en la Luna')}` : '',
     ].filter(Boolean);
     partes.push(pendientes.length ? `Quedan ${pendientes.join(', ')}.` : 'No queda nada pendiente.');
+    const detalle = Array.isArray(datos['detalleEnCurso']) ? (datos['detalleEnCurso'] as unknown[]).filter((x): x is string => typeof x === 'string') : [];
+    if (datos['largo'] === 'completo' && detalle.length > 0) partes.push(`En viaje: ${detalle.join('; ')}.`);
     return partes.join(' ');
   }
   return null;
