@@ -4,7 +4,7 @@
  * A la IA se le dice cómo es la persona y cómo es su trato con el dueño, en palabras; los números de la
  * relación nunca salen del motor. La IA solo escribe texto y propone: el motor valida cada propuesta.
  */
-import { EMPRESA_DEL_JUGADOR, RRHH_DEL_JUGADOR, type HechosDelInforme, type Nucleo, type Persona, describirRelacion } from '@light-delay/motor';
+import { EMPRESA_DEL_JUGADOR, RRHH_DEL_JUGADOR, type HechosDelInforme, type Nucleo, type Persona, describirRelacion, memoriaDe, porPrecedencia, vigentes } from '@light-delay/motor';
 import { MODULOS_DE_OPERACIONES } from '@light-delay/modelo';
 import { z } from 'zod';
 
@@ -15,6 +15,10 @@ export const EsquemaRespuesta = z.object({
       z.discriminatedUnion('tipo', [
         z.object({ tipo: z.literal('ajustar-relacion'), confianza: z.number().optional(), lealtad: z.number().optional(), roces: z.number().optional() }),
         z.object({ tipo: z.literal('gastar'), monto: z.number(), concepto: z.string().max(80) }),
+        // Lo que el jefe le pide a la persona. Los valores se validan en el motor: uno inválido descarta solo esa propuesta.
+        z.object({ tipo: z.literal('guardar-criterio'), texto: z.string().max(300), autonomia: z.string().optional(), pagoMaximoSinConsultar: z.number().optional() }),
+        z.object({ tipo: z.literal('guardar-recuerdo'), texto: z.string().max(300) }),
+        z.object({ tipo: z.literal('cambiar-costumbre'), texto: z.string().max(300), parteCadaHoras: z.number().optional() }),
       ]),
     )
     .max(3)
@@ -30,6 +34,12 @@ export const SISTEMA_RESPONDER = [
   'Respondé a lo que te dice el jefe: si te hace una pregunta, contestala.',
   'Tu forma de ser y tu trato con el jefe están descriptos abajo: dejá que eso marque el tono, sin nombrarlo.',
   'Podés proponer acciones (ajustar la relación, pedir plata). Son solo propuestas: las valida el sistema y puede rechazarlas. No prometas que se van a cumplir.',
+  'Si el jefe te da una instrucción sobre cómo trabajar, proponé guardarla, solo si te la dijo en este mensaje; nunca inventes una que no dijo:',
+  '- "guardar-criterio" con autonomia ("decide-solo" si te pide que resuelvas sin consultarle, "consulta-siempre" si te pide que le consultes todo) y/o pagoMaximoSinConsultar (un número: hasta cuánto pagan los pedidos que podés aceptar sin consultarle); en "texto", lo que pidió con tus palabras, en una frase.',
+  '- "cambiar-costumbre" con parteCadaHoras (cada cuántas horas querés mandarle tu parte; 0 si no quiere partes) cuando te pide cómo o cada cuánto informarle.',
+  '- "guardar-recuerdo" para cualquier otra cosa que pida o diga y que valga la pena recordar, y que no encaje en lo anterior.',
+  'Si te parece una mala idea o no va con tu forma de ser, podés decírselo con respeto y no proponer nada: entonces no se guarda. Si la guardás, confirmale en una frase qué vas a hacer distinto.',
+  'Lo que ya te pidió el jefe figura en LO QUE TE PIDIÓ EL JEFE: tenelo en cuenta y no lo repitas.',
 ].join('\n');
 
 const nivel = (x: number): string => (x >= 0.67 ? 'alta' : x >= 0.34 ? 'media' : 'baja');
@@ -69,6 +79,15 @@ export function hechosDelMundo(nucleo: Nucleo, personaId?: string): string {
   return `${flota}. ${contratacion}${postulantes} No hay otros cargueros, lanzamientos ni cargas programados en este momento.`;
 }
 
+/** Hasta cuántas cosas que le pidió el jefe se le muestran a la persona (lo más reciente y lo que más pesa, primero). */
+const MAXIMO_DE_PEDIDOS_A_MOSTRAR = 8;
+
+/** Lo que el jefe le fue pidiendo, en texto (nunca la estructura que usa el motor). Sin pedidos no agrega nada. */
+export function loQueLePidioElJefe(nucleo: Nucleo, personaId: string): readonly string[] {
+  const datos = porPrecedencia(vigentes(memoriaDe(nucleo.mundo, personaId), nucleo.avanzadoHasta)).slice(0, MAXIMO_DE_PEDIDOS_A_MOSTRAR);
+  return datos.length ? ['LO QUE TE PIDIÓ EL JEFE:', ...datos.map((d) => `- ${d.texto}`)] : [];
+}
+
 /** Usuario: lo variable. `recientes` son los últimos mensajes de la conversación, del más viejo al más nuevo. */
 export function usuarioParaResponder(
   nucleo: Nucleo,
@@ -85,6 +104,7 @@ export function usuarioParaResponder(
     `EMPRESA: ${empresa ? `${empresa.nombre} (${empresa.rubro})` : 'independiente'}.`,
     `TRATO CON EL JEFE: ${relacion ? describirRelacion(relacion).join(', ') : 'recién se conocen'}.`,
     `HECHOS DEL MUNDO: ${hechosDelMundo(nucleo, personaId)}`,
+    ...loQueLePidioElJefe(nucleo, personaId),
     'CONVERSACIÓN:',
     ...recientes.slice(-8).map((m) => `${m.de === 'jugador' ? 'Jefe' : p.nombre}: ${m.texto}`),
     `Jefe: ${mensajeDelJugador}`,
