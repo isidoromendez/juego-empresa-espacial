@@ -6,8 +6,8 @@
  * próxima oportunidad (nada se pierde). Todos los números son propuestas.
  */
 import { mundoDe } from '@light-delay/modelo';
-import type { Json } from '@light-delay/motor';
-import type { AvisoPush, BandejaDeSalida, ItemDeSalida, Notificador, RegistroDeAvisos } from '../puertos/avisos.js';
+import { type Json, ordenDePrioridad, prioridadDe } from '@light-delay/motor';
+import type { AvisoPush, BandejaDeSalida, Dispositivo, ItemDeSalida, Notificador, RegistroDeAvisos } from '../puertos/avisos.js';
 
 export const TOPE_DE_AVISOS_POR_DIA = 5;
 /** Entre una notificación y la siguiente pasa al menos esto; lo que llega en el medio se junta en la próxima (propuesta). */
@@ -40,6 +40,7 @@ interface Novedad {
 
 /** Texto de plantilla (sin IA) de lo que se avisa; `null` si ese tipo no genera aviso. */
 export function novedadDeItem(item: Pick<ItemDeSalida, 'tipo' | 'datos'>): Novedad | null {
+  if (prioridadDe(item.tipo, item.datos) === 'informativo') return null; // lo informativo no suena: espera en el parte, en Hoy
   const d = item.datos ?? {};
   switch (item.tipo) {
     case 'decision-nueva': {
@@ -74,10 +75,12 @@ export function novedadDeItem(item: Pick<ItemDeSalida, 'tipo' | 'datos'>): Noved
  * (repetidas juntas: "Candidato nuevo ×3"). La etiqueta es única para que una notificación no tape a la anterior.
  */
 export function avisoDeLote(items: readonly Pick<ItemDeSalida, 'tipo' | 'datos'>[], ahoraMs: number): AvisoPush {
-  const novedades = items.flatMap((i) => {
-    const n = novedadDeItem(i);
-    return n ? [n] : [];
-  });
+  const novedades = [...items]
+    .sort((a, b) => ordenDePrioridad(prioridadDe(a.tipo, a.datos)) - ordenDePrioridad(prioridadDe(b.tipo, b.datos)))
+    .flatMap((i) => {
+      const n = novedadDeItem(i);
+      return n ? [n] : [];
+    });
   const etiqueta = `aviso-${ahoraMs}`;
   const primera = novedades[0]!;
   if (novedades.length === 1) return { titulo: primera.titulo, texto: primera.texto, etiqueta, enlace: primera.enlace };
@@ -159,6 +162,44 @@ export async function despacharCola(deps: DependenciasDeAvisos, mundoId: string,
     return { resultado: 'sin-dispositivos', items: pendientes.length };
   }
 
+  // Las emergencias no esperan: salen ya, solas, sin mirar el silencio ni el tope del día (propuesta: no cuentan en él).
+  const esEmergencia = (i: ItemDeSalida) => prioridadDe(i.tipo, i.datos) === 'emergencia';
+  const emergencias = pendientes.filter(esEmergencia);
+  const resto = pendientes.filter((i) => !esEmergencia(i));
+  let resultadoE: ResultadoDeCola = 'enviado';
+  if (emergencias.length > 0) {
+    const e = await notificador.enviar(
+      dispositivos.map((x) => x.token),
+      avisoDeLote(emergencias, ahoraMs),
+    );
+    const malosE = new Set(e.invalidos);
+    for (const x of dispositivos) if (malosE.has(x.token)) await registro.quitar(uid, x.id);
+    resultadoE = e.aceptados > 0 ? 'enviado' : 'fallo-fcm';
+    await terminar(emergencias, resultadoE, { dispositivos: dispositivos.length, aceptados: e.aceptados, errores: [...e.errores], emergencia: true });
+    if (resto.length === 0) {
+      await bandeja.cerrarColaSiVacia(mundoId);
+      return { resultado: resultadoE, items: emergencias.length };
+    }
+  }
+  const normal = await despacharConReglas(deps, mundoId, uid, ahoraMs, dispositivos, resto);
+  // Si la emergencia salió, eso es lo que pasó en esta vuelta, aunque lo demás siga esperando el silencio.
+  return emergencias.length > 0 && normal.resultado !== 'enviado' ? { resultado: resultadoE, items: emergencias.length + normal.items } : normal;
+}
+
+/** El camino normal de la cola: respeta el silencio, el tope del día y el intervalo, y manda todo junto en una notificación. */
+async function despacharConReglas(
+  deps: DependenciasDeAvisos,
+  mundoId: string,
+  uid: string,
+  ahoraMs: number,
+  dispositivos: readonly Dispositivo[],
+  pendientes: readonly ItemDeSalida[],
+): Promise<{ readonly resultado: ResultadoDeCola; readonly items: number }> {
+  const { bandeja, registro, notificador } = deps;
+  const ids = (xs: readonly ItemDeSalida[]) => xs.map((x) => x.id);
+  const terminar = async (xs: readonly ItemDeSalida[], resultado: ResultadoDeCola, detalle?: Record<string, unknown>) => {
+    if (xs.length) await bandeja.cerrar(mundoId, ids(xs), resultado, detalle);
+  };
   const zona = zonaValida(await registro.zonaHoraria(uid));
   const { hora, dia } = partesLocales(ahoraMs, zona);
   if (enSilencio(hora)) {

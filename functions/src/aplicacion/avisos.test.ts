@@ -121,6 +121,49 @@ describe('una sola notificación con varias novedades', () => {
   });
 });
 
+describe('la escala de prioridades', () => {
+  it('lo informativo no suena aunque el tipo suela avisar; lo desconocido tampoco', () => {
+    expect(novedadDeItem({ tipo: 'consulta-de-miembro', datos: { prioridad: 'informativo' } })).toBeNull();
+    expect(novedadDeItem({ tipo: 'tipo-que-no-existe', datos: null })).toBeNull();
+    expect(novedadDeItem({ tipo: 'consulta-de-miembro', datos: { prioridad: 'urgente', nombre: 'Tomás' } })).not.toBeNull();
+  });
+
+  it('en una notificación con varias novedades, lo más urgente va primero', () => {
+    const aviso = avisoDeLote([{ tipo: 'pedido-nuevo', datos: null }, { tipo: 'caja-baja', datos: null }], TARDE);
+    expect(aviso.texto.startsWith('Caja baja')).toBe(true);
+  });
+
+  it('una emergencia sale de madrugada, sola, y no gasta el tope del día', async () => {
+    const { deps, notificador, bandeja, registro } = armar();
+    bandeja.agregar('consulta-de-miembro', { nombre: 'Tomás Aguirre', motivo: 'nave', prioridad: 'emergencia' });
+    bandeja.agregar('pedido-nuevo');
+    const r = await despacharCola(deps, 'm-u1', MADRUGADA);
+    expect(r.resultado).toBe('enviado');
+    expect(notificador.enviados).toHaveLength(1); // solo la emergencia
+    expect(notificador.enviados[0]!.aviso.titulo).toBe('Tomás Aguirre te consulta');
+    expect(registro.enviadosHoy).toBe(0);
+    expect(bandeja.pendientes().map((f) => f.tipo)).toEqual(['pedido-nuevo']); // lo demás espera el fin del silencio
+    const dia = await despacharCola(deps, 'm-u1', MADRUGADA + 7 * 60 * MIN);
+    expect(dia.resultado).toBe('enviado');
+    expect(notificador.enviados).toHaveLength(2);
+  });
+
+  it('una emergencia sale aunque ya se haya llegado al tope del día', async () => {
+    const { deps, notificador, bandeja, registro } = armar();
+    registro.enviadosHoy = TOPE_DE_AVISOS_POR_DIA;
+    bandeja.agregar('consulta-de-miembro', { nombre: 'Tomás Aguirre', prioridad: 'emergencia' });
+    expect((await despacharCola(deps, 'm-u1', TARDE)).resultado).toBe('enviado');
+    expect(notificador.enviados).toHaveLength(1);
+  });
+
+  it('lo informativo en la cola se descarta sin avisar', async () => {
+    const { deps, notificador, bandeja } = armar();
+    bandeja.agregar('parte-de-miembro', { nombre: 'Tomás Aguirre', prioridad: 'informativo' });
+    expect((await despacharCola(deps, 'm-u1', TARDE)).resultado).toBe('no-avisa');
+    expect(notificador.enviados).toHaveLength(0);
+  });
+});
+
 describe('la cola de avisos', () => {
   it('lo que se acumuló sale junto, en una notificación, y no queda nada en cola', async () => {
     const t = armar();
