@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { avanzarMundo, avanzarResumido, asegurarAgenda, proximoEventoDelMundo } from './mundo.js';
 import { crearPartida } from './partida.js';
+import { sinGerente } from './pruebas.js';
 
 const T0 = Date.parse('2026-12-12T00:00:00Z');
 const MES = 31 * 24 * 3600 * 1000;
-const partida = () => crearPartida({ semilla: 1, ahoraMs: T0, duenoUid: 'u1', nombreEmpresa: 'X', rubro: 'y' });
+const partida = () => sinGerente(crearPartida({ semilla: 1, ahoraMs: T0, duenoUid: 'u1', nombreEmpresa: 'X', rubro: 'y' }));
 const caja = (n: ReturnType<typeof partida>) => n.mundo.empresas['e-jugador']!.finanzas.caja;
 
 describe('mundo en marcha', () => {

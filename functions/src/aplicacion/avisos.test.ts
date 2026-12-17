@@ -74,11 +74,13 @@ const decision = { titulo: 'Falla en el control térmico' };
 
 describe('qué avisa', () => {
   it('avisa lo importante: decisión, caja baja, mensajes, candidatos y pedidos', () => {
-    for (const tipo of ['decision-nueva', 'caja-baja', 'mensaje-de-persona', 'candidato-nuevo', 'pedido-nuevo', 'pedido-entregado']) {
+    for (const tipo of ['decision-nueva', 'caja-baja', 'mensaje-de-persona', 'candidato-nuevo', 'pedido-nuevo', 'pedido-entregado', 'consulta-de-miembro']) {
       expect(novedadDeItem({ tipo, datos: null }), tipo).not.toBeNull();
     }
     expect(novedadDeItem({ tipo: 'movimientos', datos: null })).toBeNull();
     expect(novedadDeItem({ tipo: 'nave-de-regreso', datos: null })).toBeNull();
+    expect(novedadDeItem({ tipo: 'resolvio-un-miembro', datos: { nombre: 'Tomás Aguirre' } })).toBeNull(); // los informativos no suenan: van al parte (paso 3)
+    expect(novedadDeItem({ tipo: 'consulta-de-miembro', datos: { nombre: 'Tomás Aguirre', motivo: 'pedido' } })).toMatchObject({ titulo: 'Tomás Aguirre te consulta' });
   });
 
   it('un mensaje dice quién escribió y un recorte de lo que dijo', () => {

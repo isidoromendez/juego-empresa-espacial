@@ -15,20 +15,19 @@ const crear = async (repo: RepositorioEnMemoria, uid: string) =>
     { reloj: { ahora: () => new Date(T0) }, repositorio: repo, huella: huellaSha256 },
   );
 const LARGA = { diasHibernacion: 100 };
-const caja = (repo: RepositorioEnMemoria, uid: string) =>
-  (repo.mundos.get(mundoDe(uid))!.guardado as NucleoGuardado).nucleo.mundo.empresas['e-jugador']!.finanzas.caja;
+const proximoSueldo = (repo: RepositorioEnMemoria, uid: string) =>
+  (repo.mundos.get(mundoDe(uid))!.guardado as NucleoGuardado).nucleo.agenda.filter((e) => e.tipo === 'pago-sueldos').reduce((m, e) => Math.min(m, e.en), Infinity);
 
 describe('pasadaDelMotor', () => {
   it('avanza los mundos con eventos vencidos y no toca los que no', async () => {
     const repo = new RepositorioEnMemoria();
     await crear(repo, 'u1');
-    const antes = caja(repo, 'u1');
     expect((await pasadaDelMotor(repo, huellaSha256, T0 + 1000, LARGA)).avanzados).toBe(0);
     const r = await pasadaDelMotor(repo, huellaSha256, T0 + 35 * MS_POR_DIA, LARGA);
     expect(r.candidatos).toBe(1);
     expect(r.avanzados).toBe(1);
     expect(r.fallidos).toEqual([]);
-    expect(caja(repo, 'u1')).toBeLessThanOrEqual(antes);
+    expect(proximoSueldo(repo, 'u1')).toBeGreaterThan(T0 + 35 * MS_POR_DIA); // se pagaron los sueldos del mes
   });
 
   it('no avanza mundos hibernados (más de 3 días sin abrir)', async () => {
