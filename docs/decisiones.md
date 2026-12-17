@@ -247,5 +247,5 @@ Sigue el principio de que los miembros deciden como personas y no con reglas fij
 - **Decidido por Isidoro:** lo que el motor no puede aplicar (por ejemplo "fijate con este cliente, me falló una vez") el miembro **lo guarda como recuerdo** y se lo tiene presente cuando corresponde; recién ahí entra la IA. Lo que sí se puede volver condiciones sobre datos concretos (monto, cliente, ruta) lo aplica el motor.
 - **Decidido por Isidoro:** los criterios y recuerdos de un miembro **no se ven**: no hay en la app una lista de lo que "tiene presente". El dueño lo descubre por cómo se comporta, como con una persona de verdad.
 - **Decidido por Isidoro:** los criterios se corrigen hablando con el miembro, y **lo último que dijo el dueño manda**, salvo que el miembro lo discuta según su personalidad (un cauto puede pedir que se lo confirmen; uno terco puede seguir haciendo lo de antes).
-- Pendiente: cuántas veces puede entrar la IA por un mismo recuerdo (costo),  cómo ve el dueño qué criterios tiene cada miembro, y qué hace el motor con un criterio que se contradice con otro.
+- Pendiente: cuántas veces puede entrar la IA por un mismo recuerdo (costo) y cómo se lleva el parte de Hoy (¿por día?, ¿hasta cuándo se guarda?, ¿qué cuenta como visto?).
 
