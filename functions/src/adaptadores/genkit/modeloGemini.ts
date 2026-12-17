@@ -5,7 +5,9 @@ export const MODELO_GEMINI_POR_DEFECTO = 'gemini-3.5-flash-lite';
 
 const FORMATO =
   'Contestá SOLO con un objeto JSON válido, sin texto alrededor, con esta forma: ' +
-  '{"texto": string, "propuestas": [{"tipo":"ajustar-relacion","confianza"?:number,"lealtad"?:number,"roces"?:number} | {"tipo":"gastar","monto":number,"concepto":string}]}. ' +
+  '{"texto": string, "propuestas": [{"tipo":"ajustar-relacion","confianza"?:number,"lealtad"?:number,"roces"?:number} | {"tipo":"gastar","monto":number,"concepto":string} | ' +
+  '{"tipo":"guardar-criterio","texto":string,"autonomia"?:"decide-solo"|"consulta-siempre","pagoMaximoSinConsultar"?:number} | ' +
+  '{"tipo":"guardar-recuerdo","texto":string} | {"tipo":"cambiar-costumbre","texto":string,"parteCadaHoras"?:number}]}. ' +
   '"propuestas" puede ir vacío.';
 
 /**

@@ -453,3 +453,45 @@ describe('probar push', () => {
     await expect(ejecutarComando('u1', pedido({ tipo: 'probarPush', codigo: 'x y' }), { reloj: { ahora: () => new Date(T0) }, repositorio: new RepositorioEnMemoria(), huella: huellaSha256 })).rejects.toThrow();
   });
 });
+
+describe('lo que el dueño le pide a un miembro', () => {
+  const deps = (repo: RepositorioEnMemoria, modelo: ModeloIA, ms = T0) => ({ reloj: { ahora: () => new Date(ms) }, repositorio: repo, huella: huellaSha256, modelo });
+  const memoriaGuardada = (repo: RepositorioEnMemoria) =>
+    (repo.mundos.get(mundoDe('u1'))!.guardado as { nucleo: { mundo: { memorias?: Record<string, { datos: { clase: string; estructura?: Record<string, unknown> }[] }> } } }).nucleo.mundo.memorias?.['p-orbital']?.datos ?? [];
+
+  it('si el miembro propone guardarlo, queda en su memoria con lo que dijo el dueño; si propone algo inválido, no', async () => {
+    const repo = await conPartida();
+    const modelo = new ModeloFalso(() => ({
+      texto: 'Entendido, jefe: lo chico lo resuelvo yo.',
+      propuestas: [
+        { tipo: 'guardar-criterio', texto: 'Resuelve solo los pedidos hasta 45.000', autonomia: 'decide-solo', pagoMaximoSinConsultar: 45_000 },
+        { tipo: 'guardar-criterio', texto: 'inválido', autonomia: 'cualquiera' },
+      ],
+    }));
+    await ejecutarComando('u1', pedido({ tipo: 'enviarMensaje', canalId: 'c-p-orbital', texto: 'Los pedidos de hasta 45 mil resolvelos vos' }), deps(repo, modelo));
+    const guardados = memoriaGuardada(repo);
+    expect(guardados).toHaveLength(1);
+    expect(guardados[0]).toMatchObject({ clase: 'criterio', estructura: { autonomia: 'decide-solo', pagoMaximoSinConsultar: 45_000 } });
+    const uso = repo.mundos.get(mundoDe('u1'))!.anexos.map((a) => (a as { datos: { tipo?: string } }).datos).find((d) => d.tipo === 'uso-ia') as unknown as { aplicadas: unknown[]; rechazadas: unknown[] };
+    expect(uso.aplicadas).toHaveLength(1);
+    expect(uso.rechazadas).toHaveLength(1);
+  });
+
+  it('en la conversación siguiente el miembro recibe lo que ya le pidieron, y nunca los números del motor', async () => {
+    const repo = await conPartida();
+    await ejecutarComando('u1', pedido({ tipo: 'enviarMensaje', canalId: 'c-p-orbital', texto: 'Mandame un parte cada 12 horas' }), deps(repo, new ModeloFalso(() => ({ texto: 'Dale.', propuestas: [{ tipo: 'cambiar-costumbre', texto: 'Parte cada 12 horas', parteCadaHoras: 12 }] }))));
+    const segundo = new ModeloFalso(() => ({ texto: 'Ahí va.' }));
+    await ejecutarComando('u1', pedido({ tipo: 'enviarMensaje', canalId: 'c-p-orbital', texto: '¿Cómo andamos?' }), deps(repo, segundo, T0 + 60_000));
+    const usuario = segundo.pedidos[0]!.usuario;
+    expect(usuario).toContain('LO QUE TE PIDIÓ EL JEFE:');
+    expect(usuario).toContain('- Parte cada 12 horas');
+    expect(usuario).not.toContain('parteCadaHoras');
+  });
+
+  it('sin pedidos previos el contexto no trae ese bloque', async () => {
+    const repo = await conPartida();
+    const modelo = new ModeloFalso(() => ({ texto: 'Hola.' }));
+    await ejecutarComando('u1', pedido({ tipo: 'enviarMensaje', canalId: 'c-p-orbital', texto: 'Hola' }), deps(repo, modelo));
+    expect(modelo.pedidos[0]!.usuario).not.toContain('LO QUE TE PIDIÓ EL JEFE');
+  });
+});

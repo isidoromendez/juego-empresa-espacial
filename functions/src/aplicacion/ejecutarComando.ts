@@ -189,7 +189,7 @@ export async function ejecutarComando(uid: string | undefined, datos: unknown, d
             const p = planificarMensaje(n, personaId, ms);
             // Si contestó la IA, su texto reemplaza al de la plantilla (los tiempos son los del motor) y el motor valida lo que propone.
             const texto = ia ? ia.r.texto : p.plan.respuesta.texto;
-            const validadas = ia ? aplicarPropuestas({ ...n, azar: p.azar }, personaId, ia.r.propuestas) : null;
+            const validadas = ia ? aplicarPropuestas({ ...n, azar: p.azar }, personaId, ia.r.propuestas, ms) : null;
             const ruta = `empresas/${EMPRESA_DEL_JUGADOR}/canales/${cmd.canalId}/mensajes`;
             const base = { demoraMs: p.plan.demoraMs, marcasDeTiempo: ['visibleDesde'] };
             const mio = { de: 'jugador', texto: cmd.texto, txMs: p.plan.txMs, rxMs: p.plan.rxMs, ackMs: p.plan.ackMs, demoraMs: base.demoraMs, visibleDesde: p.plan.txMs };
