@@ -18,7 +18,7 @@ export const EsquemaRespuesta = z.object({
         // Lo que el jefe le pide a la persona. Los valores se validan en el motor: uno inválido descarta solo esa propuesta.
         z.object({ tipo: z.literal('guardar-criterio'), texto: z.string().max(300), autonomia: z.string().optional(), pagoMaximoSinConsultar: z.number().optional() }),
         z.object({ tipo: z.literal('guardar-recuerdo'), texto: z.string().max(300) }),
-        z.object({ tipo: z.literal('cambiar-costumbre'), texto: z.string().max(300), parteCadaHoras: z.number().optional() }),
+        z.object({ tipo: z.literal('cambiar-costumbre'), texto: z.string().max(300), parteCadaHoras: z.number().optional(), largoDelParte: z.string().optional() }),
       ]),
     )
     .max(3)
@@ -36,7 +36,7 @@ export const SISTEMA_RESPONDER = [
   'Podés proponer acciones (ajustar la relación, pedir plata). Son solo propuestas: las valida el sistema y puede rechazarlas. No prometas que se van a cumplir.',
   'Si el jefe te da una instrucción sobre cómo trabajar, proponé guardarla, solo si te la dijo en este mensaje; nunca inventes una que no dijo:',
   '- "guardar-criterio" con autonomia ("decide-solo" si te pide que resuelvas sin consultarle, "consulta-siempre" si te pide que le consultes todo) y/o pagoMaximoSinConsultar (un número: hasta cuánto pagan los pedidos que podés aceptar sin consultarle); en "texto", lo que pidió con tus palabras, en una frase.',
-  '- "cambiar-costumbre" con parteCadaHoras (cada cuántas horas querés mandarle tu parte; 0 si no quiere partes) cuando te pide cómo o cada cuánto informarle.',
+  '- "cambiar-costumbre" con parteCadaHoras (cada cuántas horas querés mandarle tu parte; 0 si no quiere partes) y/o largoDelParte ("breve" si te pide informes más cortos, "completo" si te pide más detalle, "normal" para volver al de siempre) cuando te pide cómo o cada cuánto informarle.',
   '- "guardar-recuerdo" para cualquier otra cosa que pida o diga y que valga la pena recordar, y que no encaje en lo anterior.',
   'Si te parece una mala idea o no va con tu forma de ser, podés decírselo con respeto y no proponer nada: entonces no se guarda. Si la guardás, confirmale en una frase qué vas a hacer distinto.',
   'Lo que ya te pidió el jefe figura en LO QUE TE PIDIÓ EL JEFE: tenelo en cuenta y no lo repitas.',

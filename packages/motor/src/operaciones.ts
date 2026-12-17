@@ -118,7 +118,9 @@ export const manejadorParteDelMiembro: Manejador<DatosMundo> = ({ mundo, evento,
   const { empresaId, personaId, desdeMs } = evento.datos as { empresaId: string; personaId: string; desdeMs: number };
   const g = mundo.personas[personaId];
   if (!g || g.empresaId !== empresaId || !esGerenteDeOperaciones(g) || !mundo.empresas[empresaId]) return { mundo, azar }; // si cambió el gerente, `asegurarAgenda` agenda el del nuevo
-  const cada = costumbresDe(memoriaDe(mundo, g.id), evento.en).parteCadaHoras ?? PARTE_POR_DEFECTO_HORAS;
+  const costumbres = costumbresDe(memoriaDe(mundo, g.id), evento.en);
+  const cada = costumbres.parteCadaHoras ?? PARTE_POR_DEFECTO_HORAS;
+  const largo = costumbres.largoDelParte ?? 'normal';
   const pedidos = Object.values(pedidosDe(mundo)).filter((p) => p.empresaId === empresaId);
   const entregados = pedidos.filter((p) => p.estado === 'entregado' && (p.llegadaMs ?? 0) > desdeMs && (p.llegadaMs ?? 0) <= evento.en);
   const datos = {
@@ -131,6 +133,8 @@ export const manejadorParteDelMiembro: Manejador<DatosMundo> = ({ mundo, evento,
     enCurso: pedidos.filter((p) => p.estado === 'en-curso').length,
     abiertos: pedidos.filter((p) => p.estado === 'abierto' && p.venceMs > evento.en).length,
     esperandoEnLaLuna: Object.values(mundo.activos).filter((a) => a.empresaId === empresaId && a.estado === 'en-luna').length,
+    largo,
+    ...(largo === 'completo' ? { detalleEnCurso: pedidos.filter((p) => p.estado === 'en-curso').slice(0, 5).map((p) => `${p.carga} de ${p.cliente}`) } : {}),
     prioridad: 'informativo',
   };
   const nuevos: NuevoEvento[] = cada > 0 ? [{ en: evento.en + cada * HORA, tipo: PARTE_DEL_MIEMBRO, datos: { empresaId, personaId, desdeMs: evento.en } }] : [];

@@ -70,6 +70,22 @@ describe('propuestas validadas por el motor', () => {
       expect(costumbresDe(guardado(cero), T + 2000)).toEqual({ parteCadaHoras: 0 });
     });
 
+    it('frecuencia y largo del parte se guardan por separado: decir una no pisa la otra', () => {
+      const a = aplicarPropuestas(n(), 'p-orbital', [{ tipo: 'cambiar-costumbre', texto: 'Parte cada 12 horas', parteCadaHoras: 12 }], T);
+      const b = aplicarPropuestas(a.nucleo, 'p-orbital', [{ tipo: 'cambiar-costumbre', texto: 'Más cortos, por favor', largoDelParte: 'breve' }], T + 1000);
+      expect(costumbresDe(guardado(b), T + 2000)).toEqual({ parteCadaHoras: 12, largoDelParte: 'breve' });
+      const c = aplicarPropuestas(b.nucleo, 'p-orbital', [{ tipo: 'cambiar-costumbre', texto: 'Ahora con detalle', largoDelParte: 'completo' }], T + 3000);
+      expect(costumbresDe(guardado(c), T + 4000)).toEqual({ parteCadaHoras: 12, largoDelParte: 'completo' });
+    });
+
+    it('un largo de parte inválido o una costumbre vacía se rechazan', () => {
+      for (const c of [{ tipo: 'cambiar-costumbre', texto: 'x', largoDelParte: 'larguísimo' }, { tipo: 'cambiar-costumbre', texto: 'x' }] as const) {
+        const r = aplicarPropuestas(n(), 'p-orbital', [c], T);
+        expect(r.aplicadas).toEqual([]);
+        expect(r.rechazadas).toHaveLength(1);
+      }
+    });
+
     it('lo que el motor no sabe aplicar queda como recuerdo, y cada recuerdo es uno aparte', () => {
       const r1 = aplicarPropuestas(n(), 'p-orbital', [{ tipo: 'guardar-recuerdo', texto: 'Con Selene tené paciencia' }], T);
       const r2 = aplicarPropuestas(r1.nucleo, 'p-orbital', [{ tipo: 'guardar-recuerdo', texto: 'No me despiertes de noche por pedidos chicos' }], T + 1000);

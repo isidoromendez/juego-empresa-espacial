@@ -308,4 +308,14 @@ Lo decidido el 16/12 (lo que le decís a un miembro queda en su memoria; los cri
 - **(propuesta)** Cada miembro sabe lo que ya le pediste: en cada conversación se le pasan, en texto, hasta ocho cosas (las que más pesan y las más nuevas). Nunca la estructura que lee el motor.
 - **(propuesta)** "Discrepar según su personalidad": se resuelve con la voz, no con una regla. Si lo que pedís no va con la forma de ser del miembro, puede decírtelo y no proponer nada: entonces no se guarda. El motor no frena un pedido por su cuenta.
 - **Límite conocido:** el motor no puede comprobar que la IA haya entendido bien lo que dijiste; un malentendido (o una IA que se invente un pedido) se guardaría como si fuera tuyo. El alcance es chico, porque hoy solo mueve si Tomás acepta pedidos solo o cada cuánto te escribe, pero conviene mirarlo.
-- **No está todavía:** pesar los recuerdos con la IA para formar una postura duradera, el tope diario de consultas a la IA por miembro y hábitos de comunicación más allá del parte (paso 5); corregir un criterio con una orden explícita en vez de decírselo otra vez.
+- **No está todavía:** pesar los recuerdos con la IA para formar una postura duradera; corregir un criterio con una orden explícita en vez de decírselo otra vez.
+
+## Propuestas del 17/12/2026 (hábitos de comunicación y tope de IA por miembro, paso 5 de la implementación)
+
+Aplica lo decidido el 17/12 (las costumbres de trabajo son datos del miembro que el dueño va moldeando en el trato diario) y la red de seguridad de IA propuesta el 16/12. Lo que sigue es **(propuesta)**.
+
+- **(propuesta)** Segunda costumbre que el dueño puede moldear: el **largo del parte** (`largoDelParte`): `breve` (una línea: "2 entregas, 80.000 créditos cobrados."), `normal` (el resumen de siempre, por defecto) o `completo` (el normal más el detalle de cada pedido en viaje, hasta cinco). Se pide hablando ("no me mandes informes tan largos" → la IA propone `cambiar-costumbre` con `largoDelParte`). La frecuencia y el largo se guardan por separado: decir una no pisa la otra, y de cada una vale lo último que dijiste.
+- **(propuesta)** El largo lo decide el motor al armar el parte (viaja en los datos del parte); el texto sigue saliendo de plantilla. Cuando la IA redacte los partes en la voz de cada miembro, recibe ese largo como instrucción.
+- **(propuesta)** **Tope de IA por miembro:** 20 llamadas por día para cada miembro del equipo, además del tope de 100 por jugador que ya existía. Pasado el suyo, ese miembro contesta con la plantilla del motor y los demás siguen con IA; si la llamada falla o no hay cupo del jugador, el cupo del miembro se devuelve. Hoy la IA solo se usa en el chat con un miembro y en el informe de RRHH; las decisiones (pedidos, naves, partes) las toma el motor sin IA.
+- **No está todavía:** otros hábitos (nivel de detalle por tema, canal), que los partes los redacte la IA en la voz del miembro, y pesar recuerdos con la IA para formar una postura duradera. Tampoco hay freno contra un miembro que proponga "emergencia" por cualquier cosa.
+

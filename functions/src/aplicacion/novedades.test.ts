@@ -22,6 +22,17 @@ describe('las novedades del equipo', () => {
     expect(textoDeNovedad('consulta-de-miembro', { motivo: 'nave', activoId: 'a-nave' }, conPedido)).toContain('esperando en la Luna');
   });
 
+  it('el parte breve es una línea y el completo suma el detalle de lo que está en viaje', () => {
+    const d = { entregados: 2, cobrado: 80_000, enCurso: 1, abiertos: 0, esperandoEnLaLuna: 0 };
+    expect(textoDeNovedad('parte-de-miembro', { ...d, largo: 'breve' }, conPedido)).toBe('2 entregas, 80.000 créditos cobrados.');
+    expect(textoDeNovedad('parte-de-miembro', { ...d, entregados: 0, cobrado: 0, largo: 'breve' }, conPedido)).toBe('Sin entregas.');
+    const normal = textoDeNovedad('parte-de-miembro', { ...d, largo: 'normal' }, conPedido)!;
+    const completo = textoDeNovedad('parte-de-miembro', { ...d, largo: 'completo', detalleEnCurso: ['Paneles solares de Selene Minerales'] }, conPedido)!;
+    expect(normal).not.toContain('En viaje');
+    expect(completo).toContain('En viaje: Paneles solares de Selene Minerales.');
+    expect(completo.startsWith(normal)).toBe(true);
+  });
+
   it('el parte resume lo entregado y lo pendiente, y dice cuando no hay nada', () => {
     const con = textoDeNovedad('parte-de-miembro', { entregados: 2, cobrado: 80_000, enCurso: 1, abiertos: 0, esperandoEnLaLuna: 1 }, conPedido)!;
     expect(con).toContain('Entregamos 2 pedidos');

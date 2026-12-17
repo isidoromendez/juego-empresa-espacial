@@ -5,6 +5,7 @@
  */
 import { ajustarRelacion, type Relacion } from './personas.js';
 import type { Nucleo } from './nucleo.js';
+import { LARGOS_DE_PARTE } from './gerencia.js';
 import { PARAMETROS_ECONOMIA } from './economia.js';
 import { type DatoDeMemoria, MAX_LARGO_DEL_TEXTO, MemoriaInvalida, agregarDato, conMemoria, memoriaDe } from './memoria.js';
 
@@ -17,7 +18,7 @@ export type Propuesta =
   /** Lo que el dueño dijo y el motor no puede aplicar solo: queda como recuerdo para pesarlo después. */
   | { readonly tipo: 'guardar-recuerdo'; readonly texto: string }
   /** Cómo quiere el dueño que trabaje: hoy, cada cuántas horas manda su parte (0 = no manda). */
-  | { readonly tipo: 'cambiar-costumbre'; readonly texto: string; readonly parteCadaHoras?: number | undefined };
+  | { readonly tipo: 'cambiar-costumbre'; readonly texto: string; readonly parteCadaHoras?: number | undefined; readonly largoDelParte?: string | undefined };
 
 /** Puestos que pueden mover plata (propuesta) y hasta cuánto por pedido. */
 export const AUTORIDAD_DE_GASTO: Readonly<Record<string, number>> = {
@@ -50,9 +51,19 @@ function datoDePropuesta(p: Extract<Propuesta, { tipo: 'guardar-criterio' | 'gua
   const base = { texto: texto.slice(0, MAX_LARGO_DEL_TEXTO), origen: 'dueno-en-chat' as const, desdeMs: ahoraMs };
   if (p.tipo === 'guardar-recuerdo') return { ...base, id: `recuerdo-${ahoraMs}`, clase: 'recuerdo' };
   if (p.tipo === 'cambiar-costumbre') {
-    const h = p.parteCadaHoras;
-    if (h === undefined || !Number.isFinite(h) || h < 0 || h > 168) return 'La frecuencia del parte tiene que ir de 0 a 168 horas.';
-    return { ...base, id: 'costumbre-parte', clase: 'costumbre', estructura: { parteCadaHoras: h === 0 ? 0 : Math.max(1, Math.round(h)) } };
+    const estructura: Record<string, string | number> = {};
+    if (p.parteCadaHoras !== undefined) {
+      const h = p.parteCadaHoras;
+      if (!Number.isFinite(h) || h < 0 || h > 168) return 'La frecuencia del parte tiene que ir de 0 a 168 horas.';
+      estructura['parteCadaHoras'] = h === 0 ? 0 : Math.max(1, Math.round(h));
+    }
+    if (p.largoDelParte !== undefined) {
+      if (!(LARGOS_DE_PARTE as readonly string[]).includes(p.largoDelParte)) return 'El largo del parte tiene que ser breve, normal o completo.';
+      estructura['largoDelParte'] = p.largoDelParte;
+    }
+    const claves = Object.keys(estructura).sort();
+    if (claves.length === 0) return 'Una costumbre necesita decir cada cuánto o qué largo tiene el parte.';
+    return { ...base, id: `costumbre-${claves.join('+')}`, clase: 'costumbre', estructura };
   }
   const estructura: Record<string, string | number> = {};
   if (p.autonomia !== undefined) {

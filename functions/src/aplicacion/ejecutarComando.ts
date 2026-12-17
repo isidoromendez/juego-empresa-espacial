@@ -35,6 +35,7 @@ export interface Dependencias {
   /** Sin cuota, la IA no tiene límite diario. */
   cuota?: CuotaIA;
   cuotaDiariaIA?: number;
+  cuotaDiariaIAPorMiembro?: number;
   /** Para el push de prueba del diagnóstico; sin esto el comando no manda nada. */
   avisos?: { registro: RegistroDeAvisos; notificador: Notificador };
 }
@@ -75,13 +76,21 @@ const aJson = (x: unknown): Json => JSON.parse(JSON.stringify(x)) as Json;
 const ESPERA_MAXIMA_IA_MS = 15_000;
 
 /** Llama al modelo con cupo diario, espera máxima y devolución del cupo si falla. `null` = usar la plantilla. */
-async function llamarModelo<T>(deps: Dependencias, uid: string, pedido: PedidoIA<T>): Promise<{ salida: T; uso: unknown } | null> {
+async function llamarModelo<T>(deps: Dependencias, uid: string, pedido: PedidoIA<T>, personaId?: string): Promise<{ salida: T; uso: unknown } | null> {
   if (!deps.modelo) return null;
   const dia = deps.reloj.ahora().toISOString().slice(0, 10);
   let reservada = false;
+  let reservadaDelMiembro = false;
   try {
     if (deps.cuota) {
-      if (!(await deps.cuota.reservar(uid, dia, deps.cuotaDiariaIA ?? CONFIGURACION_POR_DEFECTO.cuotaDiariaIA))) return null; // sin cupo: plantilla
+      if (personaId) {
+        if (!(await deps.cuota.reservarDeMiembro(uid, dia, personaId, deps.cuotaDiariaIAPorMiembro ?? CONFIGURACION_POR_DEFECTO.cuotaDiariaIAPorMiembro))) return null; // ese miembro ya gastó su cupo: plantilla
+        reservadaDelMiembro = true;
+      }
+      if (!(await deps.cuota.reservar(uid, dia, deps.cuotaDiariaIA ?? CONFIGURACION_POR_DEFECTO.cuotaDiariaIA))) {
+        if (reservadaDelMiembro) await deps.cuota.devolverDeMiembro(uid, dia, personaId!).catch(() => undefined);
+        return null; // sin cupo: plantilla
+      }
       reservada = true;
     }
     const timeout = new Promise<never>((_, rechazar) => setTimeout(() => rechazar(new Error('La IA tardó demasiado')), ESPERA_MAXIMA_IA_MS));
@@ -90,6 +99,7 @@ async function llamarModelo<T>(deps: Dependencias, uid: string, pedido: PedidoIA
     return r;
   } catch {
     if (reservada) await deps.cuota?.devolver(uid, dia).catch(() => undefined); // la llamada falló: el cupo no se gasta
+    if (reservadaDelMiembro) await deps.cuota?.devolverDeMiembro(uid, dia, personaId!).catch(() => undefined);
     return null;
   }
 }
@@ -106,7 +116,7 @@ async function respuestaDeIA(deps: Dependencias, uid: string, personaId: string,
     if (previo.comando || !previo.nucleo) return null; // ya procesado (no se gasta IA) o sin mundo
     const nucleo = migrar(previo.nucleo.guardado);
     const pedido = { tarea: 'responder' as const, sistema: SISTEMA_RESPONDER, usuario: usuarioParaResponder(nucleo, personaId, texto, previo.recientes), esquema: EsquemaRespuesta, limiteTokensSalida: 300 };
-    const r = await llamarModelo(deps, uid, pedido);
+    const r = await llamarModelo(deps, uid, pedido, personaId);
     return r && { r: r.salida, uso: r.uso };
   } catch {
     return null;
@@ -116,7 +126,7 @@ async function respuestaDeIA(deps: Dependencias, uid: string, personaId: string,
 /** Redacta el informe de RRHH con la IA; `null` si no hay IA, no hay cupo o falla (entonces va la plantilla). */
 async function informeDeIA(deps: Dependencias, uid: string, nucleo: Nucleo, rrhhId: string, hechos: HechosDelInforme): Promise<{ texto: string; uso: unknown } | null> {
   const pedido = { tarea: 'informe' as const, sistema: SISTEMA_INFORME, usuario: usuarioParaInforme(nucleo, rrhhId, hechos), esquema: EsquemaInforme, limiteTokensSalida: 300, formatoJson: FORMATO_INFORME };
-  const r = await llamarModelo(deps, uid, pedido);
+  const r = await llamarModelo(deps, uid, pedido, rrhhId);
   return r && { texto: r.salida.texto, uso: r.uso };
 }
 

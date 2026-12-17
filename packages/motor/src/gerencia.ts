@@ -68,17 +68,28 @@ export function disposicionAResolverSolo(p: Persona, relacion: Relacion = RELACI
  * Las costumbres de trabajo del miembro (clase `costumbre` de su memoria; el motor solo lee estas claves). (propuesta)
  * - `parteCadaHoras`: cada cuánto te manda su parte (de 1 a 168; `0` = no manda). Sin costumbre dicha, uno por día.
  */
+export const LARGOS_DE_PARTE = ['breve', 'normal', 'completo'] as const;
+export type LargoDeParte = (typeof LARGOS_DE_PARTE)[number];
+
 export interface Costumbres {
   readonly parteCadaHoras?: number;
+  /** (propuesta) Qué tan largo es el parte: una línea, el resumen de siempre, o con el detalle de cada pedido en viaje. Sin costumbre dicha, `normal`. */
+  readonly largoDelParte?: LargoDeParte;
 }
 export const PARTE_POR_DEFECTO_HORAS = 24;
 
 export function costumbresDe(memoria: MemoriaDeMiembro, ahoraMs: number): Costumbres {
+  // Cada clave se lee aparte: lo último que dijo el dueño de cada cosa, aunque lo anterior de otra cosa esté en otro dato.
+  let parteCadaHoras: number | undefined;
+  let largoDelParte: LargoDeParte | undefined;
   for (const d of porPrecedencia(vigentes(memoria, ahoraMs, 'costumbre').filter((x) => x.estructura !== undefined))) {
-    const h = (d.estructura as Record<string, unknown>)['parteCadaHoras'];
-    if (typeof h === 'number' && Number.isFinite(h) && h >= 0 && h <= 168) return { parteCadaHoras: h === 0 ? 0 : Math.max(1, Math.round(h)) };
+    const e = d.estructura as Record<string, unknown>;
+    const h = e['parteCadaHoras'];
+    if (parteCadaHoras === undefined && typeof h === 'number' && Number.isFinite(h) && h >= 0 && h <= 168) parteCadaHoras = h === 0 ? 0 : Math.max(1, Math.round(h));
+    const l = e['largoDelParte'];
+    if (largoDelParte === undefined && LARGOS_DE_PARTE.includes(l as LargoDeParte)) largoDelParte = l as LargoDeParte;
   }
-  return {};
+  return { ...(parteCadaHoras !== undefined ? { parteCadaHoras } : {}), ...(largoDelParte !== undefined ? { largoDelParte } : {}) };
 }
 
 export type DecisionSobrePedido = 'aceptar' | 'consultar';

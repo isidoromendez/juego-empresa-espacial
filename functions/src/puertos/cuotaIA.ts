@@ -5,6 +5,9 @@ export interface CuotaIA {
   /** `true` si quedaba cupo y lo reservó; `false` si se superó el límite del día. */
   reservar(uid: string, dia: string, limite: number): Promise<boolean>;
   devolver(uid: string, dia: string): Promise<void>;
+  /** Lo mismo, pero del cupo diario de un miembro del equipo (propuesta): ninguno se lleva toda la cuota del jugador. */
+  reservarDeMiembro(uid: string, dia: string, personaId: string, limite: number): Promise<boolean>;
+  devolverDeMiembro(uid: string, dia: string, personaId: string): Promise<void>;
   /** Suma lo que gastó una llamada lograda (tokens y tiempo) al tablero de costo del día. */
   registrar(uid: string, dia: string, tarea: TipoTrabajoIA, uso: UsoIA): Promise<void>;
 }

@@ -167,6 +167,22 @@ describe('el parte del gerente', () => {
     expect(partesDe(costumbre({ parteCadaHoras: 0 }), T0 + 5 * 24 * HORA)).toHaveLength(0);
   });
 
+  it('el largo que le pidió el dueño viaja en el parte: normal por defecto, y el detalle de lo que está en viaje solo en el completo', () => {
+    const conLargo = (largoDelParte?: string): Nucleo => {
+      const base = conGerente({}, { autonomia: 'consulta-siempre' });
+      const enCurso: Pedido = { id: 'ped-v', empresaId: 'e-jugador', clienteId: 'e-selene', cliente: 'Selene', carga: 'Paneles', kg: 1, origen: 'tierra', destino: 'luna', pago: 40_000, venceMs: T0 + 1000 * HORA, estado: 'en-curso' };
+      const mundo = { ...base.mundo, pedidos: { ...pedidosDe(base.mundo), [enCurso.id]: enCurso } };
+      if (!largoDelParte) return { ...base, mundo };
+      const d: DatoDeMemoria = { id: 'k', clase: 'costumbre', texto: 'largo', estructura: { largoDelParte }, origen: 'dueno-en-chat', desdeMs: T0 };
+      return { ...base, mundo: conMemoria(mundo, { personaId: GERENTE, datos: [d] }) };
+    };
+    const primero = (n: Nucleo) => partesDe(n, T0 + 25 * HORA)[0]!.datos as Record<string, unknown>;
+    expect(primero(conLargo())).toMatchObject({ largo: 'normal' });
+    expect(primero(conLargo())).not.toHaveProperty('detalleEnCurso');
+    expect(primero(conLargo('breve'))).toMatchObject({ largo: 'breve' });
+    expect(primero(conLargo('completo'))).toMatchObject({ largo: 'completo', detalleEnCurso: ['Paneles de Selene'] });
+  });
+
   it('cuenta lo entregado y lo cobrado en el período', () => {
     const base = conGerente({}, { autonomia: 'consulta-siempre' });
     const entregado: Pedido = { id: 'ped-e', empresaId: 'e-jugador', clienteId: 'e-selene', cliente: 'Selene', carga: 'x', kg: 1, origen: 'tierra', destino: 'luna', pago: 40_000, venceMs: T0, estado: 'entregado', llegadaMs: T0 + 10 * HORA };
