@@ -236,6 +236,15 @@ Isidoro notó que todos los pedidos iban de la Tierra a la Luna: no era casualid
 - **(propuesta)** Una notificación con una sola novedad muestra esa novedad; con varias, "N novedades en tu empresa" y un resumen corto ("Candidato nuevo ×3 · Marina te escribió"). Al tocarla abre la pestaña de la novedad (o Hoy si son de varias).
 - **(propuesta)** Cada ítem de la bandeja de salida guarda cómo terminó (`resultado`: `enviado`, `visto`, `sin-dispositivos`, `no-avisa`, `fallo-fcm`) y, al enviar, cuántos dispositivos aceptaron y los códigos de error de FCM, para poder diagnosticar desde la consola.
 
+## Propuestas del 17/12/2026 (memoria de los miembros, paso 1 de la implementación)
+
+Primer paso del plan para que los miembros decidan como personas: solo el contenedor, sin cambiar cómo se comporta el juego.
+
+- **(propuesta)** Las memorias viven aparte de `Persona`, en `mundo.memorias[personaId]` (ausente en los mundos anteriores: se lee como vacío, sin migrar). Así se les puede poner tope y no se infla la ficha de la persona.
+- **(propuesta)** Cada dato tiene clase (`criterio`, `recuerdo`, `postura` o `costumbre`), el texto original (lo que lee la IA), una `estructura` opcional con lo que el motor puede leer, de dónde salió (el dueño en un chat, un lineamiento, el propio miembro o un valor por defecto), desde cuándo vale y si vence. Un dato con el mismo id reemplaza al anterior: así se corrige.
+- **(propuesta)** Topes: 40 datos por miembro, 300 caracteres por texto y 8 claves de estructura. Al llenarse se descartan primero los vencidos y después el más viejo que no sea un criterio; los criterios (lo que dijo el dueño) se pierden al final.
+- **(propuesta)** Para resolver choques: primero lo último que dijo el dueño en un chat, después un lineamiento de la empresa, después lo que concluyó el miembro y al final lo que viene por defecto.
+- Todavía no se usa en ninguna decisión ni se muestra en la app. Falta definir el vocabulario de `estructura` a medida que el motor lo necesite.
 ## Escala de prioridades de lo que pasa en la empresa (charla del 16/12/2026, sin implementar)
 
 - **Decidido por Isidoro:** el jugador se entera siempre de lo que resuelve el equipo; lo que cambia según la prioridad es **por dónde le llega**. Lo de baja prioridad puede enterarse recién al abrir la app.
