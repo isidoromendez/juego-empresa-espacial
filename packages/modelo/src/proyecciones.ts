@@ -57,7 +57,8 @@ export const TrabajoProyectado = z.strictObject({
   cliente: z.string().min(1),
   carga: z.string().min(1),
   kg: z.number().min(0),
-  destino: z.enum(['luna']),
+  origen: z.enum(['tierra', 'luna']),
+  destino: z.enum(['tierra', 'luna']),
   /** Lo que paga el cliente, antes del impuesto. */
   pago: z.number().min(0),
   venceMs: z.number(),

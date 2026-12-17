@@ -45,6 +45,12 @@ export interface Trayectoria {
   readonly deltaVLoiKmS: number;
   /** Puntos de la trayectoria para dibujarla (la posición exacta sale de `posicionEnTrayectoria`). */
   readonly puntos: readonly PuntoDeTrayectoria[];
+  /**
+   * (propuesta) Viaje de vuelta, de la Luna a la Tierra: es la ida recorrida al revés en el tiempo
+   * (una elipse kepleriana invertida sigue siendo una órbita posible). Los elementos orbitales son los
+   * de la ida; `radioSalidaKm` es el radio de la órbita terrestre donde termina el viaje. Ausente = ida.
+   */
+  readonly inversa?: boolean;
 }
 
 export interface PedidoViaje {
@@ -101,7 +107,7 @@ function posicionEnElipse(t: Pick<Trayectoria, 'semiejeKm' | 'excentricidad' | '
 /** Posición geocéntrica (EQJ, km) de la nave en el instante `ms`, entre la salida y la llegada. */
 export function posicionEnTrayectoria(t: Trayectoria, ms: number): Vec3 {
   const clamp = Math.min(Math.max(ms, t.salidaMs), t.llegadaMs);
-  return posicionEnElipse(t, (clamp - t.salidaMs) / 1000);
+  return posicionEnElipse(t, (t.inversa ? t.llegadaMs - clamp : clamp - t.salidaMs) / 1000);
 }
 
 /** La nave como ubicación en tránsito (para calcular Δt con ella). */
@@ -190,3 +196,13 @@ export function planificarViajeALaLuna(pedido: PedidoViaje): Trayectoria {
   };
 }
 
+/**
+ * (propuesta) Planifica el viaje de vuelta: sale de la Luna en `salidaMs` y llega a la órbita baja de la Tierra
+ * `duracionMs` después. Es el viaje de ida que termina en la Luna justo en `salidaMs`, recorrido al revés.
+ */
+export function planificarViajeALaTierra(pedido: PedidoViaje): Trayectoria {
+  const duracionMs = pedido.duracionMs ?? DURACION_VIAJE_POR_DEFECTO_MS;
+  const ida = planificarViajeALaLuna({ ...pedido, salidaMs: pedido.salidaMs - duracionMs, duracionMs });
+  const puntos = ida.puntos.map((p) => ({ tMs: pedido.salidaMs + (ida.llegadaMs - p.tMs), posicionKm: p.posicionKm })).reverse();
+  return { ...ida, salidaMs: pedido.salidaMs, llegadaMs: pedido.salidaMs + duracionMs, puntos, inversa: true };
+}

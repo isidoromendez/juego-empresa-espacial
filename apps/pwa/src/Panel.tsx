@@ -30,6 +30,8 @@ interface Trabajo {
   carga: string;
   kg: number;
   pago: number;
+  origen: 'tierra' | 'luna';
+  destino: 'tierra' | 'luna';
   venceMs: number;
   estado: string;
   activoId: string | null;
@@ -163,6 +165,8 @@ function PaginaDeNave({ uid, nave, ahora, cerrar }: { uid: string; nave: Nave; a
                   cliente: String(d.get('cliente')),
                   carga: String(d.get('carga')),
                   kg: Number(d.get('kg')),
+                  origen: d.get('origen') === 'luna' ? ('luna' as const) : ('tierra' as const),
+                  destino: d.get('destino') === 'tierra' ? ('tierra' as const) : ('luna' as const),
                   pago: Number(d.get('pago')),
                   venceMs: Number(d.get('venceMs')),
                   estado: 'en-curso',
@@ -213,7 +217,9 @@ const textoHoras = (ms: number): string => {
   return h >= 48 ? `${Math.round(h / 24)} días` : `${h} h`;
 };
 
-/** Pedidos de clientes (PR 6.1): se aceptan eligiendo una nave en la Tierra y un piloto libre. */
+const EN_EL_SITIO = { tierra: 'la Tierra', luna: 'la Luna' } as const;
+
+/** Pedidos de clientes (PR 6.1): se aceptan eligiendo una nave que esté en el origen y, si sale de la Tierra, un piloto libre. */
 function DetalleDeOperacion({ t, naves, pilotos, ahora, cerrar }: { t: Trabajo; naves: Nave[]; pilotos: Piloto[]; ahora: number; cerrar: () => void }) {
   const nave = naves.find((n) => n.id === t.activoId);
   const piloto = pilotos.find((p) => p.id === t.pilotoId);
@@ -264,6 +270,8 @@ function Pedidos({ uid, naves, ahora }: { uid: string; naves: Nave[]; ahora: num
               cliente: String(d.get('cliente')),
               carga: String(d.get('carga')),
               kg: Number(d.get('kg')),
+              origen: d.get('origen') === 'luna' ? ('luna' as const) : ('tierra' as const),
+              destino: d.get('destino') === 'tierra' ? ('tierra' as const) : ('luna' as const),
               pago: Number(d.get('pago')),
               venceMs: Number(d.get('venceMs')),
               estado: String(d.get('estado')),
@@ -285,15 +293,14 @@ function Pedidos({ uid, naves, ahora }: { uid: string; naves: Nave[]; ahora: num
 
   const abiertos = trabajos.filter((t) => t.estado === 'abierto' && t.venceMs > ahora);
   const enCurso = trabajos.filter((t) => t.estado === 'en-curso');
-  const naveLibres = naves.filter((n) => n.lugar === 'tierra');
   const ocupados = new Set(enCurso.map((t) => t.pilotoId));
   const libres = pilotos.filter((p) => !ocupados.has(p.id));
 
-  async function aceptar(pedidoId: string) {
+  async function aceptar(pedidoId: string, conPiloto: boolean) {
     setEnviando(true);
     setError(null);
     try {
-      await ejecutar({ tipo: 'aceptarPedido', pedidoId, activoId: nave, pilotoId: piloto });
+      await ejecutar({ tipo: 'aceptarPedido', pedidoId, activoId: nave, ...(conPiloto ? { pilotoId: piloto } : {}) });
       setEligiendo(null);
     } catch (e) {
       setError(textoDeError(e, enLinea(), 'No se pudo aceptar el pedido.'));
@@ -307,18 +314,22 @@ function Pedidos({ uid, naves, ahora }: { uid: string; naves: Nave[]; ahora: num
       <h3 className="subtitulo">Pedidos abiertos</h3>
       {abiertos.length === 0 && <p className="vacio">Ninguno por ahora. Los clientes escriben cada tanto.</p>}
       <ul className="lista">
-        {abiertos.map((t) => (
+        {abiertos.map((t) => {
+          // La nave tiene que estar en el origen. Desde la Luna el piloto es el que ya viene a bordo.
+          const naveLibres = naves.filter((n) => n.lugar === t.origen);
+          const pideElPiloto = t.origen === 'tierra';
+          return (
           <li key={t.id} className="pedido">
             <div>
-              <strong>{t.carga}</strong> <span className="vacio">· {t.kg} kg a la Luna</span>
+              <strong>{t.carga}</strong> <span className="vacio">· {t.kg} kg de {EN_EL_SITIO[t.origen]} a {EN_EL_SITIO[t.destino]}</span>
             </div>
             <div className="vacio">
               {t.cliente} · paga {textoCreditos(t.pago)} · vence en {textoHoras(t.venceMs - ahora)}
             </div>
             {eligiendo === t.id ? (
               <div className="formulario">
-                {naveLibres.length === 0 || libres.length === 0 ? (
-                  <p className="vacio">{naveLibres.length === 0 ? 'No hay ninguna nave libre en la Tierra.' : 'No hay ningún piloto libre.'}</p>
+                {naveLibres.length === 0 || (pideElPiloto && libres.length === 0) ? (
+                  <p className="vacio">{naveLibres.length === 0 ? `No hay ninguna nave libre en ${EN_EL_SITIO[t.origen]}.` : 'No hay ningún piloto libre.'}</p>
                 ) : (
                   <>
                     <label className="campo">
@@ -330,16 +341,18 @@ function Pedidos({ uid, naves, ahora }: { uid: string; naves: Nave[]; ahora: num
                         ))}
                       </select>
                     </label>
-                    <label className="campo">
-                      <span className="etiqueta">Piloto</span>
-                      <select className="entrada" value={piloto} onChange={(e) => setPiloto(e.target.value)}>
-                        <option value="">Elegí un piloto</option>
-                        {libres.map((p) => (
-                          <option key={p.id} value={p.id}>{p.nombre}</option>
-                        ))}
-                      </select>
-                    </label>
-                    <button type="button" className="boton" disabled={enviando || !nave || !piloto} onClick={() => void aceptar(t.id)}>
+                    {pideElPiloto && (
+                      <label className="campo">
+                        <span className="etiqueta">Piloto</span>
+                        <select className="entrada" value={piloto} onChange={(e) => setPiloto(e.target.value)}>
+                          <option value="">Elegí un piloto</option>
+                          {libres.map((p) => (
+                            <option key={p.id} value={p.id}>{p.nombre}</option>
+                          ))}
+                        </select>
+                      </label>
+                    )}
+                    <button type="button" className="boton" disabled={enviando || !nave || (pideElPiloto && !piloto)} onClick={() => void aceptar(t.id, pideElPiloto)}>
                       {enviando ? 'Enviando…' : 'Aceptar y despachar'}
                     </button>
                   </>
@@ -352,7 +365,8 @@ function Pedidos({ uid, naves, ahora }: { uid: string; naves: Nave[]; ahora: num
               </button>
             )}
           </li>
-        ))}
+          );
+        })}
       </ul>
       {error && <p role="alert" className="error">{error}</p>}
       {enCurso.length > 0 && (
