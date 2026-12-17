@@ -20,6 +20,9 @@ const en = (ms: number) => ({ ahora: () => new Date(ms) });
 const run = (repo: RepositorioEnMemoria, ms: number, cmd: unknown, uid = 'u1') =>
   ejecutarComando(uid, pedido(cmd), { reloj: en(ms), repositorio: repo, huella: huellaSha256 });
 const crear = { tipo: 'crearPartida', nombreEmpresa: 'X', rubro: 'y', induccion: false };
+/** Cuándo toca el próximo pago de sueldos: si ya pasó el mes, el pago de este mes se procesó. (La caja ya no sirve: el gerente también cobra pedidos.) */
+const proximoSueldo = (repo: RepositorioEnMemoria, uid = 'u1') =>
+  (repo.mundos.get(mundoDe(uid))!.guardado as NucleoGuardado).nucleo.agenda.filter((e) => e.tipo === 'pago-sueldos').reduce((m, e) => Math.min(m, e.en), Infinity);
 const caja = (repo: RepositorioEnMemoria, uid = 'u1') =>
   (repo.mundos.get(mundoDe(uid))!.guardado as NucleoGuardado).nucleo.mundo.empresas['e-jugador']!.finanzas.caja;
 
@@ -35,7 +38,7 @@ describe('abrirSesion', () => {
     expect(r.tipo).toBe('sesion-abierta');
     expect(r.procesados).toBeGreaterThanOrEqual(2);
     expect(r.resumido).toBe(true); // 40 días > 7
-    expect(caja(repo)).toBeLessThan(150_000);
+    expect(proximoSueldo(repo)).toBeGreaterThan(T0 + 40 * DIA);
     expect(repo.mundos.get(mundoDe('u1'))!.anexos.length).toBeGreaterThan(0);
   });
 
@@ -66,7 +69,7 @@ describe('segundo plano', () => {
     expect(pendientes).toHaveLength(1);
     const p = pendientes[0]!;
     await avanzarEnSegundoPlano(repo, huellaSha256, p.mundoId, p.proximoEventoMs, ahora);
-    expect(caja(repo)).toBeLessThan(150_000);
+    expect(proximoSueldo(repo)).toBeGreaterThan(ahora);
     expect(repo.mundos.get(mundoDe('u1'))!.meta.ultimaAperturaMs).toBe(T0);
   });
 
@@ -93,7 +96,7 @@ describe('segundo plano', () => {
     const repo = new RepositorioEnMemoria();
     await run(repo, T0, crear);
     await run(repo, T0 + 100 * DIA, { tipo: 'abrirSesion' });
-    expect(caja(repo)).toBeLessThan(100_000); // tres meses de gastos
+    expect(proximoSueldo(repo)).toBeGreaterThan(T0 + 100 * DIA); // tres meses de sueldos pagados
     expect(await mundosParaAvanzar(repo, T0 + 100 * DIA + 1000)).toEqual([]); // ya está al día
   });
 });

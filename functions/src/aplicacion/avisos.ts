@@ -18,7 +18,7 @@ export const SILENCIO_HASTA_HORA = 8;
 export const ZONA_POR_DEFECTO = 'America/Argentina/Buenos_Aires';
 
 /** Los tipos de la bandeja de salida que terminan en un aviso. El resto (movimientos, resúmenes, naves que vuelven) es historia. */
-export const TIPOS_QUE_AVISAN: ReadonlySet<string> = new Set(['decision-nueva', 'caja-baja', 'mensaje-de-persona', 'candidato-nuevo', 'pedido-nuevo', 'pedido-entregado']);
+export const TIPOS_QUE_AVISAN: ReadonlySet<string> = new Set(['decision-nueva', 'caja-baja', 'mensaje-de-persona', 'candidato-nuevo', 'pedido-nuevo', 'pedido-entregado', 'consulta-de-miembro']);
 
 export type ResultadoDeCola = 'sin-pendientes' | 'enviado' | 'silencio' | 'tope' | 'espera' | 'sin-dispositivos' | 'no-avisa' | 'visto' | 'fallo-fcm';
 
@@ -59,6 +59,11 @@ export function novedadDeItem(item: Pick<ItemDeSalida, 'tipo' | 'datos'>): Noved
       return { titulo: 'Pedido nuevo', texto: 'Entró un pedido para tu empresa.', linea: 'Pedido nuevo', enlace: '/?pestana=operaciones' };
     case 'pedido-entregado':
       return { titulo: 'Pedido entregado', texto: 'Tu nave entregó el pedido y el cliente pagó.', linea: 'Pedido entregado', enlace: '/?pestana=operaciones' };
+    case 'consulta-de-miembro': {
+      const quien = typeof d['nombre'] === 'string' && d['nombre'] ? d['nombre'] : 'Alguien de tu equipo';
+      const sobre = d['motivo'] === 'nave' ? 'una nave que espera en la Luna' : 'un pedido';
+      return { titulo: `${quien} te consulta`, texto: `${quien} quiere saber qué hacer con ${sobre}.`, linea: `${quien} te consulta`, enlace: '/?pestana=operaciones' };
+    }
     default:
       return null;
   }

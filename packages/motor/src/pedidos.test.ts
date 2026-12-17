@@ -2,11 +2,12 @@ import { describe, expect, it } from 'vitest';
 import { avanzarMundo } from './mundo.js';
 import { PedidoInvalido, aceptarPedido, origenDe, pedidosDe, REGRESO_MS, DESCARGA_MS } from './pedidos.js';
 import { crearPartida } from './partida.js';
+import { sinGerente } from './pruebas.js';
 import type { Nucleo } from './nucleo.js';
 
 const MIN = 60_000;
 const HORA = 60 * MIN;
-const nuevo = (): Nucleo => crearPartida({ semilla: 1, ahoraMs: Date.parse('2026-12-12T00:00:00Z'), duenoUid: 'u1', nombreEmpresa: 'X', rubro: 'y' });
+const nuevo = (): Nucleo => sinGerente(crearPartida({ semilla: 1, ahoraMs: Date.parse('2026-12-12T00:00:00Z'), duenoUid: 'u1', nombreEmpresa: 'X', rubro: 'y' }));
 /** Avanza de a 6 horas hasta que haya un pedido abierto que salga de la Tierra (el sentido se sortea). */
 function hastaUnPedidoDeIda(base: Nucleo): { n: Nucleo; t: number; id: string } {
   for (let t = base.avanzadoHasta + 6 * HORA; t < base.avanzadoHasta + 10 * 24 * HORA; t += 6 * HORA) {
@@ -96,7 +97,7 @@ describe('pedidos de ida y de vuelta', () => {
     const ida = aceptarPedido(n, 'e-jugador', id, nave, piloto, t);
     const enLaLuna = avanzarMundo(ida.nucleo, ida.llegadaMs + 1).nucleo;
     expect(enLaLuna.mundo.activos[nave]!.estado).toBe('en-luna');
-    expect(enLaLuna.agenda.some((e) => e.tipo === 'regreso-de-nave')).toBe(true);
+    expect(enLaLuna.agenda.some((e) => e.tipo === 'decision-de-nave')).toBe(true);
 
     // Aparece un pedido de vuelta (se agrega uno para no depender del sorteo).
     const pedidoDeVuelta = { id: 'ped-vuelta', empresaId: 'e-jugador', clienteId: 'e-selene', cliente: 'Selene', carga: 'Ilmenita refinada', kg: 400, origen: 'luna', destino: 'tierra', pago: 42_000, venceMs: ida.llegadaMs + 40 * HORA, estado: 'abierto' } as const;
@@ -111,7 +112,7 @@ describe('pedidos de ida y de vuelta', () => {
     expect(vuelta.nucleo.mundo.activos[nave]!.pilotoId).toBe(piloto);
     expect(vuelta.nucleo.mundo.activos[nave]!.trayectoria!.inversa).toBe(true);
     expect(vuelta.llegadaMs).toBe(ahora + 72 * HORA);
-    expect(vuelta.nucleo.agenda.some((e) => e.tipo === 'regreso-de-nave')).toBe(false);
+    expect(vuelta.nucleo.agenda.some((e) => e.tipo === 'regreso-de-nave' || e.tipo === 'decision-de-nave')).toBe(false);
 
     // Al llegar: cobra, la nave queda en la Tierra y el piloto libre. El regreso vacío viejo ya no pasa.
     const cajaAntes = vuelta.nucleo.mundo.empresas['e-jugador']!.finanzas.caja;

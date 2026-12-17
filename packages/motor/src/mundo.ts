@@ -17,7 +17,8 @@ import {
 import { CANDIDATURA, manejadorCandidatura } from './contratacion.js';
 import { DECISION_VENCE, manejadorDecisionVence } from './decisiones.js';
 import { EVENTO_DE_VIAJE, manejadorEventoDeViaje } from './eventosDeViaje.js';
-import { LLEGADA_DE_PEDIDO, PEDIDO_NUEVO, PEDIDO_VENCE, REGRESO_DE_NAVE, manejadorLlegadaDePedido, manejadorPedidoNuevo, manejadorPedidoVence, manejadorRegresoDeNave, primerPedido } from './pedidos.js';
+import { DECISION_DE_NAVE, LLEGADA_DE_PEDIDO, PEDIDO_NUEVO, PEDIDO_VENCE, REGRESO_DE_NAVE, REVISION_DE_PEDIDO, manejadorLlegadaDePedido, manejadorPedidoNuevo, manejadorPedidoVence, manejadorRegresoDeNave, primerPedido } from './pedidos.js';
+import { manejadorDecisionDeNave, manejadorRevisionDePedido } from './operaciones.js';
 import type { DatosMundo, Nucleo } from './nucleo.js';
 
 export interface DatosPago {
@@ -54,6 +55,8 @@ export const MANEJADORES_DEL_MUNDO: Manejadores<DatosMundo> = {
   [PEDIDO_VENCE]: manejadorPedidoVence,
   [LLEGADA_DE_PEDIDO]: manejadorLlegadaDePedido,
   [REGRESO_DE_NAVE]: manejadorRegresoDeNave,
+  [REVISION_DE_PEDIDO]: manejadorRevisionDePedido,
+  [DECISION_DE_NAVE]: manejadorDecisionDeNave,
 };
 
 /**
@@ -111,7 +114,8 @@ export function avanzarResumido(nucleo: Nucleo, hastaMs: number): ResultadoAvanc
   const r = avanzarMundo(nucleo, hastaMs);
   const porEmpresa = new Map<string, { sueldos: number; alquileres: number; cajaBaja: boolean }>();
   for (const s of r.salidas) {
-    const d = s.datos as { empresaId: string; movimientos?: readonly Movimiento[] };
+    const d = s.datos as { empresaId?: string; movimientos?: readonly Movimiento[] };
+    if (!d?.empresaId || !nucleo.mundo.empresas[d.empresaId]) continue; // salidas sin empresa (o de una que ya no está) no entran en el resumen
     const acum = porEmpresa.get(d.empresaId) ?? { sueldos: 0, alquileres: 0, cajaBaja: false };
     if (s.tipo === 'movimientos') {
       for (const m of d.movimientos ?? []) {

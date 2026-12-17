@@ -7,9 +7,11 @@
  * Cada cliente pide cuando quiere: el sentido se sortea según las rutas del cliente, sin mirar dónde están
  * las naves del dueño. Un pedido de la Luna solo se puede aceptar con una nave que esté en la Luna.
  *
- * Simplificación (propuesta): si después de descargar en la Luna la nave no toma un pedido de vuelta,
- * vuelve vacía a la Tierra a las 84 horas (12 de descarga y 72 de regreso, sin trayectoria dibujada);
- * durante esos días figura en viaje y sigue ocupada, y el piloto con ella.
+ * Quién decide (principio del 16/12): ni los pedidos ni las naves se resuelven solos. Si la empresa tiene
+ * gerente de operaciones, es él quien mira cada pedido nuevo y quien decide si una nave que quedó en la Luna
+ * espera una carga o vuelve (ver `operaciones.ts`); el dueño sigue pudiendo aceptar pedidos él mismo.
+ * Simplificación (propuesta): una nave que vuelve vacía tarda 72 horas, sin trayectoria dibujada; durante
+ * esos días sigue en la Luna, ocupada, con su piloto. Sin gerente, la nave vuelve apenas termina de descargar.
  */
 import { type Manejador, type NuevoEvento, type Salida, agendar } from './agenda.js';
 import { type EstadoAzar, enteroEntre } from './azar.js';
@@ -17,6 +19,7 @@ import { type Movimiento, cobrar } from './economia.js';
 import { NOMBRE_DEL_SITIO, type Sitio } from './lugares.js';
 import type { Activo, DatosMundo, Nucleo, Pedido } from './nucleo.js';
 import { sortearEventoDeViaje } from './eventosDeViaje.js';
+import { demoraDeRevisionMs, gerenteDe } from './gerencia.js';
 import { rutaEntre, sitioDeActivo, UBICACION_DEL_SITIO } from './rutas.js';
 import { ubicacionEnTrayectoria } from './trayectoria.js';
 
@@ -24,6 +27,10 @@ export const PEDIDO_NUEVO = 'pedido-nuevo';
 export const PEDIDO_VENCE = 'pedido-vence';
 export const LLEGADA_DE_PEDIDO = 'llegada-de-pedido';
 export const REGRESO_DE_NAVE = 'regreso-de-nave';
+/** El gerente de operaciones mira un pedido nuevo y decide si lo acepta, se lo consulta al dueño o lo deja. */
+export const REVISION_DE_PEDIDO = 'revision-de-pedido';
+/** El gerente de operaciones decide qué hace con una nave que quedó en la Luna: esperar una carga o mandarla de vuelta. */
+export const DECISION_DE_NAVE = 'decision-de-nave';
 
 const MIN = 60_000;
 const HORA = 60 * MIN;
@@ -139,10 +146,14 @@ export const manejadorPedidoNuevo: Manejador<DatosMundo> = ({ mundo, evento, aza
     venceMs: evento.en + VIGENCIA_DEL_PEDIDO_MS,
     estado: 'abierto',
   };
+  // Si la empresa tiene gerente de operaciones, es él quien mira el pedido (cuando llega a verlo).
+  const gerente = gerenteDe(mundo, empresaId);
+  const demora = gerente ? demoraDeRevisionMs(gerente, kg.azar) : undefined;
+  const revision: NuevoEvento[] = demora ? [{ en: evento.en + demora.valor, tipo: REVISION_DE_PEDIDO, datos: { pedidoId: id } }] : [];
   return {
     mundo: { ...mundo, pedidos: { ...pedidosDe(mundo), [id]: pedido } },
-    azar: kg.azar,
-    nuevos: [siguiente, { en: pedido.venceMs, tipo: PEDIDO_VENCE, datos: { pedidoId: id } }],
+    azar: demora?.azar ?? kg.azar,
+    nuevos: [siguiente, { en: pedido.venceMs, tipo: PEDIDO_VENCE, datos: { pedidoId: id } }, ...revision],
     salidas: [{ tipo: 'pedido-nuevo', datos: { empresaId, pedidoId: id } }],
   };
 };
@@ -167,6 +178,33 @@ export function aceptarPedido(
   pilotoId: string | undefined,
   ahoraMs: number,
 ): { readonly nucleo: Nucleo; readonly llegadaMs: number } {
+  const r = iniciarViaje(nucleo.mundo, nucleo.azar, empresaId, pedidoId, activoId, pilotoId, ahoraMs);
+  // La nave ya no vuelve vacía: se cancela lo que tenía agendado (el regreso o la decisión de qué hacer con ella).
+  const agenda = nucleo.agenda.filter((e) => !((e.tipo === REGRESO_DE_NAVE || e.tipo === DECISION_DE_NAVE) && (e.datos as { activoId?: string } | undefined)?.activoId === activoId));
+  return { nucleo: agendar({ ...nucleo, agenda, mundo: r.mundo, azar: r.azar }, r.nuevos), llegadaMs: r.llegadaMs };
+}
+
+export interface InicioDeViaje {
+  readonly mundo: DatosMundo;
+  readonly azar: EstadoAzar;
+  readonly nuevos: readonly NuevoEvento[];
+  readonly llegadaMs: number;
+}
+
+/**
+ * La parte pura de aceptar un pedido (la usan el dueño, con `aceptarPedido`, y los miembros del equipo que
+ * deciden por su cuenta, desde un evento): valida, pone a la nave en viaje y devuelve lo que hay que agendar.
+ */
+export function iniciarViaje(
+  mundoActual: DatosMundo,
+  azarActual: EstadoAzar,
+  empresaId: string,
+  pedidoId: string,
+  activoId: string,
+  pilotoId: string | undefined,
+  ahoraMs: number,
+): InicioDeViaje {
+  const nucleo = { mundo: mundoActual };
   const empresa = nucleo.mundo.empresas[empresaId];
   const pedido = pedidosDe(nucleo.mundo)[pedidoId];
   if (!empresa || empresa.duenoUid === null) throw new PedidoInvalido('Esa empresa no puede aceptar pedidos.');
@@ -201,17 +239,9 @@ export function aceptarPedido(
   const aceptado: Pedido = { ...pedido, estado: 'en-curso', activoId, pilotoId: pilotoElegido, salidaMs, llegadaMs: trayectoria.llegadaMs };
   const { fase: _fase, ...mundoSinFase } = nucleo.mundo; // sale el primer envío: se acaba la primera sesión
   void _fase;
-  const conPedido: Nucleo = {
-    ...nucleo,
-    // La nave ya no vuelve vacía: se cancela el regreso que tenía agendado.
-    agenda: nucleo.agenda.filter((e) => !(e.tipo === REGRESO_DE_NAVE && (e.datos as { activoId?: string } | undefined)?.activoId === activoId)),
-    mundo: { ...mundoSinFase, pedidos: { ...pedidosDe(nucleo.mundo), [pedidoId]: aceptado }, activos: { ...nucleo.mundo.activos, [activoId]: viajando } },
-  };
-  const ev = sortearEventoDeViaje(conPedido.azar, pedidoId, trayectoria.salidaMs, trayectoria.llegadaMs);
-  return {
-    nucleo: agendar({ ...conPedido, azar: ev.azar }, [{ en: trayectoria.llegadaMs, tipo: LLEGADA_DE_PEDIDO, datos: { pedidoId } }, ev.evento]),
-    llegadaMs: trayectoria.llegadaMs,
-  };
+  const mundo: DatosMundo = { ...mundoSinFase, pedidos: { ...pedidosDe(nucleo.mundo), [pedidoId]: aceptado }, activos: { ...nucleo.mundo.activos, [activoId]: viajando } };
+  const ev = sortearEventoDeViaje(azarActual, pedidoId, trayectoria.salidaMs, trayectoria.llegadaMs);
+  return { mundo, azar: ev.azar, nuevos: [{ en: trayectoria.llegadaMs, tipo: LLEGADA_DE_PEDIDO, datos: { pedidoId } }, ev.evento], llegadaMs: trayectoria.llegadaMs };
 }
 
 /**
@@ -243,19 +273,22 @@ export const manejadorLlegadaDePedido: Manejador<DatosMundo> = ({ mundo, evento,
       empresas: { ...mundo.empresas, [p.empresaId]: { ...empresa, finanzas: cobro.finanzas } },
     },
     azar,
-    nuevos: p.destino === 'luna' ? [{ en: evento.en + DESCARGA_MS + REGRESO_MS, tipo: REGRESO_DE_NAVE, datos: { activoId: nave.id } }] : [],
+    nuevos: p.destino === 'luna' ? [{ en: evento.en + DESCARGA_MS, tipo: DECISION_DE_NAVE, datos: { activoId: nave.id, desdeMs: evento.en + DESCARGA_MS } }] : [],
     salidas,
   };
 };
 
-/** La nave vuelve vacía a la Tierra: queda libre y su piloto también. Solo si sigue esperando en la Luna. */
+/** La nave vuelve vacía a la Tierra (el gerente lo decidió): queda libre y su piloto también. Solo si sigue esperando en la Luna. */
 export const manejadorRegresoDeNave: Manejador<DatosMundo> = ({ mundo, evento, azar }) => {
   const { activoId } = evento.datos as { activoId: string };
+  const { decididoEn } = evento.datos as { activoId: string; decididoEn?: number };
   const nave = mundo.activos[activoId];
   if (!nave || nave.estado !== 'en-luna') return { mundo, azar };
+  // Si después de decidir el regreso la nave entregó otra carga en la Luna, esa decisión quedó vieja.
+  if (decididoEn !== undefined && Object.values(pedidosDe(mundo)).some((p) => p.activoId === activoId && p.estado === 'entregado' && (p.llegadaMs ?? 0) > decididoEn)) return { mundo, azar };
   const { pilotoId: _libre, ...libre } = nave;
   void _libre;
   const enTierra: Activo = { ...libre, estado: 'en-tierra', ubicacion: UBICACION_DEL_SITIO.tierra, trayectoria: null };
-  return { mundo: { ...mundo, activos: { ...mundo.activos, [activoId]: enTierra } }, azar, salidas: [{ tipo: 'nave-de-regreso', datos: { activoId } }] };
+  return { mundo: { ...mundo, activos: { ...mundo.activos, [activoId]: enTierra } }, azar, salidas: [{ tipo: 'nave-de-regreso', datos: { empresaId: nave.empresaId, activoId } }] };
 };
 
