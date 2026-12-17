@@ -232,3 +232,16 @@ Isidoro aprobó la arquitectura técnica. Detalle en [arquitectura.md](arquitect
 - **(propuesta)** El motor pone un **piso**: ciertos hechos (por ejemplo caja en riesgo o una nave en peligro) no pueden quedar por debajo de cierto nivel, para que un miembro no pueda esconder algo grave.
 - **(propuesta)** Urgente sale por push respetando el silencio; decisión aparece en Hoy y puede entrar en la notificación agrupada; informativo no sale por push. La prioridad ordena la cola de avisos que ya existe (tope de 5, 15 minutos entre avisos, silencio de 23:00 a 08:00).
 - Pendiente: cómo se lleva el parte (¿por día?, ¿hasta cuándo se guarda?, ¿qué cuenta como "visto"?) y cómo se combina con el "día de operación" que todavía no existe.
+
+## Cómo deciden los miembros del equipo (charla del 16/12/2026, sin implementar)
+
+Sigue el principio de que los miembros deciden como personas y no con reglas fijas (ver [vision.md](vision.md) y [agentes.md](agentes.md) si ya están mergeados desde el PR #85).
+
+- **Decidido por Isidoro:** lo que el dueño le dice a un miembro depende de cuánto lo diga. Dicho a uno en un chat, queda en la memoria de ese miembro (los demás se enteran solo si él se lo cuenta). Cargado como lineamiento de la empresa ([idea 7](ideas.md)), lo conocen todos los miembros que corresponda.
+- **Decidido por Isidoro:** la confianza (y con ella la autonomía) de un miembro crece con las dos cosas: con **lo que pasa** (si acierta, si hay problemas) y con **cómo lo trata el dueño** (le da lugar, lo escucha, no lo corrige).
+- **Decidido por Isidoro:** la decisión sale del **motor**, a partir del perfil del miembro y de los criterios que ya tiene guardados; la IA solo redacta lo que se decidió, con la manera de hablar de cada uno. Así un miembro decide siempre igual ante lo mismo, se puede probar y casi no gasta IA.
+- **Decidido por Isidoro (variante):** lo que el dueño le dice a un miembro en un chat lo interpreta la IA **una sola vez** y se guarda como criterio estructurado en el perfil de ese miembro (por ejemplo, "pedidos chicos: aceptar solo"); desde ahí lo aplica el motor. La IA vuelve a decidir solo cuando ningún criterio cubre el caso y hay una duda real, o cuando el dueño va a leer la respuesta.
+- **(propuesta)** El perfil liviano de un miembro tiene rasgos como qué tan prudente es, cuánto consulta y cuánto riesgo banca, y un límite de autonomía que sale de su puesto y de la confianza que tiene. Un gerente nuevo consulta todo; uno con historia resuelve solo hasta cierto punto.
+- **(propuesta)** Cuando un miembro resuelve solo, el dueño se entera siempre, con la prioridad que él mismo propone (ver la escala de arriba).
+- Pendiente: qué forma tienen los criterios (¿catálogo cerrado o texto interpretado?), cómo se corrigen o se revocan, cómo ve el dueño qué criterios tiene cada miembro, y qué hace el motor con un criterio que se contradice con otro.
+
