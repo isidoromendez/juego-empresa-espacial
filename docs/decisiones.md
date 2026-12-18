@@ -371,6 +371,8 @@ Implementa la parte determinística del historial hablado el 18/12 (ver "Postura
 
 - **Poda de decisiones resueltas (Isidoro, "seguimos con decisiones viejas", 18/12/2026; los números son propuesta):** al crearse una decisión nueva se sacan las **resueltas** hace más de **30 días (propuesta)**, contados desde su plazo; las abiertas no se podan nunca. No hace falta un contador: el id es `dec-<id del pedido>` y los ids de pedido no se reutilizan. La app solo muestra las abiertas, así que no cambia nada de lo que ve el jugador.
 
+- **Limpieza diaria de avisos y anexos (Isidoro, "dale con los avisos y anexos", 18/12/2026; los números son propuesta):** una función programada (todos los días 04:17, hora de Buenos Aires) borra los ítems ya **despachados** de la bandeja de salida con más de **30 días (propuesta)** y los **anexos** (movimientos, usos de la IA, novedades sueltas) con más de **90 días (propuesta)**. No toca lo que sigue en cola, ni los documentos con ruta propia (mensajes de los canales, partes). Nadie los lee desde la app; solo sirven de historia y auditoría.
+
 ## Posturas (paso 7 de la implementación, 18/12/2026)
 
 Implementa lo decidido el 18/12: muchas posturas y familias **como datos**, no como código. Todo el detalle es **(propuesta)**.
