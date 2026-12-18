@@ -222,6 +222,20 @@ describe('lo que le pasa al gerente queda en su historial', () => {
     expect(contadorDe(historial(fin), 'dudoso', 'pedidos', 'e-selene')).toBe(1);
     expect(fin.mundo.personas[GERENTE]!.relaciones['e-jugador']!.confianza).toBe(antes);
   });
+
+  it('un pedido que vence sin que nadie haya decidido nada (sin nave libre) no es un hecho de nadie', () => {
+    const n = agendar(conGerente({}, { autonomia: 'consulta-siempre' }), [{ en: T0 + 5 * HORA, tipo: PEDIDO_VENCE, datos: { pedidoId: 'ped-x' } }]);
+    const sinRevisar = { ...n, mundo: { ...n.mundo, pedidos: { ...pedidosDe(n.mundo), 'ped-x': { id: 'ped-x', empresaId: 'e-jugador', clienteId: 'e-selene', cliente: 'Selene', carga: 'Repuestos', kg: 300, origen: 'tierra', destino: 'luna', pago: 39_000, venceMs: T0 + 5 * HORA, estado: 'abierto' as const } } } };
+    const fin = avanzarMundo(sinRevisar, T0 + 6 * HORA).nucleo;
+    expect(pedidosDe(fin.mundo)['ped-x']!.estado).toBe('vencido');
+    expect(contadorDe(historial(fin), 'dudoso', 'pedidos', 'e-selene')).toBe(0);
+  });
+
+  it('el pedido consultado queda marcado con quién consultó', () => {
+    const n = conPedidoRevisado(conGerente({}, { autonomia: 'consulta-siempre' }), {}, T0 + HORA);
+    const r = avanzarMundo(n, T0 + 2 * HORA);
+    expect(pedidosDe(r.nucleo.mundo)['ped-x']!.consultadoA).toBe(GERENTE);
+  });
 });
 
 describe('el parte del gerente', () => {

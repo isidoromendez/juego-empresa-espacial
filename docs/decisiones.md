@@ -365,6 +365,8 @@ Implementa la parte determinística del historial hablado el 18/12 (ver "Postura
 - **Riesgo conocido:** como todavía no hay errores claros, hoy el historial solo sube la confianza hasta ese tope. Es lo que Isidoro pidió ("la confianza crece con lo que pasa") pero conviene mirar, junto con el balance de la economía, qué tan rápido se llega.
 - **No está todavía:** la lectura periódica con IA (marca de lectura, borrado de hechos leídos, una vez por semana con al menos tres hechos, sin correr en mundos hibernados), que la autonomía dependa de la confianza, errores claros, y que el historial llegue a la IA o a la app.
 
+- **Cada hecho es de quien decidió (Isidoro, 18/12/2026):** el historial anota cada resultado a quien tomó la decisión, sin mirar el puesto, así que sirve igual para cualquier miembro. Un pedido que vence después de que el gerente consultó al dueño sin respuesta es un `dudoso` del gerente (el pedido guarda `consultadoA`); un pedido que vence sin que nadie decida nada (por ejemplo, sin nave libre) no es un hecho de nadie. Antes se le anotaba siempre al gerente de operaciones, y eso llenaba su historial de dudosos que no eran suyos.
+
 ## Posturas (paso 7 de la implementación, 18/12/2026)
 
 Implementa lo decidido el 18/12: muchas posturas y familias **como datos**, no como código. Todo el detalle es **(propuesta)**.

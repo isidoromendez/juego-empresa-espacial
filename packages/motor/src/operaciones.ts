@@ -63,7 +63,9 @@ export const manejadorRevisionDePedido: Manejador<DatosMundo> = ({ mundo, evento
   const { criterios, prioridad } = criteriosParaPedido(memoriaDe(mundo, gerente.id), { cliente: pedido.clienteId, ruta: `${origenDe(pedido)}-${pedido.destino}`, pago: pedido.pago }, evento.en);
   const d = decidirSobrePedido(gerente, relacionCon(gerente, pedido.empresaId), criterios, pedido.pago, azar);
   if (d.decision === 'consultar') {
-    return { mundo, azar: d.azar, salidas: [{ tipo: 'consulta-de-miembro', datos: { empresaId: pedido.empresaId, ...quien(gerente), motivo: 'pedido', pedidoId, prioridad: prioridad ?? 'decision' } }] };
+    const pedidos = pedidosDe(mundo);
+    const consultado: DatosMundo = { ...mundo, pedidos: { ...pedidos, [pedidoId]: { ...pedido, consultadoA: gerente.id } } }; // si vence sin respuesta, la duda es de quien consultó
+    return { mundo: consultado, azar: d.azar, salidas: [{ tipo: 'consulta-de-miembro', datos: { empresaId: pedido.empresaId, ...quien(gerente), motivo: 'pedido', pedidoId, prioridad: prioridad ?? 'decision' } }] };
   }
   try {
     const r = iniciarViaje(mundo, d.azar, pedido.empresaId, pedidoId, con.activoId, con.pilotoId, evento.en);
