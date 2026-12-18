@@ -8,6 +8,7 @@
  * un ajuste de la relación con el dueño (como en el chat: con tope por paso). Una lectura aplica a lo sumo un ajuste
  * de relación y unas pocas posturas. Si la IA no contesta, la marca no avanza y se reintenta en la próxima pasada.
  */
+import { type CasoNoCubierto, casoValido } from './casos.js';
 import { agregarDato, conMemoria, MemoriaInvalida, memoriaDe, estaVigente } from './memoria.js';
 import { cerrarLectura, conHistorial, hechosSinLeer, historialDe, lecturaDebida } from './historial.js';
 import { gerenteDe } from './gerencia.js';
@@ -22,7 +23,9 @@ const MS_POR_DIA = 86_400_000;
 
 export type PropuestaDeLectura =
   | { readonly tipo: 'postura'; readonly estructura: Readonly<Record<string, string | number | boolean>>; readonly texto: string; readonly vigenciaDias?: number | undefined }
-  | { readonly tipo: 'ajustar-relacion'; readonly confianza?: number | undefined; readonly lealtad?: number | undefined; readonly roces?: number | undefined };
+  | { readonly tipo: 'ajustar-relacion'; readonly confianza?: number | undefined; readonly lealtad?: number | undefined; readonly roces?: number | undefined }
+  /** Algo que ninguna familia cubre: se anota, abstracto y anónimo, para procesarlo fuera del juego. No cambia nada en el mundo. */
+  | { readonly tipo: 'caso-no-cubierto'; readonly area?: string | undefined; readonly disparador?: string | undefined; readonly cambio?: string | undefined };
 
 /** A quién le toca leer. Por ahora solo el gerente de operaciones de la empresa del jugador. */
 export function miembrosParaLeer(nucleo: Nucleo, ahoraMs: number): readonly string[] {
@@ -40,6 +43,8 @@ export const hastaDeLectura = (nucleo: Nucleo, personaId: string): number => Mat
 
 export interface ResultadoDeLectura {
   readonly nucleo: Nucleo;
+  /** Los casos no cubiertos que dejó la lectura (a lo sumo uno), listos para la bandeja global. */
+  readonly casos: readonly CasoNoCubierto[];
   readonly aplicadas: readonly PropuestaDeLectura[];
   readonly rechazadas: readonly { readonly propuesta: PropuestaDeLectura; readonly motivo: string }[];
 }
@@ -51,6 +56,7 @@ export function aplicarLectura(nucleo: Nucleo, personaId: string, propuestas: re
   const persona = n.mundo.personas[personaId];
   const empresa = persona?.empresaId ? n.mundo.empresas[persona.empresaId] : undefined;
   let ajustes = 0;
+  const casos: CasoNoCubierto[] = [];
 
   for (const [i, p] of propuestas.entries()) {
     if (i >= MAX_PROPUESTAS_POR_LECTURA) {
@@ -59,6 +65,16 @@ export function aplicarLectura(nucleo: Nucleo, personaId: string, propuestas: re
     }
     if (!persona || !empresa || empresa.duenoUid === null) {
       rechazadas.push({ propuesta: p, motivo: 'Solo se lee a los miembros del equipo del jugador.' });
+      continue;
+    }
+    if (p.tipo === 'caso-no-cubierto') {
+      const caso = casoValido(p);
+      if (!caso) rechazadas.push({ propuesta: p, motivo: 'El caso tiene que armarse con piezas del catálogo.' });
+      else if (casos.length >= 1) rechazadas.push({ propuesta: p, motivo: 'Una lectura deja un solo caso.' });
+      else {
+        casos.push(caso);
+        aplicadas.push(p);
+      }
       continue;
     }
     if (p.tipo === 'ajustar-relacion') {
@@ -99,5 +115,5 @@ export function aplicarLectura(nucleo: Nucleo, personaId: string, propuestas: re
   }
   // La lectura se hizo: la marca avanza aunque se haya rechazado todo (si la IA no contestó, esto no se llama).
   n = { ...n, mundo: conHistorial(n.mundo, cerrarLectura(historialDe(n.mundo, personaId), hastaMs, ahoraMs)) };
-  return { nucleo: n, aplicadas, rechazadas };
+  return { nucleo: n, casos, aplicadas, rechazadas };
 }

@@ -1,6 +1,7 @@
 import { defineSecret } from 'firebase-functions/params';
 import { onSchedule } from 'firebase-functions/v2/scheduler';
 import { ModeloGemini } from '../adaptadores/genkit/modeloGemini.js';
+import { BandejaDeCasosFirestore } from '../adaptadores/firestore/bandejaDeCasosFirestore.js';
 import { CuotaFirestore } from '../adaptadores/firestore/cuotaFirestore.js';
 import { barridoDeAvisos } from '../aplicacion/avisos.js';
 import { pasadaDelMotor } from '../aplicacion/motorProgramado.js';
@@ -20,7 +21,7 @@ export const motorProgramado = onSchedule(
   async () => {
     const db = baseDeDatos();
     const ahora = relojDelSistema.ahora().getTime();
-    const r = await pasadaDelMotor(new RepositorioFirestore(db), huellaSha256, ahora, undefined, undefined, { reloj: relojDelSistema, cuota: new CuotaFirestore(db), modelo: new ModeloGemini(() => GEMINI_API_KEY.value()) });
+    const r = await pasadaDelMotor(new RepositorioFirestore(db), huellaSha256, ahora, undefined, undefined, { reloj: relojDelSistema, cuota: new CuotaFirestore(db), bandeja: new BandejaDeCasosFirestore(db, huellaSha256), modelo: new ModeloGemini(() => GEMINI_API_KEY.value()) });
     console.log(JSON.stringify({ motorProgramado: r }));
     const avisos = await barridoDeAvisos({ registro: new RegistroFirestore(db), notificador: new NotificadorFcm(), bandeja: new BandejaFirestore(db) }, relojDelSistema.ahora().getTime());
     console.log(JSON.stringify({ barridoDeAvisos: avisos }));

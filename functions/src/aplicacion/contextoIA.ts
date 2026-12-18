@@ -4,7 +4,7 @@
  * A la IA se le dice cómo es la persona y cómo es su trato con el dueño, en palabras; los números de la
  * relación nunca salen del motor. La IA solo escribe texto y propone: el motor valida cada propuesta.
  */
-import { EMPRESA_DEL_JUGADOR, FAMILIAS, RRHH_DEL_JUGADOR, hechosSinLeer, historialDe, type HechosDelInforme, type Nucleo, type Persona, describirRelacion, memoriaDe, porPrecedencia, vigentes } from '@light-delay/motor';
+import { AREAS_DE_CASO, CAMBIOS_DE_CASO, DISPARADORES_DE_CASO, EMPRESA_DEL_JUGADOR, FAMILIAS, RRHH_DEL_JUGADOR, hechosSinLeer, historialDe, type HechosDelInforme, type Nucleo, type Persona, describirRelacion, memoriaDe, porPrecedencia, vigentes } from '@light-delay/motor';
 import { MODULOS_DE_OPERACIONES } from '@light-delay/modelo';
 import { z } from 'zod';
 
@@ -174,13 +174,15 @@ export const EsquemaLectura = z.object({
       z.discriminatedUnion('tipo', [
         z.object({ tipo: z.literal('postura'), estructura: z.record(z.string().max(40), z.union([z.string().max(40), z.number()])), texto: z.string().trim().min(1).max(300), vigenciaDias: z.number().optional() }),
         z.object({ tipo: z.literal('ajustar-relacion'), confianza: z.number().optional(), lealtad: z.number().optional(), roces: z.number().optional() }),
+        // Solo piezas del catálogo (el motor las valida): nada de texto libre.
+        z.object({ tipo: z.literal('caso-no-cubierto'), area: z.string().max(40), disparador: z.string().max(40), cambio: z.string().max(40) }),
       ]),
     )
     .max(3)
     .default([]),
 });
 export type RespuestaDeLectura = z.infer<typeof EsquemaLectura>;
-export const FORMATO_LECTURA = 'Contestá SOLO con un objeto JSON válido: {"propuestas": [ {"tipo":"postura","estructura":{"familia":"pedidos", ...},"texto":string,"vigenciaDias":number} | {"tipo":"ajustar-relacion","confianza"?:number,"lealtad"?:number,"roces"?:number} ]}. Si no hay nada que concluir, {"propuestas": []}.';
+export const FORMATO_LECTURA = 'Contestá SOLO con un objeto JSON válido: {"propuestas": [ {"tipo":"postura","estructura":{"familia":"pedidos", ...},"texto":string,"vigenciaDias":number} | {"tipo":"ajustar-relacion","confianza"?:number,"lealtad"?:number,"roces"?:number} | {"tipo":"caso-no-cubierto","area":string,"disparador":string,"cambio":string} ]}. Si no hay nada que concluir, {"propuestas": []}.';
 
 /** El catálogo de familias, armado desde los datos: una familia nueva aparece sola, sin tocar el prompt. */
 export function catalogoDeFamilias(): string {
@@ -200,7 +202,8 @@ export const SISTEMA_LECTURA = [
   'Las posturas solo pueden usar estas familias, condiciones y acciones, y nada más:',
   '{{CATALOGO}}',
   'Lo que el jefe te pidió expresamente manda sobre tus conclusiones: no lo contradigas. Tu forma de ser marca qué tan rápido concluís (alguien cauteloso concluye antes que consultar; alguien ambicioso, antes que aceptar solo).',
-  'Si ninguna familia cubre lo que querés concluir, no lo propongas. Respondé solo con el JSON pedido.',
+  `Si ninguna familia cubre lo que querés concluir, no inventes una postura: podés dejar un "caso-no-cubierto" (uno solo), que es un aviso anónimo y abstracto para los diseñadores del juego. Se arma ÚNICAMENTE con estas piezas, sin texto libre, sin nombres ni cifras: area (${AREAS_DE_CASO.join(' | ')}), disparador (${DISPARADORES_DE_CASO.join(' | ')}), cambio (${CAMBIOS_DE_CASO.join(' | ')}).`,
+  'Respondé solo con el JSON pedido.',
 ].join('\n');
 
 /** El sistema ya con el catálogo vigente. */

@@ -8,6 +8,13 @@ service cloud.firestore {
     // usuarios/{uid}: cada persona lee solo su documento y lo crea una única vez con el perfil
     // básico. `plan`, `mundos` y demás los escribe el servidor con el Admin SDK, que pasa por
     // encima de estas reglas. (PROPUESTA: crearlo desde la PWA hasta que exista la función `comando`.)
+    // casosNoCubiertos/{caso}: bandeja global, abstracta y anónima, de lo que ninguna familia de posturas cubre
+    // (paso 9). Solo la escribe y la lee el servidor (Admin SDK, que pasa por encima de las reglas).
+    match /casosNoCubiertos/{caso} {
+      allow read, write: if false;
+      match /contados/{id} { allow read, write: if false; }
+    }
+
     match /usuarios/{uid} {
       allow read: if request.auth != null && request.auth.uid == uid;
 

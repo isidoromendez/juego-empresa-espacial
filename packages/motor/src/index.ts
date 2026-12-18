@@ -30,6 +30,7 @@ export * from './rutas.js';
 export * from './gerencia.js';
 export * from './posturas.js';
 export * from './lectura.js';
+export * from './casos.js';
 export * from './historial.js';
 export * from './resultados.js';
 export * from './operaciones.js';
