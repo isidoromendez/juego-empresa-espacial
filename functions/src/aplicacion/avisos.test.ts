@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { AvisoPush, BandejaDeSalida, Dispositivo, ItemDeSalida, Notificador, RegistroDeAvisos, ResultadoDeEnvio } from '../puertos/avisos.js';
-import { INTERVALO_ENTRE_AVISOS_MS, TOPE_DE_AVISOS_POR_DIA, avisoDeLote, barridoDeAvisos, despacharCola, enSilencio, novedadDeItem, partesLocales, recortar } from './avisos.js';
+import { INTERVALO_ENTRE_EMERGENCIAS_MS, TOPE_DE_EMERGENCIAS_POR_DIA, INTERVALO_ENTRE_AVISOS_MS, TOPE_DE_AVISOS_POR_DIA, avisoDeLote, barridoDeAvisos, despacharCola, enSilencio, novedadDeItem, partesLocales, recortar } from './avisos.js';
 
 /** Registro con el tope diario y el intervalo como los aplica Firestore. */
 class RegistroFalso implements RegistroDeAvisos {
@@ -11,6 +11,15 @@ class RegistroFalso implements RegistroDeAvisos {
   async dispositivos() { return this.disp; }
   async quitar(_u: string, id: string) { this.quitados.push(id); }
   async zonaHoraria() { return this.zona; }
+  emergenciasHoy = 0;
+  ultimaEmergenciaMs = 0;
+  async reservarEmergencia(_u: string, _d: string, ahoraMs: number, limite: number, intervaloMs: number) {
+    if (this.emergenciasHoy >= limite) return 'tope' as const;
+    if (ahoraMs - this.ultimaEmergenciaMs < intervaloMs) return 'espera' as const;
+    this.emergenciasHoy++;
+    this.ultimaEmergenciaMs = ahoraMs;
+    return 'reservado' as const;
+  }
   async reservar(_u: string, _d: string, ahoraMs: number, limite: number, intervaloMs: number) {
     if (this.enviadosHoy >= limite) return 'tope' as const;
     if (ahoraMs - this.ultimoMs < intervaloMs) return 'espera' as const;
@@ -135,7 +144,7 @@ describe('la escala de prioridades', () => {
 
   it('una emergencia sale de madrugada, sola, y no gasta el tope del día', async () => {
     const { deps, notificador, bandeja, registro } = armar();
-    bandeja.agregar('consulta-de-miembro', { nombre: 'Tomás Aguirre', motivo: 'nave', prioridad: 'emergencia' });
+    bandeja.agregar('consulta-de-miembro', { nombre: 'Tomás Aguirre', motivo: 'nave', prioridad: 'emergencia', emergenciaPor: 'nave-en-peligro' });
     bandeja.agregar('pedido-nuevo');
     const r = await despacharCola(deps, 'm-u1', MADRUGADA);
     expect(r.resultado).toBe('enviado');
@@ -151,8 +160,40 @@ describe('la escala de prioridades', () => {
   it('una emergencia sale aunque ya se haya llegado al tope del día', async () => {
     const { deps, notificador, bandeja, registro } = armar();
     registro.enviadosHoy = TOPE_DE_AVISOS_POR_DIA;
-    bandeja.agregar('consulta-de-miembro', { nombre: 'Tomás Aguirre', prioridad: 'emergencia' });
+    bandeja.agregar('consulta-de-miembro', { nombre: 'Tomás Aguirre', prioridad: 'emergencia', emergenciaPor: 'caja-en-cero' });
     expect((await despacharCola(deps, 'm-u1', TARDE)).resultado).toBe('enviado');
+    expect(notificador.enviados).toHaveLength(1);
+  });
+
+  it('una emergencia sin un motivo verdadero se frena: baja a urgente y respeta el silencio', async () => {
+    const { deps, notificador, bandeja, registro } = armar();
+    bandeja.agregar('consulta-de-miembro', { nombre: 'Tomás Aguirre', prioridad: 'emergencia', emergenciaPor: 'me-aburro' });
+    bandeja.agregar('consulta-de-miembro', { nombre: 'Tomás Aguirre', prioridad: 'emergencia' });
+    expect((await despacharCola(deps, 'm-u1', MADRUGADA)).resultado).toBe('silencio');
+    expect(notificador.enviados).toHaveLength(0);
+    expect(registro.emergenciasHoy).toBe(0);
+    expect((await despacharCola(deps, 'm-u1', MADRUGADA + 7 * 60 * MIN)).resultado).toBe('enviado'); // sale con el día, como cualquier urgente
+  });
+
+  it('las emergencias tienen su propio tope por día: pasadas las 3, bajan a urgente', async () => {
+    const { deps, notificador, bandeja, registro } = armar();
+    for (let i = 0; i < TOPE_DE_EMERGENCIAS_POR_DIA; i++) {
+      bandeja.agregar('consulta-de-miembro', { nombre: 'Tomás Aguirre', prioridad: 'emergencia', emergenciaPor: 'nave-en-peligro' });
+      expect((await despacharCola(deps, 'm-u1', MADRUGADA + i * (INTERVALO_ENTRE_EMERGENCIAS_MS + MIN))).resultado).toBe('enviado');
+    }
+    expect(notificador.enviados).toHaveLength(TOPE_DE_EMERGENCIAS_POR_DIA);
+    expect(registro.emergenciasHoy).toBe(TOPE_DE_EMERGENCIAS_POR_DIA);
+    bandeja.agregar('consulta-de-miembro', { nombre: 'Tomás Aguirre', prioridad: 'emergencia', emergenciaPor: 'nave-en-peligro' });
+    expect((await despacharCola(deps, 'm-u1', MADRUGADA + 5 * 60 * MIN)).resultado).toBe('silencio'); // la cuarta ya no pasa el silencio
+    expect(notificador.enviados).toHaveLength(TOPE_DE_EMERGENCIAS_POR_DIA);
+  });
+
+  it('dos emergencias seguidas: la segunda espera el intervalo de 30 minutos, bajada a urgente', async () => {
+    const { deps, notificador, bandeja } = armar();
+    bandeja.agregar('consulta-de-miembro', { nombre: 'Tomás Aguirre', prioridad: 'emergencia', emergenciaPor: 'nave-en-peligro' });
+    expect((await despacharCola(deps, 'm-u1', MADRUGADA)).resultado).toBe('enviado');
+    bandeja.agregar('consulta-de-miembro', { nombre: 'Tomás Aguirre', prioridad: 'emergencia', emergenciaPor: 'nave-en-peligro' });
+    expect((await despacharCola(deps, 'm-u1', MADRUGADA + 5 * MIN)).resultado).toBe('silencio');
     expect(notificador.enviados).toHaveLength(1);
   });
 

@@ -17,14 +17,22 @@ export class RegistroFirestore implements RegistroDeAvisos {
     return typeof z === 'string' ? z : null;
   }
   reservar(uid: string, dia: string, ahoraMs: number, limite: number, intervaloMs: number): Promise<'reservado' | 'tope' | 'espera'> {
+    return this.contar(uid, dia, ahoraMs, limite, intervaloMs, 'enviados', 'ultimoEnMs');
+  }
+
+  reservarEmergencia(uid: string, dia: string, ahoraMs: number, limite: number, intervaloMs: number): Promise<'reservado' | 'tope' | 'espera'> {
+    return this.contar(uid, dia, ahoraMs, limite, intervaloMs, 'emergencias', 'ultimaEmergenciaEnMs');
+  }
+
+  private contar(uid: string, dia: string, ahoraMs: number, limite: number, intervaloMs: number, campoN: string, campoUltimo: string): Promise<'reservado' | 'tope' | 'espera'> {
     const ref = this.db.doc(`usuarios/${uid}/avisosDia/${dia}`);
     return this.db.runTransaction(async (tx) => {
       const d = (await tx.get(ref)).data();
-      const n = (d?.['enviados'] as number | undefined) ?? 0;
-      const ultimo = (d?.['ultimoEnMs'] as number | undefined) ?? 0;
+      const n = (d?.[campoN] as number | undefined) ?? 0;
+      const ultimo = (d?.[campoUltimo] as number | undefined) ?? 0;
       if (n >= limite) return 'tope';
       if (ahoraMs - ultimo < intervaloMs) return 'espera';
-      tx.set(ref, { enviados: n + 1, ultimoEnMs: ahoraMs }, { merge: true });
+      tx.set(ref, { [campoN]: n + 1, [campoUltimo]: ahoraMs }, { merge: true });
       return 'reservado';
     });
   }
