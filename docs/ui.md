@@ -70,3 +70,15 @@ Isidoro pidió que el jugador pueda elegir el tema de la interfaz, siempre minim
 ## Cabecera (18/12/2026)
 
 Arriba a la izquierda va **el nombre de la empresa del jugador** (Isidoro, 18/12: lo importante para el jugador es su empresa, no el producto) y, debajo, más chico y en gris, **Light Delay**. Un nombre largo se corta con "…" para no empujar la hora ni "Salir". Mientras no hay empresa (ingreso y empresa nueva) la cabecera dice "Light Delay" como título, sin segunda línea. El nombre se lee en vivo de la empresa, así que aparece apenas se crea la partida.
+
+## Ajustes (18/12/2026)
+
+Decidido por Isidoro: una sección de Ajustes, con los temas bajo "ajustes de Light Delay" y las cosas de la empresa bajo "ajustes de [nombre de la empresa]". El resto del diseño lo aprobó viendo los bocetos.
+
+- **Entrada:** engranaje arriba a la derecha de la cabecera (reemplaza a "Salir"). Abre el índice; tocarlo de nuevo vuelve a las pestañas.
+- **Ajustes de Light Delay:** Tema, Avisos, Costo de IA y diagnóstico, y Cuenta (Salir). Antes estaban al pie de Hoy.
+- **Ajustes de [empresa]:** Sueldos (solo informativo: el cambio del día de pago necesitaría un comando nuevo, todavía no existe) y Lineamientos (aviso de "más adelante"; el diseño es la idea 7 de `docs/ideas.md`, pendiente).
+- **Hoy:** mientras los avisos se puedan activar y no lo estén, muestra un recordatorio con un botón a Ajustes.
+- `#diagnostico` en la dirección sigue abriendo el diagnóstico.
+- El aviso de privacidad sigue al pie de cada pantalla, Ajustes incluida.
+- (propuesta, sin hacer) Tema "automático" según el sistema y elegir tema antes de ingresar.
