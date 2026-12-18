@@ -51,7 +51,9 @@ if (partes.length % 2 === 0) {
     console.log('(el documento no existe)');
   } else {
     const datos = enriquecer(doc.data());
-    mostrar(filtro ? elegir(datos, filtro) : datos);
+    // El filtro se aplica sobre el JSON expandido de `datos` si existe, y si no sobre el documento.
+    const base = datos && typeof datos.datos === 'object' ? datos.datos : datos;
+    mostrar(filtro ? elegir(base, filtro) : datos);
   }
 } else {
   const lista = await db.collection(ruta).limit(50).get();
