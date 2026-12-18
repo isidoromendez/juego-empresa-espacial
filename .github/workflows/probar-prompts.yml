@@ -1,5 +1,6 @@
 # Prueba los prompts contra Gemini real (cuesta unos centavos). Se dispara a mano; no corre en cada PR.
-# Necesita el secreto de GitHub GEMINI_API_KEY (el mismo valor que el secreto de Firebase del mismo nombre).
+# La clave sale del secreto de Firebase GEMINI_API_KEY (Secret Manager del proyecto light-delay), el mismo que usan las
+# funciones, leído con la cuenta de servicio de deploy (necesita el rol "Descriptor de acceso a secretos" sobre ese secreto).
 name: probar-prompts
 on:
   workflow_dispatch:
@@ -13,6 +14,8 @@ jobs:
   prompts:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -20,12 +23,18 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - name: Falla si falta la clave (para no dar por buena una prueba salteada)
-        env:
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-        run: test -n "$GEMINI_API_KEY" || (echo "Falta el secreto GEMINI_API_KEY en GitHub" && exit 1)
+      - uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_LIGHT_DELAY }}
+      - id: secretos
+        uses: google-github-actions/get-secretmanager-secrets@v2
+        with:
+          secrets: |-
+            clave:light-delay/GEMINI_API_KEY
       - name: Prompts contra Gemini real
         env:
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_API_KEY: ${{ steps.secretos.outputs.clave }}
           FILTRO: ${{ inputs.filtro }}
-        run: npm run test:prompts -- ${FILTRO:+-t "$FILTRO"}
+        run: |
+          test -n "$GEMINI_API_KEY" || (echo "No se pudo leer GEMINI_API_KEY" && exit 1)
+          npm run test:prompts -- ${FILTRO:+-t "$FILTRO"}
