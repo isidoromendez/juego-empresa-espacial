@@ -6,11 +6,14 @@
  * próxima oportunidad (nada se pierde). Todos los números son propuestas.
  */
 import { mundoDe } from '@light-delay/modelo';
-import { type Json, ordenDePrioridad, prioridadDe } from '@light-delay/motor';
+import { type Json, emergenciaFrenadaPorMotivo, ordenDePrioridad, prioridadDe } from '@light-delay/motor';
 import type { AvisoPush, BandejaDeSalida, Dispositivo, ItemDeSalida, Notificador, RegistroDeAvisos } from '../puertos/avisos.js';
 
 export const TOPE_DE_AVISOS_POR_DIA = 5;
 /** Entre una notificación y la siguiente pasa al menos esto; lo que llega en el medio se junta en la próxima (propuesta). */
+/** Frenos de las emergencias (Isidoro, 18/12/2026): como mucho 3 por día y una cada 30 minutos; lo que pase baja a "urgente". */
+export const TOPE_DE_EMERGENCIAS_POR_DIA = 3;
+export const INTERVALO_ENTRE_EMERGENCIAS_MS = 30 * 60_000;
 export const INTERVALO_ENTRE_AVISOS_MS = 15 * 60_000;
 /** Silencio de 23:00 a 08:00 en la hora de la persona. */
 export const SILENCIO_DESDE_HORA = 23;
@@ -162,10 +165,23 @@ export async function despacharCola(deps: DependenciasDeAvisos, mundoId: string,
     return { resultado: 'sin-dispositivos', items: pendientes.length };
   }
 
-  // Las emergencias no esperan: salen ya, solas, sin mirar el silencio ni el tope del día (propuesta: no cuentan en él).
+  // Las emergencias no esperan: salen ya, solas, sin mirar el silencio ni el tope del día (no cuentan en él). Pero tienen frenos:
+  // solo valen por un motivo verdadero (lo mira `prioridadDe`: si no, ya viene como "urgente") y tienen su propio tope y su propio intervalo.
   const esEmergencia = (i: ItemDeSalida) => prioridadDe(i.tipo, i.datos) === 'emergencia';
-  const emergencias = pendientes.filter(esEmergencia);
-  const resto = pendientes.filter((i) => !esEmergencia(i));
+  const frenadasPorMotivo = pendientes.filter((i) => emergenciaFrenadaPorMotivo(i.datos)).length;
+  let emergencias = pendientes.filter(esEmergencia);
+  let resto = pendientes.filter((i) => !esEmergencia(i));
+  let frenadasPorTope = 0;
+  if (emergencias.length > 0) {
+    const reserva = await registro.reservarEmergencia(uid, partesLocales(ahoraMs, zonaValida(await registro.zonaHoraria(uid))).dia, ahoraMs, TOPE_DE_EMERGENCIAS_POR_DIA, INTERVALO_ENTRE_EMERGENCIAS_MS);
+    if (reserva !== 'reservado') {
+      frenadasPorTope = emergencias.length; // bajan a "urgente": siguen el camino normal (silencio, tope y intervalo comunes)
+      resto = [...emergencias, ...resto];
+      emergencias = [];
+    }
+  }
+  const frenadas = frenadasPorMotivo + frenadasPorTope;
+  if (frenadas > 0) console.warn(JSON.stringify({ emergenciaFrenada: { mundoId, porMotivo: frenadasPorMotivo, porTope: frenadasPorTope } }));
   let resultadoE: ResultadoDeCola = 'enviado';
   if (emergencias.length > 0) {
     const e = await notificador.enviar(
@@ -181,7 +197,7 @@ export async function despacharCola(deps: DependenciasDeAvisos, mundoId: string,
       return { resultado: resultadoE, items: emergencias.length };
     }
   }
-  const normal = await despacharConReglas(deps, mundoId, uid, ahoraMs, dispositivos, resto);
+  const normal = await despacharConReglas(deps, mundoId, uid, ahoraMs, dispositivos, resto, frenadas > 0 ? { emergenciasFrenadas: frenadas } : undefined);
   // Si la emergencia salió, eso es lo que pasó en esta vuelta, aunque lo demás siga esperando el silencio.
   return emergencias.length > 0 && normal.resultado !== 'enviado' ? { resultado: resultadoE, items: emergencias.length + normal.items } : normal;
 }
@@ -194,6 +210,7 @@ async function despacharConReglas(
   ahoraMs: number,
   dispositivos: readonly Dispositivo[],
   pendientes: readonly ItemDeSalida[],
+  extra?: Record<string, unknown>,
 ): Promise<{ readonly resultado: ResultadoDeCola; readonly items: number }> {
   const { bandeja, registro, notificador } = deps;
   const ids = (xs: readonly ItemDeSalida[]) => xs.map((x) => x.id);
@@ -218,7 +235,7 @@ async function despacharConReglas(
   );
   const malos = new Set(r.invalidos);
   for (const x of dispositivos) if (malos.has(x.token)) await registro.quitar(uid, x.id);
-  const detalle = { dispositivos: dispositivos.length, aceptados: r.aceptados, errores: [...r.errores] };
+  const detalle = { dispositivos: dispositivos.length, aceptados: r.aceptados, errores: [...r.errores], ...(extra ?? {}) };
   const resultado: ResultadoDeCola = r.aceptados > 0 ? 'enviado' : 'fallo-fcm';
   await terminar(pendientes, resultado, detalle);
   await bandeja.cerrarColaSiVacia(mundoId);

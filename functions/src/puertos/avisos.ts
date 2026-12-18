@@ -37,6 +37,8 @@ export interface RegistroDeAvisos {
    * salió hace menos de `intervaloMs`; si no, lo cuenta y devuelve `reservado`.
    */
   reservar(uid: string, dia: string, ahoraMs: number, limite: number, intervaloMs: number): Promise<'reservado' | 'tope' | 'espera'>;
+  /** Lo mismo pero para emergencias: tienen su propio contador del día y su propio intervalo, aparte de los avisos comunes. */
+  reservarEmergencia(uid: string, dia: string, ahoraMs: number, limite: number, intervaloMs: number): Promise<'reservado' | 'tope' | 'espera'>;
 }
 
 /** Un ítem de la bandeja de salida que puede terminar en un aviso. */

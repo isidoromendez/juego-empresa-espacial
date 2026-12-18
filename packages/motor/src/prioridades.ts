@@ -9,6 +9,14 @@ export type Prioridad = (typeof PRIORIDADES)[number];
 
 export const esPrioridad = (x: unknown): x is Prioridad => typeof x === 'string' && (PRIORIDADES as readonly string[]).includes(x);
 
+/**
+ * Las únicas cosas que pueden ser una emergencia (Isidoro lo aprobó el 18/12/2026; los nombres son propuesta).
+ * Quien avisa tiene que decir cuál (`datos.emergenciaPor`); la emergencia por un motivo que no está acá baja a "urgente".
+ * Lo decide el motor, no el miembro ni la IA: "la IA propone, el motor dispone".
+ */
+export const MOTIVOS_DE_EMERGENCIA = ['nave-en-peligro', 'caja-en-cero'] as const;
+export const esMotivoDeEmergencia = (x: unknown): boolean => typeof x === 'string' && (MOTIVOS_DE_EMERGENCIA as readonly string[]).includes(x);
+
 /** (propuesta) Lo que se avisaba antes de que existiera la escala sigue avisando igual; la caja baja es más urgente que el resto. */
 const POR_TIPO: Readonly<Record<string, Prioridad>> = {
   'caja-baja': 'urgente',
@@ -28,8 +36,15 @@ const POR_TIPO: Readonly<Record<string, Prioridad>> = {
  */
 export function prioridadDe(tipo: string, datos?: unknown): Prioridad {
   const propuesta = datos && typeof datos === 'object' ? (datos as { prioridad?: unknown }).prioridad : undefined;
+  if (propuesta === 'emergencia') return emergenciaFrenadaPorMotivo(datos) ? 'urgente' : 'emergencia';
   if (esPrioridad(propuesta)) return propuesta;
   return POR_TIPO[tipo] ?? 'informativo';
+}
+
+/** Propuso emergencia por un motivo que no es una emergencia verdadera (o sin motivo): se frena y baja a "urgente". */
+export function emergenciaFrenadaPorMotivo(datos: unknown): boolean {
+  const d = datos && typeof datos === 'object' ? (datos as { prioridad?: unknown; emergenciaPor?: unknown }) : undefined;
+  return d?.prioridad === 'emergencia' && !esMotivoDeEmergencia(d.emergenciaPor);
 }
 
 /** Orden para mostrar: lo más urgente primero. */
