@@ -1,0 +1,31 @@
+# Prueba los prompts contra Gemini real (cuesta unos centavos). Se dispara a mano; no corre en cada PR.
+# Necesita el secreto de GitHub GEMINI_API_KEY (el mismo valor que el secreto de Firebase del mismo nombre).
+name: probar-prompts
+on:
+  workflow_dispatch:
+    inputs:
+      filtro:
+        description: 'Parte del nombre de un caso (vacío = todos)'
+        required: false
+        default: ''
+
+jobs:
+  prompts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Falla si falta la clave (para no dar por buena una prueba salteada)
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: test -n "$GEMINI_API_KEY" || (echo "Falta el secreto GEMINI_API_KEY en GitHub" && exit 1)
+      - name: Prompts contra Gemini real
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          FILTRO: ${{ inputs.filtro }}
+        run: npm run test:prompts -- ${FILTRO:+-t "$FILTRO"}

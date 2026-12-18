@@ -33,3 +33,7 @@ Monorepo con npm workspaces (Node 22, TypeScript estricto). Hoy tiene `packages/
 ## Inspección del mundo de prueba
 
 El workflow `leer-firestore.yml` (se dispara a mano, solo lectura) corre `tools/leer-firestore.mjs` con la cuenta de servicio de deploy, que necesita el rol "Lector de Cloud Datastore". Solo permite leer el mundo de prueba de Claude (lista `MUNDOS_PERMITIDOS` del script). Es el único workflow de este tipo: para mirar otra cosa se cambia la `ruta`/`filtro`, no se crean workflows nuevos.
+
+## Prueba de prompts contra Gemini real
+
+Los tests (`npm test`) usan un modelo falso. Para ver que los prompts reales y el código de la app son compatibles hay un segundo circuito: `functions/prompts/*.prompt.ts`, que usa los mismos constructores de prompt y esquemas que la app contra Gemini de verdad, imprime lo que vio y contestó el modelo, y falla si la respuesta no pasa el esquema o no la puede aplicar el motor. Se corre con el workflow `probar-prompts` (a mano, con un filtro opcional; necesita el secreto `GEMINI_API_KEY` en GitHub) o con `npm run test:prompts` con la clave en el entorno. Sin clave se saltea. No corre en cada PR porque cuesta. Para un prompt nuevo: sumá un `it` en `prompts.prompt.ts` armado con el código de la app, nunca con prompts copiados a mano. Cada vez que cambies un prompt o su esquema, corré los dos circuitos.
