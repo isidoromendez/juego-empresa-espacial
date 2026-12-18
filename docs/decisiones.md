@@ -415,6 +415,7 @@ Implementa lo decidido el 18/12: cuando un miembro encuentra algo que ninguna fa
 - **Quién escribe.** Solo el servidor (las reglas de Firestore niegan todo desde la app, con su prueba). Se anota después de aplicar la lectura y es una estadística: si falla, la lectura no se rompe. Los casos viajan en la respuesta guardada de la lectura, así que una repetición vuelve a anotarlos sin duplicar (cada mundo cuenta una vez).
 - **Qué sigue.** Mirar la bandeja a mano y decidir qué casos merecen una familia nueva (la regla de oro del catálogo: una pieza nueva entra solo si sirve a varias familias).
 - **Aviso de privacidad (decidido por Isidoro, 18/12):** es solo un aviso, sin casilla ni forma de rechazarlo. Tiene que dejar claro que no se toma ningún dato personal, que es solo para ampliar las capacidades del juego y, especialmente, para detectar situaciones no contempladas. Está en la pantalla de ingreso (abierto) y al pie de la consola (plegable); el texto está en `apps/pwa/src/privacidad.ts`. La redacción es propuesta mía: si querés cambiar palabras, se cambia ahí.
+- **Aviso de privacidad (Isidoro, 18/12/2026): en el MVP se quita todo lo de privacidad.** El aviso que estaba en el ingreso y al pie de la consola se sacó de la app (`AvisoDePrivacidad` y `privacidad.ts`). Queda pendiente revisar las cuestiones de privacidad en general cuando el juego salga del MVP (issue en GitHub).
 
 ## Balance de la economía (18/12/2026)
 
@@ -453,3 +454,13 @@ Lo **decidido por Isidoro** (voz, 18/12/2026):
 - Cada miembro recibe las de su puesto, más las que el dueño le dé; el dueño tiene todas. Los límites que dice el dueño (por ejemplo, el monto máximo) siguen siendo criterios de su memoria.
 - **La IA propone y el motor dispone:** el miembro propone la acción y el motor la valida y la ejecuta. Es el mismo camino que usa el botón del dueño (cambia solo quién actúa). El resultado se le anota en el historial a quien decidió.
 - Orden de trabajo: (1) base del catálogo y de los permisos; (2) migrar "aceptar pedido" de Tomás; (3) el aviso urgente de Tomás cuando falta piloto o nave; (4) "publicar aviso" por RRHH, con el aviso redactado por IA y candidatos que salgan del aviso; (5) dar capacidades hablando.
+
+## Cierre de pendientes (18/12/2026, Isidoro)
+
+- **Números confirmados:** 3 hechos nuevos cada 7 días para la lectura, 12 posturas como máximo, 20 llamadas de IA por día y tope de 300 casos.
+- **Consultas del gerente:** se deja como está. Cuánto consulta depende de su personalidad y puede cambiar con la idea 14.
+- **Lectura semanal para otros miembros** y **aviso de Tomás por falta de piloto:** se resuelven con la idea 14 (capacidades), no a mano. Por ahora quedan como están.
+- **Partes de ausencias largas** (más de 7 días): baja prioridad, no importa para el MVP. Si se van a perder, habría que ver que se informó. Issue en GitHub.
+- **Partes escritos por IA** y **segunda familia de posturas:** hay que hacerlos (issues en GitHub).
+- **Balance de la economía:** sigue en pausa.
+- **Pendientes de ahora en más:** viven como issues en GitHub (las ideas siguen en `docs/ideas.md`).

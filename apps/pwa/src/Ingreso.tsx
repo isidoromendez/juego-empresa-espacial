@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { AvisoDePrivacidad } from './AvisoDePrivacidad.js';
 import { ingresoDePruebaActivo } from './ingresoDePrueba.js';
 import { entrarConCorreo, entrarConGoogle } from './sesion.js';
 
@@ -61,7 +60,6 @@ export function Ingreso({ aviso }: { aviso: string | null }) {
             </button>
           </form>
         )}
-        <AvisoDePrivacidad abierto />
         {(error ?? aviso) && (
           <p className="error" role="alert">
             {error ?? aviso}
