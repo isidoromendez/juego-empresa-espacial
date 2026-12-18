@@ -2,13 +2,14 @@
 export interface ResumenDeLimpieza {
   readonly salida: number;
   readonly anexos: number;
+  readonly comandos: number;
 }
 
 /**
  * Borra lo viejo que solo sirve de historia: los ítems ya despachados de la bandeja de salida y los anexos
- * (movimientos, usos de la IA, novedades). Nadie los lee desde la app. No toca lo que sigue en cola ni los
+ * (movimientos, usos de la IA, novedades). Los registros de comandos (la clave de idempotencia y la respuesta guardada) solo importan para reintentos, que ocurren en segundos o minutos. Nadie los lee desde la app. No toca lo que sigue en cola ni los
  * anexos con ruta propia (mensajes de los canales).
  */
 export interface Limpieza {
-  limpiar(corteSalidaMs: number, corteAnexosMs: number): Promise<ResumenDeLimpieza>;
+  limpiar(cortes: { readonly salidaMs: number; readonly anexosMs: number; readonly comandosMs: number }): Promise<ResumenDeLimpieza>;
 }
