@@ -24,6 +24,15 @@ export class DecisionInvalida extends Error {
 
 export const decisionesDe = (m: DatosMundo): Readonly<Record<string, Decision>> => m.decisiones ?? {};
 
+/** (propuesta) Cuánto se guarda una decisión ya resuelta antes de podarla: 30 días desde su plazo. */
+export const PODA_DE_DECISIONES_MS = 30 * 86_400_000;
+
+/** Saca las decisiones resueltas hace más de `PODA_DE_DECISIONES_MS`. Las abiertas quedan siempre. */
+export function podarDecisiones(decisiones: Readonly<Record<string, Decision>>, ahoraMs: number): Readonly<Record<string, Decision>> {
+  const quedan = Object.entries(decisiones).filter(([, d]) => d.estado === 'abierta' || d.venceMs + PODA_DE_DECISIONES_MS >= ahoraMs);
+  return quedan.length === Object.keys(decisiones).length ? decisiones : Object.fromEntries(quedan);
+}
+
 interface Plantilla {
   readonly titulo: string;
   readonly texto: string;
