@@ -9,6 +9,7 @@ import { ETIQUETA_DE_PRIORIDAD, type NovedadDelEquipo, haceCuanto, leerNovedad, 
 import type { PestanaId } from './pestanas.js';
 import { enLinea } from './conexion.js';
 import { textoDeError } from './errores.js';
+import { Temas } from './Temas.js';
 
 interface Parte {
   caja: number | null;
@@ -203,6 +204,8 @@ export function Hoy({ uid, irA, abrirDiagnostico }: { uid: string; irA: (p: Pest
       <NovedadesDelEquipo uid={uid} ahora={ahora} />
 
       <Avisos uid={uid} />
+
+      <Temas />
 
       <section className="bloque" aria-label="Más">
         <h3 className="subtitulo">Más</h3>

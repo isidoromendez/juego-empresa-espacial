@@ -6,10 +6,20 @@
   --gris: #8a8a8a;
   --linea: #2a2a2a;
   --ambar: #ffb000;
+  --campo: #0b0b0b;
+  --aviso-fondo: #3a2a00;
+  --aviso-texto: #ffd27a;
   --titulos: 'Barlow Condensed', 'Arial Narrow', sans-serif;
   --numeros: 'JetBrains Mono', ui-monospace, monospace;
   color-scheme: dark;
 }
+
+/* Temas (docs/ui.md): solo cambian los colores; el de siempre, Consola, es el de :root. Cada uno tiene un único acento. */
+:root[data-tema='grafito'] { --fondo: #15171a; --texto: #e8eaed; --gris: #9aa0a8; --linea: #2d3137; --ambar: #7cc4ff; --campo: #1b1e22; --aviso-fondo: #12324d; --aviso-texto: #bfe3ff; color-scheme: dark; }
+:root[data-tema='medianoche'] { --fondo: #0a1020; --texto: #e6ecf5; --gris: #8f9bb0; --linea: #222c44; --ambar: #5eead4; --campo: #0f1730; --aviso-fondo: #0f3a3a; --aviso-texto: #b5f5ea; color-scheme: dark; }
+:root[data-tema='papel'] { --fondo: #f6f4ee; --texto: #16150f; --gris: #6a665c; --linea: #d9d5c8; --ambar: #a14a00; --campo: #ffffff; --aviso-fondo: #f1dfc3; --aviso-texto: #5c2d00; color-scheme: light; }
+:root[data-tema='nieve'] { --fondo: #f4f6f9; --texto: #0f172a; --gris: #5b6577; --linea: #d5dbe5; --ambar: #1d4ed8; --campo: #ffffff; --aviso-fondo: #dce6fb; --aviso-texto: #12308a; color-scheme: light; }
+:root[data-tema='blanco'] { --fondo: #ffffff; --texto: #111111; --gris: #5f6368; --linea: #dcdcdc; --ambar: #0f766e; --campo: #f7f7f7; --aviso-fondo: #d5ece9; --aviso-texto: #0b4d47; color-scheme: light; }
 
 * { box-sizing: border-box; margin: 0; }
 
@@ -157,7 +167,7 @@ body {
 .etiqueta { font-family: var(--numeros); font-size: 0.75rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--gris); padding: 0; }
 .entrada {
   min-height: 48px; width: 100%; padding: 0 12px;
-  background: #0b0b0b; color: var(--texto);
+  background: var(--campo); color: var(--texto);
   border: 1px solid var(--linea); border-radius: 0;
   font: inherit; font-size: 1rem;
 }
@@ -178,7 +188,13 @@ body {
 .informe { margin-top: 6px; line-height: 1.5; font-size: 0.95rem; }
 .informe .etiqueta { display: block; margin-bottom: 2px; }
 
-.sin-conexion { margin: 0; padding: 0.5rem 1rem; background: #3a2a00; color: #ffd27a; font-size: 0.85rem; text-align: center; }
+.sin-conexion { margin: 0; padding: 0.5rem 1rem; background: var(--aviso-fondo); color: var(--aviso-texto); font-size: 0.85rem; text-align: center; }
 
 .privacidad { margin-top: 24px; font-size: 0.85rem; opacity: 0.8; max-width: 60ch; }
 .privacidad summary { cursor: pointer; }
+
+/* Selector de tema */
+.temas { display: grid; grid-template-columns: 1fr 1fr; }
+.temas .opcion-titulo { font-size: 1rem; }
+.muestra { display: flex; gap: 4px; }
+.muestra span { width: 24px; height: 12px; border: 1px solid var(--linea); }

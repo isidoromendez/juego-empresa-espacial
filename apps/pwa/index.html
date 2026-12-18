@@ -8,6 +8,10 @@
     <link rel="icon" href="/icons/icon-192.png" />
     <link rel="apple-touch-icon" href="/icons/icon-192.png" />
     <title>Light Delay</title>
+    <script>
+      // Pone el tema guardado antes del primer dibujo, para que no parpadee. Mismo nombre que temas.ts (CLAVE_DE_TEMA).
+      try { var t = localStorage.getItem('ld-tema'); if (t) document.documentElement.setAttribute('data-tema', t); } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>
