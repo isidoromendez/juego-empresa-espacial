@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useEnLinea } from './conexion.js';
 import { AvisoDePrivacidad } from './AvisoDePrivacidad.js';
+import { textoDeCabecera } from './cabecera.js';
 import { Canales } from './Canales.js';
 import { Diagnostico } from './Diagnostico.js';
 import { Equipo } from './Equipo.js';
@@ -10,6 +11,7 @@ import { Hoy } from './Hoy.js';
 import { PESTANAS, pestanaDeLaDireccion, type PestanaId } from './pestanas.js';
 import { usePonerAlDia } from './ponerAlDia.js';
 import { salir, useSesion } from './sesion.js';
+import { useNombreDeEmpresa } from './useNombreDeEmpresa.js';
 
 export function App() {
   const { estado, error } = useSesion();
@@ -28,12 +30,16 @@ function Consola({ uid }: { uid: string }) {
   };
   usePonerAlDia();
   const enLinea = useEnLinea();
+  const cabecera = textoDeCabecera(useNombreDeEmpresa(uid));
   const pestana = PESTANAS.find((p) => p.id === activa) ?? PESTANAS[0];
 
   return (
     <div className="consola">
       <header className="cabecera">
-        <span className="marca">LIGHT DELAY</span>
+        <div className="identidad">
+          <span className="marca" title={cabecera.titulo}>{cabecera.titulo}</span>
+          {cabecera.marca && <span className="marca-juego">{cabecera.marca}</span>}
+        </div>
         <span className="hora" aria-label="Hora de la Tierra">TIERRA UTC−3</span>
         <button type="button" className="salir" onClick={() => void salir()}>
           Salir
