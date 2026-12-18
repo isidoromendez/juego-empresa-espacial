@@ -83,6 +83,28 @@ export class PedidoInvalido extends Error {
 
 export const pedidosDe = (mundo: DatosMundo): Readonly<Record<string, Pedido>> => mundo.pedidos ?? {};
 
+/** (propuesta) Cuánto se guarda un pedido que ya terminó (vencido o entregado) antes de podarlo: 30 días. */
+export const PODA_DE_PEDIDOS_MS = 30 * 86_400_000;
+
+/** Cuándo terminó un pedido, o `undefined` si sigue abierto o en curso (esos no se podan nunca). */
+const finDeUnPedido = (p: Pedido): number | undefined => (p.estado === 'vencido' ? p.venceMs : p.estado === 'entregado' ? p.llegadaMs : undefined);
+
+/** Saca los pedidos terminados hace más de `PODA_DE_PEDIDOS_MS`. Los abiertos y en curso quedan siempre. */
+export function podarPedidos(pedidos: Readonly<Record<string, Pedido>>, ahoraMs: number): Readonly<Record<string, Pedido>> {
+  const quedan = Object.entries(pedidos).filter(([, p]) => {
+    const fin = finDeUnPedido(p);
+    return fin === undefined || fin + PODA_DE_PEDIDOS_MS >= ahoraMs;
+  });
+  return quedan.length === Object.keys(pedidos).length ? pedidos : Object.fromEntries(quedan);
+}
+
+/** El número del próximo pedido: sigue al contador, o al mayor id que haya si el mundo es anterior al contador. */
+export function numeroDelProximoPedido(mundo: DatosMundo): number {
+  if (mundo.contadorPedidos !== undefined) return mundo.contadorPedidos + 1;
+  const numeros = Object.keys(pedidosDe(mundo)).map((id) => Number(/^ped-(\d+)$/.exec(id)?.[1] ?? 0));
+  return Math.max(0, Object.keys(pedidosDe(mundo)).length, ...numeros) + 1;
+}
+
 /** De dónde sale un pedido (los anteriores a los de vuelta no lo guardan: salían de la Tierra). */
 export const origenDe = (p: Pedido): Sitio => p.origen ?? 'tierra';
 
@@ -133,7 +155,8 @@ export const manejadorPedidoNuevo: Manejador<DatosMundo> = ({ mundo, evento, aza
   const kg = enteroEntre(k.azar, 200, 800);
   // (propuesta) Pago: 30.000 más 30 por kilo, redondeado a 100.
   const pago = Math.round((30_000 + kg.valor * 30) / 100) * 100;
-  const id = `ped-${Object.keys(pedidosDe(mundo)).length + 1}`;
+  const numero = numeroDelProximoPedido(mundo);
+  const id = `ped-${numero}`;
   const pedido: Pedido = {
     id,
     empresaId,
@@ -152,7 +175,7 @@ export const manejadorPedidoNuevo: Manejador<DatosMundo> = ({ mundo, evento, aza
   const demora = gerente ? demoraDeRevisionMs(gerente, kg.azar) : undefined;
   const revision: NuevoEvento[] = demora ? [{ en: evento.en + demora.valor, tipo: REVISION_DE_PEDIDO, datos: { pedidoId: id } }] : [];
   return {
-    mundo: { ...mundo, pedidos: { ...pedidosDe(mundo), [id]: pedido } },
+    mundo: { ...mundo, contadorPedidos: numero, pedidos: { ...podarPedidos(pedidosDe(mundo), evento.en), [id]: pedido } }, // de paso se podan los pedidos viejos
     azar: demora?.azar ?? kg.azar,
     nuevos: [siguiente, { en: pedido.venceMs, tipo: PEDIDO_VENCE, datos: { pedidoId: id } }, ...revision],
     salidas: [{ tipo: 'pedido-nuevo', datos: { empresaId, pedidoId: id } }],
