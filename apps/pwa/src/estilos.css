@@ -57,7 +57,13 @@ body {
   letter-spacing: 0.08em;
 }
 
-.marca { font-size: 1.05rem; }
+.marca { font-size: 1.05rem; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Cabecera: el nombre de la empresa y, discreto debajo, el del juego. */
+.cabecera { align-items: center; gap: 12px; }
+.identidad { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.marca-juego { font-family: var(--numeros); font-size: 0.625rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--gris); }
+.cabecera .hora, .cabecera .salir { flex: none; }
 
 .hora {
   font-family: var(--numeros);

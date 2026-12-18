@@ -66,3 +66,7 @@ Isidoro pidió que el jugador pueda elegir el tema de la interfaz, siempre minim
 - **Cómo está hecho:** cada tema es un juego de variables CSS (`[data-tema]` en `estilos.css`); la lista y los nombres están en `apps/pwa/src/temas.ts`. Un tema nuevo es un bloque de variables más una entrada en la lista.
 - **Contraste:** los colores de texto y acento pasan 4,5:1 sobre el fondo en los seis.
 - **Fuera de este corte:** seguir el modo claro/oscuro del dispositivo ("automático") y elegir el tema antes de ingresar.
+
+## Cabecera (18/12/2026)
+
+Arriba a la izquierda va **el nombre de la empresa del jugador** (Isidoro, 18/12: lo importante para el jugador es su empresa, no el producto) y, debajo, más chico y en gris, **Light Delay**. Un nombre largo se corta con "…" para no empujar la hora ni "Salir". Mientras no hay empresa (ingreso y empresa nueva) la cabecera dice "Light Delay" como título, sin segunda línea. El nombre se lee en vivo de la empresa, así que aparece apenas se crea la partida.
