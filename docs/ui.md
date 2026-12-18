@@ -80,7 +80,7 @@ Decidido por Isidoro: una sección de Ajustes, con los temas bajo "ajustes de Li
 - **Ajustes de [empresa]:** Sueldos (solo informativo; cambiar el día de pago queda para la próxima versión, idea 11 de `docs/ideas.md`) y Lineamientos (aviso de "más adelante" hasta implementarlo).
 - **Hoy:** mientras los avisos se puedan activar y no lo estén, muestra un recordatorio con un botón a Ajustes.
 - `#diagnostico` en la dirección sigue abriendo el diagnóstico.
-- El aviso de privacidad sigue al pie de cada pantalla, Ajustes incluida.
+- Sin aviso de privacidad en el MVP (decidido el 18/12/2026; se revisa al salir del MVP).
 - (propuesta, sin hacer) Tema "automático" según el sistema y elegir tema antes de ingresar.
 
 ### Lineamientos (propuesta del 18/12/2026, sin implementar)

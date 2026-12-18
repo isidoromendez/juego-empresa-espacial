@@ -3,7 +3,6 @@ import { Cargando } from './Cargando.js';
 import { useEnLinea } from './conexion.js';
 import { Ajustes } from './Ajustes.js';
 import { pantallaDeLaDireccion, type PantallaDeAjustes } from './ajustes.js';
-import { AvisoDePrivacidad } from './AvisoDePrivacidad.js';
 import { textoDeCabecera } from './cabecera.js';
 import { Canales } from './Canales.js';
 import { Engranaje } from './Engranaje.js';
@@ -78,7 +77,6 @@ function Consola({ uid }: { uid: string }) {
             {pestana.id === 'operaciones' ? <Partida uid={uid} /> : pestana.id === 'equipo' ? <Equipo uid={uid} /> : pestana.id === 'canales' ? <Canales uid={uid} /> : pestana.id === 'hoy' ? <Hoy uid={uid} irA={setActiva} abrirAjustes={() => setAjustes('juego')} /> : null}
           </>
         )}
-        <AvisoDePrivacidad />
       </main>
 
       <nav className="pestanas" role="tablist" aria-label="Secciones">

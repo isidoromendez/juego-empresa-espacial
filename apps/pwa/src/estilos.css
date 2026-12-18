@@ -198,8 +198,6 @@ body {
 
 .sin-conexion { margin: 0; padding: 0.5rem 1rem; background: var(--aviso-fondo); color: var(--aviso-texto); font-size: 0.85rem; text-align: center; }
 
-.privacidad { margin-top: 24px; font-size: 0.85rem; opacity: 0.8; max-width: 60ch; }
-.privacidad summary { cursor: pointer; }
 
 /* Selector de tema */
 .temas { display: grid; grid-template-columns: 1fr 1fr; }
