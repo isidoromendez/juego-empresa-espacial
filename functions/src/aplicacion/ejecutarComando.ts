@@ -76,7 +76,7 @@ const aJson = (x: unknown): Json => JSON.parse(JSON.stringify(x)) as Json;
 const ESPERA_MAXIMA_IA_MS = 15_000;
 
 /** Llama al modelo con cupo diario, espera máxima y devolución del cupo si falla. `null` = usar la plantilla. */
-async function llamarModelo<T>(deps: Dependencias, uid: string, pedido: PedidoIA<T>, personaId?: string): Promise<{ salida: T; uso: unknown } | null> {
+export async function llamarModelo<T>(deps: Pick<Dependencias, 'reloj' | 'modelo' | 'cuota' | 'cuotaDiariaIA' | 'cuotaDiariaIAPorMiembro'>, uid: string, pedido: PedidoIA<T>, personaId?: string): Promise<{ salida: T; uso: unknown } | null> {
   if (!deps.modelo) return null;
   const dia = deps.reloj.ahora().toISOString().slice(0, 10);
   let reservada = false;

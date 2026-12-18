@@ -1,6 +1,6 @@
 import type { ZodType } from 'zod';
 
-export type TipoTrabajoIA = 'responder' | 'informe' | 'ecosistema' | 'plantilla';
+export type TipoTrabajoIA = 'responder' | 'informe' | 'ecosistema' | 'plantilla' | 'lectura';
 
 export interface UsoIA {
   readonly modelo: string;

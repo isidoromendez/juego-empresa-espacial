@@ -4,7 +4,7 @@
  * A la IA se le dice cómo es la persona y cómo es su trato con el dueño, en palabras; los números de la
  * relación nunca salen del motor. La IA solo escribe texto y propone: el motor valida cada propuesta.
  */
-import { EMPRESA_DEL_JUGADOR, RRHH_DEL_JUGADOR, type HechosDelInforme, type Nucleo, type Persona, describirRelacion, memoriaDe, porPrecedencia, vigentes } from '@light-delay/motor';
+import { EMPRESA_DEL_JUGADOR, FAMILIAS, RRHH_DEL_JUGADOR, hechosSinLeer, historialDe, type HechosDelInforme, type Nucleo, type Persona, describirRelacion, memoriaDe, porPrecedencia, vigentes } from '@light-delay/motor';
 import { MODULOS_DE_OPERACIONES } from '@light-delay/modelo';
 import { z } from 'zod';
 
@@ -166,3 +166,69 @@ export const SISTEMA_PLANTILLA = [
 ].join('\n');
 
 export const usuarioParaPlantilla = (nombreEmpresa: string, rubro: string): string => `Empresa del jugador: ${nombreEmpresa}. Rubro: ${rubro}.`;
+
+/** Lo que la IA puede proponer al leer: una postura (familia en datos) o un ajuste de la relación. Los valores los valida el motor. */
+export const EsquemaLectura = z.object({
+  propuestas: z
+    .array(
+      z.discriminatedUnion('tipo', [
+        z.object({ tipo: z.literal('postura'), estructura: z.record(z.string().max(40), z.union([z.string().max(40), z.number()])), texto: z.string().trim().min(1).max(300), vigenciaDias: z.number().optional() }),
+        z.object({ tipo: z.literal('ajustar-relacion'), confianza: z.number().optional(), lealtad: z.number().optional(), roces: z.number().optional() }),
+      ]),
+    )
+    .max(3)
+    .default([]),
+});
+export type RespuestaDeLectura = z.infer<typeof EsquemaLectura>;
+export const FORMATO_LECTURA = 'Contestá SOLO con un objeto JSON válido: {"propuestas": [ {"tipo":"postura","estructura":{"familia":"pedidos", ...},"texto":string,"vigenciaDias":number} | {"tipo":"ajustar-relacion","confianza"?:number,"lealtad"?:number,"roces"?:number} ]}. Si no hay nada que concluir, {"propuestas": []}.';
+
+/** El catálogo de familias, armado desde los datos: una familia nueva aparece sola, sin tocar el prompt. */
+export function catalogoDeFamilias(): string {
+  return Object.entries(FAMILIAS)
+    .map(([nombre, f]) => {
+      const cond = Object.entries(f.condiciones).map(([k, c]) => `${k} (${c.operador === 'igual' ? 'texto' : c.operador === 'desde' ? 'número, mínimo' : 'número, máximo'})`);
+      const acc = Object.entries(f.acciones).map(([k, a]) => `${k} (${a.tipo === 'opcion' ? a.opciones.join(' | ') : `número de ${a.min} a ${a.max}`})`);
+      return `- familia "${nombre}". Condiciones: ${cond.join(', ')}. Acciones: ${acc.join(', ')}.`;
+    })
+    .join('\n');
+}
+
+export const SISTEMA_LECTURA = [
+  'Sos una persona de un juego de gestión de una empresa espacial, ambientado en el futuro. Repasás en silencio lo que te pasó en el trabajo desde la última vez que lo pensaste.',
+  'Podés sacar una conclusión sobre cómo trabajar de ahora en más (una "postura") y, si lo que pasó cambia cómo te sentís con tu jefe, proponer un ajuste chico de la relación. Proponer es opcional: si no hay nada claro, no propongas nada.',
+  'Una postura es "con tal cliente o ruta o monto, hago tal cosa". Tiene que estar respaldada por lo que figura en LO QUE PASÓ y en tus contadores; no inventes clientes ni cifras. La suerte no es un error tuyo: ante un solo hecho dudoso no cambies de postura.',
+  'Las posturas solo pueden usar estas familias, condiciones y acciones, y nada más:',
+  '{{CATALOGO}}',
+  'Lo que el jefe te pidió expresamente manda sobre tus conclusiones: no lo contradigas. Tu forma de ser marca qué tan rápido concluís (alguien cauteloso concluye antes que consultar; alguien ambicioso, antes que aceptar solo).',
+  'Si ninguna familia cubre lo que querés concluir, no lo propongas. Respondé solo con el JSON pedido.',
+].join('\n');
+
+/** El sistema ya con el catálogo vigente. */
+export const sistemaDeLectura = (): string => SISTEMA_LECTURA.replace('{{CATALOGO}}', catalogoDeFamilias());
+
+const FRASE_DE_CLASE: Readonly<Record<string, string>> = { acierto: 'salió bien', error: 'salió mal', dudoso: 'dudoso (pudo ser suerte)' };
+
+/** Usuario de la lectura: sus contadores, lo nuevo, lo que ya concluyó y lo que le pidió el jefe. Sin números de la relación ni rasgos crudos. */
+export function usuarioParaLectura(nucleo: Nucleo, personaId: string): string {
+  const p = nucleo.mundo.personas[personaId];
+  if (!p) throw new RangeError(`No existe la persona ${personaId}`);
+  const h = historialDe(nucleo.mundo, personaId);
+  const relacion = p.empresaId ? p.relaciones[p.empresaId] : undefined;
+  const cuenta = (tabla: Readonly<Record<string, number>>, tope: number): string[] =>
+    Object.entries(tabla)
+      .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+      .slice(0, tope)
+      .map(([k, n]) => `- ${k.split('|').join(' / ')}: ${n}`);
+  const posturas = vigentes(memoriaDe(nucleo.mundo, personaId), nucleo.avanzadoHasta, 'postura').map((d) => `- ${d.texto} (${JSON.stringify(d.estructura)})`);
+  return [
+    `PERSONA: ${descripcionDePersona(p)}`,
+    `TRATO CON EL JEFE: ${relacion ? describirRelacion(relacion).join(', ') : 'recién se conocen'}.`,
+    'TUS CONTADORES DE SIEMPRE (clase / área [/ sujeto]: cuántos):',
+    ...cuenta(h.totales, 12),
+    ...cuenta(h.porSujeto, 12),
+    'LO QUE PASÓ DESDE LA ÚLTIMA VEZ:',
+    ...hechosSinLeer(h).map((x) => `- ${FRASE_DE_CLASE[x.clase] ?? x.clase}: ${x.area}${x.sujeto ? ` con ${x.sujeto}` : ''}`),
+    ...(posturas.length ? ['POSTURAS QUE YA TENÉS:', ...posturas] : []),
+    ...loQueLePidioElJefe(nucleo, personaId),
+  ].join('\n');
+}

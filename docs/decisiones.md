@@ -376,3 +376,19 @@ Implementa lo decidido el 18/12: muchas posturas y familias **como datos**, no c
 - **(propuesta)** Qué manda sobre qué: lo que dijo el dueño (criterio) gana sobre la postura, y la postura completa lo que el dueño no dijo y le gana a la personalidad. Por eso `criteriosDe` ahora lee solo criterios.
 - **Cambia el comportamiento de Tomás:** si tiene una postura que aplica, ya la usa al decidir sobre un pedido. Todavía no hay forma de que se cree una (eso llega con la lectura, paso 8); hoy solo existen las que se carguen a mano en las pruebas.
 - **No está todavía:** otras familias (comunicación, riesgo, gente, plata), tope de 12 posturas por miembro aplicado al guardar (llega con la lectura, que es quien las guarda), y la bandeja de casos no cubiertos.
+
+## Lectura periódica con IA (paso 8 de la implementación, 18/12/2026)
+
+Implementa lo decidido el 18/12 ("cada tanto, no por evento") con las propuestas que se escribieron. Todo el detalle es **(propuesta)**.
+
+- **Cuándo toca.** Al gerente de operaciones del jugador le toca una lectura cuando tiene **3 hechos nuevos o más** y pasó **una semana** desde la última lectura (o desde su primer hecho, si nunca leyó; la semana no se reinicia porque los hechos recientes se renueven). Es una función pura del motor (`lecturaDebida`, `miembrosParaLeer`).
+- **Quién la dispara.** No hay un evento nuevo: después de que el segundo plano avanza un mundo (el parte diario del gerente ya lo despierta todos los días), la pasada pide las lecturas que toquen, hasta 2 por mundo y por pasada. **Un mundo hibernado no se lee**, así que no gasta IA.
+- **La marca.** El historial guarda `leidoHastaMs` (marca de lectura), `leidaEnMs` y `desdeMs`. Al cerrar una lectura se descartan los hechos leídos y **se conservan los contadores**. La marca nunca retrocede.
+- **La IA y la transacción.** La IA se llama fuera de toda transacción (el motor sigue puro). El resultado se aplica con la unidad de trabajo, con clave de idempotencia `lectura-<mundo>-<miembro>-<hasta qué hecho>`: una pasada repetida no lee dos veces. Propuestas y marca se aplican juntas.
+- **Si falla.** Sin modelo, sin cupo, con error, tiempo agotado o respuesta que no cumple el esquema: **la marca no avanza** y se reintenta en la próxima pasada. Si la IA contestó pero el motor rechaza todas las propuestas, la lectura **sí** se da por hecha.
+- **Cupo.** Cuenta contra el cupo de IA de ese miembro (20 por día, el mismo del chat) y contra el del jugador (100).
+- **Qué puede proponer la IA.** Una **postura** (familia en datos, validada por el motor) o un **ajuste de relación** (una sola vez por lectura, con el tope de ±0,1 de siempre). Hasta 3 propuestas por lectura. El catálogo de familias que ve la IA sale de los datos (`FAMILIAS`): una familia nueva aparece en el prompt sin tocarlo.
+- **Qué ve la IA.** Contadores, hechos nuevos, posturas que ya tiene y lo que le pidió el jefe; su forma de ser en palabras y el trato con el jefe en palabras. **Nunca números de la relación ni rasgos crudos.** Lo que el jefe pidió expresamente manda sobre lo que concluya.
+- **Tope de posturas.** 12 por miembro; las vencidas se descartan al guardar y, si sigue lleno, sale la más vieja. Decir lo mismo de nuevo corrige.
+- **Todavía no.** Bandeja global de casos no cubiertos (paso 9); lecturas de otros miembros que no sean el gerente; que existan hechos de error claros (hoy el historial solo suma aciertos y dudosos).
+- **Riesgo anotado:** cada lectura es una llamada a la IA por mundo y semana; con muchos mundos activos el gasto crece lineal. El tope de 2 por mundo y pasada y el cupo diario lo acotan, pero conviene mirar el tablero de costo.

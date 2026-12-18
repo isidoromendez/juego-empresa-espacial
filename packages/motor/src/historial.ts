@@ -27,7 +27,17 @@ export interface Historial {
   readonly porSujeto: Readonly<Record<string, number>>;
   /** Los últimos hechos, del más viejo al más nuevo. */
   readonly recientes: readonly Hecho[];
+  /** La marca de lectura: lo anterior o igual a esta hora ya lo leyó la lectura periódica (se descarta; los contadores quedan). */
+  readonly leidoHastaMs?: number | undefined;
+  /** Cuándo anotó su primer hecho (la semana de la primera lectura cuenta desde acá aunque los recientes se renueven). */
+  readonly desdeMs?: number | undefined;
+  /** Cuándo fue la última lectura (para espaciarlas). */
+  readonly leidaEnMs?: number | undefined;
 }
+
+/** (propuesta) Cuándo toca una lectura: al menos 3 hechos nuevos y 7 días desde la última (o desde el primer hecho). */
+export const LECTURA_MIN_HECHOS = 3;
+export const LECTURA_CADA_MS = 7 * 86_400_000;
 
 /** (propuesta) Topes para que el mundo, que vive en un solo documento, no crezca sin límite. */
 export const MAX_TOTALES = 40;
@@ -74,7 +84,9 @@ export function anotarHecho(h: Historial, hecho: Hecho): Historial {
   if (sujeto !== undefined && sujeto !== '' && (sujeto.length > MAX_LARGO_DE_ETIQUETA || sujeto.includes('|'))) throw new HechoInvalido('El sujeto del hecho no es válido.');
   const base = `${hecho.clase}|${hecho.area}`;
   return {
+    ...h,
     personaId: h.personaId,
+    ...(h.desdeMs === undefined ? { desdeMs: hecho.enMs } : {}),
     totales: sumar(h.totales, base, MAX_TOTALES),
     porSujeto: sujeto ? sumar(h.porSujeto, `${base}|${sujeto}`, MAX_POR_SUJETO) : h.porSujeto,
     recientes: [...h.recientes, { enMs: hecho.enMs, clase: hecho.clase, area: hecho.area, ...(sujeto ? { sujeto } : {}) }].slice(-MAX_RECIENTES),
@@ -83,3 +95,20 @@ export function anotarHecho(h: Historial, hecho: Hecho): Historial {
 
 export const contadorDe = (h: Historial, clase: ClaseDeHecho, area: string, sujeto?: string): number =>
   (sujeto ? h.porSujeto[`${clase}|${area}|${sujeto}`] : h.totales[`${clase}|${area}`]) ?? 0;
+
+/** Los hechos que la lectura todavía no vio. */
+export const hechosSinLeer = (h: Historial): readonly Hecho[] => h.recientes.filter((x) => x.enMs > (h.leidoHastaMs ?? -Infinity));
+
+/** ¿Toca leer? Pura: mira solo el historial y la hora. */
+export function lecturaDebida(h: Historial, ahoraMs: number): boolean {
+  const nuevos = hechosSinLeer(h);
+  if (nuevos.length < LECTURA_MIN_HECHOS) return false;
+  const desde = h.leidaEnMs ?? h.desdeMs ?? nuevos[0]!.enMs;
+  return ahoraMs - desde >= LECTURA_CADA_MS;
+}
+
+/** Cierra una lectura: avanza la marca y descarta los hechos leídos. Los contadores no se tocan. Nunca retrocede. */
+export function cerrarLectura(h: Historial, hastaMs: number, ahoraMs: number): Historial {
+  const marca = Math.max(hastaMs, h.leidoHastaMs ?? -Infinity);
+  return { ...h, leidoHastaMs: marca, leidaEnMs: Math.max(ahoraMs, h.leidaEnMs ?? -Infinity), recientes: h.recientes.filter((x) => x.enMs > marca) };
+}
