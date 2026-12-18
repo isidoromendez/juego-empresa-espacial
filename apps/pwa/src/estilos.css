@@ -63,7 +63,7 @@ body {
 .cabecera { align-items: center; gap: 12px; }
 .identidad { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
 .marca-juego { font-family: var(--numeros); font-size: 0.625rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--gris); }
-.cabecera .hora, .cabecera .salir { flex: none; }
+.cabecera .hora, .cabecera .ajustes { flex: none; }
 
 .hora {
   font-family: var(--numeros);
@@ -99,15 +99,17 @@ body {
 
 .pestana:focus-visible { outline: 1px solid var(--ambar); outline-offset: -3px; }
 
-.cabecera .salir {
+.cabecera .ajustes {
   background: transparent;
   color: var(--gris);
   border: 0;
-  font-family: var(--numeros);
-  font-size: 0.75rem;
-  text-transform: uppercase;
+  padding: 8px;
+  margin: -8px -8px -8px 0;
+  display: inline-flex;
   cursor: pointer;
 }
+.cabecera .ajustes[aria-pressed='true'] { color: var(--ambar); }
+.cabecera .ajustes:focus-visible { outline: 1px solid var(--ambar); outline-offset: -2px; }
 
 .ingreso { display: flex; flex-direction: column; gap: 16px; align-items: flex-start; }
 

@@ -1,16 +1,18 @@
 import { useState } from 'react';
 import { useEnLinea } from './conexion.js';
+import { Ajustes } from './Ajustes.js';
+import { pantallaDeLaDireccion, type PantallaDeAjustes } from './ajustes.js';
 import { AvisoDePrivacidad } from './AvisoDePrivacidad.js';
 import { textoDeCabecera } from './cabecera.js';
 import { Canales } from './Canales.js';
-import { Diagnostico } from './Diagnostico.js';
+import { Engranaje } from './Engranaje.js';
 import { Equipo } from './Equipo.js';
 import { Ingreso } from './Ingreso.js';
 import { Partida } from './Partida.js';
 import { Hoy } from './Hoy.js';
 import { PESTANAS, pestanaDeLaDireccion, type PestanaId } from './pestanas.js';
 import { usePonerAlDia } from './ponerAlDia.js';
-import { salir, useSesion } from './sesion.js';
+import { useSesion } from './sesion.js';
 import { useNombreDeEmpresa } from './useNombreDeEmpresa.js';
 
 export function App() {
@@ -22,15 +24,16 @@ export function App() {
 
 function Consola({ uid }: { uid: string }) {
   const [activa, setActivaPestana] = useState<PestanaId>(() => pestanaDeLaDireccion(location.search));
-  // Diagnóstico y costo de IA: se llega desde Hoy (en la app instalada no hay barra de dirección) o con #diagnostico.
-  const [diagnostico, setDiagnostico] = useState(location.hash === '#diagnostico');
+  // Ajustes (engranaje de la cabecera). `#diagnostico` en la dirección abre directo el diagnóstico.
+  const [ajustes, setAjustes] = useState<PantallaDeAjustes | null>(() => pantallaDeLaDireccion(location.hash));
   const setActiva = (p: PestanaId) => {
-    setDiagnostico(false);
+    setAjustes(null);
     setActivaPestana(p);
   };
   usePonerAlDia();
   const enLinea = useEnLinea();
-  const cabecera = textoDeCabecera(useNombreDeEmpresa(uid));
+  const nombreDeEmpresa = useNombreDeEmpresa(uid);
+  const cabecera = textoDeCabecera(nombreDeEmpresa);
   const pestana = PESTANAS.find((p) => p.id === activa) ?? PESTANAS[0];
 
   return (
@@ -41,23 +44,20 @@ function Consola({ uid }: { uid: string }) {
           {cabecera.marca && <span className="marca-juego">{cabecera.marca}</span>}
         </div>
         <span className="hora" aria-label="Hora de la Tierra">TIERRA UTC−3</span>
-        <button type="button" className="salir" onClick={() => void salir()}>
-          Salir
+        <button type="button" className="ajustes" aria-label="Ajustes" aria-pressed={ajustes !== null} onClick={() => setAjustes(ajustes === null ? 'indice' : null)}>
+          <Engranaje />
         </button>
       </header>
 
       {!enLinea && <p className="sin-conexion" role="status">Sin conexión: ves lo último que se guardó. Los pedidos y mensajes se pueden enviar cuando vuelva.</p>}
 
       <main className="contenido" id={`panel-${pestana.id}`} role="tabpanel" aria-labelledby={`tab-${pestana.id}`}>
-        {diagnostico ? (
-          <>
-            <button type="button" className="boton" onClick={() => setDiagnostico(false)}>Volver</button>
-            <Diagnostico uid={uid} />
-          </>
+        {ajustes !== null ? (
+          <Ajustes uid={uid} pantalla={ajustes} nombreDeEmpresa={cabecera.marca === null ? null : cabecera.titulo} ir={setAjustes} />
         ) : (
           <>
             <h1 className="titulo">{pestana.titulo}</h1>
-            {pestana.id === 'operaciones' ? <Partida uid={uid} /> : pestana.id === 'equipo' ? <Equipo uid={uid} /> : pestana.id === 'canales' ? <Canales uid={uid} /> : pestana.id === 'hoy' ? <Hoy uid={uid} irA={setActiva} abrirDiagnostico={() => setDiagnostico(true)} /> : null}
+            {pestana.id === 'operaciones' ? <Partida uid={uid} /> : pestana.id === 'equipo' ? <Equipo uid={uid} /> : pestana.id === 'canales' ? <Canales uid={uid} /> : pestana.id === 'hoy' ? <Hoy uid={uid} irA={setActiva} abrirAjustes={() => setAjustes('juego')} /> : null}
           </>
         )}
         <AvisoDePrivacidad />
@@ -70,9 +70,9 @@ function Consola({ uid }: { uid: string }) {
             id={`tab-${p.id}`}
             role="tab"
             type="button"
-            aria-selected={p.id === activa}
+            aria-selected={ajustes === null && p.id === activa}
             aria-controls={`panel-${p.id}`}
-            className={p.id === activa ? 'pestana activa' : 'pestana'}
+            className={ajustes === null && p.id === activa ? 'pestana activa' : 'pestana'}
             onClick={() => setActiva(p.id)}
           >
             {p.titulo}
