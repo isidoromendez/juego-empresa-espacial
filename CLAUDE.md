@@ -29,3 +29,7 @@ Monorepo con npm workspaces (Node 22, TypeScript estricto). Hoy tiene `packages/
 - La PWA se publica en Firebase Hosting (`light-delay.web.app`); la configuración está en `firebase.json` y `.firebaserc`.
 - `ci.yml` (cada PR) corre lint, build y tests y, si existe el secreto `FIREBASE_SERVICE_ACCOUNT_LIGHT_DELAY`, publica un preview por 7 días y comenta el link. `deploy.yml` (cada merge a `main`) repite las pruebas y publica en producción.
 - Sin ese secreto los workflows igual pasan las pruebas, pero no publican. Es la clave de la cuenta de servicio `github-deploy@light-delay.iam.gserviceaccount.com` ("light-delay github deploy"), creada desde la consola de Google Cloud; por ahora solo tiene permisos de Hosting (Firebase Hosting Admin, Cloud Run Viewer y API Keys Viewer). Para desplegar funciones, reglas o usar Secret Manager hay que sumarle esos roles.
+
+## Inspección del mundo de prueba
+
+El workflow `leer-firestore.yml` (se dispara a mano, solo lectura) corre `tools/leer-firestore.mjs` con la cuenta de servicio de deploy, que necesita el rol "Lector de Cloud Datastore". Solo permite leer el mundo de prueba de Claude (lista `MUNDOS_PERMITIDOS` del script). Es el único workflow de este tipo: para mirar otra cosa se cambia la `ruta`/`filtro`, no se crean workflows nuevos.

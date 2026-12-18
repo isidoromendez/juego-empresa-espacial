@@ -1,0 +1,37 @@
+name: leer-firestore
+
+# Lectura (solo lectura) de Firestore para inspeccionar el mundo de prueba de Claude.
+# Se dispara a mano. Usa la cuenta de servicio de deploy; necesita el rol
+# "Lector de Cloud Datastore" (roles/datastore.viewer) en el proyecto light-delay.
+on:
+  workflow_dispatch:
+    inputs:
+      ruta:
+        description: 'Documento o colección, ej. mundos/m-wsZfs0Z7BdhLqWuwc2kAcgkEkcb2/nucleo/actual'
+        required: true
+      filtro:
+        description: 'Opcional: camino con puntos dentro de nucleo/actual.datos, ej. mundo.empresas'
+        required: false
+        default: ''
+
+jobs:
+  leer:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Instalar firebase-admin
+        run: npm install --no-save --no-package-lock firebase-admin@14
+      - name: Autenticar en Google Cloud
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_LIGHT_DELAY }}
+      - name: Leer
+        env:
+          RUTA: ${{ inputs.ruta }}
+          FILTRO: ${{ inputs.filtro }}
+        run: node tools/leer-firestore.mjs "$RUTA" "$FILTRO"
