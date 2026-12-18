@@ -164,9 +164,10 @@ export const manejadorPedidoVence: Manejador<DatosMundo> = ({ mundo, evento, aza
   const p = pedidosDe(mundo)[pedidoId];
   if (!p || p.estado !== 'abierto') return { mundo, azar };
   const vencido: DatosMundo = { ...mundo, pedidos: { ...pedidosDe(mundo), [pedidoId]: { ...p, estado: 'vencido' } } };
-  // Que venza no dice de quién fue la falta (sin nave libre, sin respuesta del dueño…): se anota como dudoso y no mueve la confianza.
-  const gerente = mundo.fase === 'induccion' ? undefined : gerenteDe(mundo, p.empresaId);
-  return { mundo: gerente ? registrarHecho(vencido, gerente.id, { enMs: evento.en, clase: 'dudoso', area: 'pedidos', sujeto: p.clienteId }) : vencido, azar };
+  // Cada hecho es de quien decidió: si el gerente consultó al dueño y no hubo respuesta, la duda es suya (dudoso, no mueve la
+  // confianza). Si nadie decidió nada (por ejemplo, no había nave libre), el pedido venció sin hecho de nadie.
+  const quien = p.consultadoA && mundo.fase !== 'induccion' ? p.consultadoA : undefined;
+  return { mundo: quien ? registrarHecho(vencido, quien, { enMs: evento.en, clase: 'dudoso', area: 'pedidos', sujeto: p.clienteId }) : vencido, azar };
 };
 
 /**

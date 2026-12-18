@@ -114,6 +114,8 @@ export interface Pedido {
   readonly pilotoId?: string;
   /** Quién lo aceptó, si fue un miembro del equipo (ausente = lo aceptó el dueño). De ahí sale a quién se le anota el resultado. */
   readonly decididoPor?: string;
+  /** Quién consultó al dueño por este pedido (un miembro del equipo): si vence sin respuesta, la duda es suya. Si nadie decidió nada (por ejemplo, no había nave libre), no es un hecho de nadie. */
+  readonly consultadoA?: string;
   readonly salidaMs?: number;
   readonly llegadaMs?: number;
 }
