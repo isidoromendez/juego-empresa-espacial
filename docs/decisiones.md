@@ -367,6 +367,8 @@ Implementa la parte determinística del historial hablado el 18/12 (ver "Postura
 
 - **Cada hecho es de quien decidió (Isidoro, 18/12/2026):** el historial anota cada resultado a quien tomó la decisión, sin mirar el puesto, así que sirve igual para cualquier miembro. Un pedido que vence después de que el gerente consultó al dueño sin respuesta es un `dudoso` del gerente (el pedido guarda `consultadoA`); un pedido que vence sin que nadie decida nada (por ejemplo, sin nave libre) no es un hecho de nadie. Antes se le anotaba siempre al gerente de operaciones, y eso llenaba su historial de dudosos que no eran suyos.
 
+- **Poda de pedidos viejos (Isidoro pidió "vamos con la poda", 18/12/2026; los números son propuesta):** al llegar un pedido nuevo se sacan del mundo los pedidos vencidos o entregados hace más de **30 días (propuesta)**; los abiertos y en curso no se podan nunca. Como el id de un pedido era `ped-<cantidad + 1>` y al podar la cantidad baja, ahora el mundo guarda un contador (`contadorPedidos`) que nunca retrocede, así no se reutiliza ningún id. Al desaparecer del mundo, el sistema borra también su documento de Firestore y su huella. Los hechos del historial no se tocan (son contadores aparte).
+
 ## Posturas (paso 7 de la implementación, 18/12/2026)
 
 Implementa lo decidido el 18/12: muchas posturas y familias **como datos**, no como código. Todo el detalle es **(propuesta)**.

@@ -46,7 +46,7 @@ async function mes(uid: string, conCriterio: boolean, hiberna = false) {
       const cont = (e: string) => peds.filter((p) => p.estado === e).length;
       const e = Object.values(nu.mundo.empresas).find((x) => x.nombre === 'Mes')!;
       const naves = Object.values(nu.mundo.activos).map((a) => a.estado).join(',');
-      dias.push({ dia: Math.round(paso / 144), caja: Math.round(e.finanzas.caja), abiertos: cont('abierto'), enCurso: cont('en-curso'), entregados: cont('entregado'), vencidos: cont('vencido'), agenda: nu.agenda.length, kb: Math.round(JSON.stringify(nu).length / 1024), naves });
+      dias.push({ dia: Math.round(paso / 144), caja: Math.round(e.finanzas.caja), abiertos: cont('abierto'), enCurso: cont('en-curso'), entregados: cont('entregado'), vencidos: cont('vencido'), guardados: peds.length, agenda: nu.agenda.length, kb: Math.round(JSON.stringify(nu).length / 1024), naves });
     }
   }
   let vuelta: unknown;
@@ -76,6 +76,7 @@ describe(`${DIAS} días`, () => {
     expect(maximo(r, 'agenda')).toBeLessThan(25); // la agenda no se acumula
     expect(maximo(r, 'abiertos')).toBeLessThan(10); // los pedidos sin atender vencen
     expect(maximo(r, 'kb')).toBeLessThan(100); // el documento del mundo vive en uno solo (límite de 1 MiB)
+    expect(maximo(r, 'guardados')).toBeLessThan(75); // los pedidos viejos se podan: no se guardan todos los que hubo
     expect(r.memoria.filter((m) => m.startsWith('postura')).length).toBeLessThanOrEqual(12);
     expect(r.dias.at(-1)!['caja']).toBeGreaterThan(0);
   }, 300_000);

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { avanzarMundo } from './mundo.js';
-import { PedidoInvalido, aceptarPedido, origenDe, pedidosDe, REGRESO_MS, DESCARGA_MS } from './pedidos.js';
+import { PedidoInvalido, aceptarPedido, origenDe, pedidosDe, podarPedidos, numeroDelProximoPedido, PODA_DE_PEDIDOS_MS, REGRESO_MS, DESCARGA_MS } from './pedidos.js';
+import type { Pedido } from './nucleo.js';
 import { crearPartida } from './partida.js';
 import { sinGerente } from './pruebas.js';
 import type { Nucleo } from './nucleo.js';
@@ -131,5 +132,43 @@ describe('pedidos de ida y de vuelta', () => {
     const conPedidoDeVuelta: Nucleo = { ...enLaLuna, mundo: { ...enLaLuna.mundo, pedidos: { ...pedidosDe(enLaLuna.mundo), [pedidoDeVuelta.id]: pedidoDeVuelta } } };
     const vuelta = aceptarPedido(conPedidoDeVuelta, 'e-jugador', 'ped-vuelta', nave, undefined, ida.llegadaMs + 2 * HORA);
     expect(vuelta.llegadaMs).toBe(ida.llegadaMs + DESCARGA_MS + 72 * HORA);
+  });
+});
+
+describe('poda de pedidos viejos', () => {
+  const T = Date.parse('2027-03-01T00:00:00Z');
+  const ped = (id: string, estado: Pedido['estado'], fin: number): Pedido => ({ id, empresaId: 'e-jugador', clienteId: 'e-selene', cliente: 'S', carga: 'c', kg: 1, origen: 'tierra', destino: 'luna', pago: 1, venceMs: fin, estado, ...(estado === 'entregado' ? { llegadaMs: fin } : {}) });
+
+  it('saca los vencidos y entregados de hace más de 30 días y deja el resto', () => {
+    const viejo = T - PODA_DE_PEDIDOS_MS - 1;
+    const reciente = T - PODA_DE_PEDIDOS_MS + 1;
+    const r = podarPedidos({ a: ped('a', 'vencido', viejo), b: ped('b', 'entregado', viejo), c: ped('c', 'vencido', reciente), d: ped('d', 'entregado', reciente), e: ped('e', 'abierto', viejo), f: ped('f', 'en-curso', viejo) }, T);
+    expect(Object.keys(r).sort()).toEqual(['c', 'd', 'e', 'f']); // abiertos y en curso no se podan nunca
+  });
+
+  it('si no hay nada para podar devuelve el mismo objeto', () => {
+    const m = { a: ped('a', 'abierto', 0) };
+    expect(podarPedidos(m, T)).toBe(m);
+  });
+
+  it('el próximo id no se reutiliza aunque se hayan podado pedidos', () => {
+    const base = nuevo();
+    expect(numeroDelProximoPedido({ ...base.mundo, pedidos: { 'ped-7': ped('ped-7', 'abierto', 1) } })).toBe(8); // mundo anterior al contador: sigue al mayor id
+    expect(numeroDelProximoPedido({ ...base.mundo, contadorPedidos: 40, pedidos: { 'ped-39': ped('ped-39', 'abierto', 1) } })).toBe(41); // con contador: sigue al contador
+    expect(numeroDelProximoPedido({ ...base.mundo, contadorPedidos: 40, pedidos: {} })).toBe(41);
+  });
+
+  it('con el tiempo los pedidos viejos se podan solos y los ids siguen creciendo sin repetirse', () => {
+    let n = nuevo();
+    const vistos = new Set<string>();
+    const inicio = n.avanzadoHasta;
+    for (let t = inicio + 24 * HORA; t <= inicio + 90 * 24 * HORA; t += 24 * HORA) {
+      n = avanzarMundo(n, t).nucleo;
+      for (const id of Object.keys(pedidosDe(n.mundo))) vistos.add(id);
+    }
+    const quedan = Object.keys(pedidosDe(n.mundo)).length;
+    expect(vistos.size).toBeGreaterThan(quedan); // algunos se podaron
+    expect(quedan).toBeLessThan(vistos.size - 5);
+    expect(n.mundo.contadorPedidos).toBe(vistos.size); // ningún id se reutilizó: el contador cuenta todos los pedidos que hubo
   });
 });
