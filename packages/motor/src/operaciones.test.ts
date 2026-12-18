@@ -7,6 +7,7 @@ import { crearPartida } from './partida.js';
 import { aceptarPedido, DESCARGA_MS, origenDe, PEDIDO_VENCE, pedidosDe, REVISION_DE_PEDIDO } from './pedidos.js';
 import { PARTE_DEL_MIEMBRO } from './operaciones.js';
 import { contadorDe, historialDe } from './historial.js';
+import { datoDePostura } from './posturas.js';
 
 const HORA = 3_600_000;
 const T0 = Date.parse('2026-12-12T00:00:00Z');
@@ -142,6 +143,45 @@ describe('el gerente de operaciones y las naves en la Luna', () => {
     const fin = avanzarMundo(r.nucleo, llegadaMs + HORA + 90 * HORA);
     expect(pedidosDe(fin.nucleo.mundo)['ped-vuelta']!.estado).toBe('entregado');
     expect(fin.salidas.some((x) => x.tipo === 'nave-de-regreso')).toBe(false); // nunca volvió vacía (y después puede haber salido con otra carga)
+  });
+});
+
+describe('las posturas del gerente al decidir sobre pedidos', () => {
+  const conPostura = (n: Nucleo, estructura: Record<string, string | number>, origen?: 'dueno-en-chat'): Nucleo => {
+    const d = datoDePostura({ familia: 'pedidos', ...estructura }, 'lo que concluyó', T0);
+    if (typeof d === 'string') throw new Error(d);
+    return { ...n, mundo: conMemoria(n.mundo, { personaId: GERENTE, datos: [...(n.mundo.memorias?.[GERENTE]?.datos ?? []), origen ? { ...d, origen } : d] }) };
+  };
+  const audaz = { ambicion: 0.95, cautela: 0.05 };
+  const resultado = (n: Nucleo) => avanzarMundo(conPedidoRevisado(n, { pago: 58_000, kg: 900 }, T0 + HORA), T0 + 2 * HORA);
+
+  it('una postura con ese cliente lo hace consultar aunque su personalidad aceptaría', () => {
+    expect(pedidosDe(resultado(conGerente(audaz)).nucleo.mundo)['ped-x']!.estado).toBe('en-curso');
+    const r = resultado(conPostura(conGerente(audaz), { 'cuando.cliente': 'e-selene', 'hace.nivel': 'consultar' }));
+    expect(pedidosDe(r.nucleo.mundo)['ped-x']!.estado).toBe('abierto');
+    expect(r.salidas.find((s) => s.tipo === 'consulta-de-miembro')!.datos).toMatchObject({ prioridad: 'decision' });
+  });
+
+  it('la postura de otro cliente no cambia nada', () => {
+    const r = resultado(conPostura(conGerente(audaz), { 'cuando.cliente': 'e-otro', 'hace.nivel': 'consultar' }));
+    expect(pedidosDe(r.nucleo.mundo)['ped-x']!.estado).toBe('en-curso');
+  });
+
+  it('puede subir la prioridad del aviso cuando consulta', () => {
+    const r = resultado(conPostura(conGerente(audaz, { autonomia: 'consulta-siempre' }), { 'cuando.cliente': 'e-selene', 'hace.prioridad': 'urgente' }));
+    expect(r.salidas.find((s) => s.tipo === 'consulta-de-miembro')!.datos).toMatchObject({ prioridad: 'urgente' });
+  });
+
+  it('lo que dijo el dueño manda sobre lo que concluyó el miembro', () => {
+    const r = resultado(conPostura(conGerente(audaz, { autonomia: 'decide-solo' }), { 'cuando.cliente': 'e-selene', 'hace.nivel': 'consultar' }));
+    expect(pedidosDe(r.nucleo.mundo)['ped-x']!.estado).toBe('en-curso');
+  });
+
+  it('un umbral de monto de la postura se aplica, y uno que el dueño fijó lo reemplaza', () => {
+    const consulta = resultado(conPostura(conGerente(audaz), { 'cuando.cliente': 'e-selene', 'hace.umbral': 30_000 }));
+    expect(pedidosDe(consulta.nucleo.mundo)['ped-x']!.estado).toBe('abierto');
+    const pisada = resultado(conPostura(conGerente(audaz, { pagoMaximoSinConsultar: 90_000 }), { 'cuando.cliente': 'e-selene', 'hace.umbral': 30_000 }));
+    expect(pedidosDe(pisada.nucleo.mundo)['ped-x']!.estado).toBe('en-curso');
   });
 });
 
