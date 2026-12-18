@@ -438,3 +438,18 @@ Isidoro aprobó dos casos de error claro: (1) un miembro acepta algo por su cuen
 - **(propuesta)** `packages/motor/src/errores.ts`, genérico: no nombra puestos ni rubros. `anotarErrorClaro` le anota el error a quien decidió (nada en la primera sesión), `anotarCompromisoRoto` cubre el caso 1 y `verificarAceptacion` es una red de seguridad para el caso 2: tras aceptar un pedido por su cuenta, comprueba que el miembro no se haya saltado una instrucción expresa del dueño (monto máximo o "consultame siempre"). Cuánto le pesa lo definen sus rasgos, como siempre.
 - **Hoy no dispara nada.** `decidirSobrePedido` ya respeta las instrucciones del dueño antes que la personalidad, y un pedido aceptado siempre llega. El mecanismo queda listo para miembros y posturas nuevas y para la economía. Qué incorporar en la economía para que haya errores reales está en `docs/ideas.md` (idea 13).
 - **Pendiente:** el tercer caso (caja en cero) hasta que exista el aviso previo de caja baja.
+
+## Capacidades: los miembros actúan sobre la empresa (18/12/2026)
+
+Lo **decidido por Isidoro** (voz, 18/12/2026):
+- Las personas (personalidad, memoria, relación con el dueño) y la empresa (sus funciones) son dos capas separadas. Los miembros son agentes con poder de agencia: **pueden ejecutar acciones sobre la empresa** (publicar, editar y quitar avisos, contratar, despedir, aceptar un pedido…), como si tuvieran una habilidad y herramientas conectadas. No es un tema de Marina ni de Tomás: aplica a todos los mundos y todas las organizaciones. En otras empresas no existe Marina; existen otros miembros con otras funciones.
+- **Quién da las capacidades:** las dos cosas combinadas. El **puesto** trae las suyas, y el **dueño puede dar más hablando** ("Tomás, vos también podés contratar").
+- **Si nadie tiene la capacidad que hace falta** (por ejemplo, no hay RRHH), la necesidad le llega al dueño **como una decisión**.
+- Sigue valiendo el eje central: cada miembro decide **si y cómo** usar la capacidad según su personalidad y su relación con el dueño (resuelve solo, consulta, deduce o delega).
+- Ejemplos pedidos: el aviso para buscar gente lo tendría que redactar y publicar RRHH (según su personalidad y lo que sabe de la empresa: lineamientos, historia, equipo; no se contrata a cualquiera solo por el costo), no un botón del dueño; y Tomás tendría que avisar con urgencia cuando no hay piloto para tomar más pedidos.
+
+**(propuesta)** de Claude, para aterrizarlo (a confirmar):
+- Un **catálogo de capacidades de la empresa**: cada una es una acción con sus datos. El rubro y la plantilla definen cuáles hay; unas básicas valen para todos (contratar, despedir, pagar).
+- Cada miembro recibe las de su puesto, más las que el dueño le dé; el dueño tiene todas. Los límites que dice el dueño (por ejemplo, el monto máximo) siguen siendo criterios de su memoria.
+- **La IA propone y el motor dispone:** el miembro propone la acción y el motor la valida y la ejecuta. Es el mismo camino que usa el botón del dueño (cambia solo quién actúa). El resultado se le anota en el historial a quien decidió.
+- Orden de trabajo: (1) base del catálogo y de los permisos; (2) migrar "aceptar pedido" de Tomás; (3) el aviso urgente de Tomás cuando falta piloto o nave; (4) "publicar aviso" por RRHH, con el aviso redactado por IA y candidatos que salgan del aviso; (5) dar capacidades hablando.
