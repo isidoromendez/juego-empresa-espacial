@@ -11,7 +11,6 @@ import { ModeloFalso } from '../adaptadores/ia/modeloFalso.js';
 import { BandejaDeCasosEnMemoria } from '../adaptadores/memoria/bandejaEnMemoria.js';
 import { CuotaEnMemoria } from '../adaptadores/memoria/cuotaEnMemoria.js';
 import { RepositorioEnMemoria } from '../adaptadores/memoria/repositorioEnMemoria.js';
-import { MS_POR_DIA } from './configuracion.js';
 import { ejecutarComando } from './ejecutarComando.js';
 import { pasadaDelMotor } from './motorProgramado.js';
 
