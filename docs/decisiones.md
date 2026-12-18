@@ -414,3 +414,8 @@ Implementa lo decidido el 18/12: cuando un miembro encuentra algo que ninguna fa
 ## Balance de la economía (18/12/2026)
 
 - **Decidido por Isidoro:** por ahora la economía queda como está, a sabiendas de que está desbalanceada (con una nave y el dueño ausente la caja sube ~10.000 cr por día). Falta crear otros elementos del juego antes de balancearla, así que no se toca todavía. Los números de la simulación están en [preguntas-abiertas.md](preguntas-abiertas.md).
+
+## Aplicación de administración (idea 10, 18/12/2026)
+
+- **Decidido por Isidoro:** en el MVP de la aplicación de administración (ver [ideas.md](ideas.md), idea 10) el administrador **entra a todos los mundos y habla con todos los miembros de cualquier mundo**, sin distinguir mundos de prueba. No se deja explícito (ni en el juego ni en un aviso aparte) ni se resuelven ahora los permisos finos, la auditoría ni la privacidad de ese acceso: es un MVP y se maneja en otro momento.
+- **Queda abierto:** el resto de la idea (paneles, dónde se aloja, qué se mueve desde la PWA) sigue como idea; esta decisión es solo sobre el alcance del acceso en el MVP.
