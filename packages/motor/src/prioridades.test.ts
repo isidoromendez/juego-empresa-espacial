@@ -5,6 +5,7 @@ describe('escala de prioridades', () => {
   it('manda la que propone quien avisa, si es válida', () => {
     expect(prioridadDe('consulta-de-miembro', { prioridad: 'emergencia', emergenciaPor: 'nave-en-peligro' })).toBe('emergencia');
     expect(prioridadDe('consulta-de-miembro', { prioridad: 'emergencia' })).toBe('urgente'); // sin motivo verdadero, se frena
+    expect(prioridadDe('consulta-de-miembro', { prioridad: 'emergencia', emergenciaPor: 'caja-en-cero' })).toBe('urgente'); // la caja en cero es urgente, no emergencia
     expect(prioridadDe('consulta-de-miembro', { prioridad: 'emergencia', emergenciaPor: 'por-las-dudas' })).toBe('urgente');
     expect(prioridadDe('resolvio-un-miembro', { prioridad: 'urgente' })).toBe('urgente');
   });

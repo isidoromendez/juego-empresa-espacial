@@ -10,11 +10,12 @@ export type Prioridad = (typeof PRIORIDADES)[number];
 export const esPrioridad = (x: unknown): x is Prioridad => typeof x === 'string' && (PRIORIDADES as readonly string[]).includes(x);
 
 /**
- * Las únicas cosas que pueden ser una emergencia (Isidoro lo aprobó el 18/12/2026; los nombres son propuesta).
+ * Lo único que puede ser una emergencia: una nave en peligro (Isidoro, 18/12/2026: la caja en cero es una urgencia, no una
+ * emergencia: se ve a la mañana siguiente y no hace falta despertar al dueño, que puede tener muchas empresas; el nombre es propuesta).
  * Quien avisa tiene que decir cuál (`datos.emergenciaPor`); la emergencia por un motivo que no está acá baja a "urgente".
  * Lo decide el motor, no el miembro ni la IA: "la IA propone, el motor dispone".
  */
-export const MOTIVOS_DE_EMERGENCIA = ['nave-en-peligro', 'caja-en-cero'] as const;
+export const MOTIVOS_DE_EMERGENCIA = ['nave-en-peligro'] as const;
 export const esMotivoDeEmergencia = (x: unknown): boolean => typeof x === 'string' && (MOTIVOS_DE_EMERGENCIA as readonly string[]).includes(x);
 
 /** (propuesta) Lo que se avisaba antes de que existiera la escala sigue avisando igual; la caja baja es más urgente que el resto. */
