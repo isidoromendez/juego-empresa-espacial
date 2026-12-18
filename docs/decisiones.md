@@ -369,6 +369,8 @@ Implementa la parte determinística del historial hablado el 18/12 (ver "Postura
 
 - **Poda de pedidos viejos (Isidoro pidió "vamos con la poda", 18/12/2026; los números son propuesta):** al llegar un pedido nuevo se sacan del mundo los pedidos vencidos o entregados hace más de **30 días (propuesta)**; los abiertos y en curso no se podan nunca. Como el id de un pedido era `ped-<cantidad + 1>` y al podar la cantidad baja, ahora el mundo guarda un contador (`contadorPedidos`) que nunca retrocede, así no se reutiliza ningún id. Al desaparecer del mundo, el sistema borra también su documento de Firestore y su huella. Los hechos del historial no se tocan (son contadores aparte).
 
+- **Poda de decisiones resueltas (Isidoro, "seguimos con decisiones viejas", 18/12/2026; los números son propuesta):** al crearse una decisión nueva se sacan las **resueltas** hace más de **30 días (propuesta)**, contados desde su plazo; las abiertas no se podan nunca. No hace falta un contador: el id es `dec-<id del pedido>` y los ids de pedido no se reutilizan. La app solo muestra las abiertas, así que no cambia nada de lo que ve el jugador.
+
 ## Posturas (paso 7 de la implementación, 18/12/2026)
 
 Implementa lo decidido el 18/12: muchas posturas y familias **como datos**, no como código. Todo el detalle es **(propuesta)**.

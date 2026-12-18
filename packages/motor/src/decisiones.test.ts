@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { DecisionInvalida, PLAZO_DE_DECISION_MS, decidir, decisionesDe } from './decisiones.js';
+import { DecisionInvalida, PLAZO_DE_DECISION_MS, PODA_DE_DECISIONES_MS, decidir, decisionesDe, podarDecisiones } from './decisiones.js';
+import type { Decision } from './nucleo.js';
 import { avanzarMundo } from './mundo.js';
 import { aceptarPedido, origenDe, pedidosDe } from './pedidos.js';
 import { crearPartida } from './partida.js';
@@ -60,5 +61,22 @@ describe('decisiones', () => {
     expect(res.elegida).toBe(d.porDefecto);
     expect(res.porOmision).toBe(true);
     expect(d.venceMs - t).toBeGreaterThanOrEqual(PLAZO_DE_DECISION_MS);
+  });
+});
+
+describe('poda de decisiones viejas', () => {
+  const T = Date.parse('2027-03-01T00:00:00Z');
+  const dec = (id: string, estado: Decision['estado'], venceMs: number): Decision => ({ id, empresaId: 'e-jugador', pedidoId: id, titulo: 't', texto: 'x', opciones: [], porDefecto: 'a', venceMs, estado });
+
+  it('saca las resueltas de hace más de 30 días y deja las abiertas y las recientes', () => {
+    const viejo = T - PODA_DE_DECISIONES_MS - 1;
+    const reciente = T - PODA_DE_DECISIONES_MS + 1;
+    const r = podarDecisiones({ a: dec('a', 'resuelta', viejo), b: dec('b', 'resuelta', reciente), c: dec('c', 'abierta', viejo) }, T);
+    expect(Object.keys(r).sort()).toEqual(['b', 'c']);
+  });
+
+  it('si no hay nada para podar devuelve el mismo objeto', () => {
+    const m = { a: dec('a', 'abierta', 0) };
+    expect(podarDecisiones(m, T)).toBe(m);
   });
 });

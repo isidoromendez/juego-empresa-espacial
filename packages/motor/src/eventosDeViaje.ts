@@ -8,7 +8,7 @@ import { type EstadoAzar, enteroEntre } from './azar.js';
 import { UBICACION_DEL_JUGADOR, idDeCanal } from './comunicaciones.js';
 import { demoraSenialSegundos } from './espacio.js';
 import type { DatosMundo } from './nucleo.js';
-import { type ClaseDeEvento, DECISION_VENCE, PLANTILLAS, PLAZO_DE_DECISION_MS } from './decisiones.js';
+import { type ClaseDeEvento, DECISION_VENCE, PLANTILLAS, PLAZO_DE_DECISION_MS, decisionesDe, podarDecisiones } from './decisiones.js';
 import { ubicacionEnTrayectoria } from './trayectoria.js';
 
 export const EVENTO_DE_VIAJE = 'evento-de-viaje';
@@ -45,7 +45,7 @@ export const manejadorEventoDeViaje: Manejador<DatosMundo> = ({ mundo, evento, a
     ? { id: decisionId, empresaId: pedido.empresaId, pedidoId, ...plantilla, venceMs: evento.en + demoraMs + PLAZO_DE_DECISION_MS, estado: 'abierta' as const }
     : undefined;
   return {
-    mundo: decision ? { ...mundo, decisiones: { ...(mundo.decisiones ?? {}), [decisionId]: decision } } : mundo,
+    mundo: decision ? { ...mundo, decisiones: { ...podarDecisiones(decisionesDe(mundo), evento.en), [decisionId]: decision } } : mundo, // de paso se podan las resueltas viejas
     azar,
     nuevos: decision ? [{ en: decision.venceMs, tipo: DECISION_VENCE, datos: { decisionId } }] : [],
     salidas: [
