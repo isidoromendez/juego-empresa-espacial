@@ -77,8 +77,18 @@ Decidido por Isidoro: una sección de Ajustes, con los temas bajo "ajustes de Li
 
 - **Entrada:** engranaje arriba a la derecha de la cabecera (reemplaza a "Salir"). Abre el índice; tocarlo de nuevo vuelve a las pestañas.
 - **Ajustes de Light Delay:** Tema, Avisos, Costo de IA y diagnóstico, y Cuenta (Salir). Antes estaban al pie de Hoy.
-- **Ajustes de [empresa]:** Sueldos (solo informativo: el cambio del día de pago necesitaría un comando nuevo, todavía no existe) y Lineamientos (aviso de "más adelante"; el diseño es la idea 7 de `docs/ideas.md`, pendiente).
+- **Ajustes de [empresa]:** Sueldos (solo informativo; cambiar el día de pago queda para la próxima versión, idea 11 de `docs/ideas.md`) y Lineamientos (aviso de "más adelante" hasta implementarlo).
 - **Hoy:** mientras los avisos se puedan activar y no lo estén, muestra un recordatorio con un botón a Ajustes.
 - `#diagnostico` en la dirección sigue abriendo el diagnóstico.
 - El aviso de privacidad sigue al pie de cada pantalla, Ajustes incluida.
 - (propuesta, sin hacer) Tema "automático" según el sistema y elegir tema antes de ingresar.
+
+### Lineamientos (propuesta del 18/12/2026, sin implementar)
+
+Ajustes de la empresa › Lineamientos. Boceto en el lienzo "Light Delay — bocetos de ajustes". El modelo está en la idea 7 de `docs/ideas.md`.
+
+- **Documento vigente:** líneas numeradas, con la versión, la fecha y el contador de líneas (N de 20), y el botón Editar.
+- **Editar:** un campo por línea con contador de caracteres (hasta 200) y botón para quitarla, más agregar línea.
+- **Revisar y publicar:** qué cambió respecto de la versión anterior (agregada, cambiada o quitada), una nota opcional y el interruptor "Avisar al equipo", con el texto exacto del mensaje.
+- Sin historial de versiones y sin mostrar quién leyó el documento.
+

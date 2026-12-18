@@ -14,10 +14,11 @@ Cómo se anota cada idea: **Qué es**, **Por qué**, **Cómo encaja** (con la ar
 | 4 | [Varias empresas por cuenta (grupo de empresas)](#4-varias-empresas-por-cuenta-grupo-de-empresas) | 13/12/2026 | idea |
 | 5 | [Página web del juego](#5-página-web-del-juego) | 13/12/2026 | idea |
 | 6 | [Wiki del juego (física real)](#6-wiki-del-juego-física-real) | 13/12/2026 | idea |
-| 7 | [Lineamientos del dueño para la empresa](#7-lineamientos-del-dueño-para-la-empresa) | 13/12/2026 | idea |
+| 7 | [Lineamientos del dueño para la empresa](#7-lineamientos-del-dueño-para-la-empresa) | 13/12/2026 | propuesta básica para el MVP |
 | 8 | [Canales de comunicación entre los miembros del equipo](#8-canales-de-comunicación-entre-los-miembros-del-equipo) | 13/12/2026 | idea |
 | 9 | [Clima espacial real (NOAA SWPC)](#9-clima-espacial-real-noaa-swpc) | 16/12/2026 | idea |
 | 10 | [Aplicación de administración separada (consolas de prueba y observación)](#10-aplicación-de-administración-separada-consolas-de-prueba-y-observación) | 18/12/2026 | idea |
+| 11 | [Cambiar el día de pago de los sueldos](#11-cambiar-el-día-de-pago-de-los-sueldos) | 18/12/2026 | idea |
 
 ## 1. Versión para la tele (Android TV)
 
@@ -83,7 +84,15 @@ Cómo se anota cada idea: **Qué es**, **Por qué**, **Cómo encaja** (con la ar
 - **Dos clases posibles (a decidir):** (a) *de ambientación*, texto libre sin efecto en las reglas, que solo cambia cómo se escribe y se actúa (la corbata roja); (b) *con efecto en el juego*, elegidos de un catálogo cerrado con consecuencias que calcula el motor (por ejemplo una política de seguridad que baja el riesgo de averías pero demora los despachos). Respeta "la IA propone, el motor dispone": el texto libre nunca cambia números por sí solo.
 - **A resolver:** (1) Demora de señal: un lineamiento llega a cada persona según su distancia; a un capitán en Marte le llega minutos después, y puede haber un período de transición. (2) Costo de IA: cada lineamiento suma tokens al contexto de cada agente; hace falta un tope de cantidad y largo, y prioridad frente a lo demás del contexto. (3) Seguridad: el texto libre del jugador entra a los prompts, así que hay que tratarlo como entrada no confiable (límites, filtrado) y que no pueda pisar las reglas del juego ni la ciencia dura. (4) Si se puede ordenar algo imposible o absurdo (¿qué pasa?, ¿el agente lo discute?). (5) Efecto en la relación: dar órdenes que molestan debería pesar en cómo te ven (se enlaza con la memoria de cómo los trataste). (6) Historial: poder ver y deshacer lineamientos, con fecha. (7) Si algunos aplican a todos o solo a un puesto, una nave o un rubro.
 - **Costo o riesgo:** bajo a medio; lo de ambientación es casi gratis (texto que entra al contexto), lo de efectos reales necesita diseño del motor y de la economía.
-- **Estado:** idea.
+- **Propuesta básica para el MVP (18/12/2026, propuesta; boceto en el lienzo "Light Delay — bocetos de ajustes", tableros "Lineamientos"):** se modela como un **documento de la empresa**, no como un mensaje a cada miembro. Isidoro corrigió el planteo inicial: el dueño no le "manda" los lineamientos a nadie, los mantiene en un documento al que el equipo tiene acceso; a lo sumo les avisa qué cambió.
+  - Es una lista corta de líneas de texto libre (hasta 20 líneas de 200 caracteres; propuesta), de ambientación y de forma de trabajo, sin efectos numéricos: solo de ambientación (clase a de arriba). Valen para toda la empresa; por puesto, nave o rubro queda para después.
+  - Cada publicación es una **versión** numerada con su fecha. No hay pantalla de historial (Isidoro, 18/12/2026: es demasiado para el MVP); el número de versión se guarda porque cada miembro necesita saber cuál leyó.
+  - Al publicar, el juego calcula qué se agregó, cambió o quitó. El dueño puede sumar una nota y elegir si **avisa al equipo** (interruptor, prendido por defecto): el aviso es un mensaje corto con los cambios y le llega a cada uno con su demora de señal. Sin aviso, el cambio espera a que cada uno lea el documento.
+  - Cada miembro decide si lo lee y cuándo, según su puesto y su personalidad (principio de [vision.md](vision.md) y [agentes.md](agentes.md)); quien se suma lo lee en la inducción. Lo que sabe un miembro es la **versión que leyó** por última vez, que pasa a su memoria con origen "lineamiento" ([decisiones.md](decisiones.md)). La IA lo interpreta una vez por miembro y por versión leída, no en cada decisión.
+  - El dueño no ve quién lo leyó ni cuándo, igual que no ve los criterios ni los recuerdos de un miembro: lo nota en cómo trabaja el equipo o preguntándole en el chat.
+  - El texto del jugador entra al prompt como dato no confiable (límites de largo y cantidad) y no puede pisar las reglas del juego ni la ciencia dura.
+  - **Fuera del MVP:** lineamientos con efecto en el juego (catálogo cerrado, clase b), alcance por puesto, nave o rubro, historial visible, el peso en la relación de dar órdenes que molestan y un canal de la empresa para anunciarlos ([idea 8](#8-canales-de-comunicación-entre-los-miembros-del-equipo)).
+- **Estado:** propuesta básica para el MVP; falta implementarla.
 
 ## 8. Canales de comunicación entre los miembros del equipo
 
@@ -118,3 +127,11 @@ Cómo se anota cada idea: **Qué es**, **Por qué**, **Cómo encaja** (con la ar
 - **A resolver (puntos 1 y 3 diferidos por la decisión anterior):** (1) **Seguridad y privacidad, lo más importante:** la app lee conversaciones y datos de jugadores reales. Hay que decidir si el acceso a mundos de jugadores es posible o si se limita a mundos de prueba (hoy `leer-firestore` solo permite el mundo de prueba de Claude), qué se ve del contenido de las conversaciones y cómo se informa en el aviso de privacidad. Propuesta a evaluar: empezar solo con mundos de prueba y ampliar de forma explícita. (2) Cómo se maneja el permiso de administrador y se audita cada acción. (3) **Hablar con miembros de otros mundos:** ¿se hace como un administrador visible, o como el dueño? Si se escribe en un mundo real, ¿altera su historia y la memoria del miembro? Propuesta: sesiones marcadas, y en mundos de prueba al principio. (4) Costo de IA de esas pruebas y su límite, separado del cupo de los jugadores. (5) Si es una sola app con paneles configurables o varias herramientas pequeñas, y si se aloja junto o separada de la PWA. (6) Qué del tablero actual se mueve de la PWA a la app de administración, sin romper las pruebas existentes. (7) Respetar el eje central: observar cómo "decide" cada miembro según su personalidad, sin forzar reglas fijas para poder probar.
 - **Costo o riesgo:** medio; es una app nueva, y el riesgo principal es de seguridad y privacidad más que técnico. Ayuda a bajar el riesgo del resto de las ideas (se pueden probar aparte antes de llegar a los jugadores).
 - **Estado:** idea.
+
+## 11. Cambiar el día de pago de los sueldos
+
+- **Qué es:** que el dueño pueda elegir desde Ajustes de la empresa qué día del mes se pagan los sueldos (hoy el día 1, mismo valor para todos).
+- **Por qué:** es un detalle de la gestión de caja que cada empresa puede querer distinto.
+- **Cómo encaja:** requiere un comando nuevo en `packages/modelo` (el dato `diaPagoSueldos`, de 1 a 28, ya existe y se muestra de solo lectura) y que el motor tome el cambio sin pagar dos veces ni saltear un mes.
+- **Costo o riesgo:** bajo, pero tiene que cuidar la transición del mes en que se cambia el día.
+- **Estado:** idea. Isidoro (18/12/2026): en el MVP el día queda fijo; esto es para la próxima versión.

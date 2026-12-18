@@ -419,3 +419,10 @@ Implementa lo decidido el 18/12: cuando un miembro encuentra algo que ninguna fa
 
 - **Decidido por Isidoro:** en el MVP de la aplicación de administración (ver [ideas.md](ideas.md), idea 10) el administrador **entra a todos los mundos y habla con todos los miembros de cualquier mundo**, sin distinguir mundos de prueba. No se deja explícito (ni en el juego ni en un aviso aparte) ni se resuelven ahora los permisos finos, la auditoría ni la privacidad de ese acceso: es un MVP y se maneja en otro momento.
 - **Queda abierto:** el resto de la idea (paneles, dónde se aloja, qué se mueve desde la PWA) sigue como idea; esta decisión es solo sobre el alcance del acceso en el MVP.
+
+## Ajustes: sueldos y lineamientos (18/12/2026)
+
+- **Decidido por Isidoro:** en el MVP el día de pago de los sueldos queda fijo y no se cambia desde la app (queda como [idea 11](ideas.md)).
+- **Decidido por Isidoro:** los lineamientos son un **documento de la empresa** que el dueño mantiene y el equipo puede consultar; no se le entregan a cada miembro. A lo sumo se avisa que cambiaron y qué cambió. Sin pantalla de historial en el MVP.
+- **(propuesta)** El resto del diseño está en la [idea 7](ideas.md): líneas de texto libre (hasta 20 de 200 caracteres), versiones numeradas, resumen automático de cambios con nota opcional, aviso al equipo opcional con la demora de señal de cada uno, cada miembro lee según su personalidad y sabe lo de la versión que leyó, y el dueño no ve quién lo leyó.
+
