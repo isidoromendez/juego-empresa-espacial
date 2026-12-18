@@ -5,6 +5,7 @@ import { MAX_PROPUESTAS_POR_LECTURA, type PropuestaDeLectura, aplicarLectura, ha
 import { memoriaDe, vigentes } from './memoria.js';
 import { crearPartida } from './partida.js';
 import { MAX_POSTURAS_POR_MIEMBRO } from './posturas.js';
+import { claveDeCaso, casoValido } from './casos.js';
 
 const DIA = 86_400_000;
 const T0 = Date.parse('2026-12-01T00:00:00Z');
@@ -136,5 +137,34 @@ describe('con mucha actividad', () => {
     expect(h.recientes).toHaveLength(10);
     expect(lecturaDebida(h, T0 + 6 * DIA)).toBe(false);
     expect(lecturaDebida(h, T0 + 7 * DIA + 1000)).toBe(true);
+  });
+});
+
+describe('casos que ninguna familia cubre', () => {
+  const caso: PropuestaDeLectura = { tipo: 'caso-no-cubierto', area: 'riesgo', disparador: 'clima-espacial', cambio: 'prioridad-de-trabajo' };
+
+  it('un caso armado con piezas del catálogo se anota, sin tocar el mundo, y la lectura se cierra', () => {
+    const n = conHechos(base(), 5);
+    const r = aplicarLectura(n, G, [caso], hastaDeLectura(n, G), AHORA);
+    expect(r.casos.map(claveDeCaso)).toEqual(['riesgo|clima-espacial|prioridad-de-trabajo']);
+    expect(memoriaDe(r.nucleo.mundo, G).datos).toEqual([]);
+    expect(historialDe(r.nucleo.mundo, G).recientes).toEqual([]);
+  });
+
+  it('el texto libre no entra: una pieza fuera del catálogo se rechaza', () => {
+    const n = conHechos(base(), 5);
+    for (const mala of [{ ...caso, area: 'Selene me debe 40000 créditos' }, { ...caso, disparador: undefined }, { ...caso, cambio: 'x'.repeat(500) }]) {
+      const r = aplicarLectura(n, G, [mala as PropuestaDeLectura], hastaDeLectura(n, G), AHORA);
+      expect(r.casos).toEqual([]);
+      expect(r.rechazadas).toHaveLength(1);
+    }
+    expect(casoValido({ area: 'riesgo', disparador: 'clima-espacial', cambio: 'otro', extra: 'x' } as never)).toEqual({ area: 'riesgo', disparador: 'clima-espacial', cambio: 'otro' });
+  });
+
+  it('una lectura deja un solo caso', () => {
+    const n = conHechos(base(), 5);
+    const r = aplicarLectura(n, G, [caso, { ...caso, area: 'gente' }], hastaDeLectura(n, G), AHORA);
+    expect(r.casos).toHaveLength(1);
+    expect(r.rechazadas).toHaveLength(1);
   });
 });

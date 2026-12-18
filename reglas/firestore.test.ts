@@ -150,3 +150,13 @@ describe('dispositivos con push', () => {
     await assertFails(setDoc(doc(como('ana'), 'usuarios/ana/avisosDia/2026-12-13'), { enviados: 0 }));
   });
 });
+
+describe('bandeja de casos no cubiertos', () => {
+  it('ni se lee ni se escribe desde la app, esté quien esté', async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => setDoc(doc(ctx.firestore(), 'casosNoCubiertos/pedidos__cliente__nivel-de-consulta'), { mundos: 3 }));
+    await assertFails(getDoc(doc(como('ana'), 'casosNoCubiertos/pedidos__cliente__nivel-de-consulta')));
+    await assertFails(setDoc(doc(como('ana'), 'casosNoCubiertos/x'), { mundos: 1 }));
+    await assertFails(setDoc(doc(como('ana'), 'casosNoCubiertos/x/contados/y'), { enMs: 1 }));
+    await assertFails(getDocs(collection(como('ana'), 'casosNoCubiertos')));
+  });
+});

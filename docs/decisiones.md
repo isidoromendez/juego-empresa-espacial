@@ -392,3 +392,13 @@ Implementa lo decidido el 18/12 ("cada tanto, no por evento") con las propuestas
 - **Tope de posturas.** 12 por miembro; las vencidas se descartan al guardar y, si sigue lleno, sale la más vieja. Decir lo mismo de nuevo corrige.
 - **Todavía no.** Bandeja global de casos no cubiertos (paso 9); lecturas de otros miembros que no sean el gerente; que existan hechos de error claros (hoy el historial solo suma aciertos y dudosos).
 - **Riesgo anotado:** cada lectura es una llamada a la IA por mundo y semana; con muchos mundos activos el gasto crece lineal. El tope de 2 por mundo y pasada y el cupo diario lo acotan, pero conviene mirar el tablero de costo.
+
+## Bandeja global de casos no cubiertos (paso 9 de la implementación, 18/12/2026)
+
+Implementa lo decidido el 18/12: cuando un miembro encuentra algo que ninguna familia de posturas cubre, la IA lo detecta y lo deja anotado para procesarlo **fuera del juego**, en una bandeja **global, abstracta y anónima**. El detalle es **(propuesta)**.
+
+- **Qué es un caso.** Tres piezas de un catálogo cerrado (`casos.ts`): `area` (pedidos, comunicacion, riesgo, gente, plata, naves, otra), `disparador` (cliente, ruta, monto, plazo, persona, nave, carga, clima-espacial, otro) y `cambio` (nivel-de-consulta, umbral-de-monto, prioridad-del-aviso, frecuencia-del-parte, prioridad-de-trabajo, otro). **Sin texto libre**: el motor rechaza cualquier pieza fuera del catálogo. Una lectura deja a lo sumo un caso.
+- **Qué se guarda.** Solo el caso y **en cuántos mundos distintos** apareció (`casosNoCubiertos/{caso}` con `mundos` y la última hora). Ningún nombre, monto, conversación, id de mundo ni de jugador. Para contar un mundo una sola vez se guarda una huella de `mundo + caso` (sin el id) en una subcolección. Hasta 300 casos distintos; pasado el tope no se anotan casos nuevos hasta procesar la bandeja.
+- **Quién escribe.** Solo el servidor (las reglas de Firestore niegan todo desde la app, con su prueba). Se anota después de aplicar la lectura y es una estadística: si falla, la lectura no se rompe. Los casos viajan en la respuesta guardada de la lectura, así que una repetición vuelve a anotarlos sin duplicar (cada mundo cuenta una vez).
+- **Qué sigue.** Mirar la bandeja a mano y decidir qué casos merecen una familia nueva (la regla de oro del catálogo: una pieza nueva entra solo si sirve a varias familias).
+- **Pendiente de Isidoro (no es código):** el aviso en los términos de uso de que el juego guarda, de forma anónima y agregada, qué situaciones no supo cubrir. Hasta que no esté redactado, la bandeja está en el código pero conviene decidir si se enciende en producción.

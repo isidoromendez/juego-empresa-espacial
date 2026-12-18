@@ -3,6 +3,7 @@ import { type NucleoGuardado, anotarHecho, historialDe, memoriaDe } from '@light
 import { describe, expect, it } from 'vitest';
 import { ModeloFalso } from '../adaptadores/ia/modeloFalso.js';
 import { huellaSha256 } from '../adaptadores/huella/sha256.js';
+import { BandejaDeCasosEnMemoria } from '../adaptadores/memoria/bandejaEnMemoria.js';
 import { CuotaEnMemoria } from '../adaptadores/memoria/cuotaEnMemoria.js';
 import { RepositorioEnMemoria } from '../adaptadores/memoria/repositorioEnMemoria.js';
 import { MS_POR_DIA } from './configuracion.js';
@@ -110,5 +111,47 @@ describe('lectura periódica con IA', () => {
     expect(u).not.toMatch(/confianza|lealtad|roces|-?\d\.\d{2}/i);
     expect(sistemaDeLectura()).toContain('familia "pedidos"');
     expect(sistemaDeLectura()).toContain('hace.nivel (consultar | aceptar-solo)');
+  });
+
+  describe('la bandeja de casos no cubiertos', () => {
+    const caso = { tipo: 'caso-no-cubierto', area: 'riesgo', disparador: 'clima-espacial', cambio: 'prioridad-de-trabajo' };
+
+    it('anota el caso, y un mismo mundo cuenta una sola vez aunque se repita', async () => {
+      const bandeja = new BandejaDeCasosEnMemoria(huellaSha256);
+      const repo = await mundoConHechos();
+      const modelo = new ModeloFalso(() => ({ propuestas: [caso] }));
+      await leerMundo({ ...deps(modelo), bandeja }, repo, huellaSha256, mundoDe(UID), AHORA);
+      expect([...bandeja.casos.values()].map((x) => x.mundos)).toEqual([1]);
+      expect(await bandeja.registrar({ area: 'riesgo', disparador: 'clima-espacial', cambio: 'prioridad-de-trabajo' }, mundoDe(UID), AHORA)).toBe(false);
+    });
+
+    it('cuenta en cuántos mundos distintos apareció lo mismo, y no guarda nada que identifique', async () => {
+      const bandeja = new BandejaDeCasosEnMemoria(huellaSha256);
+      for (const id of ['m-a', 'm-b', 'm-c']) await bandeja.registrar({ area: 'riesgo', disparador: 'clima-espacial', cambio: 'otro' }, id, AHORA);
+      const [guardado] = [...bandeja.casos.values()];
+      expect(guardado!.mundos).toBe(3);
+      expect(Object.keys(guardado!).sort()).toEqual(['actualizadoMs', 'caso', 'mundos']);
+      expect(JSON.stringify([...bandeja.casos.entries()])).not.toMatch(/m-a|m-b|u1/);
+    });
+
+    it('sin bandeja, o si la bandeja falla, la lectura sigue igual', async () => {
+      const repo = await mundoConHechos();
+      expect(await leerMundo(deps(new ModeloFalso(() => ({ propuestas: [caso] }))), repo, huellaSha256, mundoDe(UID), AHORA)).toBe(1);
+      const rota = { registrar: async () => { throw new Error('caída'); } };
+      const repo2 = await mundoConHechos();
+      expect(await leerMundo({ ...deps(new ModeloFalso(() => ({ propuestas: [caso] }))), bandeja: rota }, repo2, huellaSha256, mundoDe(UID), AHORA)).toBe(1);
+    });
+
+    it('tiene tope de casos distintos', async () => {
+      const { MAX_CASOS_EN_BANDEJA } = await import('../puertos/bandejaDeCasos.js');
+      const bandeja = new BandejaDeCasosEnMemoria(huellaSha256);
+      for (let i = 0; i < MAX_CASOS_EN_BANDEJA; i++) bandeja.casos.set(`c${i}`, { caso: caso as never, mundos: 1, actualizadoMs: 0 });
+      expect(await bandeja.registrar({ area: 'gente', disparador: 'persona', cambio: 'otro' }, 'm-z', AHORA)).toBe(false);
+    });
+
+    it('el prompt le dice a la IA las piezas del catálogo y que no use texto libre', () => {
+      expect(sistemaDeLectura()).toContain('clima-espacial');
+      expect(sistemaDeLectura()).toContain('sin texto libre');
+    });
   });
 });
