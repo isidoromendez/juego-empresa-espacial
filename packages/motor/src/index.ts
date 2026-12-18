@@ -33,5 +33,6 @@ export * from './lectura.js';
 export * from './casos.js';
 export * from './historial.js';
 export * from './resultados.js';
+export * from './errores.js';
 export * from './operaciones.js';
 export * from './prioridades.js';
