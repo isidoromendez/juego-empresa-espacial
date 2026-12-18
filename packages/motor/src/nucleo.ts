@@ -12,6 +12,7 @@ import { finanzasIniciales } from './economia.js';
 import type { Ubicacion } from './espacio.js';
 import type { MemoriaDeMiembro } from './memoria.js';
 import type { Sitio } from './lugares.js';
+import type { Historial } from './historial.js';
 import type { Defecto, Rasgos, Relacion } from './personas.js';
 import type { Trayectoria } from './trayectoria.js';
 
@@ -111,6 +112,8 @@ export interface Pedido {
   readonly estado: 'abierto' | 'en-curso' | 'entregado' | 'vencido';
   readonly activoId?: string;
   readonly pilotoId?: string;
+  /** Quién lo aceptó, si fue un miembro del equipo (ausente = lo aceptó el dueño). De ahí sale a quién se le anota el resultado. */
+  readonly decididoPor?: string;
   readonly salidaMs?: number;
   readonly llegadaMs?: number;
 }
@@ -131,6 +134,8 @@ export interface DatosMundo {
   readonly decisiones?: Readonly<Record<string, Decision>>;
   /** Memoria de cada miembro del equipo (ausente antes de las memorias: se lee como vacía). Ver `memoria.ts`. */
   readonly memorias?: Readonly<Record<string, MemoriaDeMiembro>>;
+  /** Historial de resultados de cada miembro (ausente antes del paso 6: se lee como vacío). Ver `historial.ts`. */
+  readonly historiales?: Readonly<Record<string, Historial>>;
 }
 
 /** Reloj, azar, contador de eventos, agenda y datos del mundo. */

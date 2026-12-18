@@ -28,5 +28,7 @@ export * from './lugares.js';
 export * from './memoria.js';
 export * from './rutas.js';
 export * from './gerencia.js';
+export * from './historial.js';
+export * from './resultados.js';
 export * from './operaciones.js';
 export * from './prioridades.js';
