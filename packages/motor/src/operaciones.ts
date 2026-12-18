@@ -14,6 +14,7 @@
  * hablando con el miembro (paso 4); mientras tanto el dueño puede aceptar pedidos como siempre. El piloto
  * todavía no aporta las condiciones del espacio: no hay clima espacial en el motor. Todo propuesta.
  */
+import { verificarAceptacion } from './errores.js';
 import { type Manejador, type NuevoEvento, type Salida } from './agenda.js';
 import { PARTE_POR_DEFECTO_HORAS, REVISION_DE_NAVE_MS, costumbresDe, criteriosDe, criteriosParaPedido, decidirSobrePedido, deberiaConsultar, esGerenteDeOperaciones, gerenteDe, pacienciaConLaNaveMs } from './gerencia.js';
 import { memoriaDe } from './memoria.js';
@@ -72,7 +73,7 @@ export const manejadorRevisionDePedido: Manejador<DatosMundo> = ({ mundo, evento
     const salidas: Salida[] = [{ tipo: 'resolvio-un-miembro', datos: { empresaId: pedido.empresaId, ...quien(gerente), que: 'acepto-pedido', pedidoId, activoId: con.activoId, prioridad: 'informativo' } }];
     const pedidos = r.mundo.pedidos ?? {};
     const conDecisor: DatosMundo = { ...r.mundo, pedidos: { ...pedidos, [pedidoId]: { ...pedidos[pedidoId]!, decididoPor: gerente.id } } }; // de ahí sale a quién se le anota el resultado
-    return { mundo: conDecisor, azar: r.azar, nuevos: [...r.nuevos], salidas };
+    return { mundo: verificarAceptacion(conDecisor, gerente.id, pedido, evento.en), azar: r.azar, nuevos: [...r.nuevos], salidas }; // red de seguridad: no se saltó una instrucción del dueño
   } catch (e) {
     if (e instanceof PedidoInvalido) return { mundo, azar: d.azar }; // no se pudo: queda abierto para el dueño
     throw e;
