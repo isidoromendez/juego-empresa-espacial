@@ -1,0 +1,72 @@
+/**
+ * Prompts contra Gemini real, con los mismos constructores y esquemas que usa la app. Cada caso imprime el prompt
+ * y la respuesta, y falla si la respuesta no pasa el esquema o no sirve para lo que la app hace con ella.
+ * Para agregar un caso: otro `it` acá, armado con el mismo código de la app (no copies prompts a mano).
+ */
+import { VERSION_API, mundoDe, nuevaIdempotencia } from '@light-delay/modelo';
+import { type NucleoGuardado, anotarHecho, historialDe, memoriaDe } from '@light-delay/motor';
+import { describe, expect, it } from 'vitest';
+import { huellaSha256 } from '../src/adaptadores/huella/sha256.js';
+import { CuotaEnMemoria } from '../src/adaptadores/memoria/cuotaEnMemoria.js';
+import { RepositorioEnMemoria } from '../src/adaptadores/memoria/repositorioEnMemoria.js';
+import { MS_POR_DIA } from '../src/aplicacion/configuracion.js';
+import { EsquemaLectura, FORMATO_LECTURA, sistemaDeLectura, usuarioParaLectura } from '../src/aplicacion/contextoIA.js';
+import { ejecutarComando } from '../src/aplicacion/ejecutarComando.js';
+import { leerMundo } from '../src/aplicacion/lecturaDelMiembro.js';
+import { HAY_CLAVE, ModeloGrabado } from './registro.js';
+
+const T0 = Date.parse('2026-12-01T10:00:00.000Z');
+const UID = 'u-prompts';
+const G = 'p-orbital';
+let n = 0;
+const pedido = (cmd: unknown) => ({ idempotencia: nuevaIdempotencia(1_800_000_000_000, new Uint8Array(10).fill(++n % 250)), versionApi: VERSION_API, cmd });
+const correr = (repo: RepositorioEnMemoria, cmd: unknown, modelo: ModeloGrabado | undefined, ms = T0) =>
+  ejecutarComando(UID, pedido(cmd), { reloj: { ahora: () => new Date(ms) }, repositorio: repo, huella: huellaSha256, modelo, cuota: new CuotaEnMemoria() });
+const nucleoDe = (repo: RepositorioEnMemoria) => (repo.mundos.get(mundoDe(UID))!.guardado as NucleoGuardado).nucleo;
+
+describe.skipIf(!HAY_CLAVE)('prompts contra Gemini real', () => {
+  it('crear partida: el ecosistema y la plantilla del rubro salen válidos', async () => {
+    const modelo = new ModeloGrabado();
+    const repo = new RepositorioEnMemoria();
+    const r = await correr(repo, { tipo: 'crearPartida', nombreEmpresa: 'Astilleros del Plata', rubro: 'turismo espacial', induccion: false }, modelo);
+    console.log(modelo.informe());
+    expect(r).toMatchObject({ tipo: 'partida-creada' });
+    expect(modelo.llamadas.length).toBeGreaterThan(0);
+    // Si algún prompt devolvió algo que no pasa el esquema, la app cae a la plantilla genérica: acá eso es una falla.
+    expect(modelo.llamadas.filter((l) => l.error)).toEqual([]);
+  });
+
+  it('chat: Tomás entiende una instrucción del dueño y la guarda como criterio', async () => {
+    const modelo = new ModeloGrabado();
+    const repo = new RepositorioEnMemoria();
+    await correr(repo, { tipo: 'crearPartida', nombreEmpresa: 'X', rubro: 'y', induccion: false }, undefined);
+    const r = await correr(repo, { tipo: 'enviarMensaje', canalId: `c-${G}`, texto: 'Aceptá solo los pedidos de hasta 60.000 créditos sin consultarme, y mandame el parte más corto.' }, modelo, T0 + 1000);
+    console.log(modelo.informe());
+    expect(r).toMatchObject({ tipo: 'mensaje-enviado' });
+    expect(modelo.llamadas.filter((l) => l.error)).toEqual([]);
+    const guardado = memoriaDe(nucleoDe(repo).mundo, G).datos.map((d) => `${d.clase}: ${d.texto}`);
+    console.log('MEMORIA DE TOMÁS:', guardado);
+    expect(guardado.length).toBeGreaterThan(0);
+  });
+
+  it('lectura semanal: la respuesta pasa el esquema y el motor puede aplicarla', async () => {
+    const modelo = new ModeloGrabado();
+    const repo = new RepositorioEnMemoria();
+    await correr(repo, { tipo: 'crearPartida', nombreEmpresa: 'X', rubro: 'y', induccion: false }, undefined);
+    const guardado = repo.mundos.get(mundoDe(UID))!.guardado as NucleoGuardado;
+    let h = historialDe(guardado.nucleo.mundo, G);
+    for (let i = 0; i < 5; i++) h = anotarHecho(h, { enMs: T0 + 1000 * (i + 1), clase: i === 2 ? 'error' : 'acierto', area: 'pedidos', sujeto: 'e-selene' });
+    (guardado.nucleo.mundo as { historiales?: unknown }).historiales = { [G]: h };
+    const ahora = T0 + 8 * MS_POR_DIA;
+
+    // 1) Directo, para ver el error exacto de validación si lo hay.
+    await modelo
+      .generar({ tarea: 'lectura', sistema: sistemaDeLectura(), usuario: usuarioParaLectura(nucleoDe(repo), G), esquema: EsquemaLectura, limiteTokensSalida: 400, formatoJson: FORMATO_LECTURA })
+      .catch(() => undefined);
+    // 2) El camino real de la app.
+    const hechas = await leerMundo({ reloj: { ahora: () => new Date(ahora) }, modelo, cuota: new CuotaEnMemoria() }, repo, huellaSha256, mundoDe(UID), ahora);
+    console.log(modelo.informe());
+    expect(modelo.llamadas.filter((l) => l.error)).toEqual([]);
+    expect(hechas).toBe(1);
+  });
+});
