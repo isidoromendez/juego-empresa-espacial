@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { AvisoDePrivacidad } from './AvisoDePrivacidad.js';
 import { entrarConGoogle } from './sesion.js';
 
 /** Códigos de Firebase Auth que no son un error para el jugador (cerró la ventana). */
@@ -32,6 +33,7 @@ export function Ingreso({ aviso }: { aviso: string | null }) {
         <button type="button" className="boton" onClick={entrar} disabled={entrando}>
           {entrando ? 'Entrando…' : 'Entrar con Google'}
         </button>
+        <AvisoDePrivacidad abierto />
         {(error ?? aviso) && (
           <p className="error" role="alert">
             {error ?? aviso}

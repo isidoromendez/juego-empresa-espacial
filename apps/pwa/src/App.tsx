@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useEnLinea } from './conexion.js';
+import { AvisoDePrivacidad } from './AvisoDePrivacidad.js';
 import { Canales } from './Canales.js';
 import { Diagnostico } from './Diagnostico.js';
 import { Equipo } from './Equipo.js';
@@ -53,6 +54,7 @@ function Consola({ uid }: { uid: string }) {
             {pestana.id === 'operaciones' ? <Partida uid={uid} /> : pestana.id === 'equipo' ? <Equipo uid={uid} /> : pestana.id === 'canales' ? <Canales uid={uid} /> : pestana.id === 'hoy' ? <Hoy uid={uid} irA={setActiva} abrirDiagnostico={() => setDiagnostico(true)} /> : null}
           </>
         )}
+        <AvisoDePrivacidad />
       </main>
 
       <nav className="pestanas" role="tablist" aria-label="Secciones">
