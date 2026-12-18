@@ -5,7 +5,7 @@ const PAGINA = 400;
 const RONDAS_MAXIMAS = 25;
 
 /**
- * Borra lo viejo de `mundos/{m}/salida` (solo lo ya despachado, por `creadoEn`) y de `mundos/{m}/anexos` (por `enMs`).
+ * Borra lo viejo de `mundos/{m}/salida` (solo lo ya despachado, por `creadoEn`) de `mundos/{m}/anexos` (por `enMs`) y de `mundos/{m}/comandos` (por `procesadoEn`).
  * Consulta por un solo campo para no necesitar índices compuestos; el filtro de `despachado` se hace acá.
  */
 export class LimpiezaFirestore implements Limpieza {
@@ -26,13 +26,15 @@ export class LimpiezaFirestore implements Limpieza {
     return borrados;
   }
 
-  async limpiar(corteSalidaMs: number, corteAnexosMs: number): Promise<ResumenDeLimpieza> {
+  async limpiar(cortes: { readonly salidaMs: number; readonly anexosMs: number; readonly comandosMs: number }): Promise<ResumenDeLimpieza> {
     let salida = 0;
     let anexos = 0;
+    let comandos = 0;
     for (const m of await this.db.collection('mundos').listDocuments()) {
-      salida += await this.borrarViejos(`mundos/${m.id}/salida`, 'creadoEn', corteSalidaMs, (d) => d.get('despachado') === true);
-      anexos += await this.borrarViejos(`mundos/${m.id}/anexos`, 'enMs', corteAnexosMs);
+      salida += await this.borrarViejos(`mundos/${m.id}/salida`, 'creadoEn', cortes.salidaMs, (d) => d.get('despachado') === true);
+      anexos += await this.borrarViejos(`mundos/${m.id}/anexos`, 'enMs', cortes.anexosMs);
+      comandos += await this.borrarViejos(`mundos/${m.id}/comandos`, 'procesadoEn', cortes.comandosMs);
     }
-    return { salida, anexos };
+    return { salida, anexos, comandos };
   }
 }
