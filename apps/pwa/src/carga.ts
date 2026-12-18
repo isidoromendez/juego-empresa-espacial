@@ -18,10 +18,12 @@ export const LINEAS_DE_CARGA: readonly string[] = [
 
 /** Antes de esto no se dibuja nada: una carga rápida no muestra un destello de consola. */
 export const RETARDO_INICIAL_MS = 250;
-/** Cada cuánto aparece la línea siguiente (10 líneas, unos 9 segundos). */
-export const CADA_LINEA_MS = 900;
+/** Tiempo total en que se sueltan todas las líneas (Isidoro: unos 8 segundos); la pausa entre línea y línea sale de repartirlo. */
+export const TOTAL_DE_LINEAS_MS = 8000;
+/** Cada cuánto aparece la línea siguiente. */
+export const CADA_LINEA_MS = TOTAL_DE_LINEAS_MS / LINEAS_DE_CARGA.length;
 /** Cuando se acabaron las líneas y sigue sin cargar, se espera la señal; pasado este tiempo, se avisa y se ofrece reintentar. */
-export const AVISO_DE_DEMORA_MS = 14_000;
+export const AVISO_DE_DEMORA_MS = 12_000;
 
 export interface VistaDeCarga {
   /** Cuántas líneas se muestran (las primeras N). La última todavía está "en curso". */

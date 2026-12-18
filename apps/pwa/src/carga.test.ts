@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { AVISO_DE_DEMORA_MS, CADA_LINEA_MS, LINEAS_DE_CARGA, RETARDO_INICIAL_MS, vistaDeCarga } from './carga.js';
+import { AVISO_DE_DEMORA_MS, CADA_LINEA_MS, LINEAS_DE_CARGA, RETARDO_INICIAL_MS, TOTAL_DE_LINEAS_MS, vistaDeCarga } from './carga.js';
 import { conUnReintento } from './reintento.js';
 
 describe('pantalla de carga', () => {
@@ -14,10 +14,12 @@ describe('pantalla de carga', () => {
     expect(vistaDeCarga(RETARDO_INICIAL_MS + 3 * CADA_LINEA_MS).lineas).toBe(4);
   });
 
-  it('dura unos 9 o 10 segundos antes de quedarse esperando, y después avisa que tarda', () => {
+  it('reparte todas las líneas en 8 segundos, después queda esperando y por último avisa que tarda', () => {
     const todas = vistaDeCarga(RETARDO_INICIAL_MS + (LINEAS_DE_CARGA.length - 1) * CADA_LINEA_MS);
     expect(todas.lineas).toBe(LINEAS_DE_CARGA.length);
     expect(todas.esperando).toBe(false);
+    expect(CADA_LINEA_MS * LINEAS_DE_CARGA.length).toBe(TOTAL_DE_LINEAS_MS);
+    expect(RETARDO_INICIAL_MS + TOTAL_DE_LINEAS_MS).toBeLessThan(AVISO_DE_DEMORA_MS);
     expect(vistaDeCarga(RETARDO_INICIAL_MS + LINEAS_DE_CARGA.length * CADA_LINEA_MS).esperando).toBe(true);
     expect(vistaDeCarga(AVISO_DE_DEMORA_MS - 1).tarda).toBe(false);
     expect(vistaDeCarga(AVISO_DE_DEMORA_MS).tarda).toBe(true);
