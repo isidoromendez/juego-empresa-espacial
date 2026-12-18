@@ -160,7 +160,7 @@ describe('la escala de prioridades', () => {
   it('una emergencia sale aunque ya se haya llegado al tope del día', async () => {
     const { deps, notificador, bandeja, registro } = armar();
     registro.enviadosHoy = TOPE_DE_AVISOS_POR_DIA;
-    bandeja.agregar('consulta-de-miembro', { nombre: 'Tomás Aguirre', prioridad: 'emergencia', emergenciaPor: 'caja-en-cero' });
+    bandeja.agregar('consulta-de-miembro', { nombre: 'Tomás Aguirre', prioridad: 'emergencia', emergenciaPor: 'nave-en-peligro' });
     expect((await despacharCola(deps, 'm-u1', TARDE)).resultado).toBe('enviado');
     expect(notificador.enviados).toHaveLength(1);
   });
