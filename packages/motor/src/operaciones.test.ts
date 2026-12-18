@@ -4,8 +4,9 @@ import { conMemoria, type DatoDeMemoria } from './memoria.js';
 import { avanzarMundo } from './mundo.js';
 import type { Nucleo, Pedido } from './nucleo.js';
 import { crearPartida } from './partida.js';
-import { aceptarPedido, DESCARGA_MS, origenDe, pedidosDe, REVISION_DE_PEDIDO } from './pedidos.js';
+import { aceptarPedido, DESCARGA_MS, origenDe, PEDIDO_VENCE, pedidosDe, REVISION_DE_PEDIDO } from './pedidos.js';
 import { PARTE_DEL_MIEMBRO } from './operaciones.js';
+import { contadorDe, historialDe } from './historial.js';
 
 const HORA = 3_600_000;
 const T0 = Date.parse('2026-12-12T00:00:00Z');
@@ -141,6 +142,45 @@ describe('el gerente de operaciones y las naves en la Luna', () => {
     const fin = avanzarMundo(r.nucleo, llegadaMs + HORA + 90 * HORA);
     expect(pedidosDe(fin.nucleo.mundo)['ped-vuelta']!.estado).toBe('entregado');
     expect(fin.salidas.some((x) => x.tipo === 'nave-de-regreso')).toBe(false); // nunca volvió vacía (y después puede haber salido con otra carga)
+  });
+});
+
+describe('lo que le pasa al gerente queda en su historial', () => {
+  const historial = (n: Nucleo) => historialDe(n.mundo, GERENTE);
+
+  it('un pedido que aceptó él y se entrega es un acierto suyo con ese cliente, y su confianza sube', () => {
+    const n = conPedidoRevisado(conGerente({}, { autonomia: 'decide-solo' }), {}, T0 + HORA);
+    const antes = n.mundo.personas[GERENTE]!.relaciones['e-jugador']!.confianza;
+    const aceptado = avanzarMundo(n, T0 + 2 * HORA).nucleo;
+    expect(pedidosDe(aceptado.mundo)['ped-x']!.decididoPor).toBe(GERENTE);
+    expect(contadorDe(historial(aceptado), 'acierto', 'pedidos')).toBe(0); // todavía no llegó
+    const llegada = pedidosDe(aceptado.mundo)['ped-x']!.llegadaMs!;
+    const fin = avanzarMundo(aceptado, llegada + HORA).nucleo;
+    expect(pedidosDe(fin.mundo)['ped-x']!.estado).toBe('entregado');
+    expect(contadorDe(historial(fin), 'acierto', 'pedidos', 'e-selene')).toBe(1);
+    expect(fin.mundo.personas[GERENTE]!.relaciones['e-jugador']!.confianza).toBeGreaterThan(antes);
+  });
+
+  it('un pedido que aceptó el dueño no le suma nada al gerente', () => {
+    const n = conGerente({}, { autonomia: 'consulta-siempre' });
+    const pedido: Pedido = { id: 'ped-d', empresaId: 'e-jugador', clienteId: 'e-selene', cliente: 'Selene', carga: 'Repuestos', kg: 300, origen: 'tierra', destino: 'luna', pago: 39_000, venceMs: T0 + 40 * HORA, estado: 'abierto' };
+    const con = { ...n, mundo: { ...n.mundo, pedidos: { ...pedidosDe(n.mundo), [pedido.id]: pedido } } };
+    const naveLibre = Object.values(con.mundo.activos).find((a) => a.empresaId === 'e-jugador')!.id;
+    const piloto = Object.values(con.mundo.personas).find((x) => x.empresaId === 'e-jugador' && x.puesto === 'Piloto')!.id;
+    const { nucleo } = aceptarPedido(con, 'e-jugador', 'ped-d', naveLibre, piloto, T0 + HORA);
+    expect(pedidosDe(nucleo.mundo)['ped-d']!.decididoPor).toBeUndefined();
+    const fin = avanzarMundo(nucleo, pedidosDe(nucleo.mundo)['ped-d']!.llegadaMs! + HORA).nucleo;
+    expect(pedidosDe(fin.mundo)['ped-d']!.estado).toBe('entregado');
+    expect(contadorDe(historial(fin), 'acierto', 'pedidos')).toBe(0);
+  });
+
+  it('un pedido que vence abierto se anota como dudoso y no mueve la confianza', () => {
+    const n = agendar(conPedidoRevisado(conGerente({}, { autonomia: 'consulta-siempre' }), { venceMs: T0 + 5 * HORA }, T0 + HORA), [{ en: T0 + 5 * HORA, tipo: PEDIDO_VENCE, datos: { pedidoId: 'ped-x' } }]);
+    const antes = n.mundo.personas[GERENTE]!.relaciones['e-jugador']!.confianza;
+    const fin = avanzarMundo(n, T0 + 6 * HORA).nucleo;
+    expect(pedidosDe(fin.mundo)['ped-x']!.estado).toBe('vencido');
+    expect(contadorDe(historial(fin), 'dudoso', 'pedidos', 'e-selene')).toBe(1);
+    expect(fin.mundo.personas[GERENTE]!.relaciones['e-jugador']!.confianza).toBe(antes);
   });
 });
 

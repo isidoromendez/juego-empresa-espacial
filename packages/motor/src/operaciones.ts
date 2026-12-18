@@ -68,7 +68,9 @@ export const manejadorRevisionDePedido: Manejador<DatosMundo> = ({ mundo, evento
   try {
     const r = iniciarViaje(mundo, d.azar, pedido.empresaId, pedidoId, con.activoId, con.pilotoId, evento.en);
     const salidas: Salida[] = [{ tipo: 'resolvio-un-miembro', datos: { empresaId: pedido.empresaId, ...quien(gerente), que: 'acepto-pedido', pedidoId, activoId: con.activoId, prioridad: 'informativo' } }];
-    return { mundo: r.mundo, azar: r.azar, nuevos: [...r.nuevos], salidas };
+    const pedidos = r.mundo.pedidos ?? {};
+    const conDecisor: DatosMundo = { ...r.mundo, pedidos: { ...pedidos, [pedidoId]: { ...pedidos[pedidoId]!, decididoPor: gerente.id } } }; // de ahí sale a quién se le anota el resultado
+    return { mundo: conDecisor, azar: r.azar, nuevos: [...r.nuevos], salidas };
   } catch (e) {
     if (e instanceof PedidoInvalido) return { mundo, azar: d.azar }; // no se pudo: queda abierto para el dueño
     throw e;

@@ -20,6 +20,7 @@ import { NOMBRE_DEL_SITIO, type Sitio } from './lugares.js';
 import type { Activo, DatosMundo, Nucleo, Pedido } from './nucleo.js';
 import { sortearEventoDeViaje } from './eventosDeViaje.js';
 import { demoraDeRevisionMs, gerenteDe } from './gerencia.js';
+import { registrarHecho } from './resultados.js';
 import { rutaEntre, sitioDeActivo, UBICACION_DEL_SITIO } from './rutas.js';
 import { ubicacionEnTrayectoria } from './trayectoria.js';
 
@@ -162,7 +163,10 @@ export const manejadorPedidoVence: Manejador<DatosMundo> = ({ mundo, evento, aza
   const { pedidoId } = evento.datos as { pedidoId: string };
   const p = pedidosDe(mundo)[pedidoId];
   if (!p || p.estado !== 'abierto') return { mundo, azar };
-  return { mundo: { ...mundo, pedidos: { ...pedidosDe(mundo), [pedidoId]: { ...p, estado: 'vencido' } } }, azar };
+  const vencido: DatosMundo = { ...mundo, pedidos: { ...pedidosDe(mundo), [pedidoId]: { ...p, estado: 'vencido' } } };
+  // Que venza no dice de quién fue la falta (sin nave libre, sin respuesta del dueño…): se anota como dudoso y no mueve la confianza.
+  const gerente = mundo.fase === 'induccion' ? undefined : gerenteDe(mundo, p.empresaId);
+  return { mundo: gerente ? registrarHecho(vencido, gerente.id, { enMs: evento.en, clase: 'dudoso', area: 'pedidos', sujeto: p.clienteId }) : vencido, azar };
 };
 
 /**
@@ -265,13 +269,15 @@ export const manejadorLlegadaDePedido: Manejador<DatosMundo> = ({ mundo, evento,
     p.destino === 'luna'
       ? { ...nave, estado: 'en-luna', ubicacion: UBICACION_DEL_SITIO.luna, trayectoria: null }
       : { ...sinPiloto, estado: 'en-tierra', ubicacion: UBICACION_DEL_SITIO.tierra, trayectoria: null };
+  const entregado: DatosMundo = {
+    ...mundo,
+    pedidos: { ...pedidosDe(mundo), [pedidoId]: { ...p, estado: 'entregado' } },
+    activos: { ...mundo.activos, [nave.id]: llegada },
+    empresas: { ...mundo.empresas, [p.empresaId]: { ...empresa, finanzas: cobro.finanzas } },
+  };
+  // Si lo aceptó un miembro y llegó y se cobró, es un acierto claro suyo. (No mide la ganancia: el motor todavía no calcula el costo de cada pedido.)
   return {
-    mundo: {
-      ...mundo,
-      pedidos: { ...pedidosDe(mundo), [pedidoId]: { ...p, estado: 'entregado' } },
-      activos: { ...mundo.activos, [nave.id]: llegada },
-      empresas: { ...mundo.empresas, [p.empresaId]: { ...empresa, finanzas: cobro.finanzas } },
-    },
+    mundo: p.decididoPor ? registrarHecho(entregado, p.decididoPor, { enMs: evento.en, clase: 'acierto', area: 'pedidos', sujeto: p.clienteId }) : entregado,
     azar,
     nuevos: p.destino === 'luna' ? [{ en: evento.en + DESCARGA_MS, tipo: DECISION_DE_NAVE, datos: { activoId: nave.id, desdeMs: evento.en + DESCARGA_MS } }] : [],
     salidas,
