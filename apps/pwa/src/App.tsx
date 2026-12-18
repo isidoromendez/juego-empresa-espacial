@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Cargando } from './Cargando.js';
 import { useEnLinea } from './conexion.js';
 import { Ajustes } from './Ajustes.js';
 import { pantallaDeLaDireccion, type PantallaDeAjustes } from './ajustes.js';
@@ -12,13 +13,30 @@ import { Partida } from './Partida.js';
 import { Hoy } from './Hoy.js';
 import { PESTANAS, pestanaDeLaDireccion, type PestanaId } from './pestanas.js';
 import { usePonerAlDia } from './ponerAlDia.js';
-import { useSesion } from './sesion.js';
+import { salir, useSesion } from './sesion.js';
 import { useNombreDeEmpresa } from './useNombreDeEmpresa.js';
 
 export function App() {
-  const { estado, error } = useSesion();
-  if (estado.tipo === 'cargando') return <div className="consola" aria-busy="true" />;
+  const { estado, error, reintentarPerfil } = useSesion();
+  if (estado.tipo === 'cargando') return <Cargando />;
   if (estado.tipo === 'sin-sesion') return <Ingreso aviso={error} />;
+  if (estado.tipo === 'sin-perfil') {
+    return (
+      <div className="consola carga" role="alert">
+        <div className="carga-texto">
+          <span className="carga-marca">Light Delay</span>
+          <p className="carga-demora">No pudimos preparar tu cuenta.</p>
+          <p>Es probable que sea la señal. Tu sesión sigue abierta.</p>
+          <button type="button" className="carga-reintentar" onClick={reintentarPerfil}>
+            Reintentar
+          </button>{' '}
+          <button type="button" className="carga-reintentar" onClick={() => void salir()}>
+            Salir
+          </button>
+        </div>
+      </div>
+    );
+  }
   return <Consola uid={estado.usuario.uid} />;
 }
 

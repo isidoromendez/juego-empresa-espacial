@@ -206,3 +206,16 @@ body {
 .temas .opcion-titulo { font-size: 1rem; }
 .muestra { display: flex; gap: 4px; }
 .muestra span { width: 24px; height: 12px; border: 1px solid var(--linea); }
+
+/* Pantalla de carga: consola que suelta líneas de a poco (carga.ts). */
+.carga { justify-content: flex-start; }
+.carga-texto { padding: 22px 18px; font-family: var(--numeros); font-size: 0.78rem; line-height: 1.8; color: var(--gris); }
+.carga-texto p { margin: 0; }
+.carga-marca { display: block; margin-bottom: 10px; font-family: var(--titulos); font-weight: 600; font-size: 1.15rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--texto); }
+.carga-flecha { color: var(--ambar); }
+.carga-ok { color: var(--ambar); }
+.carga-demora { margin-top: 12px; color: var(--aviso-texto); }
+.carga-reintentar { margin-top: 12px; padding: 8px 14px; background: transparent; color: var(--ambar); border: 1px solid var(--ambar); font: inherit; cursor: pointer; }
+.carga-cursor { display: inline-block; width: 0.55em; height: 1em; margin-top: 4px; background: var(--ambar); vertical-align: -0.15em; animation: carga-parpadeo 1s steps(1) infinite; }
+@keyframes carga-parpadeo { 50% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .carga-cursor { animation: none; } }

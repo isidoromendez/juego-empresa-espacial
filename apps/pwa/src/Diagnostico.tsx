@@ -1,6 +1,7 @@
 import { collection, limit, onSnapshot, query } from 'firebase/firestore';
 import { useEffect, useState } from 'react';
 import { ejecutar } from './api.js';
+import { tiemposDeArranque } from './arranque.js';
 import { type UsoDelDia, resumir, textoDeCosto, usoDeDocumento } from './costoIA.js';
 import { enLinea } from './conexion.js';
 import { textoDeError } from './errores.js';
@@ -43,6 +44,22 @@ function CostoDeIA({ uid }: { uid: string }) {
         </>
       )}
       <p className="vacio">El precio es una estimación de la tarifa del modelo; la cuenta real está en la facturación de Google Cloud.</p>
+    </section>
+  );
+}
+
+/** Cuánto tardó cada paso del arranque (para entender una primera carga lenta). */
+function TiemposDeArranque() {
+  const t = tiemposDeArranque();
+  if (t.length === 0) return null;
+  return (
+    <section className="bloque" aria-label="Arranque">
+      <h3 className="subtitulo">Arranque de esta carga</h3>
+      <ul className="lista">
+        {t.map((x) => (
+          <li key={x.paso}>{x.paso}: {x.ms} ms</li>
+        ))}
+      </ul>
     </section>
   );
 }
@@ -106,6 +123,7 @@ export function Diagnostico({ uid }: { uid: string }) {
       </button>
       <pre className="diagnostico">{salida}</pre>
       <ProbarPush />
+      <TiemposDeArranque />
       <CostoDeIA uid={uid} />
     </>
   );
