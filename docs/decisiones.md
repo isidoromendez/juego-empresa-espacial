@@ -402,3 +402,7 @@ Implementa lo decidido el 18/12: cuando un miembro encuentra algo que ninguna fa
 - **Quién escribe.** Solo el servidor (las reglas de Firestore niegan todo desde la app, con su prueba). Se anota después de aplicar la lectura y es una estadística: si falla, la lectura no se rompe. Los casos viajan en la respuesta guardada de la lectura, así que una repetición vuelve a anotarlos sin duplicar (cada mundo cuenta una vez).
 - **Qué sigue.** Mirar la bandeja a mano y decidir qué casos merecen una familia nueva (la regla de oro del catálogo: una pieza nueva entra solo si sirve a varias familias).
 - **Aviso de privacidad (decidido por Isidoro, 18/12):** es solo un aviso, sin casilla ni forma de rechazarlo. Tiene que dejar claro que no se toma ningún dato personal, que es solo para ampliar las capacidades del juego y, especialmente, para detectar situaciones no contempladas. Está en la pantalla de ingreso (abierto) y al pie de la consola (plegable); el texto está en `apps/pwa/src/privacidad.ts`. La redacción es propuesta mía: si querés cambiar palabras, se cambia ahí.
+
+## Balance de la economía (18/12/2026)
+
+- **Decidido por Isidoro:** por ahora la economía queda como está, a sabiendas de que está desbalanceada (con una nave y el dueño ausente la caja sube ~10.000 cr por día). Falta crear otros elementos del juego antes de balancearla, así que no se toca todavía. Los números de la simulación están en [preguntas-abiertas.md](preguntas-abiertas.md).
