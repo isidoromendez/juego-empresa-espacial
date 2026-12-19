@@ -99,6 +99,24 @@ export type EntradaDeCrear = z.infer<typeof EntradaDeCrear>;
 export const SalidaDeCrear = z.object({ personaId: Id });
 export type SalidaDeCrear = z.infer<typeof SalidaDeCrear>;
 
+/**
+ * El juego avisa que hay una persona en su mundo: el proveedor la crea si todavía no la tiene (con rasgos y defectos
+ * propios, sorteados por él, salvo que el juego traiga fijos a un personaje de contenido a mano) y, si se indica con
+ * quién trata, le abre esa relación. Repetirla no cambia nada.
+ */
+export const EntradaDeAlta = z.object({
+  identidad: Identidad,
+  personaId: Id,
+  nombre: z.string().min(1).max(80),
+  /** Solo para personajes de contenido a mano: rasgos y defectos fijos. Si falta, los sortea el proveedor. */
+  rasgos: z.object({ cautela: z.number().min(0).max(1), ambicion: z.number().min(0).max(1), empatia: z.number().min(0).max(1), disciplina: z.number().min(0).max(1) }).optional(),
+  defectos: z.array(z.string().max(40)).max(6).optional(),
+  /** Con qué dueño o empresa empieza a tratar (relación inicial). */
+  trataCon: Id.optional(),
+  ahoraMs: InstanteMs,
+});
+export type EntradaDeAlta = z.infer<typeof EntradaDeAlta>;
+
 export const EntradaDeConsultar = z.object({ identidad: Identidad, personaId: Id, /** Con qué dueño se cuenta la relación. */ conId: Id.optional() });
 export type EntradaDeConsultar = z.infer<typeof EntradaDeConsultar>;
 

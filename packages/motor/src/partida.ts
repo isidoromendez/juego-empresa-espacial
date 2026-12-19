@@ -10,8 +10,8 @@ import type { Ubicacion } from './espacio.js';
 import { type Ecosistema, ecosistemaPorDefecto } from './ecosistema.js';
 import { BASE_SELENE, PUERTO_ESPACIAL } from './lugares.js';
 import { asegurarAgenda } from './mundo.js';
-import { type DatosMundo, type Empresa, type Nucleo, type Persona, RRHH_DEL_JUGADOR, crearNucleoVacio, nuevaEmpresa } from './nucleo.js';
-import { RELACION_INICIAL, generarDefectos, generarRasgos, siguienteMatricula } from '@light-delay/personas';
+import { type AltaPendiente, type DatosMundo, type Empresa, type Nucleo, type Persona, RRHH_DEL_JUGADOR, crearNucleoVacio, nuevaEmpresa } from './nucleo.js';
+import { siguienteMatricula } from './matricula.js';
 
 export interface ParametrosPartida {
   readonly semilla: number;
@@ -53,23 +53,13 @@ const SIMULADAS: readonly { readonly empresa: Omit<Empresa, 'finanzas'>; readonl
 export const EMPRESA_DEL_JUGADOR = 'e-jugador';
 
 export function crearPartida(p: ParametrosPartida): Nucleo {
-  let azar = crearNucleoVacio(p.semilla, p.ahoraMs).azar;
+  const azar = crearNucleoVacio(p.semilla, p.ahoraMs).azar;
   const personas: Record<string, Persona> = {};
 
+  const altas: AltaPendiente[] = [];
   const nuevaPersona = (s: Semilla, empresaId: string): Persona => {
-    const r = generarRasgos(azar);
-    const d = generarDefectos(r.azar);
-    azar = d.azar;
-    return {
-      id: s.id,
-      nombre: s.nombre,
-      puesto: s.puesto,
-      empresaId,
-      ubicacion: s.ubicacion ?? KOUROU,
-      rasgos: r.rasgos,
-      defectos: d.defectos,
-      relaciones: { [empresaId]: RELACION_INICIAL },
-    };
+    altas.push({ personaId: s.id, nombre: s.nombre, trataCon: empresaId });
+    return { id: s.id, nombre: s.nombre, puesto: s.puesto, empresaId, ubicacion: s.ubicacion ?? KOUROU };
   };
 
   const base = nuevaEmpresa(EMPRESA_DEL_JUGADOR, p.nombreEmpresa, p.rubro, p.duenoUid);
@@ -88,16 +78,8 @@ export function crearPartida(p: ParametrosPartida): Nucleo {
   if (!p.induccion) personas[PERSONA_DEL_JUGADOR.id] = nuevaPersona(PERSONA_DEL_JUGADOR, EMPRESA_DEL_JUGADOR);
   personas[GERENTE_DEL_JUGADOR.id] = nuevaPersona(GERENTE_DEL_JUGADOR, EMPRESA_DEL_JUGADOR);
   // Marina Soler: sus rasgos son fijos (el informe depende de lo buena que sea en su trabajo).
-  personas[RRHH_DEL_JUGADOR.id] = {
-    id: RRHH_DEL_JUGADOR.id,
-    nombre: RRHH_DEL_JUGADOR.nombre,
-    puesto: RRHH_DEL_JUGADOR.puesto,
-    empresaId: EMPRESA_DEL_JUGADOR,
-    ubicacion: KOUROU,
-    rasgos: RRHH_DEL_JUGADOR.rasgos,
-    defectos: [],
-    relaciones: { [EMPRESA_DEL_JUGADOR]: RELACION_INICIAL },
-  };
+  personas[RRHH_DEL_JUGADOR.id] = { id: RRHH_DEL_JUGADOR.id, nombre: RRHH_DEL_JUGADOR.nombre, puesto: RRHH_DEL_JUGADOR.puesto, empresaId: EMPRESA_DEL_JUGADOR, ubicacion: KOUROU };
+  altas.push({ personaId: RRHH_DEL_JUGADOR.id, nombre: RRHH_DEL_JUGADOR.nombre, rasgos: RRHH_DEL_JUGADOR.rasgos, defectos: [], trataCon: EMPRESA_DEL_JUGADOR });
 
   const ecoNombres = p.ecosistema ?? ecosistemaPorDefecto(p.semilla);
   const empresas: Record<string, Empresa> = {
@@ -126,6 +108,7 @@ export function crearPartida(p: ParametrosPartida): Nucleo {
       },
     },
     contadorMatriculas: mat.contador,
+    altasPendientes: altas,
     ...(p.induccion ? { fase: 'induccion' as const } : {}),
   };
   const inicial: Estado<DatosMundo> = crearNucleoVacio(p.semilla, p.ahoraMs);

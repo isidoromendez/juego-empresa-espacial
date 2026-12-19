@@ -25,6 +25,8 @@ export const MAX_LARGO_DE_ARGUMENTOS = 2000;
 export const MAX_HECHOS_POR_EVOLUCION = 50;
 /** Cuántos hechos del mundo esperan, como máximo, a que se los lleve al historial de cada persona (el resto se descarta, el más viejo primero). */
 export const MAX_HECHOS_PENDIENTES = 100;
+/** Cuántas altas de personas (nuevas, o relaciones nuevas) pueden esperar en el mundo hasta que se lleven al proveedor. */
+export const MAX_ALTAS_PENDIENTES = 100;
 /** Cuánto se guarda el registro de despertares y de acciones propuestas, para auditar. */
 export const GUARDAR_REGISTRO_DE_DESPERTARES_DIAS = 30;
 /** Cuánto se guarda la clave de idempotencia de un despertar. */

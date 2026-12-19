@@ -25,7 +25,6 @@ describe('crearPartida', () => {
 
   it('es determinístico: misma entrada, mismo mundo', () => {
     expect(crearPartida(P)).toEqual(crearPartida(P));
-    expect(crearPartida({ ...P, semilla: 8 }).mundo.personas['p-piloto']!.rasgos).not.toEqual(crearPartida(P).mundo.personas['p-piloto']!.rasgos);
   });
 
   it('el rubro es libre', () => {
@@ -52,14 +51,39 @@ describe('Tomás Aguirre en el equipo', () => {
       ...n,
       mundo: {
         ...n.mundo,
-        personas: { ...n.mundo.personas, 'p-orbital': { ...n.mundo.personas['p-orbital']!, empresaId: 'e-orbital', relaciones: { 'e-orbital': { confianza: 0.1, lealtad: 0.3, roces: 0 } } } },
+        personas: { ...n.mundo.personas, 'p-orbital': { ...n.mundo.personas['p-orbital']!, empresaId: 'e-orbital', rasgos: { cautela: 0.5, ambicion: 0.5, empatia: 0.5, disciplina: 0.5 }, defectos: [], relaciones: { 'e-orbital': { confianza: 0.1, lealtad: 0.3, roces: 0 } } } },
         empresas: { ...n.mundo.empresas, 'e-jugador': { ...e, finanzas: { ...e.finanzas, sueldos: e.finanzas.sueldos.filter((s) => s.id !== 'p-orbital') } } },
       },
     };
     const r = migrar({ version: 3, nucleo: JSON.parse(JSON.stringify(viejo)) as unknown });
     expect(r.mundo.personas['p-orbital']!.empresaId).toBe('e-jugador');
     expect(r.mundo.empresas['e-jugador']!.finanzas.sueldos.filter((s) => s.id === 'p-orbital')).toHaveLength(1);
-    expect(r.mundo.personas['p-orbital']!.relaciones['e-orbital']).toBeDefined();
+    // Lo que traía de rasgos y relaciones pasa a ser pedido de alta (v4 → v5): el proveedor decide si ya la tiene.
+    expect(JSON.stringify(r.mundo)).not.toMatch(/"rasgos":\{"cautela".*"personas"/);
+    expect(r.mundo.altasPendientes?.filter((a) => a.personaId === 'p-orbital').map((a) => a.trataCon).sort()).toEqual(['e-jugador', 'e-orbital']);
+  });
+});
+
+describe('las personas las crea el proveedor', () => {
+  it('la partida no sortea rasgos ni relaciones: pide altas, con rasgos fijos solo para Marina', () => {
+    const n = crearPartida({ semilla: 3, ahoraMs: Date.parse('2026-12-12T00:00:00Z'), duenoUid: 'u', nombreEmpresa: 'X', rubro: 'y' });
+    for (const p of Object.values(n.mundo.personas)) {
+      expect(p).not.toHaveProperty('rasgos');
+      expect(p).not.toHaveProperty('defectos');
+      expect(p).not.toHaveProperty('relaciones');
+    }
+    const altas = n.mundo.altasPendientes ?? [];
+    expect(altas.map((a) => a.personaId).sort()).toEqual(Object.keys(n.mundo.personas).sort());
+    expect(altas.filter((a) => a.rasgos).map((a) => a.personaId)).toEqual(['p-rrhh']);
+  });
+
+  it('la migración 4 → 5 saca rasgos, defectos, relaciones, memorias e historiales y los deja como altas pendientes', () => {
+    const viejo = { version: 4, nucleo: { mundo: { personas: { 'p-x': { id: 'p-x', nombre: 'X', rasgos: { cautela: 0.1, ambicion: 0.2, empatia: 0.3, disciplina: 0.4 }, defectos: ['impuntual'], relaciones: { 'e-jugador': { confianza: 0.1, lealtad: 0.3, roces: 0 } } } }, memorias: { 'p-x': {} }, historiales: { 'p-x': {} } }, agenda: [] } };
+    const r = migrar(viejo);
+    expect(r.mundo.personas['p-x']).toEqual({ id: 'p-x', nombre: 'X' });
+    expect(r.mundo).not.toHaveProperty('memorias');
+    expect(r.mundo).not.toHaveProperty('historiales');
+    expect(r.mundo.altasPendientes).toEqual([{ personaId: 'p-x', nombre: 'X', rasgos: { cautela: 0.1, ambicion: 0.2, empatia: 0.3, disciplina: 0.4 }, defectos: ['impuntual'], trataCon: 'e-jugador' }]);
   });
 });
 

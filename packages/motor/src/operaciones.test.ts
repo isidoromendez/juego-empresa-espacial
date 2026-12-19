@@ -19,10 +19,10 @@ const GERENTE = 'p-orbital';
 const criterio = (estructura: Record<string, unknown>): DatoDeMemoria => ({ id: 'c', clase: 'criterio', texto: 'lo que dijo el dueño', estructura, origen: 'dueno-en-chat', desdeMs: T0 });
 
 /** La empresa con su gerente de operaciones, con los rasgos y el criterio que se le den. */
-function conGerente(rasgos: Partial<Nucleo['mundo']['personas'][string]['rasgos']>, estructura?: Record<string, unknown>): Nucleo {
+function conGerente(_sinUso: Record<string, never>, estructura?: Record<string, unknown>): Nucleo {
   const base = crearPartida({ semilla: 1, ahoraMs: T0, duenoUid: 'u1', nombreEmpresa: 'X', rubro: 'y' });
   const g = base.mundo.personas[GERENTE]!;
-  const mundo = { ...base.mundo, personas: { ...base.mundo.personas, [GERENTE]: { ...g, rasgos: { ...g.rasgos, ...rasgos } } } };
+  const mundo = { ...base.mundo, personas: { ...base.mundo.personas, [GERENTE]: g } };
   return { ...base, mundo: estructura ? conMemoria(mundo, { personaId: GERENTE, datos: [criterio(estructura)] }) : mundo };
 }
 
@@ -196,7 +196,6 @@ describe('lo que le pasa al gerente queda en su historial', () => {
 
   it('un pedido que aceptó él y se entrega es un acierto suyo con ese cliente (la confianza no la mueve el motor)', () => {
     const n = despertado(conGerente({}));
-    const antes = n.mundo.personas[GERENTE]!.relaciones['e-jugador']!.confianza;
     const aceptado = aplicarDecisionDelGerente(n, 'ped-x', GERENTE, { decision: 'aceptar' }, T0 + 2 * HORA).nucleo;
     expect(pedidosDe(aceptado.mundo)['ped-x']!.decididoPor).toBe(GERENTE);
     expect(contadorDe(historial(aceptado), 'acierto', 'pedidos')).toBe(0); // todavía no llegó
@@ -204,7 +203,6 @@ describe('lo que le pasa al gerente queda en su historial', () => {
     const fin = avanzarMundo(aceptado, llegada + HORA).nucleo;
     expect(pedidosDe(fin.mundo)['ped-x']!.estado).toBe('entregado');
     expect(contadorDe(historial(fin), 'acierto', 'pedidos', 'e-selene')).toBe(1);
-    expect(fin.mundo.personas[GERENTE]!.relaciones['e-jugador']!.confianza).toBe(antes);
   });
 
   it('un pedido que aceptó el dueño no le suma nada al gerente', () => {
@@ -223,11 +221,9 @@ describe('lo que le pasa al gerente queda en su historial', () => {
   it('un pedido que vence abierto se anota como dudoso y no mueve la confianza', () => {
     const consultado = aplicarDecisionDelGerente(despertado(conGerente({}), { venceMs: T0 + 5 * HORA }), 'ped-x', GERENTE, { decision: 'consultar' }, T0 + 2 * HORA).nucleo;
     const n = agendar(consultado, [{ en: T0 + 5 * HORA, tipo: PEDIDO_VENCE, datos: { pedidoId: 'ped-x' } }]);
-    const antes = n.mundo.personas[GERENTE]!.relaciones['e-jugador']!.confianza;
     const fin = avanzarMundo(n, T0 + 6 * HORA).nucleo;
     expect(pedidosDe(fin.mundo)['ped-x']!.estado).toBe('vencido');
     expect(contadorDe(historial(fin), 'dudoso', 'pedidos', 'e-selene')).toBe(1);
-    expect(fin.mundo.personas[GERENTE]!.relaciones['e-jugador']!.confianza).toBe(antes);
   });
 
   it('un pedido que vence sin que nadie haya decidido nada (sin nave libre) no es un hecho de nadie', () => {

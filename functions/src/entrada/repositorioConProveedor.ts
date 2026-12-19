@@ -1,32 +1,30 @@
 /**
- * Conecta el repositorio del juego con el proveedor de personas (etapa 3c; docs/arquitectura-miembros-y-modelos.md, 22.4).
+ * Conecta el repositorio del juego con el proveedor de personas (docs/arquitectura-miembros-y-modelos.md, 22.4).
  * Es la única pieza que conoce a los dos módulos.
- * - Al leer el núcleo, lo que es de la persona (nombre, rasgos, defectos, relaciones, memoria, historial) se toma del
- *   proveedor; si el proveedor todavía no la tiene, queda lo que traía el núcleo.
- * - Al terminar la transacción con éxito, las personas que el proveedor todavía no tiene se crean allá (y a las que ya
- *   tiene solo se les suman las relaciones nuevas: el resto de su ficha es suyo y nadie lo pisa desde el juego).
- * - Los hechos que el motor deja constancia (`hechosPendientes`) se llevan al historial del proveedor y se sacan del
- *   mundo: al leer (por si quedaron de antes) y después de confirmar. Cada envío es idempotente (misma clave, mismo lote).
- * El núcleo conserva su copia de rasgos, defectos y relaciones hasta que se creen las personas por el proveedor (etapa 4g).
+ * - Las personas se crean en el proveedor: el motor deja pedidos de alta (`altasPendientes`) y hechos (`hechosPendientes`)
+ *   en el mundo, y esta pieza los lleva y los saca: al leer (por si quedaron de antes) y después de confirmar. Cada envío
+ *   es idempotente. Lo que no se pudo llevar sigue esperando en el mundo.
+ * - Al leer el núcleo, de cada persona solo se trae lo que el juego muestra: su nombre y cómo es el trato con su empresa,
+ *   en palabras. Rasgos, defectos, relaciones, memoria e historial son del proveedor y el juego no los ve.
  * Limitación conocida: lo que pasa al proveedor ocurre después de confirmar la transacción, no dentro de ella.
  */
 import { createHash } from 'node:crypto';
 import { MAX_HECHOS_POR_EVOLUCION, type HechoClaro } from '@light-delay/contrato';
-import type { HechoPendiente, Persona } from '@light-delay/motor';
-import { describirRelacion, historialVacio, memoriaVacia, type FichaDelProveedor } from '@light-delay/personas';
+import type { AltaPendiente, HechoPendiente, Persona } from '@light-delay/motor';
+import { describirRelacion } from '@light-delay/personas';
 import type { CambiosDelMundo, ConsultaMundos, MundoPendiente, RepositorioMundo, TransaccionMundo } from '../juego/puertos/repositorioMundo.js';
 import type { RepositorioDePersonas } from '../personas/puertos/repositorioDePersonas.js';
 
 interface Datos {
   personas?: Record<string, Persona>;
   hechosPendientes?: readonly HechoPendiente[];
-  memorias?: Record<string, FichaDelProveedor['memoria']>;
-  historiales?: Record<string, FichaDelProveedor['historial']>;
+  altasPendientes?: readonly AltaPendiente[];
 }
 type Guardado = { version: number; nucleo: { mundo: Datos } };
 
-/** Lo único que esta pieza le pide al proveedor para llevar los hechos: la operación `evolucionar` del contrato. */
+/** Lo único que esta pieza le pide al proveedor para llevar lo pendiente: las operaciones `alta` y `evolucionar` del contrato. */
 export interface Evolucionador {
+  alta(entrada: unknown): Promise<void>;
   evolucionar(entrada: unknown): Promise<void>;
 }
 
@@ -63,8 +61,8 @@ export class RepositorioConProveedor implements RepositorioMundo, ConsultaMundos
       return fn(envuelta);
     });
     if (final) {
-      await this.copiar(mundoId, final);
-      await this.llevarHechos(mundoId, final.hechosPendientes ?? []).catch(() => undefined); // si falla, los hechos siguen esperando en el mundo
+      await this.llevarAltas(mundoId, final.altasPendientes ?? []).catch(() => undefined); // si falla, siguen esperando en el mundo
+      await this.llevarHechos(mundoId, final.hechosPendientes ?? []).catch(() => undefined);
     }
     return resultado;
   }
@@ -73,21 +71,40 @@ export class RepositorioConProveedor implements RepositorioMundo, ConsultaMundos
     const mundo = g.nucleo?.mundo;
     if (!mundo?.personas) return g;
     // Lo que quedó esperando se lleva ahora; lo que no se pudo llevar sigue esperando.
-    const sinLlevar = await this.llevarHechos(mundoId, mundo.hechosPendientes ?? []).catch(() => mundo.hechosPendientes ?? []);
+    const altasSinLlevar = await this.llevarAltas(mundoId, mundo.altasPendientes ?? []).catch(() => mundo.altasPendientes ?? []);
+    const hechosSinLlevar = await this.llevarHechos(mundoId, mundo.hechosPendientes ?? []).catch(() => mundo.hechosPendientes ?? []);
     const personas: Record<string, Persona> = { ...mundo.personas };
-    const memorias = { ...(mundo.memorias ?? {}) };
-    const historiales = { ...(mundo.historiales ?? {}) };
     for (const id of Object.keys(personas)) {
       const f = await this.personas.leer(mundoId, id);
       if (!f) continue;
       const actual = personas[id]!;
       const relacion = actual.empresaId ? f.relaciones[actual.empresaId] : undefined;
-      personas[id] = { ...actual, nombre: f.nombre, rasgos: f.rasgos, defectos: f.defectos, relaciones: f.relaciones, trato: relacion ? [...describirRelacion(relacion)] : [] };
-      memorias[id] = f.memoria;
-      historiales[id] = f.historial;
+      personas[id] = { ...actual, nombre: f.nombre, trato: relacion ? [...describirRelacion(relacion)] : [] };
     }
-    const resto = Object.fromEntries(Object.entries(mundo).filter(([k]) => k !== 'hechosPendientes'));
-    return { ...g, nucleo: { ...g.nucleo, mundo: { ...resto, ...(sinLlevar.length ? { hechosPendientes: sinLlevar } : {}), personas, memorias, historiales } } };
+    const resto = Object.fromEntries(Object.entries(mundo).filter(([k]) => k !== 'hechosPendientes' && k !== 'altasPendientes'));
+    return { ...g, nucleo: { ...g.nucleo, mundo: { ...resto, ...(hechosSinLlevar.length ? { hechosPendientes: hechosSinLlevar } : {}), ...(altasSinLlevar.length ? { altasPendientes: altasSinLlevar } : {}), personas } } };
+  }
+
+  /** Da de alta en el proveedor a las personas pedidas. Devuelve las que no se pudieron dar de alta. */
+  private async llevarAltas(mundoId: string, pendientes: readonly AltaPendiente[]): Promise<readonly AltaPendiente[]> {
+    if (!this.evolucionador || pendientes.length === 0) return pendientes;
+    const sinLlevar: AltaPendiente[] = [];
+    for (const a of pendientes) {
+      try {
+        await this.evolucionador.alta({
+          identidad: { clienteId: 'light-delay', mundoId },
+          personaId: a.personaId,
+          nombre: a.nombre,
+          ...(a.rasgos ? { rasgos: a.rasgos } : {}),
+          ...(a.defectos ? { defectos: [...a.defectos] } : {}),
+          ...(a.trataCon ? { trataCon: a.trataCon } : {}),
+          ahoraMs: this.ahora(),
+        });
+      } catch {
+        sinLlevar.push(a);
+      }
+    }
+    return sinLlevar;
   }
 
   /** Lleva los hechos al historial de cada persona. Devuelve los que no se pudieron llevar (la persona todavía no existe o el proveedor falló). */
@@ -109,29 +126,5 @@ export class RepositorioConProveedor implements RepositorioMundo, ConsultaMundos
       }
     }
     return sinLlevar;
-  }
-
-  /** Crea en el proveedor a las personas que todavía no tiene y suma las relaciones nuevas; nada más: lo demás de la ficha es del proveedor. */
-  private async copiar(mundoId: string, mundo: Datos): Promise<void> {
-    const ahoraMs = this.ahora();
-    for (const p of Object.values(mundo.personas ?? {})) {
-      const previa = await this.personas.leer(mundoId, p.id);
-      if (!previa) {
-        await this.personas.guardar(mundoId, {
-          personaId: p.id,
-          nombre: p.nombre,
-          estado: 'activa',
-          creadaEnMs: ahoraMs,
-          rasgos: p.rasgos,
-          defectos: p.defectos,
-          relaciones: p.relaciones,
-          memoria: mundo.memorias?.[p.id] ?? memoriaVacia(p.id),
-          historial: mundo.historiales?.[p.id] ?? historialVacio(p.id),
-        });
-        continue;
-      }
-      const nuevas = Object.entries(p.relaciones).filter(([clave]) => !(clave in previa.relaciones));
-      if (nuevas.length) await this.personas.guardar(mundoId, { ...previa, relaciones: { ...previa.relaciones, ...Object.fromEntries(nuevas) } });
-    }
   }
 }

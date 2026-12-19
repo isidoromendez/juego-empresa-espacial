@@ -9,7 +9,7 @@ import { type EstadoAzar, enteroEntre, siguiente } from '@light-delay/comun';
 import { type Movimiento, PARAMETROS_ECONOMIA } from './economia.js';
 import type { Ubicacion } from './espacio.js';
 import type { Aviso, DatosMundo, Nucleo, Persona } from './nucleo.js';
-import { RELACION_INICIAL, generarDefectos, generarRasgos } from '@light-delay/personas';
+import { pedirAlta } from './altas.js';
 
 export const CANDIDATURA = 'candidatura';
 
@@ -75,7 +75,7 @@ const elegir = <T>(lista: readonly T[], azar: EstadoAzar): { valor: T; azar: Est
   return { valor: lista[s.valor]!, azar: s.azar };
 };
 
-/** Llega un candidato: se sortean nombre, lugar, rasgos, defectos ocultos y el sueldo que pide. */
+/** Llega un candidato: se sortean nombre, lugar y el sueldo que pide; sus rasgos y defectos ocultos los sortea el proveedor de personas al darlo de alta. */
 export const manejadorCandidatura: Manejador<DatosMundo> = ({ mundo, evento, azar }) => {
   const { avisoId, n } = evento.datos as { avisoId: string; n: number };
   const aviso = avisosDe(mundo)[avisoId];
@@ -83,9 +83,7 @@ export const manejadorCandidatura: Manejador<DatosMundo> = ({ mundo, evento, aza
   const nombre = elegir(NOMBRES, azar);
   const apellido = elegir(APELLIDOS, nombre.azar);
   const ciudad = elegir(CIUDADES, apellido.azar);
-  const rasgos = generarRasgos(ciudad.azar);
-  const defectos = generarDefectos(rasgos.azar);
-  const factor = siguiente(defectos.azar);
+  const factor = siguiente(ciudad.azar);
   // Pide entre 90 % y 130 % del sueldo común, redondeado a 100.
   const sueldoPedido = Math.round((PARAMETROS_ECONOMIA.sueldoComun * (0.9 + factor.valor * 0.4)) / 100) * 100;
   const id = `p-c-${avisoId}-${n}`;
@@ -95,15 +93,12 @@ export const manejadorCandidatura: Manejador<DatosMundo> = ({ mundo, evento, aza
     puesto: aviso.puesto,
     empresaId: null,
     ubicacion: ciudad.valor,
-    rasgos: rasgos.rasgos,
-    defectos: defectos.defectos,
-    relaciones: {},
     candidatura: { avisoId, empresaId: aviso.empresaId, sueldoPedido },
   };
   const recibidos = aviso.recibidos + 1;
   const actualizado: Aviso = { ...aviso, recibidos, estado: recibidos >= aviso.esperados ? 'cerrado' : 'abierto' };
   return {
-    mundo: { ...mundo, personas: { ...mundo.personas, [id]: persona }, avisos: { ...avisosDe(mundo), [avisoId]: actualizado } },
+    mundo: pedirAlta({ ...mundo, personas: { ...mundo.personas, [id]: persona }, avisos: { ...avisosDe(mundo), [avisoId]: actualizado } }, { personaId: id, nombre: persona.nombre }),
     azar: factor.azar,
     salidas: [{ tipo: 'candidato-nuevo', datos: { empresaId: aviso.empresaId, avisoId, personaId: id } }],
   };
@@ -129,7 +124,7 @@ export function contratar(nucleo: Nucleo, empresaId: string, candidatoId: string
   const { avisoId, sueldoPedido } = c.candidatura;
   const { candidatura: _quitada, ...sinCandidatura } = c;
   void _quitada;
-  const contratado: Persona = { ...sinCandidatura, empresaId, relaciones: { [empresaId]: RELACION_INICIAL } };
+  const contratado: Persona = { ...sinCandidatura, empresaId };
   const personas: Record<string, Persona> = {};
   for (const [id, p] of Object.entries(nucleo.mundo.personas)) {
     if (id !== candidatoId && p.candidatura?.avisoId === avisoId) continue; // descartado: otro candidato del mismo aviso
@@ -140,15 +135,18 @@ export function contratar(nucleo: Nucleo, empresaId: string, candidatoId: string
   return {
     nucleo: {
       ...nucleo,
-      mundo: {
-        ...nucleo.mundo,
-        personas,
-        avisos: aviso ? { ...avisos, [avisoId]: { ...aviso, estado: 'cerrado' } } : avisos,
-        empresas: {
-          ...nucleo.mundo.empresas,
-          [empresaId]: { ...empresa, finanzas: { ...empresa.finanzas, sueldos: [...empresa.finanzas.sueldos, { id: candidatoId, mensual: sueldoPedido }] } },
+      mundo: pedirAlta(
+        {
+          ...nucleo.mundo,
+          personas,
+          avisos: aviso ? { ...avisos, [avisoId]: { ...aviso, estado: 'cerrado' } } : avisos,
+          empresas: {
+            ...nucleo.mundo.empresas,
+            [empresaId]: { ...empresa, finanzas: { ...empresa.finanzas, sueldos: [...empresa.finanzas.sueldos, { id: candidatoId, mensual: sueldoPedido }] } },
+          },
         },
-      },
+        { personaId: candidatoId, nombre: contratado.nombre, trataCon: empresaId }, // su relación inicial con la empresa
+      ),
     },
     sueldo: sueldoPedido,
   };

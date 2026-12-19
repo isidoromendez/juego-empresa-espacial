@@ -10,13 +10,25 @@ import { type Estado, estadoInicial } from './agenda.js';
 import type { Finanzas } from './economia.js';
 import { finanzasIniciales } from './economia.js';
 import type { Ubicacion } from './espacio.js';
-import type { MemoriaDeMiembro } from '@light-delay/personas';
 import type { Sitio } from './lugares.js';
-import type { Historial } from '@light-delay/personas';
-import type { Defecto, Rasgos, Relacion } from '@light-delay/personas';
+import { MAX_ALTAS_PENDIENTES } from '@light-delay/contrato';
 import type { Trayectoria } from './trayectoria.js';
 
-export const VERSION_NUCLEO = 4;
+export const VERSION_NUCLEO = 5;
+
+/**
+ * Una persona que el juego tiene que dar de alta en el proveedor (o a la que le abre una relación): quién crea a la
+ * persona —con sus rasgos, defectos y relaciones— es el proveedor, no el motor (etapa 4g). Solo los personajes de
+ * contenido a mano traen rasgos fijos. La capa de entrada lo lleva y lo saca de acá.
+ */
+export interface AltaPendiente {
+  readonly personaId: string;
+  readonly nombre: string;
+  readonly rasgos?: { readonly cautela: number; readonly ambicion: number; readonly empatia: number; readonly disciplina: number } | undefined;
+  readonly defectos?: readonly string[] | undefined;
+  /** Con qué empresa empieza a tratar. */
+  readonly trataCon?: string | undefined;
+}
 
 /** Un hecho claro de lo que le pasó a un miembro: acierto, error o dudoso (lo que dependió de la suerte). El historial es del proveedor. */
 export interface HechoPendiente {
@@ -43,11 +55,6 @@ export interface Persona {
   /** Empresa donde trabaja (`null` = independiente o candidato). */
   readonly empresaId: string | null;
   readonly ubicacion: Ubicacion;
-  /** Lo oculto: no sale nunca del servidor. */
-  readonly rasgos: Rasgos;
-  readonly defectos: readonly Defecto[];
-  /** Relación con cada empresa (en el multijugador una persona trata con varios dueños). */
-  readonly relaciones: Readonly<Record<string, Relacion>>;
   /** Cómo es el trato con el dueño, en palabras. Lo trae el proveedor al leer; el motor solo lo muestra. */
   readonly trato?: readonly string[];
   /** Solo en los candidatos: a qué aviso respondieron y cuánto piden por mes. */
@@ -151,10 +158,8 @@ export interface DatosMundo {
   readonly fase?: 'induccion';
   /** Decisiones pendientes y resueltas (ausente antes de la 6.4). */
   readonly decisiones?: Readonly<Record<string, Decision>>;
-  /** Memoria de cada miembro del equipo (ausente antes de las memorias: se lee como vacía). Ver `memoria.ts`. */
-  readonly memorias?: Readonly<Record<string, MemoriaDeMiembro>>;
-  /** Historial de resultados de cada miembro (ausente antes del paso 6: se lee como vacío). Ver `historial.ts`. */
-  readonly historiales?: Readonly<Record<string, Historial>>;
+  /** Personas que esperan para darse de alta en el proveedor (etapa 4g). Con tope: lo más viejo se descarta. */
+  readonly altasPendientes?: readonly AltaPendiente[];
   /** Lo que le pasó a cada miembro y todavía no llegó a su historial (que es del proveedor de personas): la capa de entrada lo lleva y lo saca de acá. Con tope: lo más viejo se descarta (etapa 4f). */
   readonly hechosPendientes?: readonly HechoPendiente[];
   /** Miembros a los que les llegó la hora de mandar su parte y todavía no lo escribieron: se los despierta y ellos deciden qué decir y cuándo volver (etapa 4c). */
@@ -267,6 +272,32 @@ export const MIGRACIONES: Readonly<Record<number, Migracion>> = {
         },
       },
     };
+  },
+  /**
+   * v4 → v5: las personas dejan de llevar rasgos, defectos y relaciones, y el mundo deja de llevar memorias e historiales
+   * (son del proveedor). Por las dudas, cada persona queda como alta pendiente con lo que tenía: si el proveedor ya la tiene
+   * (lo normal), no pasa nada; si no, se crea igual que antes.
+   */
+  4: (dato) => {
+    const nucleo = dato['nucleo'] as { mundo?: Record<string, unknown> } | undefined;
+    const mundo = nucleo?.mundo;
+    const personas = mundo?.['personas'] as Record<string, Record<string, unknown>> | undefined;
+    if (!nucleo || !mundo || !personas) return dato;
+    const altas: AltaPendiente[] = [];
+    const limpias: Record<string, unknown> = {};
+    for (const [id, p] of Object.entries(personas)) {
+      const { rasgos, defectos, relaciones, ...resto } = p as { rasgos?: AltaPendiente['rasgos']; defectos?: string[]; relaciones?: Record<string, unknown> } & Record<string, unknown>;
+      limpias[id] = resto;
+      if (!rasgos) continue;
+      const nombre = String(resto['nombre'] ?? id);
+      const empresas = Object.keys(relaciones ?? {});
+      if (empresas.length === 0) altas.push({ personaId: id, nombre, rasgos, defectos: defectos ?? [] });
+      for (const e of empresas) altas.push({ personaId: id, nombre, rasgos, defectos: defectos ?? [], trataCon: e });
+    }
+    const { memorias: _m, historiales: _h, ...sinPersonales } = mundo as Record<string, unknown>;
+    void _m;
+    void _h;
+    return { ...dato, nucleo: { ...nucleo, mundo: { ...sinPersonales, personas: limpias, altasPendientes: altas.slice(-MAX_ALTAS_PENDIENTES) } } };
   },
 };
 

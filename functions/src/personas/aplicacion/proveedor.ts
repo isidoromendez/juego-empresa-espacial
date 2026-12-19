@@ -12,6 +12,7 @@ import {
   EntradaDeCrear,
   EntradaDeDespertar,
   EntradaDeEvolucionar,
+  EntradaDeAlta,
   EntradaDeImportar,
   EntradaDeReflexionDebida,
   EntradaDeReflexionar,
@@ -58,6 +59,7 @@ import {
   historialVacio,
   instruccionesDelSistema,
   memoriaVacia,
+  RELACION_INICIAL,
   relacionCon,
   vigentes,
   type Defecto,
@@ -217,6 +219,34 @@ export class ProveedorDePersonas {
   }
 
   /** Para la migración: sube una persona que ya existía. Idempotente: repetirla deja lo mismo. */
+  /** Registra a una persona del mundo: la crea si falta y le abre la relación inicial si todavía no la tiene. Idempotente por naturaleza. */
+  async alta(entrada: unknown): Promise<void> {
+    const e = EntradaDeAlta.parse(entrada);
+    const previa = await this.d.repo.leer(e.identidad.mundoId, e.personaId);
+    if (!previa) {
+      let rasgos = e.rasgos as Rasgos | undefined;
+      let defectos = e.defectos as Defecto[] | undefined;
+      if (!rasgos) {
+        const r = generarRasgos(nuevoAzar(semillaDe(`${e.identidad.mundoId}/${e.personaId}`)));
+        rasgos = r.rasgos;
+        defectos = defectos ?? [...generarDefectos(r.azar).defectos];
+      }
+      await this.d.repo.guardar(e.identidad.mundoId, {
+        personaId: e.personaId,
+        nombre: e.nombre,
+        estado: 'activa',
+        creadaEnMs: e.ahoraMs,
+        rasgos,
+        defectos: defectos ?? [],
+        relaciones: e.trataCon ? { [e.trataCon]: RELACION_INICIAL } : {},
+        memoria: memoriaVacia(e.personaId),
+        historial: historialVacio(e.personaId),
+      });
+      return;
+    }
+    if (e.trataCon && !(e.trataCon in previa.relaciones)) await this.d.repo.guardar(e.identidad.mundoId, { ...previa, relaciones: { ...previa.relaciones, [e.trataCon]: RELACION_INICIAL } });
+  }
+
   async importar(entrada: unknown): Promise<void> {
     const e = EntradaDeImportar.parse(entrada);
     const previa = await this.d.repo.leer(e.identidad.mundoId, e.personaId);
