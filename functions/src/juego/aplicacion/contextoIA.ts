@@ -120,18 +120,18 @@ export const FORMATO_INFORME = 'Contestá SOLO con un objeto JSON válido: {"tex
 export const SISTEMA_INFORME = [
   'Sos la jefa de RRHH de una empresa espacial, en un juego ambientado en el futuro. Le escribís a tu jefe un informe breve sobre un candidato que entrevistaste.',
   'Respondé en castellano rioplatense, en primera persona, en 2 a 4 frases. No salgas del personaje ni menciones que sos una IA.',
-  'Usá SOLO los datos de abajo. Si hay una OBSERVACIÓN, incluila con tus palabras, como una impresión y no como un hecho; si no la hay, decí que no notaste nada preocupante.',
-  'No inventes experiencia, empresas anteriores, títulos ni cifras. No nombres defectos ni rasgos que no estén en la observación.',
+  'Usá SOLO los datos de abajo. En la ENTREVISTA figura lo que se vio del candidato, si hubo algo. Lo que notás y lo que te llama la atención depende de quién sos: contalo con tus palabras, como una impresión y no como un hecho, o decí que no notaste nada preocupante.',
+  'No inventes experiencia, empresas anteriores, títulos ni cifras. No nombres defectos ni rasgos que no estén en la entrevista.',
 ].join('\n');
 
-/** Usuario del informe: RRHH y lo que percibió. Nunca lleva rasgos ni defectos del candidato. */
+/** Usuario del informe: RRHH y lo que se vio en la entrevista. Nunca lleva rasgos ni defectos del candidato. */
 export function usuarioParaInforme(nucleo: Nucleo, rrhhId: string, h: HechosDelInforme): string {
   const rrhh = nucleo.mundo.personas[rrhhId];
   if (!rrhh) throw new RangeError(`No existe la persona ${rrhhId}`);
   return [
-    `RRHH: ${rrhh.nombre}, ${rrhh.puesto}.`,
+    `RRHH: ${descripcionDePersona(rrhh)}`,
     `CANDIDATO: ${h.candidato}. Puesto: ${h.puesto}. Pide ${h.sueldoPedido} por mes.`,
-    `OBSERVACIÓN: ${h.pista ?? 'ninguna'}`,
+    `ENTREVISTA: ${h.entrevista ?? 'nada especial'}`,
     'INFORME:',
   ].join('\n');
 }

@@ -507,3 +507,8 @@ Detalle y diagramas en [arquitectura-miembros-y-modelos.md](arquitectura-miembro
 
 - Isidoro dijo "dale" (19/12) a sacar las reglas fijas que usan rasgos, de a una, empezando por los mensajes, y confirmó que el proveedor de personas es quien crea a las personas (la creación de candidatos y contrataciones se hace en una etapa siguiente).
 - Desaparecen las frases por tono (`responderPorPlantilla`) y el retraso extra por el defecto "impuntual". El motor sigue decidiendo solo los tiempos (luz, ACK y cuánto tarda en contestar). Qué dice lo escribe la persona; si no hay modelo, no hay cupo o el modelo falla, la persona no contesta: el mensaje queda enviado y recibido, sin respuesta armada.
+
+### Etapa 4d-2: el informe de RRHH lo decide Marina (19/12/2026)
+
+- Desaparecen `agudezaDeRRHH`, `AGUDEZA_PARA_NOTAR` y el mapa `PISTAS` del motor. El motor solo junta los hechos (quién es el candidato, puesto, sueldo pedido). Cómo se mostró el candidato en la entrevista lo aporta el proveedor de personas (`comoSeMostroEnLaEntrevista`, sin nombrar defectos), y qué nota Marina y cómo lo cuenta lo decide ella según quién es: su descripción entra al prompt. Sin modelo, el informe escueto da los datos y dice que todavía no tiene una impresión.
+- Queda para la siguiente etapa que el informe sea una función del catálogo de Marina despertada por el proveedor.

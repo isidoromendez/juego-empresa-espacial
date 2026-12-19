@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { avanzarMundo } from './mundo.js';
 import { publicarAviso } from './contratacion.js';
-import { AGUDEZA_PARA_NOTAR, PISTAS, agudezaDeRRHH, guardarInforme, hechosDelInforme, informeBase } from './informe.js';
+import { guardarInforme, hechosDelInforme, informeBase } from './informe.js';
 import { MIGRACIONES, RRHH_DEL_JUGADOR, VERSION_NUCLEO, guardable, migrar } from './nucleo.js';
 import { EMPRESA_DEL_JUGADOR, crearPartida } from './partida.js';
 
@@ -12,30 +12,20 @@ const conCandidatos = (semilla = 7) => {
 };
 
 describe('informe de RRHH', () => {
-  it('Marina Soler es buena en lo suyo: capta el defecto del candidato que lo tenga', () => {
+  it('junta los hechos del candidato y lo que se vio en la entrevista, sin opinar', () => {
     const n = conCandidatos();
-    expect(agudezaDeRRHH(n.mundo.personas[RRHH_DEL_JUGADOR.id]!)).toBeGreaterThanOrEqual(AGUDEZA_PARA_NOTAR);
-    const cs = Object.values(n.mundo.personas).filter((p) => p.candidatura);
-    for (const c of cs) {
-      const h = hechosDelInforme(n, EMPRESA_DEL_JUGADOR, c.id, RRHH_DEL_JUGADOR.id);
-      expect(h.pista).toBe(c.defectos.length ? PISTAS[c.defectos[0]!] : null);
-    }
-    expect(cs.some((c) => c.defectos.length > 0)).toBe(true);
+    const c = Object.values(n.mundo.personas).find((p) => p.candidatura)!;
+    const h = hechosDelInforme(n, EMPRESA_DEL_JUGADOR, c.id, RRHH_DEL_JUGADOR.id, 'Llegó tarde a la entrevista.');
+    expect(h).toEqual({ candidato: c.nombre, puesto: c.puesto, sueldoPedido: c.candidatura!.sueldoPedido, entrevista: 'Llegó tarde a la entrevista.' });
+    expect(hechosDelInforme(n, EMPRESA_DEL_JUGADOR, c.id, RRHH_DEL_JUGADOR.id).entrevista).toBeNull();
   });
 
-  it('una RRHH poco aguda no nota nada', () => {
+  it('el informe base solo cuenta los datos y no emite opinión; guardar no pisa un informe existente', () => {
     const n = conCandidatos();
-    const torpe = { ...n, mundo: { ...n.mundo, personas: { ...n.mundo.personas, [RRHH_DEL_JUGADOR.id]: { ...n.mundo.personas[RRHH_DEL_JUGADOR.id]!, rasgos: { cautela: 0.5, ambicion: 0.5, empatia: 0.2, disciplina: 0.3 } } } } };
-    for (const c of Object.values(torpe.mundo.personas).filter((p) => p.candidatura)) {
-      expect(hechosDelInforme(torpe, EMPRESA_DEL_JUGADOR, c.id, RRHH_DEL_JUGADOR.id).pista).toBeNull();
-    }
-  });
-
-  it('la plantilla incluye la pista, y guardar no pisa un informe existente', () => {
-    const n = conCandidatos();
-    const c = Object.values(n.mundo.personas).find((p) => p.candidatura && p.defectos.length)!;
-    const h = hechosDelInforme(n, EMPRESA_DEL_JUGADOR, c.id, RRHH_DEL_JUGADOR.id);
-    expect(informeBase(h)).toContain(h.pista!);
+    const c = Object.values(n.mundo.personas).find((p) => p.candidatura)!;
+    const h = hechosDelInforme(n, EMPRESA_DEL_JUGADOR, c.id, RRHH_DEL_JUGADOR.id, 'Llegó tarde.');
+    expect(informeBase(h)).toContain(c.nombre);
+    expect(informeBase(h)).not.toContain('Llegó tarde');
     const uno = guardarInforme(n, c.id, 'primero');
     expect(guardarInforme(uno, c.id, 'segundo').mundo.personas[c.id]!.candidatura!.informe).toBe('primero');
   });
