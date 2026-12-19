@@ -459,7 +459,7 @@ Los principios de [arquitectura.md](arquitectura.md), sección 3:
 | Lo oculto se guarda aparte | Se mantiene. Personalidad y defectos viven en el servicio de miembros y no salen a la PWA. |
 | Motor puro y determinístico | Se mantiene en los modelos y en la capa 1. La capa 2 usa IA detrás de un puerto, como hoy. Con **un solo reloj** se siguen pudiendo simular semanas rápido. |
 | Todo por mundo | Se mantiene: cada servicio indexa por mundo. |
-| Simple primero | **Está en tensión.** Dos servicios suman complejidad. Por eso la sección 15 propone ir por etapas. |
+| Simple primero | **Estaba en tensión:** dos servicios suman complejidad. **Decidido por Isidoro (19/12/2026):** se empieza por dos módulos separados en el mismo repo, no por dos despliegues (sección 15). |
 
 ## 14. Riesgos y preguntas abiertas
 
@@ -476,7 +476,7 @@ Los principios de [arquitectura.md](arquitectura.md), sección 3:
 
 **Preguntas para Isidoro:**
 
-- ¿"Servicio" quiere decir ya un despliegue aparte (otra función, otro proyecto) o primero **módulos separados en el mismo repo**, con el contrato como única frontera, y se parte después si hace falta? **(propuesta)** Lo segundo.
+- ~~¿"Servicio" quiere decir ya un despliegue aparte o primero módulos separados en el mismo repo?~~ **Decidido por Isidoro (19/12/2026):** dos módulos separados en el mismo repo, con el contrato como única frontera. Si se despliegan por separado se decide después (etapa 6 de la sección 15).
 - ¿Los canales son parte del modelo Mundo o un modelo propio?
 - ¿Cómo se llama el modelo Mundo para no confundirlo con el mundo de cada jugador?
 - ¿Qué parte de la ficha vive en el servicio de miembros y qué parte es de la empresa (puesto, sueldo, ubicación)?
@@ -485,9 +485,9 @@ Los principios de [arquitectura.md](arquitectura.md), sección 3:
 
 ## 15. Orden posible para construirlo
 
-> **(propuesta)** y **sin implementar**: Isidoro pidió no implementar nada en esta etapa. Es solo para ver si el camino tiene sentido.
+> **Decidido por Isidoro (19/12/2026):** el camino es **dos módulos separados en el mismo repo**, con el contrato como única frontera, y no dos servicios desplegados por separado desde el principio. El **orden de las etapas** que sigue sigue siendo **(propuesta)** y **sin implementar**: Isidoro pidió no implementar nada en esta etapa.
 
-La arquitectura actual ya tiene capas con `dependency-cruiser`. Eso permite **partir primero por módulos, no por servicios**, y desplegar por separado recién al final, si hace falta.
+La arquitectura actual ya tiene capas con `dependency-cruiser`, que es lo que permite que un módulo no importe al otro. Eso deja **partir primero por módulos, no por servicios**, y desplegar por separado recién al final, solo si hace falta.
 
 ```mermaid
 flowchart LR
@@ -498,7 +498,7 @@ flowchart LR
   e3["<b>3. Separar los miembros</b><br/>paquete propio que solo<br/>conoce el contrato"]:::etapa
   e4["<b>4. Primera función</b><br/>aceptar un pedido pasa a ser<br/>función de la Empresa"]:::etapa
   e5["<b>5. Canal de la empresa</b><br/>con las reglas de aviso"]:::etapa
-  e6["<b>6. Decidir si se despliega<br/>como servicio aparte</b>"]:::etapa
+  e6["<b>6. Más adelante<br/>decidir si se despliega<br/>como servicio aparte</b>"]:::etapa
   e0 --> e1 --> e2 --> e3 --> e4 --> e5 --> e6
 ```
 
