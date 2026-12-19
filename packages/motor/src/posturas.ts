@@ -12,6 +12,8 @@
  *
  * Una postura nunca puede mover plata por encima de un límite duro, ni escalar a emergencia. Funciones puras.
  */
+import { LIMITE_DURO_DE_UMBRAL, MAX_POSTURAS_POR_MIEMBRO, MAX_FAMILIAS, VIGENCIA_MAXIMA_MS } from '@light-delay/contrato';
+export { LIMITE_DURO_DE_UMBRAL, MAX_POSTURAS_POR_MIEMBRO, MAX_FAMILIAS, VIGENCIA_MAXIMA_MS };
 import { type DatoDeMemoria, type MemoriaDeMiembro, MAX_LARGO_DEL_TEXTO, estaVigente } from './memoria.js';
 
 export type Contexto = Readonly<Record<string, string | number>>;
@@ -34,13 +36,7 @@ export interface DefinicionDeFamilia {
   readonly acciones: Readonly<Record<string, DefinicionDeAccion>>;
 }
 
-/** (propuesta) Lo más que puede valer un umbral de monto puesto por una postura: nunca más que esto, diga lo que diga la IA. */
-export const LIMITE_DURO_DE_UMBRAL = 100_000;
-/** (propuesta) Topes para que la memoria no se llene de posturas y el catálogo no se multiplique. */
-export const MAX_POSTURAS_POR_MIEMBRO = 12;
-export const MAX_FAMILIAS = 8;
 export const VIGENCIA_POR_DEFECTO_MS = 30 * 24 * 3_600_000;
-export const VIGENCIA_MAXIMA_MS = 90 * 24 * 3_600_000;
 
 export const FAMILIAS: Readonly<Record<string, DefinicionDeFamilia>> = {
   /** Decisiones sobre pedidos que llegan: aceptar solo o consultar. */

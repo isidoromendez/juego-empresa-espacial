@@ -13,6 +13,8 @@
  * Simplificación (propuesta): una nave que vuelve vacía tarda 72 horas, sin trayectoria dibujada; durante
  * esos días sigue en la Luna, ocupada, con su piloto. Sin gerente, la nave vuelve apenas termina de descargar.
  */
+import { PODA_DE_PEDIDOS_MS } from '@light-delay/contrato';
+export { PODA_DE_PEDIDOS_MS };
 import { type Manejador, type NuevoEvento, type Salida, agendar } from './agenda.js';
 import { type EstadoAzar, enteroEntre } from './azar.js';
 import { type Movimiento, cobrar } from './economia.js';
@@ -83,8 +85,6 @@ export class PedidoInvalido extends Error {
 
 export const pedidosDe = (mundo: DatosMundo): Readonly<Record<string, Pedido>> => mundo.pedidos ?? {};
 
-/** (propuesta) Cuánto se guarda un pedido que ya terminó (vencido o entregado) antes de podarlo: 30 días. */
-export const PODA_DE_PEDIDOS_MS = 30 * 86_400_000;
 
 /** Cuándo terminó un pedido, o `undefined` si sigue abierto o en curso (esos no se podan nunca). */
 const finDeUnPedido = (p: Pedido): number | undefined => (p.estado === 'vencido' ? p.venceMs : p.estado === 'entregado' ? p.llegadaMs : undefined);

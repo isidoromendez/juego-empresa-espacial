@@ -14,6 +14,7 @@ await build({
   sourcemap: true,
   external: ['firebase-admin', 'firebase-admin/*', 'firebase-functions', 'firebase-functions/*', 'genkit', '@genkit-ai/*'],
   alias: {
+    '@light-delay/contrato': '../packages/contrato/src/index.ts',
     '@light-delay/modelo': '../packages/modelo/src/index.ts',
     '@light-delay/motor': '../packages/motor/src/index.ts',
   },

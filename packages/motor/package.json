@@ -9,6 +9,7 @@
     "build": "tsc --build"
   },
   "dependencies": {
+    "@light-delay/contrato": "*",
     "astronomy-engine": "^2.1.19"
   }
 }

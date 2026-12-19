@@ -9,6 +9,8 @@
  * límite. Los hechos recientes son los que la lectura periódica (más adelante) todavía no vio. Los dudosos se
  * cuentan aparte y no mueven la confianza. Funciones puras. No importa `nucleo.ts` (sin ciclos).
  */
+import { MAX_TOTALES, MAX_POR_SUJETO, MAX_RECIENTES, MAX_LARGO_DE_ETIQUETA } from '@light-delay/contrato';
+export { MAX_TOTALES, MAX_POR_SUJETO, MAX_RECIENTES, MAX_LARGO_DE_ETIQUETA };
 export const CLASES_DE_HECHO = ['acierto', 'error', 'dudoso'] as const;
 export type ClaseDeHecho = (typeof CLASES_DE_HECHO)[number];
 
@@ -39,11 +41,6 @@ export interface Historial {
 export const LECTURA_MIN_HECHOS = 3;
 export const LECTURA_CADA_MS = 7 * 86_400_000;
 
-/** (propuesta) Topes para que el mundo, que vive en un solo documento, no crezca sin límite. */
-export const MAX_TOTALES = 40;
-export const MAX_POR_SUJETO = 60;
-export const MAX_RECIENTES = 10;
-export const MAX_LARGO_DE_ETIQUETA = 40;
 
 export class HechoInvalido extends Error {
   constructor(mensaje: string) {
