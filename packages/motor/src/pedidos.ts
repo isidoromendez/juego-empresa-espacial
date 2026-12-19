@@ -172,7 +172,7 @@ export const manejadorPedidoNuevo: Manejador<DatosMundo> = ({ mundo, evento, aza
   };
   // Si la empresa tiene gerente de operaciones, es él quien mira el pedido (cuando llega a verlo).
   const gerente = gerenteDe(mundo, empresaId);
-  const demora = gerente ? demoraDeRevisionMs(gerente, kg.azar) : undefined;
+  const demora = gerente ? demoraDeRevisionMs(kg.azar) : undefined;
   const revision: NuevoEvento[] = demora ? [{ en: evento.en + demora.valor, tipo: REVISION_DE_PEDIDO, datos: { pedidoId: id } }] : [];
   return {
     mundo: { ...mundo, contadorPedidos: numero, pedidos: { ...podarPedidos(pedidosDe(mundo), evento.en), [id]: pedido } }, // de paso se podan los pedidos viejos

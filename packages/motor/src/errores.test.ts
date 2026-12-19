@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { anotarCompromisoRoto, anotarErrorClaro, contradiceAlDueno, verificarAceptacion } from './errores.js';
 import { contadorDe, historialDe } from '@light-delay/personas';
-import { conMemoria } from '@light-delay/personas';
 import type { DatosMundo, Nucleo } from './nucleo.js';
 import { crearPartida } from './partida.js';
 
@@ -18,8 +17,6 @@ const sinInduccion = (m: DatosMundo): DatosMundo => {
   void _f;
   return resto as DatosMundo;
 };
-const conInstruccion = (m: DatosMundo, personaId: string, estructura: Record<string, number | string>): DatosMundo =>
-  conMemoria(m, { personaId, datos: [{ id: 'i1', clase: 'criterio', texto: 'instrucción del dueño', estructura, origen: 'dueno-en-chat', desdeMs: 0 }] });
 const confianza = (m: DatosMundo, id: string) => m.personas[id]!.relaciones['e-jugador']!.confianza;
 
 describe('errores claros', () => {
@@ -46,17 +43,18 @@ describe('errores claros', () => {
   });
 
   it('la red de seguridad anota el error solo si el miembro se saltó una instrucción expresa', () => {
-    const m = conInstruccion(sinInduccion(base()), G, { pagoMaximoSinConsultar: 60_000 });
+    const m = sinInduccion(base());
+    const criterios = { pagoMaximoSinConsultar: 60_000 };
     const pedido = (pago: number) => ({ pago, clienteId: 'c1' });
-    expect(verificarAceptacion(m, G, pedido(50_000), T0)).toBe(m);
-    const r = verificarAceptacion(m, G, pedido(80_000), T0);
+    expect(verificarAceptacion(m, G, pedido(50_000), T0, criterios)).toBe(m);
+    const r = verificarAceptacion(m, G, pedido(80_000), T0, criterios);
     expect(contadorDe(historialDe(r, G), 'error', 'pedidos', 'c1')).toBe(1);
-    expect(verificarAceptacion(sinInduccion(base()), G, pedido(80_000), T0)).toEqual(sinInduccion(base())); // sin instrucción, no hay error
+    expect(verificarAceptacion(m, G, pedido(80_000), T0, {})).toBe(m); // sin instrucción, no hay error
   });
 
   it('también vale para un miembro que no es el gerente', () => {
-    const m = conInstruccion(conOtroMiembro(sinInduccion(base()), {}), 'p-otro', { autonomia: 'consulta-siempre' });
-    const r = verificarAceptacion(m, 'p-otro', { pago: 10_000, clienteId: 'c1' }, T0);
+    const m = conOtroMiembro(sinInduccion(base()), {});
+    const r = verificarAceptacion(m, 'p-otro', { pago: 10_000, clienteId: 'c1' }, T0, { autonomia: 'consulta-siempre' });
     expect(contadorDe(historialDe(r, 'p-otro'), 'error', 'pedidos')).toBe(1);
   });
 

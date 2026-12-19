@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { criteriosDe, gerenteDe } from './gerencia.js';
+import { criteriosDe } from '@light-delay/personas';
+import { gerenteDe } from './gerencia.js';
 import { agregarDato, type DatoDeMemoria, type MemoriaDeMiembro } from '@light-delay/personas';
 import type { DatosMundo, Persona } from './nucleo.js';
 
