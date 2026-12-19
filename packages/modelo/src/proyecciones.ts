@@ -95,6 +95,8 @@ export const ActivoProyectado = z.strictObject({
 });
 
 export const CanalProyectado = z.discriminatedUnion('tipo', [
+  /** El canal de la empresa: todos los miembros y el dueño. */
+  z.strictObject({ tipo: z.literal('empresa'), titulo: z.string().min(1), subtitulo: z.string(), empresaId: z.string().min(1) }),
   z.strictObject({ tipo: z.literal('persona'), titulo: z.string().min(1), subtitulo: z.string(), personaId: z.string().min(1), lugar: Lugar }),
   z.strictObject({
     tipo: z.enum(['puente', 'telemetria', 'alertas']),
@@ -109,6 +111,8 @@ export const CanalProyectado = z.discriminatedUnion('tipo', [
  *  En Firestore `visibleDesde` se guarda como marca de tiempo; acá va en ms. */
 export const MensajeDeCanal = z.strictObject({
   de: z.enum(['jugador', 'persona']),
+  /** En el canal de la empresa: quién escribió (cuando es una persona). */
+  deNombre: z.string().min(1).max(80).optional(),
   texto: z.string().min(1).max(1000),
   /** Cuándo salió, en ms reales. */
   txMs: z.number(),

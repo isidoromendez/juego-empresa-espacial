@@ -19,6 +19,9 @@ export const RESPUESTA_MAX_S = 120;
 export const idDeCanal = (personaId: string): string => `c-${personaId}`;
 export type TipoDeCanalDeNave = 'puente' | 'telemetria' | 'alertas';
 export const idDeCanalDeNave = (activoId: string, tipo: TipoDeCanalDeNave): string => `n-${activoId}-${tipo}`;
+/** El canal de la empresa: están todos los miembros y el dueño. */
+export const idDeCanalDeEmpresa = (empresaId: string): string => `ce-${empresaId}`;
+export const empresaDeCanal = (canalId: string): string | null => (canalId.startsWith('ce-') ? canalId.slice(3) : null);
 export const personaDeCanal = (canalId: string): string | null => (canalId.startsWith('c-') ? canalId.slice(2) : null);
 
 export interface PlanDeMensaje {
@@ -40,12 +43,13 @@ function tardanzaDeRespuesta(azar: Nucleo['azar']): { segundos: number; azar: Nu
 }
 
 /** Planifica el envío de un mensaje a una persona en el instante `ahoraMs`. Pura. */
-export function planificarMensaje(nucleo: Nucleo, personaId: string, ahoraMs: number): { plan: PlanDeMensaje; azar: Nucleo['azar'] } {
+export function planificarMensaje(nucleo: Nucleo, personaId: string, ahoraMs: number, tiempoDeRespuestaS?: number): { plan: PlanDeMensaje; azar: Nucleo['azar'] } {
   const persona = nucleo.mundo.personas[personaId];
   if (!persona) throw new RangeError(`No existe la persona ${personaId}`);
   const demoraMs = Math.round(demoraSenialSegundos(UBICACION_DEL_JUGADOR, persona.ubicacion, ahoraMs) * 1000);
   const rxMs = ahoraMs + demoraMs;
-  const r = tardanzaDeRespuesta(nucleo.azar);
+  // Si la persona tiene el hábito de tardar un tiempo en contestar, es ese; si no, se sortea el de base.
+  const r = tiempoDeRespuestaS !== undefined ? { segundos: tiempoDeRespuestaS, azar: nucleo.azar } : tardanzaDeRespuesta(nucleo.azar);
   const envioMs = rxMs + r.segundos * 1000;
   return {
     plan: {
@@ -57,4 +61,23 @@ export function planificarMensaje(nucleo: Nucleo, personaId: string, ahoraMs: nu
     },
     azar: r.azar,
   };
+}
+
+const sinTildes = (t: string): string => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const PALABRAS_SUELTAS = new Set(['jefa', 'jefe', 'de', 'del', 'la', 'el', 'los', 'las']);
+
+/**
+ * A quién le toca un mensaje en el canal de la empresa: a quien se nombra (nombre, apellido) o a quien tiene el puesto que se
+ * nombra ("gerente", "operaciones", "RRHH", "piloto"). A los demás no se los despierta: leen y no contestan. Hay un tope.
+ * Pura, sin IA: es el chequeo barato de antes de despertar a nadie.
+ */
+export function aQuienLeToca(nucleo: Nucleo, empresaId: string, texto: string, tope: number): readonly string[] {
+  const t = ` ${sinTildes(texto).replace(/[^a-z0-9ñ]+/g, ' ')} `;
+  const aparece = (palabra: string): boolean => palabra.length >= 4 && !PALABRAS_SUELTAS.has(palabra) && t.includes(` ${palabra} `);
+  return Object.values(nucleo.mundo.personas)
+    .filter((p) => p.empresaId === empresaId && !p.candidatura)
+    .filter((p) => [...sinTildes(p.nombre).split(/\s+/), ...sinTildes(p.puesto).split(/\s+/)].some(aparece))
+    .map((p) => p.id)
+    .sort()
+    .slice(0, tope);
 }

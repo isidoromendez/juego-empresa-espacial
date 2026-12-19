@@ -48,6 +48,7 @@ describe('proyectar', () => {
       'empresas/e1',
       'empresas/e1/activos/a1',
       'empresas/e1/canales/c-p1',
+      'empresas/e1/canales/ce-e1',
       'empresas/e1/canales/n-a1-alertas',
       'empresas/e1/canales/n-a1-puente',
       'empresas/e1/canales/n-a1-telemetria',

@@ -554,5 +554,15 @@ Detalle y diagramas en [arquitectura-miembros-y-modelos.md](arquitectura-miembro
 - La limpieza diaria ahora corre en los dos módulos: el juego poda lo suyo (bandeja de salida, anexos, comandos) y el proveedor poda lo suyo (`limpiarTodo`): registros de despertares, respuestas guardadas y personas dadas de baja a los 90 días.
 - Los candidatos que nadie contrató (fichas sin trato con ninguna empresa) se dan de baja a los 30 días (`GUARDAR_CANDIDATO_SIN_CONTRATAR_DIAS`, en los topes) y se borran después con el archivo común. (Propuesta mía: el plazo del documento decía "vence el aviso más 30 días"; usé 30 días desde que llegó el candidato, que es más simple y no necesita que el proveedor sepa de avisos.)
 - Prueba de carga: el documento de una persona con miles de hechos y reflexiones queda muy lejos del límite de 1 MiB.
-- Quedan sin hacer, a propósito, las etapas 5 (calendario único) y 6 (canales y demora): cambian lo que ve el jugador y las dejo para que Isidoro las confirme.
+- Las etapas 5 y 6 se hicieron después, con la confirmación de Isidoro (19/12/2026); la etapa 8 queda para más adelante.
 
+
+## Etapas 5 y 6: calendario único y canal de la empresa
+
+Decidido por Isidoro (19/12/2026): hacer las etapas 5 y 6; la 8 (si el proveedor se despliega aparte) se ve después.
+
+- Calendario único (`packages/motor/src/calendario.ts`): cada evento tiene dueño (miembro, activo, empresa o entorno), deducido de su tipo. El jugador ve su calendario sin las alarmas internas de los miembros ni los eventos del entorno (`calendarioVisible`). No hay pantalla de calendario, como dice el documento de arquitectura.
+- Cada miembro puede agendarse despertadores propios con `proximoEnMs` en su parte: solo a futuro, a 90 días como mucho, con tope de pendientes (`MAX_DESPERTADORES_PENDIENTES_POR_MIEMBRO` = 3) y separación mínima de 10 minutos. Los topes están en `packages/contrato/src/topes.ts`. (Propuesta mía: los valores de los topes.)
+- Cuánto tarda cada persona en contestar es un hábito suyo (`tiempoDeRespuestaS`, entre 5 s y 1 h) que la persona misma guarda como costumbre; si no lo tiene, se usa el tiempo de base. No hay una tabla fija por puesto.
+- Canal de la empresa (`ce-<empresaId>`): un solo chat con todo el equipo. El mensaje llega a cada miembro cuando le llega la señal según dónde está. Solo se despierta a quienes les toca (el mensaje los nombra por nombre o por puesto), con tope de 3 por mensaje (`MAX_RESPONDEDORES_POR_MENSAJE_DE_CANAL`); cada uno decide si contesta o calla. Las respuestas no despiertan a nadie más: no hay cadenas entre miembros. (Propuesta mía: criterio de "les toca" por mención, y el tope de 3; si Isidoro prefiere que decida cada miembro leyendo todo, se cambia sin tocar el resto.)
+- Falta, y queda como propuesta: suscripciones por puesto a avisos del entorno (sección 11 del documento).

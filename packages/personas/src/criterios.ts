@@ -15,6 +15,8 @@ export type LargoDeParteLeido = (typeof LARGOS_DE_PARTE_LEIDOS)[number];
 export interface CostumbresDelMiembro {
   readonly parteCadaHoras?: number;
   readonly largoDelParte?: LargoDeParteLeido;
+  /** Cuánto tarda en contestar un mensaje, además de la luz (segundos). Es un hábito de la persona. */
+  readonly tiempoDeRespuestaS?: number;
 }
 
 export function criteriosDe(memoria: MemoriaDeMiembro, ahoraMs: number): CriteriosDelDueno {
@@ -34,13 +36,16 @@ export function costumbresDe(memoria: MemoriaDeMiembro, ahoraMs: number): Costum
   // Cada clave se lee aparte: lo último que dijo el dueño de cada cosa, aunque lo anterior de otra cosa esté en otro dato.
   let parteCadaHoras: number | undefined;
   let largoDelParte: LargoDeParteLeido | undefined;
+  let tiempoDeRespuestaS: number | undefined;
   for (const d of porPrecedencia(vigentes(memoria, ahoraMs, 'costumbre').filter((x) => x.estructura !== undefined))) {
     const e = d.estructura as Record<string, unknown>;
     const h = e['parteCadaHoras'];
     if (parteCadaHoras === undefined && typeof h === 'number' && Number.isFinite(h) && h >= 0 && h <= 168) parteCadaHoras = h === 0 ? 0 : Math.max(1, Math.round(h));
+    const t = e['tiempoDeRespuestaS'];
+    if (tiempoDeRespuestaS === undefined && typeof t === 'number' && Number.isFinite(t) && t >= 5 && t <= 3600) tiempoDeRespuestaS = Math.round(t);
     const l = e['largoDelParte'];
     if (largoDelParte === undefined && LARGOS_DE_PARTE_LEIDOS.includes(l as LargoDeParteLeido)) largoDelParte = l as LargoDeParteLeido;
   }
-  return { ...(parteCadaHoras !== undefined ? { parteCadaHoras } : {}), ...(largoDelParte !== undefined ? { largoDelParte } : {}) };
+  return { ...(parteCadaHoras !== undefined ? { parteCadaHoras } : {}), ...(largoDelParte !== undefined ? { largoDelParte } : {}), ...(tiempoDeRespuestaS !== undefined ? { tiempoDeRespuestaS } : {}) };
 }
 
