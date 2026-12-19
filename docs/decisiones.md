@@ -480,3 +480,8 @@ Detalle y diagramas en [arquitectura-miembros-y-modelos.md](arquitectura-miembro
 
 **(propuesta)** de Claude, todavía sin implementar: el orden de las etapas, sus criterios de listo, el corte del estado y la especificación (secciones 15 a 22 del documento).
 
+
+### Etapa 3 del proveedor de personas (19/12/2026)
+
+- Isidoro (19/12): los mundos de hoy son todos de prueba; se pueden borrar y recrear, y quedó autorizado a eliminar datos de producción mientras dure la construcción. Por eso no hay llave de lectura ni migración con respaldo aparte.
+- Hecho: el proveedor (`functions/src/personas`) y el repositorio compuesto (`functions/src/entrada/repositorioConProveedor.ts`). El proveedor manda al leer; al confirmar cada transacción se le copia el estado de las personas. El núcleo conserva su copia hasta la etapa 4. (Limitación: la copia ocurre después de confirmar, no dentro de la transacción.)

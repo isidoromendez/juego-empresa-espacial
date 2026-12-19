@@ -6,6 +6,8 @@ import { baseDeDatos } from '../juego/adaptadores/firestore/baseDeDatos.js';
 import { CuotaFirestore } from '../juego/adaptadores/firestore/cuotaFirestore.js';
 import { NotificadorFcm } from '../juego/adaptadores/firestore/notificadorFcm.js';
 import { RegistroFirestore } from '../juego/adaptadores/firestore/registroFirestore.js';
+import { RepositorioConProveedor } from './repositorioConProveedor.js';
+import { RepositorioDePersonasFirestore } from '../personas/adaptadores/firestore/repositorioFirestore.js';
 import { RepositorioFirestore } from '../juego/adaptadores/firestore/repositorioFirestore.js';
 import { huellaSha256 } from '../juego/adaptadores/huella/sha256.js';
 import { relojDelSistema } from '../juego/adaptadores/reloj/relojDelSistema.js';
@@ -21,7 +23,7 @@ export const comando = onCall(
     try {
       return await ejecutarComando(peticion.auth?.uid, peticion.data, {
         reloj: relojDelSistema,
-        repositorio: new RepositorioFirestore(db),
+        repositorio: new RepositorioConProveedor(new RepositorioFirestore(db), new RepositorioDePersonasFirestore(db), () => relojDelSistema.ahora().getTime()),
         huella: huellaSha256,
         cuota: new CuotaFirestore(db),
         avisos: { registro: new RegistroFirestore(db), notificador: new NotificadorFcm() },
