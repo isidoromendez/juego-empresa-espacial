@@ -66,6 +66,8 @@ export interface Activo {
   readonly trayectoria: Trayectoria | null;
   /** Piloto que la tiene en un viaje (hasta que vuelve a la Tierra). */
   readonly pilotoId?: string;
+  /** Quién tiene que decidir qué hacer con esta nave en la Luna (esperar carga, mandarla vacía o consultar): el gerente fue despertado y su decisión llega de afuera. */
+  readonly esperandoA?: string;
 }
 
 /** Una opción de una decisión: cuesta algo y tiene un riesgo de salir mal. */

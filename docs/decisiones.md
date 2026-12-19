@@ -491,3 +491,8 @@ Detalle y diagramas en [arquitectura-miembros-y-modelos.md](arquitectura-miembro
 - Isidoro aprobó el diseño (19/12): el motor no decide más sobre los pedidos; deja el pedido "esperando al gerente", se despierta a la persona fuera de la transacción con el catálogo `aceptar-pedido` (o preguntar al dueño), y el motor valida y aplica lo que propone. Si el despertar falla o no decide, el pedido sigue esperando y se vuelve a mirar en la revisión siguiente (cada 6 h): no hay regla de respaldo.
 - Desaparecieron las cuentas fijas de `gerencia.ts` para pedidos (`decidirSobrePedido`, `importanciaDelPedido`, `criteriosParaPedido`) y el efecto de las posturas de la familia `pedidos` sobre la decisión (siguen guardadas como memoria que la persona lee). Quedan en `gerencia.ts` las de las naves y el parte, que pasan a datos en la etapa 4b.
 - Cada despertar cuenta contra el cupo de IA del miembro y del jugador. Hasta 3 por mundo y por pasada (`topes.ts`).
+
+### Etapa 4b: las naves en la Luna las decide el gerente despertado (19/12/2026)
+
+- Misma forma que los pedidos (aprobada por Isidoro el 19/12): al terminar de descargar, el motor deja la nave `esperandoA` el gerente y lo vuelve a despertar cada 6 h; la persona elige `esperar-carga`, `mandar-de-vuelta` o pregunta al dueño, y el motor valida y aplica. Sin regla de respaldo.
+- Desaparecen `pacienciaConLaNaveMs`, `deberiaConsultar` y `disposicionAResolverSolo`. Queda para la 4c el parte periódico (costumbre `parteCadaHoras`), que pasa a ser un despertador propio de la persona.

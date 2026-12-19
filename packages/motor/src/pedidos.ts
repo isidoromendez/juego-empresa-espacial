@@ -316,8 +316,9 @@ export const manejadorRegresoDeNave: Manejador<DatosMundo> = ({ mundo, evento, a
   if (!nave || nave.estado !== 'en-luna') return { mundo, azar };
   // Si después de decidir el regreso la nave entregó otra carga en la Luna, esa decisión quedó vieja.
   if (decididoEn !== undefined && Object.values(pedidosDe(mundo)).some((p) => p.activoId === activoId && p.estado === 'entregado' && (p.llegadaMs ?? 0) > decididoEn)) return { mundo, azar };
-  const { pilotoId: _libre, ...libre } = nave;
+  const { pilotoId: _libre, esperandoA: _espera, ...libre } = nave;
   void _libre;
+  void _espera;
   const enTierra: Activo = { ...libre, estado: 'en-tierra', ubicacion: UBICACION_DEL_SITIO.tierra, trayectoria: null };
   return { mundo: { ...mundo, activos: { ...mundo.activos, [activoId]: enTierra } }, azar, salidas: [{ tipo: 'nave-de-regreso', datos: { empresaId: nave.empresaId, activoId } }] };
 };
