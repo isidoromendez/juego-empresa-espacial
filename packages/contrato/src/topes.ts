@@ -33,6 +33,8 @@ export const GUARDAR_REGISTRO_DE_DESPERTARES_DIAS = 30;
 export const GUARDAR_IDEMPOTENCIA_DE_DESPERTARES_DIAS = 30;
 /** Cuánto se archiva una persona terminada antes de borrarla. */
 export const GUARDAR_PERSONA_TERMINADA_DIAS = 90;
+/** Cuánto espera un candidato que nadie contrató (sin trato con ninguna empresa) antes de darse de baja. */
+export const GUARDAR_CANDIDATO_SIN_CONTRATAR_DIAS = 30;
 /** Cuánto se guarda un mensaje de canal ya entregado. */
 export const GUARDAR_MENSAJES_ENTREGADOS_DIAS = 30;
 /** Cuánto se guarda un respaldo lógico de una migración. */

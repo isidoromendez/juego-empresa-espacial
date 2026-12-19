@@ -549,3 +549,10 @@ Detalle y diagramas en [arquitectura-miembros-y-modelos.md](arquitectura-miembro
 - La deuda de arquitectura de la etapa 2 quedó en cero: el motor no importa nada del paquete `personas`. Las matrículas de naves se mudaron al motor.
 - Propuesta mía: los candidatos descartados siguen con ficha en el proveedor hasta que la poda (etapa 7) los termine.
 
+## Etapa 7: poda del proveedor de personas
+
+- La limpieza diaria ahora corre en los dos módulos: el juego poda lo suyo (bandeja de salida, anexos, comandos) y el proveedor poda lo suyo (`limpiarTodo`): registros de despertares, respuestas guardadas y personas dadas de baja a los 90 días.
+- Los candidatos que nadie contrató (fichas sin trato con ninguna empresa) se dan de baja a los 30 días (`GUARDAR_CANDIDATO_SIN_CONTRATAR_DIAS`, en los topes) y se borran después con el archivo común. (Propuesta mía: el plazo del documento decía "vence el aviso más 30 días"; usé 30 días desde que llegó el candidato, que es más simple y no necesita que el proveedor sepa de avisos.)
+- Prueba de carga: el documento de una persona con miles de hechos y reflexiones queda muy lejos del límite de 1 MiB.
+- Quedan sin hacer, a propósito, las etapas 5 (calendario único) y 6 (canales y demora): cambian lo que ve el jugador y las dejo para que Isidoro las confirme.
+

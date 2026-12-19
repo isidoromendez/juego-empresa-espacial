@@ -21,6 +21,7 @@ import {
   EntradaDeTerminar,
   GUARDAR_IDEMPOTENCIA_DE_DESPERTARES_DIAS,
   GUARDAR_PERSONA_TERMINADA_DIAS,
+  GUARDAR_CANDIDATO_SIN_CONTRATAR_DIAS,
   GUARDAR_REGISTRO_DE_DESPERTARES_DIAS,
   HORA_MS,
   MAX_DESPERTARES_POR_PERSONA_POR_HORA,
@@ -355,8 +356,28 @@ export class ProveedorDePersonas {
     });
   }
 
-  /** Poda de lo que crece: registros, respuestas guardadas y personas terminadas. */
-  limpiar(identidad: Identidad, ahoraMs: number): Promise<number> {
+  /**
+   * Poda de lo que crece: los candidatos que nadie contrató (sin trato con ninguna empresa, pasado su plazo) se dan de baja,
+   * y se borran registros, respuestas guardadas y personas terminadas que ya cumplieron su archivo.
+   */
+  async limpiar(identidad: Identidad, ahoraMs: number): Promise<number> {
+    let bajas = 0;
+    for (const f of await this.d.repo.listar(identidad.mundoId)) {
+      if (f.estado !== 'activa' || Object.keys(f.relaciones).length > 0 || f.creadaEnMs >= ahoraMs - GUARDAR_CANDIDATO_SIN_CONTRATAR_DIAS * DIA_MS) continue;
+      await this.d.repo.guardar(identidad.mundoId, { ...f, estado: 'terminada', terminadaEnMs: ahoraMs, motivoDeTerminacion: 'candidato-no-contratado' });
+      bajas++;
+    }
+    return bajas + (await this.limpiarArchivo(identidad, ahoraMs));
+  }
+
+  /** Cada módulo poda lo suyo: la limpieza programada recorre todos los mundos del proveedor. */
+  async limpiarTodo(ahoraMs: number): Promise<number> {
+    let n = 0;
+    for (const mundoId of await this.d.repo.mundos()) n += await this.limpiar({ clienteId: 'light-delay', mundoId }, ahoraMs);
+    return n;
+  }
+
+  private limpiarArchivo(identidad: Identidad, ahoraMs: number): Promise<number> {
     return this.d.repo.limpiar(identidad.mundoId, {
       registroMs: ahoraMs - GUARDAR_REGISTRO_DE_DESPERTARES_DIAS * DIA_MS,
       respuestasMs: ahoraMs - GUARDAR_IDEMPOTENCIA_DE_DESPERTARES_DIAS * DIA_MS,
