@@ -5,7 +5,7 @@
  */
 import { VERSION_API, mundoDe, nuevaIdempotencia } from '@light-delay/modelo';
 import { type NucleoGuardado } from '@light-delay/motor';
-import { anotarHecho, historialDe, memoriaDe } from '@light-delay/personas';
+import { anotarHecho, historialDe } from '@light-delay/personas';
 import { describe, expect, it } from 'vitest';
 import { huellaSha256 } from '../src/juego/adaptadores/huella/sha256.js';
 import { CuotaEnMemoria } from '../src/juego/adaptadores/memoria/cuotaEnMemoria.js';
