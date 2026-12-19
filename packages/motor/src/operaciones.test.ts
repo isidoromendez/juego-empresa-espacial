@@ -5,7 +5,7 @@ import { avanzarMundo } from './mundo.js';
 import type { Nucleo, Pedido } from './nucleo.js';
 import { crearPartida } from './partida.js';
 import { aceptarPedido, DESCARGA_MS, origenDe, PEDIDO_VENCE, pedidosDe, REVISION_DE_PEDIDO } from './pedidos.js';
-import { PARTE_DEL_MIEMBRO, aplicarDecisionDelGerente, pedidosEsperandoAlGerente } from './operaciones.js';
+import { PARTE_DEL_MIEMBRO, aplicarDecisionDeNave, aplicarDecisionDelGerente, navesEsperandoAlGerente, pedidosEsperandoAlGerente } from './operaciones.js';
 import { contadorDe, historialDe } from '@light-delay/personas';
 
 const HORA = 3_600_000;
@@ -128,37 +128,47 @@ describe('el gerente de operaciones y las naves en la Luna', () => {
     }
     throw new Error('no llegó ningún pedido de ida');
   }
-  /** Cuándo la nave vuelve a la Tierra, mirando hora por hora. */
-  function cuandoVuelve(nucleo: Nucleo, nave: string): { vueltaMs: number; salidas: readonly { tipo: string; datos?: unknown }[] } {
-    const salidas: { tipo: string; datos?: unknown }[] = [];
-    let actual = nucleo;
-    for (let h = 1; h < 24 * 20; h++) {
-      const r = avanzarMundo(actual, actual.avanzadoHasta + HORA);
-      salidas.push(...r.salidas);
-      actual = r.nucleo;
-      if (actual.mundo.activos[nave]!.estado === 'en-tierra') return { vueltaMs: actual.avanzadoHasta, salidas };
-    }
-    throw new Error('la nave no volvió');
-  }
-  /** Que el gerente nunca acepte pedidos solo: así la nave no recibe cargas y se ve cuándo decide volver. */
-  const siempreConsulta = { autonomia: 'consulta-siempre' } as const;
+  /** La nave terminó de descargar en la Luna y el gerente fue despertado a decidir qué hacer con ella. */
+  const conGerenteDespertado = () => {
+    const x = conNaveEnLaLuna(conGerente({}));
+    return { ...x, nucleo: avanzarMundo(x.nucleo, x.llegadaMs + DESCARGA_MS + HORA).nucleo };
+  };
 
-  it('el paciente espera mucho más una carga que el impaciente antes de mandarla vacía', () => {
-    const paciente = conNaveEnLaLuna(conGerente({ ambicion: 1, cautela: 0 }), siempreConsulta);
-    const impaciente = conNaveEnLaLuna(conGerente({ ambicion: 0, cautela: 1 }), siempreConsulta);
-    const vp = cuandoVuelve(paciente.nucleo, paciente.nave).vueltaMs - paciente.llegadaMs;
-    const vi = cuandoVuelve(impaciente.nucleo, impaciente.nave).vueltaMs - impaciente.llegadaMs;
-    expect(vp - vi).toBeGreaterThanOrEqual(54 * HORA); // la paciencia va de 6 a 72 horas
-    expect(vi).not.toBe(DESCARGA_MS + 72 * HORA); // ya no vuelve a las 84 horas fijas
+  it('al terminar de descargar el motor no decide: la nave queda esperando al gerente y se lo vuelve a despertar', () => {
+    const { nucleo, nave } = conGerenteDespertado();
+    expect(nucleo.mundo.activos[nave]!.estado).toBe('en-luna');
+    expect(nucleo.mundo.activos[nave]!.esperandoA).toBe(GERENTE);
+    expect(navesEsperandoAlGerente(nucleo)).toEqual([expect.objectContaining({ activoId: nave, personaId: GERENTE })]);
+    expect(nucleo.agenda.some((e) => e.tipo === 'decision-de-nave')).toBe(true);
   });
 
-  it('el que se anima poco le pregunta al dueño qué hacer con la nave, una sola vez', () => {
-    const { nucleo, nave } = conNaveEnLaLuna(conGerente({ ambicion: 0.2, cautela: 0.9 }));
-    const { salidas } = cuandoVuelve(nucleo, nave);
-    const consultas = salidas.filter((s) => s.tipo === 'consulta-de-miembro' && (s.datos as { motivo?: string }).motivo === 'nave');
-    expect(consultas).toHaveLength(1);
-    // Y la nave vuelve: sea con una carga que él aceptó o vacía por decisión suya.
-    expect(salidas.some((s) => s.tipo === 'resolvio-un-miembro')).toBe(true);
+  it('si decide volver, la nave vuelve vacía a la Tierra y avisa; si decide esperar, sigue en la Luna', () => {
+    const { nucleo, nave } = conGerenteDespertado();
+    const ahora = nucleo.avanzadoHasta;
+    const espera = aplicarDecisionDeNave(nucleo, nave, GERENTE, { decision: 'esperar' }, ahora);
+    expect(espera.aplicada).toBe(true);
+    expect(espera.nucleo.mundo.activos[nave]!.esperandoA).toBeUndefined();
+    expect(espera.nucleo.mundo.activos[nave]!.estado).toBe('en-luna');
+    const vuelve = aplicarDecisionDeNave(nucleo, nave, GERENTE, { decision: 'volver' }, ahora);
+    expect(vuelve.salidas[0]!.datos).toMatchObject({ personaId: GERENTE, que: 'mando-de-vuelta-la-nave', activoId: nave });
+    const fin = avanzarMundo(vuelve.nucleo, ahora + 100 * HORA);
+    expect(fin.nucleo.mundo.activos[nave]!.estado).toBe('en-tierra');
+    expect(fin.nucleo.mundo.activos[nave]!.esperandoA).toBeUndefined();
+    expect(fin.salidas.some((s) => s.tipo === 'nave-de-regreso')).toBe(true);
+  });
+
+  it('si consulta, le pregunta al dueño con sus palabras y la nave sigue esperando', () => {
+    const { nucleo, nave } = conGerenteDespertado();
+    const r = aplicarDecisionDeNave(nucleo, nave, GERENTE, { decision: 'consultar', texto: '¿Espero carga o la mando vacía?' }, nucleo.avanzadoHasta);
+    expect(r.salidas[0]!.datos).toMatchObject({ motivo: 'nave', activoId: nave, prioridad: 'decision', texto: '¿Espero carga o la mando vacía?' });
+    expect(r.nucleo.mundo.activos[nave]!.estado).toBe('en-luna');
+  });
+
+  it('el motor dispone: rechaza la decisión de otro miembro o de una nave que ya no espera', () => {
+    const { nucleo, nave } = conGerenteDespertado();
+    expect(aplicarDecisionDeNave(nucleo, nave, 'p-otro', { decision: 'volver' }, nucleo.avanzadoHasta).aplicada).toBe(false);
+    const ya = aplicarDecisionDeNave(nucleo, nave, GERENTE, { decision: 'esperar' }, nucleo.avanzadoHasta).nucleo;
+    expect(aplicarDecisionDeNave(ya, nave, GERENTE, { decision: 'volver' }, ya.avanzadoHasta).aplicada).toBe(false);
   });
 
   it('si el gerente acepta una carga de vuelta mientras la nave descarga, la nave sale con ella y no vuelve vacía', () => {

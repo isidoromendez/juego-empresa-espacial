@@ -9,7 +9,6 @@
 import { type EstadoAzar, enteroEntre } from '@light-delay/comun';
 import { type DatoDeMemoria, type MemoriaDeMiembro, porPrecedencia, vigentes } from '@light-delay/personas';
 import type { DatosMundo, Persona } from './nucleo.js';
-import { RELACION_INICIAL, type Relacion } from '@light-delay/personas';
 
 const MIN = 60_000;
 const HORA = 60 * MIN;
@@ -21,8 +20,6 @@ export const gerenteDe = (mundo: DatosMundo, empresaId: string): Persona | undef
   Object.values(mundo.personas)
     .filter((p) => p.empresaId === empresaId && esGerenteDeOperaciones(p))
     .sort((a, b) => a.id.localeCompare(b.id))[0];
-
-const acotar01 = (x: number) => Math.min(1, Math.max(0, x));
 
 /** (propuesta) Cuánto tarda en mirar algo nuevo: entre media hora y tres horas y media; el disciplinado, antes. */
 export function demoraDeRevisionMs(p: Persona, azar: EstadoAzar): { readonly valor: number; readonly azar: EstadoAzar } {
@@ -56,15 +53,6 @@ export function criteriosDe(memoria: MemoriaDeMiembro, ahoraMs: number): Criteri
 }
 
 /**
- * (propuesta) Qué tan a gusto está resolviendo solo, de 0 a 1: se anima el ambicioso y el poco cauteloso,
- * y un poco más el que confía en el dueño. Es la "personalidad" que decide si pregunta o resuelve.
- */
-export function disposicionAResolverSolo(p: Persona, relacion: Relacion = RELACION_INICIAL): number {
-  const r = p.rasgos;
-  return acotar01(0.35 + 0.35 * r.ambicion + 0.25 * (1 - r.cautela) + 0.15 * relacion.confianza + 0.1 * (r.disciplina - 0.5));
-}
-
-/**
  * Las costumbres de trabajo del miembro (clase `costumbre` de su memoria; el motor solo lee estas claves). (propuesta)
  * - `parteCadaHoras`: cada cuánto te manda su parte (de 1 a 168; `0` = no manda). Sin costumbre dicha, uno por día.
  */
@@ -92,18 +80,5 @@ export function costumbresDe(memoria: MemoriaDeMiembro, ahoraMs: number): Costum
   return { ...(parteCadaHoras !== undefined ? { parteCadaHoras } : {}), ...(largoDelParte !== undefined ? { largoDelParte } : {}) };
 }
 
-/** (propuesta) Cuánto espera una carga de vuelta antes de mandar la nave vacía: de 6 a 72 horas, más el que tiene ambición y aguante. */
-export function pacienciaConLaNaveMs(p: Persona): number {
-  const r = p.rasgos;
-  return Math.round((6 + 66 * acotar01(0.6 * r.ambicion + 0.4 * (1 - r.cautela))) * HORA);
-}
-
-/** Cada cuánto vuelve a mirar si conviene seguir esperando (propuesta). */
+/** Cada cuánto se vuelve a despertar al gerente por una nave que espera en la Luna (propuesta). */
 export const REVISION_DE_NAVE_MS = 6 * HORA;
-
-/** ¿Pregunta antes de resolver? Con instrucción del dueño, no hace falta; sin ella, el que se anima poco, sí. */
-export function deberiaConsultar(p: Persona, relacion: Relacion, criterios: Criterios): boolean {
-  if (criterios.autonomia === 'decide-solo') return false;
-  if (criterios.autonomia === 'consulta-siempre') return true;
-  return disposicionAResolverSolo(p, relacion) < 0.5;
-}

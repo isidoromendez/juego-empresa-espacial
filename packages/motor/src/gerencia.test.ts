@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { criteriosDe, deberiaConsultar, disposicionAResolverSolo, gerenteDe, pacienciaConLaNaveMs } from './gerencia.js';
+import { criteriosDe, gerenteDe } from './gerencia.js';
 import { agregarDato, type DatoDeMemoria, type MemoriaDeMiembro } from '@light-delay/personas';
 import type { DatosMundo, Persona } from './nucleo.js';
-import { RELACION_INICIAL } from '@light-delay/personas';
 
 const HORA = 3_600_000;
 const persona = (id: string, puesto: string, rasgos: Partial<Persona['rasgos']> = {}): Persona => ({
@@ -26,19 +25,6 @@ describe('gerencia', () => {
     expect(gerenteDe(mundo, 'e3')).toBeUndefined();
   });
 
-  it('el ambicioso y poco cauteloso se anima a resolver solo; el cauteloso consulta más', () => {
-    const audaz = persona('a', 'Gerente de operaciones', { ambicion: 0.9, cautela: 0.1 });
-    const prudente = persona('b', 'Gerente de operaciones', { ambicion: 0.1, cautela: 0.9 });
-    expect(disposicionAResolverSolo(audaz)).toBeGreaterThan(disposicionAResolverSolo(prudente) + 0.3);
-    expect(deberiaConsultar(audaz, RELACION_INICIAL, {})).toBe(false);
-    expect(deberiaConsultar(prudente, RELACION_INICIAL, {})).toBe(true);
-  });
-
-  it('confiar en el dueño lo anima un poco más', () => {
-    const p = persona('c', 'Gerente de operaciones');
-    expect(disposicionAResolverSolo(p, { ...RELACION_INICIAL, confianza: 0.8 })).toBeGreaterThan(disposicionAResolverSolo(p, { ...RELACION_INICIAL, confianza: -0.8 }));
-  });
-
   it('los criterios se leen de la memoria: manda lo último que dijo el dueño, y lo vencido no cuenta', () => {
     const m = memoria(
       dato('viejo', { autonomia: 'consulta-siempre' }, { desdeMs: 1 * HORA }),
@@ -48,11 +34,5 @@ describe('gerencia', () => {
     );
     expect(criteriosDe(m, 20 * HORA)).toEqual({ autonomia: 'decide-solo', pagoMaximoSinConsultar: 50_000 });
     expect(criteriosDe({ personaId: 'g', datos: [] }, 0)).toEqual({});
-  });
-
-  it('el ambicioso espera más una carga de vuelta que el cauteloso', () => {
-    const espera = (r: Partial<Persona['rasgos']>) => pacienciaConLaNaveMs(persona('x', 'Gerente de operaciones', r));
-    expect(espera({ ambicion: 1, cautela: 0 })).toBe(72 * HORA);
-    expect(espera({ ambicion: 0, cautela: 1 })).toBe(6 * HORA);
   });
 });

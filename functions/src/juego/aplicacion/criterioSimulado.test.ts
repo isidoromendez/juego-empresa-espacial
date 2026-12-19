@@ -35,6 +35,8 @@ describe.each([60_000, 45_000])('criterio de monto del dueño (%i), en semanas s
     const despertador: Despertador = {
       despertar: (e) => {
         const texto = e.novedades[0]!.texto;
+        const nave = /\((a-[\w-]+)\)/.exec(texto);
+        if (nave) return Promise.resolve({ idempotencia: e.idempotencia, accion: { funcion: 'esperar-carga', argumentos: { activoId: nave[1]! } } });
         const pago = Number(/paga (\d+) créditos/.exec(texto)![1]);
         const id = /pedido (ped-[\w-]+)/.exec(texto)![1]!;
         return Promise.resolve(pago <= UMBRAL ? { idempotencia: e.idempotencia, accion: { funcion: 'aceptar-pedido', argumentos: { pedidoId: id } } } : { idempotencia: e.idempotencia, preguntaAlDueno: { pregunta: `Paga ${pago}, ¿lo tomo?` } });

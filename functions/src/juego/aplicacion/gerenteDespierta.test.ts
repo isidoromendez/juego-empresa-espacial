@@ -80,4 +80,42 @@ describe('el gerente decide despertado', () => {
     expect(await correr(repo, d)).toBe(0);
     expect(entradas).toHaveLength(0);
   });
+
+  describe('naves esperando en la Luna', () => {
+    async function conNaveEsperando() {
+      const repo = await mundoConPedidoEsperando();
+      const g = repo.mundos.get(mundoDe(UID))!.guardado as NucleoGuardado;
+      (g.nucleo.mundo as { pedidos?: unknown }).pedidos = {};
+      const nave = Object.values(g.nucleo.mundo.activos).find((a) => a.empresaId === 'e-jugador')!;
+      (g.nucleo.mundo.activos as Record<string, unknown>)[nave.id] = { ...nave, estado: 'en-luna', esperandoA: G };
+      return { repo, activoId: nave.id };
+    }
+    const naveDe = (repo: RepositorioEnMemoria, id: string) => (repo.mundos.get(mundoDe(UID))!.guardado as NucleoGuardado).nucleo.mundo.activos[id]!;
+
+    it('lo despierta con las opciones de la nave y el motor aplica que la mande de vuelta', async () => {
+      const { repo, activoId } = await conNaveEsperando();
+      const { d, entradas } = despertador(() => ({ accion: { funcion: 'mandar-de-vuelta', argumentos: { activoId } } }));
+      expect(await correr(repo, d)).toBe(1);
+      expect(entradas[0]!.catalogo.map((f) => f.nombre)).toEqual(['esperar-carga', 'mandar-de-vuelta']);
+      expect(entradas[0]!.novedades[0]!.texto).toContain(activoId);
+      expect(naveDe(repo, activoId).esperandoA).toBeUndefined();
+      expect(JSON.stringify((repo.mundos.get(mundoDe(UID))!.guardado as NucleoGuardado).nucleo.agenda)).toContain('regreso-de-nave');
+    });
+
+    it('si decide esperar la nave sigue en la Luna, y si pregunta, la consulta lleva sus palabras', async () => {
+      const a = await conNaveEsperando();
+      expect(await correr(a.repo, despertador(() => ({ accion: { funcion: 'esperar-carga', argumentos: { activoId: a.activoId } } })).d)).toBe(1);
+      expect(naveDe(a.repo, a.activoId)).toMatchObject({ estado: 'en-luna' });
+      const b = await conNaveEsperando();
+      expect(await correr(b.repo, despertador(() => ({ preguntaAlDueno: { pregunta: '¿Espero una carga o la mando vacía?' } })).d)).toBe(1);
+      expect(JSON.stringify(b.repo.mundos.get(mundoDe(UID))!.anexos)).toContain('¿Espero una carga o la mando vacía?');
+    });
+
+    it('si no decide, o decide sobre otra nave, no cambia nada', async () => {
+      const { repo, activoId } = await conNaveEsperando();
+      expect(await correr(repo, despertador(() => ({})).d)).toBe(0);
+      expect(await correr(repo, despertador(() => ({ accion: { funcion: 'mandar-de-vuelta', argumentos: { activoId: 'a-otra' } } })).d)).toBe(0);
+      expect(naveDe(repo, activoId).esperandoA).toBe(G);
+    });
+  });
 });

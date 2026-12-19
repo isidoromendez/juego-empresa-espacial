@@ -1,5 +1,5 @@
 /**
- * El gerente decide despertado (etapa 4; docs/arquitectura-miembros-y-modelos.md, 22.5). Se llama después de que el
+ * El gerente decide despertado (etapa 4: pedidos y naves en la Luna; docs/arquitectura-miembros-y-modelos.md, 22.5). Se llama después de que el
  * segundo plano avanza un mundo: por cada pedido que espera la decisión de un gerente, se lo despierta **fuera de toda
  * transacción** con el catálogo "aceptar-pedido", y lo que propone se aplica con la unidad de trabajo, donde el motor lo
  * valida (la IA propone, el motor dispone). No hay regla de respaldo: si el despertar falla o no decide, el pedido
@@ -7,7 +7,7 @@
  */
 import { MAX_DESPERTARES_DE_GERENTE_POR_PASADA, type Funcion, type SalidaDeDespertar } from '@light-delay/contrato';
 import { uidDeMundo } from '@light-delay/modelo';
-import { type DecisionDelGerente, type Nucleo, aplicarDecisionDelGerente, conQueCumplirElPedido, migrar, origenDe, pedidosEsperandoAlGerente } from '@light-delay/motor';
+import { type DecisionDeNave, type DecisionDelGerente, type Nucleo, aplicarDecisionDeNave, aplicarDecisionDelGerente, conQueCumplirElPedido, migrar, navesEsperandoAlGerente, origenDe, pedidosEsperandoAlGerente } from '@light-delay/motor';
 import type { Despertador } from '../puertos/despertador.js';
 import type { Huella } from '../puertos/huella.js';
 import type { RepositorioMundo } from '../puertos/repositorioMundo.js';
@@ -43,7 +43,33 @@ function textoDelPedido(nucleo: Nucleo, pedidoId: string): string {
   return `Entró el pedido ${p.id}: ${p.carga} de ${p.cliente}, ${p.kg} kg, de ${origenDe(p)} a ${p.destino}, paga ${p.pago} créditos y vence en ${horas} horas. Hay una nave y un piloto libres para cumplirlo. Si te parece conveniente, aceptalo; si no estás segura de que sea lo que tu jefe o jefa querría, preguntale.`;
 }
 
-/** Despierta a los gerentes que tienen pedidos esperando. Devuelve cuántas decisiones se aplicaron. */
+export const FUNCION_ESPERAR_CARGA = 'esperar-carga';
+export const FUNCION_MANDAR_DE_VUELTA = 'mandar-de-vuelta';
+
+function catalogoDeLaNave(): Funcion[] {
+  return [
+    { nombre: FUNCION_ESPERAR_CARGA, descripcion: 'Dejar la nave en la Luna esperando que aparezca una carga para traer de vuelta.', estado: 'disponible', parametros: { activoId: 'texto' } },
+    { nombre: FUNCION_MANDAR_DE_VUELTA, descripcion: 'Mandar la nave vacía de vuelta a la Tierra, sin esperar más.', estado: 'disponible', parametros: { activoId: 'texto' } },
+  ];
+}
+
+function textoDeLaNave(nucleo: Nucleo, activoId: string, desdeMs: number | undefined): string {
+  const n = nucleo.mundo.activos[activoId];
+  const horas = desdeMs === undefined ? null : Math.max(0, Math.round((nucleo.avanzadoHasta - desdeMs) / 3_600_000));
+  return `La nave ${n?.matricula ?? activoId} (${activoId}) terminó de descargar en la Luna${horas === null ? '' : ` hace ${horas} horas`} y no tiene carga para traer de vuelta. Podés dejarla esperando una carga o mandarla vacía a la Tierra. Si no estás segura de qué conviene, preguntale a tu jefe o jefa.`;
+}
+
+interface Trabajo {
+  readonly clave: string;
+  readonly personaId: string;
+  readonly duenoId: string;
+  readonly texto: string;
+  readonly catalogo: Funcion[];
+  /** Lo que el motor aplica con lo que propuso la persona (o `null` si no decidió nada). */
+  readonly aplicar: (salida: SalidaDeDespertar) => ((n: Nucleo) => ReturnType<typeof aplicarDecisionDelGerente>) | null;
+}
+
+/** Despierta a los gerentes que tienen pedidos o naves esperando. Devuelve cuántas decisiones se aplicaron. */
 export async function despertarGerentes(deps: DepsDeGerente, repo: RepositorioMundo, huella: Huella, mundoId: string, ahoraMs: number): Promise<number> {
   const uid = uidDeMundo(mundoId);
   if (!uid) return 0;
@@ -52,44 +78,73 @@ export async function despertarGerentes(deps: DepsDeGerente, repo: RepositorioMu
     const guardado = await repo.transaccion(mundoId, async (tx) => tx.leerNucleo());
     if (!guardado) return 0;
     const nucleo: Nucleo = migrar(guardado.guardado);
-    for (const { pedidoId, personaId } of pedidosEsperandoAlGerente(nucleo, ahoraMs).slice(0, MAX_DESPERTARES_DE_GERENTE_POR_PASADA)) {
-      const persona = nucleo.mundo.personas[personaId];
+    const ventana = Math.floor(ahoraMs / VENTANA_DE_CLAVE_MS);
+    const trabajos: Trabajo[] = [];
+    for (const { pedidoId, personaId } of pedidosEsperandoAlGerente(nucleo, ahoraMs)) {
       const pedido = nucleo.mundo.pedidos?.[pedidoId];
-      if (!persona || !pedido) continue;
-      const ventana = Math.floor(ahoraMs / VENTANA_DE_CLAVE_MS);
-      const clave = `gerente-${pedidoId}-${personaId}-${ventana}`.slice(0, 64);
+      if (!pedido) continue;
+      trabajos.push({
+        clave: `gerente-${pedidoId}-${personaId}-${ventana}`.slice(0, 64),
+        personaId,
+        duenoId: pedido.empresaId,
+        texto: textoDelPedido(nucleo, pedidoId),
+        catalogo: catalogoDelPedido(conQueCumplirElPedido(nucleo.mundo, pedidoId) !== null),
+        aplicar: (s) => {
+          const d = decisionDePedido(s, pedidoId);
+          return d ? (n) => aplicarDecisionDelGerente(n, pedidoId, personaId, d, ahoraMs) : null;
+        },
+      });
+    }
+    for (const { activoId, personaId, desdeMs } of navesEsperandoAlGerente(nucleo)) {
+      const nave = nucleo.mundo.activos[activoId];
+      if (!nave) continue;
+      trabajos.push({
+        clave: `nave-${activoId}-${personaId}-${ventana}`.slice(0, 64),
+        personaId,
+        duenoId: nave.empresaId,
+        texto: textoDeLaNave(nucleo, activoId, desdeMs),
+        catalogo: catalogoDeLaNave(),
+        aplicar: (s) => {
+          const d = decisionDeNave(s, activoId);
+          return d ? (n) => aplicarDecisionDeNave(n, activoId, personaId, d, ahoraMs) : null;
+        },
+      });
+    }
+    for (const t of trabajos.slice(0, MAX_DESPERTARES_DE_GERENTE_POR_PASADA)) {
+      const persona = nucleo.mundo.personas[t.personaId];
+      if (!persona) continue;
       const dia = deps.reloj.ahora().toISOString().slice(0, 10);
       let porMiembro = false;
       let global = false;
       try {
         if (deps.cuota) {
-          if (!(await deps.cuota.reservarDeMiembro(uid, dia, personaId, deps.cuotaDiariaIAPorMiembro ?? CONFIGURACION_POR_DEFECTO.cuotaDiariaIAPorMiembro))) continue;
+          if (!(await deps.cuota.reservarDeMiembro(uid, dia, t.personaId, deps.cuotaDiariaIAPorMiembro ?? CONFIGURACION_POR_DEFECTO.cuotaDiariaIAPorMiembro))) continue;
           porMiembro = true;
           if (!(await deps.cuota.reservar(uid, dia, deps.cuotaDiariaIA ?? CONFIGURACION_POR_DEFECTO.cuotaDiariaIA))) {
-            await deps.cuota.devolverDeMiembro(uid, dia, personaId).catch(() => undefined);
+            await deps.cuota.devolverDeMiembro(uid, dia, t.personaId).catch(() => undefined);
             continue;
           }
           global = true;
         }
         const salida = await deps.despertador.despertar({
           identidad: { clienteId: CLIENTE, mundoId },
-          personaId,
-          duenoId: pedido.empresaId,
-          idempotencia: clave,
+          personaId: t.personaId,
+          duenoId: t.duenoId,
+          idempotencia: t.clave,
           ahoraMs,
           motivo: { tipo: 'cambio-en-su-area', origen: 'sistema' },
-          novedades: [{ origen: 'sistema', texto: textoDelPedido(nucleo, pedidoId) }],
+          novedades: [{ origen: 'sistema', texto: t.texto }],
           rol: persona.puesto,
-          catalogo: catalogoDelPedido(conQueCumplirElPedido(nucleo.mundo, pedidoId) !== null),
+          catalogo: t.catalogo,
         });
-        const decision = decisionDe(salida, pedidoId);
-        if (!decision) continue; // no decidió: el pedido sigue esperando y se vuelve a mirar
+        const aplicar = t.aplicar(salida);
+        if (!aplicar) continue; // no decidió: sigue esperando y se vuelve a mirar
         await ejecutarEnUnidad(repo, huella, {
           mundoId,
-          idempotencia: clave,
+          idempotencia: t.clave,
           ahoraMs,
           operacion: (n) => {
-            const r = aplicarDecisionDelGerente(n, pedidoId, personaId, decision, ahoraMs);
+            const r = aplicar(n);
             const anexos = r.salidas.flatMap((s, i) => {
               const a = anexoDeNovedad(s, ahoraMs, i, r.nucleo);
               return a ? [a] : [];
@@ -100,7 +155,7 @@ export async function despertarGerentes(deps: DepsDeGerente, repo: RepositorioMu
         aplicadas++;
       } catch {
         if (global) await deps.cuota?.devolver(uid, dia).catch(() => undefined);
-        if (porMiembro) await deps.cuota?.devolverDeMiembro(uid, dia, personaId).catch(() => undefined);
+        if (porMiembro) await deps.cuota?.devolverDeMiembro(uid, dia, t.personaId).catch(() => undefined);
         // Una falla de un despertar no frena a los demás ni al avance de los mundos.
       }
     }
@@ -110,8 +165,20 @@ export async function despertarGerentes(deps: DepsDeGerente, repo: RepositorioMu
   return aplicadas;
 }
 
+/** Lo que propuso la persona sobre una nave, en lo que el motor entiende. */
+function decisionDeNave(salida: SalidaDeDespertar, activoId: string): DecisionDeNave | null {
+  if (salida.accion) {
+    if (salida.accion.argumentos['activoId'] !== activoId) return null;
+    if (salida.accion.funcion === FUNCION_ESPERAR_CARGA) return { decision: 'esperar' };
+    if (salida.accion.funcion === FUNCION_MANDAR_DE_VUELTA) return { decision: 'volver' };
+    return null;
+  }
+  if (salida.preguntaAlDueno) return { decision: 'consultar', texto: salida.preguntaAlDueno.pregunta };
+  return null;
+}
+
 /** Lo que propuso la persona, en lo que el motor entiende. Una acción que no es la del catálogo no cuenta. */
-function decisionDe(salida: SalidaDeDespertar, pedidoId: string): DecisionDelGerente | null {
+function decisionDePedido(salida: SalidaDeDespertar, pedidoId: string): DecisionDelGerente | null {
   if (salida.accion) {
     if (salida.accion.funcion === FUNCION_ACEPTAR_PEDIDO && salida.accion.argumentos['pedidoId'] === pedidoId) return { decision: 'aceptar' };
     return null;
