@@ -14,7 +14,7 @@ const PATRON = /^export const ((?:MAX_|LIMITE_DURO|PODA_|GUARDAR_|TOPE_)[A-Z0-9_
  * Pendientes de la etapa 4 (docs/arquitectura-miembros-y-modelos.md, sección 15.2): son valores de comportamiento
  * que pasan a ser dato de la persona o parámetros del juego, no topes de seguridad. Salen de esta lista cuando se migran.
  */
-const PENDIENTES_DE_ETAPA_4 = new Set(['TOPE_DE_CONFIANZA_POR_HISTORIAL', 'TOPE_DE_AVISOS_POR_DIA', 'TOPE_DE_EMERGENCIAS_POR_DIA', 'MAXIMO_DE_PEDIDOS_ABIERTOS']);
+const PENDIENTES_DE_ETAPA_4 = new Set(['TOPE_DE_AVISOS_POR_DIA', 'TOPE_DE_EMERGENCIAS_POR_DIA', 'MAXIMO_DE_PEDIDOS_ABIERTOS']);
 
 function archivos(dir: string): string[] {
   return readdirSync(dir).flatMap((n) => {

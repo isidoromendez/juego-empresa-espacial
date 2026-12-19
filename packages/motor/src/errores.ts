@@ -6,8 +6,7 @@
  *    y el miembro hizo lo contrario.
  * No cuentan como error las averías, las tormentas ni las decisiones del dueño que salen mal: eso es azar o
  * responsabilidad del dueño (si hay duda de quién fue, es `dudoso`).
- * Nada acá nombra un puesto: el hecho se le anota a quien decidió, y cuánto le pesa lo definen sus rasgos
- * (`pesoDelHecho`: al cauteloso le pesa más). Hoy el motor no tiene ningún camino que dispare el caso 1 (una vez
+ * Nada acá nombra un puesto: el hecho se le anota a quien decidió, y cuánto le pesa lo decide él al leer su historial. Hoy el motor no tiene ningún camino que dispare el caso 1 (una vez
  * aceptado, el viaje siempre llega); queda listo para cuando la economía agregue costos y pérdidas.
  * Funciones puras.
  */

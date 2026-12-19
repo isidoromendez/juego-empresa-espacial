@@ -190,7 +190,7 @@ describe('el gerente de operaciones y las naves en la Luna', () => {
 describe('lo que le pasa al gerente queda en su historial', () => {
   const historial = (n: Nucleo) => historialDe(n.mundo, GERENTE);
 
-  it('un pedido que aceptó él y se entrega es un acierto suyo con ese cliente, y su confianza sube', () => {
+  it('un pedido que aceptó él y se entrega es un acierto suyo con ese cliente (la confianza no la mueve el motor)', () => {
     const n = despertado(conGerente({}));
     const antes = n.mundo.personas[GERENTE]!.relaciones['e-jugador']!.confianza;
     const aceptado = aplicarDecisionDelGerente(n, 'ped-x', GERENTE, { decision: 'aceptar' }, T0 + 2 * HORA).nucleo;
@@ -200,7 +200,7 @@ describe('lo que le pasa al gerente queda en su historial', () => {
     const fin = avanzarMundo(aceptado, llegada + HORA).nucleo;
     expect(pedidosDe(fin.mundo)['ped-x']!.estado).toBe('entregado');
     expect(contadorDe(historial(fin), 'acierto', 'pedidos', 'e-selene')).toBe(1);
-    expect(fin.mundo.personas[GERENTE]!.relaciones['e-jugador']!.confianza).toBeGreaterThan(antes);
+    expect(fin.mundo.personas[GERENTE]!.relaciones['e-jugador']!.confianza).toBe(antes);
   });
 
   it('un pedido que aceptó el dueño no le suma nada al gerente', () => {
