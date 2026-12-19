@@ -36,6 +36,7 @@ describe('canales', () => {
       'empresas/e-jugador/canales/c-p-piloto',
       'empresas/e-jugador/canales/c-p-rrhh',
       'empresas/e-jugador/canales/c-p-selene',
+      'empresas/e-jugador/canales/ce-e-jugador',
       'empresas/e-jugador/canales/n-a-nave-alertas',
       'empresas/e-jugador/canales/n-a-nave-puente',
       'empresas/e-jugador/canales/n-a-nave-telemetria',
@@ -108,6 +109,49 @@ describe('enviarMensaje con IA', () => {
     expect(despertador.entradas).toHaveLength(1);
     expect(despertador.entradas[0]!.motivo).toEqual({ tipo: 'mensaje-del-dueno', origen: 'dueno' });
     expect(JSON.stringify(repo.mundos.get(mundoDe('u1'))!.anexos)).toContain('uso-ia');
+  });
+
+  describe('canal de la empresa', () => {
+    const alCanal = (repo: RepositorioEnMemoria, texto: string, despertador?: Despertador) =>
+      ejecutarComando('u1', pedido({ tipo: 'enviarMensaje', canalId: 'ce-e-jugador', texto }), deps(repo, despertador));
+    const respuestas = (repo: RepositorioEnMemoria) =>
+      [...docs(repo).entries()].filter(([ruta]) => ruta.includes('/canales/ce-e-jugador/mensajes/') && ruta.includes('-r-'));
+
+    it('solo contestan a quienes les toca: los nombrados', async () => {
+      const repo = await conPartida();
+      const despertador = new DespertadorFalso(() => ({ texto: 'Acá estoy.' }));
+      const r = await alCanal(repo, 'Tomás, ¿cómo viene la operación?', despertador);
+      expect(r).toMatchObject({ tipo: 'mensaje-enviado' });
+      expect(despertador.entradas).toHaveLength(1);
+      const rs = respuestas(repo);
+      expect(rs).toHaveLength(1);
+      expect(rs[0]![1]).toMatchObject({ de: 'persona', deNombre: 'Tomás Aguirre', texto: 'Acá estoy.' });
+    });
+
+    it('si no nombra a nadie, nadie es despertado, y el mensaje sale igual', async () => {
+      const repo = await conPartida();
+      const despertador = new DespertadorFalso(() => ({ texto: 'x' }));
+      const r = await alCanal(repo, 'Buen día a todos', despertador);
+      expect(r).toMatchObject({ tipo: 'mensaje-enviado' });
+      expect(despertador.entradas).toHaveLength(0);
+      expect(respuestas(repo)).toHaveLength(0);
+    });
+
+    it('la respuesta queda oculta hasta que llega, y repetir el envío no vuelve a llamar a la IA', async () => {
+      const repo = await conPartida();
+      const despertador = new DespertadorFalso(() => ({ texto: 'Recibido.' }));
+      const p = pedido({ tipo: 'enviarMensaje', canalId: 'ce-e-jugador', texto: 'Tomás, ¿viste el informe?' });
+      await ejecutarComando('u1', p, deps(repo, despertador));
+      await ejecutarComando('u1', p, deps(repo, despertador));
+      expect(despertador.entradas).toHaveLength(1);
+      const [, d] = respuestas(repo)[0]!;
+      expect((d as { visibleDesde: number }).visibleDesde).toBeGreaterThanOrEqual(T0);
+    });
+
+    it('un canal de empresa ajena se rechaza', async () => {
+      const repo = await conPartida();
+      await expect(ejecutarComando('u1', pedido({ tipo: 'enviarMensaje', canalId: 'ce-e-selene', texto: 'hola' }), deps(repo))).rejects.toBeTruthy();
+    });
   });
 
   it('sin proveedor, o si falla o contesta vacío, el mensaje sale igual y la persona no contesta', async () => {

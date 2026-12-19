@@ -12,6 +12,7 @@ export * from './economia.js';
 export * from './trayectoria.js';
 export * from './nucleo.js';
 export * from './altas.js';
+export * from './calendario.js';
 export * from './matricula.js';
 export * from './proyecciones.js';
 export * from './partida.js';

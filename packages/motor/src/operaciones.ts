@@ -14,6 +14,7 @@
  * hablando con el miembro (paso 4); mientras tanto el dueño puede aceptar pedidos como siempre. El piloto
  * todavía no aporta las condiciones del espacio: no hay clima espacial en el motor. Todo propuesta.
  */
+import { PARTE_DEL_MIEMBRO, agendarDespertadorPropio } from './calendario.js';
 import { verificarAceptacion } from './errores.js';
 import { type Manejador, type NuevoEvento, type Salida, agendar } from './agenda.js';
 import { type Criterios, PARTE_POR_DEFECTO_HORAS, REVISION_DE_NAVE_MS, esGerenteDeOperaciones, gerenteDe } from './gerencia.js';
@@ -196,8 +197,6 @@ export function aplicarDecisionDeNave(nucleo: Nucleo, activoId: string, personaI
   return { nucleo: vuelve, aplicada: true, salidas: [{ tipo: 'resolvio-un-miembro', datos: { empresaId: nave.empresaId, ...quien(gerente), que: 'mando-de-vuelta-la-nave', activoId, prioridad: 'informativo' } }] };
 }
 
-/** El gerente manda su parte: se lo despierta a la hora y él escribe qué entregó, qué cobró y cómo está lo pendiente, y cuándo quiere volver a mandarlo. */
-export const PARTE_DEL_MIEMBRO = 'parte-del-miembro';
 
 /**
  * Agenda el primer parte de la empresa si tiene gerente, todavía no hay uno agendado ni esperando, y es la primera vez.
@@ -269,9 +268,10 @@ export function aplicarParteDelMiembro(nucleo: Nucleo, personaId: string, parte:
   void _hecho;
   const mundo: DatosMundo = { ...nucleo.mundo, despertadores: resto };
   const conEstado: Nucleo = { ...nucleo, mundo };
-  const proximo = parte.proximoEnMs !== undefined && parte.proximoEnMs > ahoraMs ? [{ en: parte.proximoEnMs, tipo: PARTE_DEL_MIEMBRO, datos: { empresaId: pendiente.empresaId, personaId, desdeMs: ahoraMs } }] : [];
+  // El calendario decide si acepta el despertador que el miembro pide (topes de pendientes, separación y adelanto).
+  const nuevo = parte.proximoEnMs !== undefined ? agendarDespertadorPropio(conEstado, personaId, pendiente.empresaId, parte.proximoEnMs, ahoraMs) : undefined;
   return {
-    nucleo: proximo.length ? agendar(conEstado, proximo) : conEstado,
+    nucleo: nuevo ? nuevo.nucleo : conEstado,
     aplicada: true,
     salidas: parte.texto ? [{ tipo: 'parte-de-miembro', datos: { empresaId: pendiente.empresaId, ...quien(persona), desdeMs: pendiente.desdeMs, hastaMs: pendiente.hastaMs, texto: parte.texto, prioridad: 'informativo' } }] : [],
   };

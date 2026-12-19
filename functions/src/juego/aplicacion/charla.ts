@@ -11,7 +11,7 @@ import { hechosDelMundo } from './contextoIA.js';
 export const FUNCION_GASTAR = 'gastar';
 
 /** Las claves que el juego entiende de lo que el dueño le pide a un miembro (el motor las lee con `criteriosDe`/`costumbresDe`). */
-export const MEMORIA_PERMITIDA = { criterio: ['autonomia', 'pagoMaximoSinConsultar'], costumbre: ['parteCadaHoras', 'largoDelParte'] } as const;
+export const MEMORIA_PERMITIDA = { criterio: ['autonomia', 'pagoMaximoSinConsultar'], costumbre: ['parteCadaHoras', 'largoDelParte', 'tiempoDeRespuestaS'] } as const;
 
 export const INSTRUCCIONES_DE_CHARLA = [
   'Contestás un mensaje de tu jefe o jefa en un juego de gestión de una empresa espacial de ciencia ficción dura. Respondé con 1 a 3 frases en el campo "mensaje" (para: el id de tu jefe o jefa).',
@@ -19,7 +19,7 @@ export const INSTRUCCIONES_DE_CHARLA = [
   'Respondé a lo que te dice: si te hace una pregunta, contestala. Dejá que tu forma de ser y tu trato con él o ella marquen el tono, sin nombrarlos.',
   'Si te da una instrucción sobre cómo trabajar (solo si te la dijo en este mensaje; nunca inventes una), guardala:',
   '- "guardarCriterio": estructura con "autonomia" ("decide-solo" si te pide que resuelvas sin consultarle, "consulta-siempre" si te pide que le consultes todo) y/o "pagoMaximoSinConsultar" (un número: hasta cuánto pagan los pedidos que podés aceptar sin consultarle); en "texto", lo que pidió con tus palabras.',
-  '- "guardarCostumbre": estructura con "parteCadaHoras" (cada cuántas horas querés mandarle tu parte; 0 si no quiere partes) y/o "largoDelParte" ("breve" si pide informes más cortos, "completo" si pide más detalle, "normal" para volver al de siempre).',
+  '- "guardarCostumbre": estructura con "tiempoDeRespuestaS" (cuántos segundos tardás en contestar los mensajes, entre 5 y 3600; es tu hábito, cambialo si el jefe te pide contestar más rápido o más tranquilo), "parteCadaHoras" (cada cuántas horas querés mandarle tu parte; 0 si no quiere partes) y/o "largoDelParte" ("breve" si pide informes más cortos, "completo" si pide más detalle, "normal" para volver al de siempre).',
   '- "guardarRecuerdo" para cualquier otra cosa que pida o diga y que valga la pena recordar.',
   'Si te parece una mala idea o no va con tu forma de ser, podés decírselo con respeto y no guardar nada. Si la guardás, confirmale en una frase qué vas a hacer distinto. Lo que ya te pidió figura en lo que recordás: no lo repitas.',
   'Podés proponer ajustar tu relación con él o ella ("ajustarRelacion") si lo que te dijo te hizo sentir distinto. Son solo propuestas: las valida el sistema y puede rechazarlas; no prometas que se van a cumplir.',
@@ -39,7 +39,7 @@ export function catalogoDeCharla(puesto: string): Funcion[] {
 }
 
 /** Lo que se le cuenta a la persona además de lo que ella ya sabe de sí misma: los hechos del mundo y la charla de hasta ahora. */
-export function novedadesDeCharla(nucleo: Nucleo, personaId: string, mensajeDelJugador: string, recientes: readonly { readonly de: 'jugador' | 'persona'; readonly texto: string }[]): EntradaDeDespertar['novedades'] {
+export function novedadesDeCharla(nucleo: Nucleo, personaId: string, mensajeDelJugador: string, recientes: readonly { readonly de: 'jugador' | 'persona'; readonly texto: string }[], enCanalDeEmpresa = false): EntradaDeDespertar['novedades'] {
   const p = nucleo.mundo.personas[personaId];
   const empresa = p?.empresaId ? nucleo.mundo.empresas[p.empresaId] : undefined;
   const conversacion = recientes.slice(-8).map((m) => `${m.de === 'jugador' ? 'Jefe' : (p?.nombre ?? 'Vos')}: ${m.texto}`);
@@ -47,6 +47,7 @@ export function novedadesDeCharla(nucleo: Nucleo, personaId: string, mensajeDelJ
     { origen: 'sistema', texto: `EMPRESA: ${empresa ? `${empresa.nombre} (${empresa.rubro})` : 'independiente'}.` },
     { origen: 'sistema', texto: `HECHOS DEL MUNDO: ${hechosDelMundo(nucleo, personaId)}`.slice(0, 1800) },
     ...(conversacion.length ? [{ origen: 'sistema' as const, texto: `CONVERSACIÓN RECIENTE:\n${conversacion.join('\n')}`.slice(0, 1800) }] : []),
+    ...(enCanalDeEmpresa ? [{ origen: 'sistema' as const, texto: 'CANAL DE LA EMPRESA: este mensaje lo escribió tu jefe para todo el equipo y lo leen todos tus compañeros. Si te toca (te nombró a vos o a tu puesto), contestá corto; si no, no escribas nada.' }] : []),
     { origen: 'dueno', texto: mensajeDelJugador.slice(0, 1000) },
   ];
 }

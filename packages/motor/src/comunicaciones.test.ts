@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { idDeCanal, personaDeCanal, planificarMensaje, RESPUESTA_MAX_S, RESPUESTA_MIN_S } from './comunicaciones.js';
+import { aQuienLeToca, idDeCanal, personaDeCanal, planificarMensaje, RESPUESTA_MAX_S, RESPUESTA_MIN_S } from './comunicaciones.js';
 import { crearPartida } from './partida.js';
 
 const T0 = Date.parse('2026-12-12T22:00:00Z');
@@ -39,5 +39,17 @@ describe('comunicaciones', () => {
     expect(idDeCanal('p-1')).toBe('c-p-1');
     expect(personaDeCanal('c-p-1')).toBe('p-1');
     expect(personaDeCanal('x')).toBeNull();
+  });
+});
+
+describe('aQuienLeToca (canal de la empresa)', () => {
+  it('toca a quien se nombra, por nombre o por puesto, y a nadie si no se nombra a nadie', () => {
+    const nucleo = n();
+    expect(aQuienLeToca(nucleo, 'e-jugador', 'Tomás, ¿cómo vas?', 3)).toEqual(['p-orbital']);
+    expect(aQuienLeToca(nucleo, 'e-jugador', 'Piloto, preparate', 3)).toEqual(['p-piloto']);
+    expect(aQuienLeToca(nucleo, 'e-jugador', 'Buen día a todos', 3)).toEqual([]);
+  });
+  it('respeta el tope', () => {
+    expect(aQuienLeToca(n(), 'e-jugador', 'Tomás y Lucía y piloto', 1)).toHaveLength(1);
   });
 });

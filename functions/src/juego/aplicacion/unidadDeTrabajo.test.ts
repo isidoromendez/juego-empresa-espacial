@@ -58,7 +58,7 @@ describe('unidad de trabajo', () => {
     const repo = repoConMundo();
     await ejecutarEnUnidad(repo, huella, pedido('c1', 1000));
     const m = repo.mundos.get('m1')!;
-    expect([...m.proyecciones.keys()].sort()).toEqual(['empresas/e1', 'empresas/e1/privado/finanzas']);
+    expect([...m.proyecciones.keys()].sort()).toEqual(['empresas/e1', 'empresas/e1/canales/ce-e1', 'empresas/e1/privado/finanzas']);
     const antes = repo.escrituras;
     await ejecutarEnUnidad(repo, huella, pedido('c2', 1000));
     // núcleo + comando + solo finanzas (la empresa no cambió)

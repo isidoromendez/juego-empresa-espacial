@@ -13,8 +13,8 @@ interface Canal {
   id: string;
   titulo: string;
   subtitulo: string;
-  lugar: Lugar;
-  tipo: 'persona' | 'puente' | 'telemetria' | 'alertas';
+  lugar: Lugar | null;
+  tipo: 'persona' | 'empresa' | 'puente' | 'telemetria' | 'alertas';
   activoId: string | null;
 }
 
@@ -37,7 +37,7 @@ export function Canales({ uid }: { uid: string }) {
               id: d.id,
               titulo: String(d.get('titulo')),
               subtitulo: String(d.get('subtitulo')),
-              lugar: d.get('lugar') as Lugar,
+              lugar: (d.get('lugar') as Lugar | undefined) ?? null,
               tipo: (d.get('tipo') as Canal['tipo'] | undefined) ?? 'persona',
               activoId: (d.get('activoId') as string | undefined) ?? null,
             })),
@@ -51,7 +51,7 @@ export function Canales({ uid }: { uid: string }) {
   if (canales.length === 0) return <p className="vacio">Sin canales abiertos todavía.</p>;
   const canal = canales.find((c) => c.id === abierto);
   if (canal?.tipo === 'telemetria' && canal.activoId) return <CanalDeTelemetria uid={uid} canal={canal} activoId={canal.activoId} volver={() => setAbierto(null)} />;
-  if (canal && canal.tipo !== 'persona') return <CanalDeNave canal={canal} volver={() => setAbierto(null)} />;
+  if (canal && canal.tipo !== 'persona' && canal.tipo !== 'empresa') return <CanalDeNave canal={canal} volver={() => setAbierto(null)} />;
   if (canal) return <Conversacion uid={uid} canal={canal} volver={() => setAbierto(null)} />;
 
   return (
@@ -62,7 +62,7 @@ export function Canales({ uid }: { uid: string }) {
             <span>
               {c.titulo} <span className="vacio">{c.subtitulo}</span>
             </span>
-            <span className="vacio">{NOMBRE_DE_LUGAR[c.lugar]}</span>
+            <span className="vacio">{c.lugar ? NOMBRE_DE_LUGAR[c.lugar] : ''}</span>
           </button>
         </li>
       ))}
@@ -99,6 +99,7 @@ function Conversacion({ uid, canal, volver }: { uid: string; canal: Canal; volve
         const nuevos = q.docs.map((d) => ({
           id: d.id,
           de: d.get('de') as 'jugador' | 'persona',
+          ...(d.get('deNombre') ? { nombre: String(d.get('deNombre')) } : {}),
           texto: String(d.get('texto')),
           txMs: Number(d.get('txMs')),
           rxMs: Number(d.get('rxMs')),
@@ -150,7 +151,8 @@ function Conversacion({ uid, canal, volver }: { uid: string; canal: Canal; volve
       </button>
       <h2 className="subtitulo" style={{ marginTop: 16 }}>{canal.titulo}</h2>
       <p className="vacio">
-        {canal.subtitulo} · {NOMBRE_DE_LUGAR[canal.lugar]}
+        {canal.subtitulo}
+        {canal.lugar ? ` · ${NOMBRE_DE_LUGAR[canal.lugar]}` : ''}
         {resp !== null && ` · RESP. MÍN. ${textoDuracion(resp)}`}
       </p>
 
@@ -163,7 +165,7 @@ function Conversacion({ uid, canal, volver }: { uid: string; canal: Canal; volve
                 {estado} {hora(m.de === 'jugador' ? m.txMs : m.rxMs)}
                 {estado === 'TX' && ` · confirmación en ${segundosParaAck(m, ahora)} s`}
               </span>
-              <span>{m.texto}</span>
+              <span>{m.nombre ? `${m.nombre}: ${m.texto}` : m.texto}</span>
             </li>
           );
         })}

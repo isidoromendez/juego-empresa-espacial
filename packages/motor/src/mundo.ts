@@ -18,7 +18,8 @@ import { CANDIDATURA, manejadorCandidatura } from './contratacion.js';
 import { DECISION_VENCE, manejadorDecisionVence } from './decisiones.js';
 import { EVENTO_DE_VIAJE, manejadorEventoDeViaje } from './eventosDeViaje.js';
 import { DECISION_DE_NAVE, LLEGADA_DE_PEDIDO, PEDIDO_NUEVO, PEDIDO_VENCE, REGRESO_DE_NAVE, REVISION_DE_PEDIDO, manejadorLlegadaDePedido, manejadorPedidoNuevo, manejadorPedidoVence, manejadorRegresoDeNave, primerPedido } from './pedidos.js';
-import { PARTE_DEL_MIEMBRO, eventoDeParteInicial, manejadorDecisionDeNave, manejadorParteDelMiembro, manejadorRevisionDePedido } from './operaciones.js';
+import { PARTE_DEL_MIEMBRO } from './calendario.js';
+import { eventoDeParteInicial, manejadorDecisionDeNave, manejadorParteDelMiembro, manejadorRevisionDePedido } from './operaciones.js';
 import type { DatosMundo, Nucleo } from './nucleo.js';
 
 export interface DatosPago {

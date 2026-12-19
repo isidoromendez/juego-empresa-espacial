@@ -19,6 +19,12 @@ export const MAX_FUNCIONES_EN_CATALOGO = 60;
 export const MAX_DESPERTARES_POR_PERSONA_POR_HORA = 12;
 /** Hasta cuántos días adelante puede pedir una persona que la despierten de nuevo. */
 export const MAX_ADELANTO_DE_DESPERTADOR_DIAS = 90;
+/** Cuántos despertadores propios puede tener pendientes un miembro. */
+export const MAX_DESPERTADORES_PENDIENTES_POR_MIEMBRO = 3;
+/** Separación mínima entre dos despertadores del mismo miembro. */
+export const MIN_SEPARACION_DE_DESPERTADORES_MS = 10 * 60_000;
+/** A cuántos miembros, como máximo, se despierta por un mensaje en el canal de la empresa. */
+export const MAX_RESPONDEDORES_POR_MENSAJE_DE_CANAL = 3;
 /** Largo máximo de los argumentos de una acción propuesta, ya convertidos a texto. */
 export const MAX_LARGO_DE_ARGUMENTOS = 2000;
 /** Cantidad máxima de hechos claros (acierto, error, dudoso) que entran al historial de una persona en una sola llamada. */

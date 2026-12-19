@@ -1,12 +1,13 @@
 import { PedidoComando, type PlantillaDeRubro, type RespuestaComando, mundoDe } from '@light-delay/modelo';
-import { AvisoInvalido, DecisionInvalida, normalizarEcosistema, type Ecosistema, decidir, EMPRESA_DEL_JUGADOR, PedidoInvalido, PersonalInvalido, aceptarPedido, contratar, descartarCandidato, despedir, type HechosDelInforme, type Json, RRHH_DEL_JUGADOR, guardarInforme, hechosDelInforme, informeBase, publicarAviso, aplicarPropuestas, crearPartida, migrar, personaDeCanal, planificarMensaje } from '@light-delay/motor';
+import { AvisoInvalido, DecisionInvalida, normalizarEcosistema, type Ecosistema, decidir, EMPRESA_DEL_JUGADOR, PedidoInvalido, PersonalInvalido, aceptarPedido, contratar, descartarCandidato, despedir, type HechosDelInforme, type Json, RRHH_DEL_JUGADOR, guardarInforme, hechosDelInforme, informeBase, publicarAviso, aplicarPropuestas, crearPartida, migrar, personaDeCanal, planificarMensaje, aQuienLeToca, empresaDeCanal } from '@light-delay/motor';
+import { MAX_RESPONDEDORES_POR_MENSAJE_DE_CANAL } from '@light-delay/contrato';
 import type { AvisoPush, Notificador, RegistroDeAvisos } from '../puertos/avisos.js';
 import type { Huella } from '../puertos/huella.js';
 import type { Despertador } from '../puertos/despertador.js';
 import type { CuotaIA } from '../puertos/cuotaIA.js';
 import type { ModeloIA, PedidoIA } from '../puertos/modeloIA.js';
 import type { Reloj } from '../puertos/reloj.js';
-import type { RepositorioMundo } from '../puertos/repositorioMundo.js';
+import type { Anexo, RepositorioMundo } from '../puertos/repositorioMundo.js';
 import { operacionDeAvance } from './avance.js';
 import { itemParaAvisar, recortar } from './avisos.js';
 import { CONFIGURACION_POR_DEFECTO } from './configuracion.js';
@@ -29,6 +30,8 @@ export class ErrorDeComando extends Error {
 }
 
 export interface Dependencias {
+  /** Los hábitos de una persona (por ahora, cuánto tarda en contestar). Sin esto, se usa el tiempo de base. */
+  costumbresDe?: (mundoId: string, personaId: string, ahoraMs: number) => Promise<{ readonly tiempoDeRespuestaS?: number }>;
   reloj: Reloj;
   repositorio: RepositorioMundo;
   huella: Huella;
@@ -143,7 +146,7 @@ interface RespuestaDeCharla {
 }
 
 /** Despierta a la persona (fuera de toda transacción) para que conteste. Sin despertador, sin cupo, con falla o sin mensaje, devuelve `null` y la persona no contesta. */
-async function respuestaDeCharla(deps: Dependencias, uid: string, personaId: string, canalId: string, texto: string, idempotencia: string): Promise<RespuestaDeCharla | null> {
+async function respuestaDeCharla(deps: Dependencias, uid: string, personaId: string, canalId: string, texto: string, idempotencia: string, opciones: { readonly claveDelProveedor?: string; readonly enCanalDeEmpresa?: boolean } = {}): Promise<RespuestaDeCharla | null> {
   if (!deps.despertador) return null;
   try {
     const previo = await deps.repositorio.transaccion(mundoDe(uid), async (tx) => ({
@@ -159,10 +162,10 @@ async function respuestaDeCharla(deps: Dependencias, uid: string, personaId: str
       identidad: { clienteId: 'light-delay', mundoId: mundoDe(uid) },
       personaId,
       duenoId: duenoDeCharla,
-      idempotencia: `charla-${idempotencia}`.slice(0, 64),
+      idempotencia: `charla-${opciones.claveDelProveedor ?? idempotencia}`.slice(0, 64),
       ahoraMs: deps.reloj.ahora().getTime(),
       motivo: { tipo: 'mensaje-del-dueno' as const, origen: 'dueno' as const },
-      novedades: novedadesDeCharla(nucleo, personaId, texto, previo.recientes),
+      novedades: novedadesDeCharla(nucleo, personaId, texto, previo.recientes, opciones.enCanalDeEmpresa ?? false),
       rol: persona.puesto,
       catalogo: catalogoDeCharla(persona.puesto),
       memoriaPermitida: { criterio: [...MEMORIA_PERMITIDA.criterio], costumbre: [...MEMORIA_PERMITIDA.costumbre] },
@@ -176,6 +179,72 @@ async function respuestaDeCharla(deps: Dependencias, uid: string, personaId: str
     return { texto: mensaje, ...(g && Number.isFinite(monto) ? { gasto: { monto, concepto: String(g['concepto'] ?? 'gasto').slice(0, 80) } } : {}) };
   } catch {
     return null;
+  }
+}
+
+/**
+ * Un mensaje del dueño en el canal de la empresa: lo leen todos los miembros, cada uno cuando le llega la señal (según dónde
+ * está). Solo se despierta a quienes les toca (los nombra o nombra su puesto), con un tope, y cada uno decide si contesta.
+ * Las respuestas no despiertan a nadie más: no hay cadenas entre miembros.
+ */
+async function enviarAlCanalDeEmpresa(deps: Dependencias, uid: string, empresaId: string, canalId: string, texto: string, idempotencia: string, ms: number): Promise<RespuestaComando> {
+  if (empresaId !== EMPRESA_DEL_JUGADOR) throw new ErrorDeComando('pedido-invalido', 'Ese canal no existe.');
+  const mundoId = mundoDe(uid);
+  const previo = await deps.repositorio.transaccion(mundoId, async (tx) => ({ comando: await tx.leerComando(idempotencia), nucleo: await tx.leerNucleo() }));
+  if (!previo.nucleo) throw new ErrorDeComando('sin-partida', 'Todavía no creaste tu empresa.');
+  const leido = migrar(previo.nucleo.guardado);
+  const tocan = previo.comando ? [] : aQuienLeToca(leido, empresaId, texto, MAX_RESPONDEDORES_POR_MENSAJE_DE_CANAL);
+  const habitos = new Map<string, number | undefined>();
+  const contestaciones = new Map<string, RespuestaDeCharla | null>();
+  await Promise.all(
+    Object.values(leido.mundo.personas)
+      .filter((p) => p.empresaId === empresaId && !p.candidatura)
+      .map(async (p) => {
+        habitos.set(p.id, (await deps.costumbresDe?.(mundoId, p.id, ms).catch(() => undefined))?.tiempoDeRespuestaS);
+        if (tocan.includes(p.id)) contestaciones.set(p.id, await respuestaDeCharla(deps, uid, p.id, canalId, texto, idempotencia, { claveDelProveedor: `${idempotencia}-${p.id}`, enCanalDeEmpresa: true }));
+      }),
+  );
+  try {
+    const r = await ejecutarEnUnidad(deps.repositorio, deps.huella, {
+      mundoId,
+      idempotencia,
+      ahoraMs: ms,
+      operacion: (n) => {
+        const miembros = Object.values(n.mundo.personas).filter((p) => p.empresaId === empresaId && !p.candidatura);
+        if (miembros.length === 0) throw new ErrorDeComando('pedido-invalido', 'Ese canal no existe.');
+        let nucleo = n;
+        const planes = new Map<string, ReturnType<typeof planificarMensaje>['plan']>();
+        for (const m of miembros) {
+          const p = planificarMensaje(nucleo, m.id, ms, habitos.get(m.id));
+          nucleo = { ...nucleo, azar: p.azar };
+          planes.set(m.id, p.plan);
+        }
+        // Mi mensaje llega a cada uno a su hora; la confirmación completa es cuando volvió la del último.
+        const demoraMs = Math.max(...[...planes.values()].map((p) => p.demoraMs));
+        const rxMs = Math.max(...[...planes.values()].map((p) => p.rxMs));
+        const ackMs = Math.max(...[...planes.values()].map((p) => p.ackMs));
+        const ruta = `empresas/${EMPRESA_DEL_JUGADOR}/canales/${canalId}/mensajes`;
+        const marcas = ['visibleDesde'];
+        const anexos: Anexo[] = [{ ruta: `${ruta}/${idempotencia}`, datos: { de: 'jugador', texto, txMs: ms, rxMs, ackMs, demoraMs, visibleDesde: ms }, marcasDeTiempo: marcas }];
+        const salida: ReturnType<typeof itemParaAvisar>[] = [];
+        for (const m of miembros) {
+          const c = contestaciones.get(m.id);
+          const plan = planes.get(m.id)!;
+          if (!c) continue;
+          const validadas = c.gasto ? aplicarPropuestas(nucleo, m.id, [{ tipo: 'gastar', monto: c.gasto.monto, concepto: c.gasto.concepto }]) : null;
+          if (validadas) nucleo = validadas.nucleo;
+          anexos.push({ datos: { tipo: 'uso-ia', enMs: ms, personaId: m.id, aplicadas: aJson(validadas?.aplicadas ?? []), rechazadas: aJson(validadas?.rechazadas ?? []) } });
+          anexos.push({ ruta: `${ruta}/${idempotencia}-r-${m.id}`, datos: { de: 'persona', deNombre: m.nombre, texto: c.texto, txMs: plan.respuesta.envioMs, rxMs: plan.respuesta.llegadaMs, ackMs: plan.respuesta.llegadaMs, demoraMs: plan.demoraMs, visibleDesde: plan.respuesta.llegadaMs }, marcasDeTiempo: marcas });
+          salida.push(itemParaAvisar('mensaje-de-persona', { canalId, nombre: m.nombre, texto: recortar(c.texto) }, ms, ms, plan.respuesta.llegadaMs));
+        }
+        const respuesta: RespuestaComando = { tipo: 'mensaje-enviado', mensajeId: idempotencia, demoraMs, txMs: ms, rxMs, ackMs };
+        return { nucleo, respuesta, anexos, salida };
+      },
+    });
+    return r.respuesta as RespuestaComando;
+  } catch (e) {
+    if (e instanceof MundoInexistente) throw new ErrorDeComando('sin-partida', 'Todavía no creaste tu empresa.');
+    throw e;
   }
 }
 
@@ -255,8 +324,11 @@ export async function ejecutarComando(uid: string | undefined, datos: unknown, d
       }
     }
     case 'enviarMensaje': {
+      const empresaDelCanal = empresaDeCanal(cmd.canalId);
+      if (empresaDelCanal !== null) return enviarAlCanalDeEmpresa(deps, uid, empresaDelCanal, cmd.canalId, cmd.texto, idempotencia, ahora.getTime());
       const personaId = personaDeCanal(cmd.canalId);
       const ms = ahora.getTime();
+      const habito = personaId ? (await deps.costumbresDe?.(mundoDe(uid), personaId, ms).catch(() => undefined))?.tiempoDeRespuestaS : undefined;
       const ia = personaId ? await respuestaDeCharla(deps, uid, personaId, cmd.canalId, cmd.texto, idempotencia) : null;
       try {
         const r = await ejecutarEnUnidad(deps.repositorio, deps.huella, {
@@ -268,7 +340,7 @@ export async function ejecutarComando(uid: string | undefined, datos: unknown, d
             const empresa = persona?.empresaId ? n.mundo.empresas[persona.empresaId] : undefined;
             const accesible = persona && (persona.empresaId === EMPRESA_DEL_JUGADOR || empresa?.duenoUid === null);
             if (!personaId || !persona || !accesible) throw new ErrorDeComando('pedido-invalido', 'Ese canal no existe.');
-            const p = planificarMensaje(n, personaId, ms);
+            const p = planificarMensaje(n, personaId, ms, habito);
             // Si contestó la persona (con IA), su texto sale con los tiempos del motor y el motor valida lo que propone. Si no, queda sin respuesta.
             const texto = ia ? ia.texto : null;
             const validadas = ia?.gasto ? aplicarPropuestas({ ...n, azar: p.azar }, personaId, [{ tipo: 'gastar', monto: ia.gasto.monto, concepto: ia.gasto.concepto }]) : null;

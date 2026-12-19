@@ -2,6 +2,8 @@
 export interface MensajeVista {
   id: string;
   de: 'jugador' | 'persona';
+  /** En el canal de la empresa: quién lo escribió. */
+  nombre?: string;
   texto: string;
   txMs: number;
   rxMs: number;
