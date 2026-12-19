@@ -16,7 +16,7 @@ import { leerMundo } from '../src/juego/aplicacion/lecturaDelMiembro.js';
 import { despertadorDelProveedor, proveedorDePersonas, reflexionadorDelProveedor } from '../src/entrada/despertadorDelProveedor.js';
 import { despertarGerentes } from '../src/juego/aplicacion/gerenteDespierta.js';
 import { RepositorioDePersonasEnMemoria } from '../src/personas/adaptadores/memoria/repositorioEnMemoria.js';
-import { type FichaDelProveedor, historialVacio } from '@light-delay/personas';
+import { type FichaDelProveedor, historialVacio, memoriaVacia } from '@light-delay/personas';
 import { HAY_CLAVE, ModeloGrabado } from './registro.js';
 
 const T0 = Date.parse('2026-12-01T10:00:00.000Z');
@@ -27,11 +27,14 @@ const pedido = (cmd: unknown) => ({ idempotencia: nuevaIdempotencia(1_800_000_00
 const correr = (repo: RepositorioEnMemoria, cmd: unknown, modelo: ModeloGrabado | undefined, ms = T0) =>
   ejecutarComando(UID, pedido(cmd), { reloj: { ahora: () => new Date(ms) }, repositorio: repo, huella: huellaSha256, modelo, cuota: new CuotaEnMemoria() });
 /** Da de alta en el proveedor a las personas del mundo (como en producción) y deja a Tomás con lo que se le indique. */
-async function fichaDeTomas(personas: RepositorioDePersonasEnMemoria, repo: RepositorioEnMemoria, cambios: Partial<FichaDelProveedor> = {}): Promise<void> {
+async function altasDelMundo(personas: RepositorioDePersonasEnMemoria, repo: RepositorioEnMemoria): Promise<void> {
   const proveedor = proveedorDePersonas(personas, new ModeloGrabado(), () => T0);
   for (const a of nucleoDe(repo).mundo.altasPendientes ?? []) {
     await proveedor.alta({ identidad: { clienteId: 'light-delay', mundoId: mundoDe(UID) }, personaId: a.personaId, nombre: a.nombre, ...(a.rasgos ? { rasgos: a.rasgos } : {}), ...(a.defectos ? { defectos: [...a.defectos] } : {}), ...(a.trataCon ? { trataCon: a.trataCon } : {}), ahoraMs: T0 });
   }
+}
+async function fichaDeTomas(personas: RepositorioDePersonasEnMemoria, repo: RepositorioEnMemoria, cambios: Partial<FichaDelProveedor> = {}): Promise<void> {
+  await altasDelMundo(personas, repo);
   const f = (await personas.leer(mundoDe(UID), G))!;
   await personas.guardar(mundoDe(UID), { ...f, ...cambios });
 }
@@ -149,8 +152,7 @@ describe.skipIf(!HAY_CLAVE)('prompts contra Gemini real', () => {
     await correr(repo, { tipo: 'abrirSesion' }, undefined, T0 + 48 * 3_600_000);
     const candidato = Object.values(nucleoDe(repo).mundo.personas).find((p) => p.candidatura)!;
     const personas = new RepositorioDePersonasEnMemoria();
-    const marina = nucleoDe(repo).mundo.personas['p-rrhh']!;
-    await personas.guardar(mundoDe(UID), { personaId: 'p-rrhh', nombre: marina.nombre, estado: 'activa', creadaEnMs: T0, rasgos: marina.rasgos, defectos: marina.defectos, relaciones: marina.relaciones, memoria: memoriaVacia('p-rrhh'), historial: historialVacio('p-rrhh') });
+    await altasDelMundo(personas, repo);
     const ahora = T0 + 49 * 3_600_000;
     const despertador = despertadorDelProveedor(personas, modelo, () => ahora);
     const r = await ejecutarComando(UID, pedido({ tipo: 'pedirInforme', candidatoId: candidato.id }), { reloj: { ahora: () => new Date(ahora) }, repositorio: repo, huella: huellaSha256, despertador, cuota: new CuotaEnMemoria(), entrevistaDe: async () => 'Habló mucho de sí mismo y casi nada del equipo.' });
