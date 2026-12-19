@@ -8,7 +8,7 @@ import { idDeCanal, idDeCanalDeNave } from './comunicaciones.js';
 import { gastoMensual } from './economia.js';
 import type { Ubicacion } from './espacio.js';
 import type { Nucleo } from './nucleo.js';
-import { describirRelacion } from './personas.js';
+import { describirRelacion } from '@light-delay/personas';
 
 export type Json = null | boolean | number | string | readonly Json[] | { readonly [k: string]: Json };
 

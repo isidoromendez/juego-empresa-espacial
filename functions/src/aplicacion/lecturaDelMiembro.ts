@@ -6,7 +6,8 @@
  * Cuenta contra el cupo de IA del miembro (el mismo que el chat).
  */
 import { uidDeMundo } from '@light-delay/modelo';
-import { type Json, MAX_LECTURAS_POR_MUNDO_Y_PASADA, type Nucleo, aplicarLectura, casoValido, hastaDeLectura, migrar, miembrosParaLeer } from '@light-delay/motor';
+import { type Json, MAX_LECTURAS_POR_MUNDO_Y_PASADA, type Nucleo, aplicarLectura, hastaDeLectura, migrar, miembrosParaLeer } from '@light-delay/motor';
+import { casoValido } from '@light-delay/personas';
 import type { BandejaDeCasos } from '../puertos/bandejaDeCasos.js';
 import type { Huella } from '../puertos/huella.js';
 import type { RepositorioMundo } from '../puertos/repositorioMundo.js';

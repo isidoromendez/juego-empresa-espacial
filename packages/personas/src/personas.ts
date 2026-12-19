@@ -6,7 +6,7 @@
  * (decidido el 03/12). Para mostrarlos hay que pasarlos a palabras con
  * `describirRelacion`. Funciones puras; el azar entra por parámetro.
  */
-import { type EstadoAzar, enteroEntre, siguiente } from './azar.js';
+import { type EstadoAzar, enteroEntre, siguiente } from '@light-delay/comun';
 
 /** Rasgos de personalidad, de 0 a 1 (propuesta de catálogo: 4 rasgos). */
 export interface Rasgos {

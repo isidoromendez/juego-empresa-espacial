@@ -4,7 +4,7 @@
  * quien lo manda. Por ahora los eventos solo informan; sin decisiones ni costos (llegan en 6.4).
  */
 import type { Manejador, NuevoEvento } from './agenda.js';
-import { type EstadoAzar, enteroEntre } from './azar.js';
+import { type EstadoAzar, enteroEntre } from '@light-delay/comun';
 import { UBICACION_DEL_JUGADOR, idDeCanal } from './comunicaciones.js';
 import { demoraSenialSegundos } from './espacio.js';
 import type { DatosMundo } from './nucleo.js';

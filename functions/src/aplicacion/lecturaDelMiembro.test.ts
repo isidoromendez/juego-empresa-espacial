@@ -1,5 +1,6 @@
 import { VERSION_API, mundoDe, nuevaIdempotencia } from '@light-delay/modelo';
-import { type NucleoGuardado, anotarHecho, historialDe, memoriaDe } from '@light-delay/motor';
+import { type NucleoGuardado } from '@light-delay/motor';
+import { anotarHecho, historialDe, memoriaDe } from '@light-delay/personas';
 import { describe, expect, it } from 'vitest';
 import { ModeloFalso } from '../adaptadores/ia/modeloFalso.js';
 import { huellaSha256 } from '../adaptadores/huella/sha256.js';

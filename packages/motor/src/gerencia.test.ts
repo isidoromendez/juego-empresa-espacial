@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { criteriosDe, decidirSobrePedido, deberiaConsultar, disposicionAResolverSolo, gerenteDe, importanciaDelPedido, pacienciaConLaNaveMs } from './gerencia.js';
-import { agregarDato, type DatoDeMemoria, type MemoriaDeMiembro } from './memoria.js';
+import { agregarDato, type DatoDeMemoria, type MemoriaDeMiembro } from '@light-delay/personas';
 import type { DatosMundo, Persona } from './nucleo.js';
-import { RELACION_INICIAL } from './personas.js';
+import { RELACION_INICIAL } from '@light-delay/personas';
 import { estadoInicial } from './agenda.js';
 
 const HORA = 3_600_000;

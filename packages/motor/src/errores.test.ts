@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { anotarCompromisoRoto, anotarErrorClaro, contradiceAlDueno, verificarAceptacion } from './errores.js';
-import { contadorDe, historialDe } from './historial.js';
-import { conMemoria } from './memoria.js';
+import { contadorDe, historialDe } from '@light-delay/personas';
+import { conMemoria } from '@light-delay/personas';
 import type { DatosMundo, Nucleo } from './nucleo.js';
 import { crearPartida } from './partida.js';
 

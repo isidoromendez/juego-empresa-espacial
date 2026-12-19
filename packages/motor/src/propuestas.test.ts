@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { crearPartida } from './partida.js';
-import { memoriaDe } from './memoria.js';
+import { memoriaDe } from '@light-delay/personas';
 import { criteriosDe, costumbresDe } from './gerencia.js';
 import { aplicarPropuestas } from './propuestas.js';
 

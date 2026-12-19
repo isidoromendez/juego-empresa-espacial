@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { contadorDe, historialDe } from './historial.js';
+import { contadorDe, historialDe } from '@light-delay/personas';
 import type { Nucleo } from './nucleo.js';
 import { crearPartida } from './partida.js';
 import { PASO_DE_CONFIANZA, TOPE_DE_CONFIANZA_POR_HISTORIAL, pesoDelHecho, registrarHecho } from './resultados.js';

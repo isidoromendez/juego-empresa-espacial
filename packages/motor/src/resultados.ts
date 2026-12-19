@@ -5,9 +5,9 @@
  * pero no mueven nada. La subida por historial tiene tope, para que una buena racha no lleve la confianza (y con
  * ella la autonomía) al máximo. Funciones puras.
  */
-import { type ClaseDeHecho, type Hecho, anotarHecho, conHistorial, historialDe } from './historial.js';
+import { type ClaseDeHecho, type Hecho, anotarHecho, conHistorial, historialDe } from '@light-delay/personas';
 import type { DatosMundo, Persona } from './nucleo.js';
-import { RELACION_INICIAL, ajustarRelacion } from './personas.js';
+import { RELACION_INICIAL, ajustarRelacion } from '@light-delay/personas';
 
 /** (propuesta) Cuánto se mueve la confianza con un hecho de peso normal, hasta la mitad del máximo por paso. */
 export const PASO_DE_CONFIANZA = 0.02;

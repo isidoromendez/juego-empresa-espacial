@@ -16,7 +16,7 @@
 import { PODA_DE_PEDIDOS_MS } from '@light-delay/contrato';
 export { PODA_DE_PEDIDOS_MS };
 import { type Manejador, type NuevoEvento, type Salida, agendar } from './agenda.js';
-import { type EstadoAzar, enteroEntre } from './azar.js';
+import { type EstadoAzar, enteroEntre } from '@light-delay/comun';
 import { type Movimiento, cobrar } from './economia.js';
 import { NOMBRE_DEL_SITIO, type Sitio } from './lugares.js';
 import type { Activo, DatosMundo, Nucleo, Pedido } from './nucleo.js';

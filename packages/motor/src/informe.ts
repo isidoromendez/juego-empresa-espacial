@@ -5,7 +5,7 @@
  * defectos del candidato, así no puede filtrarlos. Funciones puras.
  */
 import type { Nucleo, Persona } from './nucleo.js';
-import type { Defecto } from './personas.js';
+import type { Defecto } from '@light-delay/personas';
 
 /** (propuesta) Desde esta agudeza (promedio de empatía y disciplina) RRHH capta el defecto. */
 export const AGUDEZA_PARA_NOTAR = 0.55;

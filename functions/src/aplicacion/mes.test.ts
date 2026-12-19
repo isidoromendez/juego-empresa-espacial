@@ -4,7 +4,8 @@
  * Escenarios: dueño ausente (nunca responde), y dueño ausente con criterio de monto.
  */
 import { VERSION_API, mundoDe, nuevaIdempotencia } from '@light-delay/modelo';
-import { type NucleoGuardado, historialDe, memoriaDe, pedidosDe } from '@light-delay/motor';
+import { type NucleoGuardado, pedidosDe } from '@light-delay/motor';
+import { historialDe, memoriaDe } from '@light-delay/personas';
 import { describe, expect, it } from 'vitest';
 import { huellaSha256 } from '../adaptadores/huella/sha256.js';
 import { ModeloFalso } from '../adaptadores/ia/modeloFalso.js';

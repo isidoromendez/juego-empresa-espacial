@@ -11,10 +11,10 @@ import {
   porPrecedencia,
   quitarDato,
   vigentes,
+  type ConMemorias,
   type DatoDeMemoria,
   type MemoriaDeMiembro,
 } from './memoria.js';
-import { crearNucleoVacio } from './nucleo.js';
 
 const HORA = 3_600_000;
 const vacia: MemoriaDeMiembro = { personaId: 'p-orbital', datos: [] };
@@ -22,13 +22,13 @@ const dato = (id: string, extra: Partial<DatoDeMemoria> = {}): DatoDeMemoria => 
 
 describe('memoria de un miembro', () => {
   it('un mundo sin memorias (anterior a este cambio) se lee como vacío', () => {
-    const { mundo } = crearNucleoVacio(1, Date.parse('2026-12-17T12:00:00Z'));
+    const mundo: ConMemorias = {};
     expect(memoriasDe(mundo)).toEqual({});
     expect(memoriaDe(mundo, 'p-orbital')).toEqual({ personaId: 'p-orbital', datos: [] });
   });
 
   it('guarda y recupera la memoria de un miembro sin tocar a los demás', () => {
-    const { mundo } = crearNucleoVacio(1, Date.parse('2026-12-17T12:00:00Z'));
+    const mundo: ConMemorias = {};
     const m = agregarDato(vacia, dato('c1', { texto: 'los pedidos chicos aceptalos vos' }), 0);
     const guardado = conMemoria(conMemoria(mundo, { personaId: 'p-otro', datos: [dato('x')] }), m);
     expect(memoriaDe(guardado, 'p-orbital').datos.map((d) => d.id)).toEqual(['c1']);

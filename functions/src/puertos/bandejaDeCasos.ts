@@ -1,6 +1,6 @@
 import { MAX_CASOS_EN_BANDEJA } from '@light-delay/contrato';
 export { MAX_CASOS_EN_BANDEJA };
-import type { CasoNoCubierto } from '@light-delay/motor';
+import type { CasoNoCubierto } from '@light-delay/personas';
 
 /**
  * Bandeja global de casos no cubiertos (propuesta): abstracta y anónima. Guarda solo el caso (tres piezas de un

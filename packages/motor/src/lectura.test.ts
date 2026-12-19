@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { type Nucleo } from './nucleo.js';
-import { LECTURA_CADA_MS, anotarHecho, cerrarLectura, contadorDe, conHistorial, historialDe, lecturaDebida } from './historial.js';
+import { LECTURA_CADA_MS, anotarHecho, cerrarLectura, contadorDe, conHistorial, historialDe, lecturaDebida } from '@light-delay/personas';
 import { MAX_PROPUESTAS_POR_LECTURA, type PropuestaDeLectura, aplicarLectura, hastaDeLectura, miembrosParaLeer } from './lectura.js';
-import { memoriaDe, vigentes } from './memoria.js';
+import { memoriaDe, vigentes } from '@light-delay/personas';
 import { crearPartida } from './partida.js';
-import { MAX_POSTURAS_POR_MIEMBRO } from './posturas.js';
-import { claveDeCaso, casoValido } from './casos.js';
+import { MAX_POSTURAS_POR_MIEMBRO } from '@light-delay/personas';
+import { claveDeCaso, casoValido } from '@light-delay/personas';
 
 const DIA = 86_400_000;
 const T0 = Date.parse('2026-12-01T00:00:00Z');

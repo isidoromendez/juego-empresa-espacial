@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { agendar } from './agenda.js';
-import { conMemoria, type DatoDeMemoria } from './memoria.js';
+import { conMemoria, type DatoDeMemoria } from '@light-delay/personas';
 import { avanzarMundo } from './mundo.js';
 import type { Nucleo, Pedido } from './nucleo.js';
 import { crearPartida } from './partida.js';
 import { aceptarPedido, DESCARGA_MS, origenDe, PEDIDO_VENCE, pedidosDe, REVISION_DE_PEDIDO } from './pedidos.js';
 import { PARTE_DEL_MIEMBRO } from './operaciones.js';
-import { contadorDe, historialDe } from './historial.js';
-import { datoDePostura } from './posturas.js';
+import { contadorDe, historialDe } from '@light-delay/personas';
+import { datoDePostura } from '@light-delay/personas';
 
 const HORA = 3_600_000;
 const T0 = Date.parse('2026-12-12T00:00:00Z');
