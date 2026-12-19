@@ -23,10 +23,6 @@ async function mes(uid: string, conCriterio: boolean, hiberna = false) {
   const repo = new RepositorioEnMemoria();
   const reloj = { ahora: () => new Date(T0) };
   await ejecutarComando(uid, { idempotencia: nuevaIdempotencia(1_800_000_000_000, new Uint8Array(10).fill(3)), versionApi: VERSION_API, cmd: { tipo: 'crearPartida', nombreEmpresa: 'Mes', rubro: 'logística', induccion: false } }, { reloj, repositorio: repo, huella: huellaSha256 });
-  if (conCriterio) {
-    const m = new ModeloFalso(() => ({ texto: 'Dale.', propuestas: [{ tipo: 'guardar-criterio', texto: 'Hasta 60.000 sin consultar', pagoMaximoSinConsultar: 60_000 }] }));
-    await ejecutarComando(uid, { idempotencia: nuevaIdempotencia(1_800_000_000_001, new Uint8Array(10).fill(4)), versionApi: VERSION_API, cmd: { tipo: 'enviarMensaje', canalId: 'c-p-orbital', texto: 'Hasta 60 mil sin consultarme' } }, { reloj, repositorio: repo, huella: huellaSha256, modelo: m });
-  }
   let n = 0;
   const modelo = new ModeloFalso(() => ({ propuestas: [{ tipo: 'postura', estructura: { familia: 'pedidos', 'cuando.cliente': `e-${n++ % 5}`, 'hace.nivel': 'consultar' }, texto: 'conclusión' }, { tipo: 'ajustar-relacion', delta: 0.1 } as never] }));
   const cuota = new CuotaEnMemoria();

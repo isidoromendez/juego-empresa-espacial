@@ -3,7 +3,7 @@ import type { RespuestaComando } from '@light-delay/modelo';
 import { describe, expect, it } from 'vitest';
 import { huellaSha256 } from '../adaptadores/huella/sha256.js';
 import { RepositorioEnMemoria } from '../adaptadores/memoria/repositorioEnMemoria.js';
-import { ModeloFalso } from '../adaptadores/ia/modeloFalso.js';
+import { DespertadorFalso } from '../adaptadores/ia/despertadorFalso.js';
 import { ejecutarComando } from './ejecutarComando.js';
 
 const T0 = Date.parse('2026-12-12T22:00:00.000Z');
@@ -23,8 +23,8 @@ async function conPartida() {
 describe('los eventos alimentan la cola de avisos', () => {
   it('la respuesta de una persona se avisa cuando llega (con la demora de señal), no cuando se escribe', async () => {
     const repo = await conPartida();
-    const modelo = new ModeloFalso(() => ({ texto: 'Hola, jefe.' }));
-    const r = (await ejecutarComando('u1', pedido({ tipo: 'enviarMensaje', canalId: 'c-p-selene', texto: 'Hola Hana' }), { reloj: { ahora: () => new Date(T0) }, repositorio: repo, huella: huellaSha256, modelo })) as Extract<RespuestaComando, { tipo: 'mensaje-enviado' }>;
+    const despertador = new DespertadorFalso(() => ({ texto: 'Hola, jefe.' }));
+    const r = (await ejecutarComando('u1', pedido({ tipo: 'enviarMensaje', canalId: 'c-p-selene', texto: 'Hola Hana' }), { reloj: { ahora: () => new Date(T0) }, repositorio: repo, huella: huellaSha256, despertador })) as Extract<RespuestaComando, { tipo: 'mensaje-enviado' }>;
     const suyo = mundo(repo).documentos.get(`empresas/e-jugador/canales/c-p-selene/mensajes/${r.mensajeId}-r`) as { visibleDesde: number };
     const item = salida(repo).find((s) => s.tipo === 'mensaje-de-persona')!;
     expect(item).toMatchObject({ despachado: false, estado: 'pendiente', creadoEn: T0 });

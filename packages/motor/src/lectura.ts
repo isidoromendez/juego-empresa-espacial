@@ -81,7 +81,7 @@ export function aplicarLectura(nucleo: Nucleo, personaId: string, propuestas: re
         rechazadas.push({ propuesta: p, motivo: 'Una lectura ajusta la relación una sola vez.' });
         continue;
       }
-      const r = aplicarPropuestas(n, personaId, [p as Propuesta], ahoraMs);
+      const r = aplicarPropuestas(n, personaId, [p as Propuesta]);
       n = r.nucleo;
       if (r.aplicadas.length) {
         ajustes++;

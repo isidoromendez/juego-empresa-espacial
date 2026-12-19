@@ -41,17 +41,25 @@ describe.skipIf(!HAY_CLAVE)('prompts contra Gemini real', () => {
     expect(modelo.llamadas.filter((l) => l.error)).toEqual([]);
   });
 
-  it('chat: Tomás entiende una instrucción del dueño y la guarda como criterio', async () => {
+  it('chat: Tomás contesta por el proveedor y guarda lo que el dueño le pide como criterio', async () => {
     const modelo = new ModeloGrabado();
     const repo = new RepositorioEnMemoria();
     await correr(repo, { tipo: 'crearPartida', nombreEmpresa: 'X', rubro: 'y', induccion: false }, undefined);
-    const r = await correr(repo, { tipo: 'enviarMensaje', canalId: `c-${G}`, texto: 'Aceptá solo los pedidos de hasta 60.000 créditos sin consultarme, y mandame el parte más corto.' }, modelo, T0 + 1000);
+    const p = nucleoDe(repo).mundo.personas[G]!;
+    const personas = new RepositorioDePersonasEnMemoria();
+    await personas.guardar(mundoDe(UID), { personaId: G, nombre: p.nombre, estado: 'activa', creadaEnMs: T0, rasgos: p.rasgos, defectos: p.defectos, relaciones: p.relaciones, memoria: memoriaVacia(G), historial: historialVacio(G) });
+    const ahora = T0 + 1000;
+    const despertador = despertadorDelProveedor(personas, modelo, () => ahora);
+    const r = await ejecutarComando(UID, pedido({ tipo: 'enviarMensaje', canalId: `c-${G}`, texto: 'Aceptá solo los pedidos de hasta 60.000 créditos sin consultarme, y mandame el parte más corto.' }), { reloj: { ahora: () => new Date(ahora) }, repositorio: repo, huella: huellaSha256, despertador, cuota: new CuotaEnMemoria() });
     console.log(modelo.informe());
     expect(r).toMatchObject({ tipo: 'mensaje-enviado' });
     expect(modelo.llamadas.filter((l) => l.error)).toEqual([]);
-    const guardado = memoriaDe(nucleoDe(repo).mundo, G).datos.map((d) => `${d.clase}: ${d.texto}`);
+    const ficha = await personas.leer(mundoDe(UID), G);
+    const guardado = (ficha?.memoria.datos ?? []).map((d) => `${d.clase}: ${d.texto}`);
     console.log('MEMORIA DE TOMÁS:', guardado);
     expect(guardado.length).toBeGreaterThan(0);
+    const respuesta = [...repo.mundos.get(mundoDe(UID))!.documentos].find(([ruta]) => ruta.endsWith('-r'));
+    expect(respuesta).toBeDefined();
   });
 
   it('lectura semanal: la respuesta pasa el esquema y el motor puede aplicarla', async () => {
