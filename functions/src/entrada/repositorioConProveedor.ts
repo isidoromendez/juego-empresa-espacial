@@ -8,7 +8,7 @@
  * Limitación conocida: la copia al proveedor ocurre después de confirmar la transacción, no dentro de ella.
  */
 import type { Persona } from '@light-delay/motor';
-import { historialVacio, memoriaVacia, type FichaDelProveedor } from '@light-delay/personas';
+import { describirRelacion, historialVacio, memoriaVacia, type FichaDelProveedor } from '@light-delay/personas';
 import type { CambiosDelMundo, ConsultaMundos, MundoPendiente, RepositorioMundo, TransaccionMundo } from '../juego/puertos/repositorioMundo.js';
 import type { RepositorioDePersonas } from '../personas/puertos/repositorioDePersonas.js';
 
@@ -63,7 +63,9 @@ export class RepositorioConProveedor implements RepositorioMundo, ConsultaMundos
     for (const id of Object.keys(personas)) {
       const f = await this.personas.leer(mundoId, id);
       if (!f) continue;
-      personas[id] = { ...personas[id]!, nombre: f.nombre, rasgos: f.rasgos, defectos: f.defectos, relaciones: f.relaciones };
+      const actual = personas[id]!;
+      const relacion = actual.empresaId ? f.relaciones[actual.empresaId] : undefined;
+      personas[id] = { ...actual, nombre: f.nombre, rasgos: f.rasgos, defectos: f.defectos, relaciones: f.relaciones, trato: relacion ? [...describirRelacion(relacion)] : [] };
       memorias[id] = f.memoria;
       historiales[id] = f.historial;
     }

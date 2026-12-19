@@ -520,3 +520,7 @@ Detalle y diagramas en [arquitectura-miembros-y-modelos.md](arquitectura-miembro
 ### Etapa 4d-4: el motor ya no lee la memoria del miembro (19/12/2026)
 
 - `gerencia.ts` y `errores.ts` dejan de importar el proveedor. Lo que el dueño le dejó dicho a un miembro (autonomía, monto máximo) lo lee el proveedor de su memoria (`criteriosDe`, `costumbresDe` pasan al paquete de personas) y entra al motor como parámetro al validar (`aplicarDecisionDelGerente(…, criterios)`). La demora hasta que el gerente mira algo nuevo ya no depende de su disciplina: es un rango fijo de media hora a dos horas.
+
+### Etapa 4d-5: las proyecciones muestran el trato que trae el proveedor (19/12/2026)
+
+- `proyecciones.ts` deja de traducir la relación a palabras: el proveedor la describe al leer a la persona (`trato`) y el motor solo la muestra en el legajo.

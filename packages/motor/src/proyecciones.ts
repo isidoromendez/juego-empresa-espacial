@@ -8,7 +8,6 @@ import { idDeCanal, idDeCanalDeNave } from './comunicaciones.js';
 import { gastoMensual } from './economia.js';
 import type { Ubicacion } from './espacio.js';
 import type { Nucleo } from './nucleo.js';
-import { describirRelacion } from '@light-delay/personas';
 
 export type Json = null | boolean | number | string | readonly Json[] | { readonly [k: string]: Json };
 
@@ -108,10 +107,9 @@ export function proyectar(nucleo: Nucleo): readonly Proyeccion[] {
     if (p.empresaId !== null) {
       const empresa = empresas[p.empresaId];
       const sueldo = empresa?.finanzas.sueldos.find((s) => s.id === p.id)?.mensual ?? 0;
-      const relacion = p.relaciones[p.empresaId];
       salida.push({
         ruta: `empresas/${p.empresaId}/legajos/${p.id}`,
-        datos: { nombre: p.nombre, puesto: p.puesto, sueldo, trato: relacion ? [...describirRelacion(relacion)] : [] },
+        datos: { nombre: p.nombre, puesto: p.puesto, sueldo, trato: [...(p.trato ?? [])] },
       });
     }
   }
