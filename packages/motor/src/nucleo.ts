@@ -18,6 +18,15 @@ import type { Trayectoria } from './trayectoria.js';
 
 export const VERSION_NUCLEO = 4;
 
+/** Un hecho claro de lo que le pasó a un miembro: acierto, error o dudoso (lo que dependió de la suerte). El historial es del proveedor. */
+export interface HechoPendiente {
+  readonly personaId: string;
+  readonly enMs: number;
+  readonly clase: 'acierto' | 'error' | 'dudoso';
+  readonly area: string;
+  readonly sujeto?: string | undefined;
+}
+
 export interface Empresa {
   readonly id: string;
   readonly nombre: string;
@@ -146,6 +155,8 @@ export interface DatosMundo {
   readonly memorias?: Readonly<Record<string, MemoriaDeMiembro>>;
   /** Historial de resultados de cada miembro (ausente antes del paso 6: se lee como vacío). Ver `historial.ts`. */
   readonly historiales?: Readonly<Record<string, Historial>>;
+  /** Lo que le pasó a cada miembro y todavía no llegó a su historial (que es del proveedor de personas): la capa de entrada lo lleva y lo saca de acá. Con tope: lo más viejo se descarta (etapa 4f). */
+  readonly hechosPendientes?: readonly HechoPendiente[];
   /** Miembros a los que les llegó la hora de mandar su parte y todavía no lo escribieron: se los despierta y ellos deciden qué decir y cuándo volver (etapa 4c). */
   readonly despertadores?: Readonly<Record<string, DespertadorPendiente>>;
 }

@@ -1,13 +1,19 @@
 /**
- * Anotar lo que le pasó a un miembro (paso 6). El motor solo lleva el historial de hechos: no mueve la confianza con
- * cuentas ni la pondera por rasgos. Cómo vive cada miembro lo que le pasó (y si su confianza con el dueño cambia) lo
- * decide él al leer su historial (`lectura.ts`), y el motor valida el ajuste. Funciones puras.
+ * Anotar lo que le pasó a un miembro (paso 6). El motor solo deja constancia del hecho: el historial, la confianza y lo
+ * que la persona concluya de lo vivido son del proveedor de personas (etapa 4f). Los hechos esperan en el mundo hasta que
+ * la capa de entrada los lleva al proveedor. Funciones puras.
  */
-import { type Hecho, anotarHecho, conHistorial, historialDe } from '@light-delay/personas';
-import type { DatosMundo } from './nucleo.js';
+import { MAX_HECHOS_PENDIENTES } from '@light-delay/contrato';
+import type { DatosMundo, HechoPendiente } from './nucleo.js';
 
-/** Anota el hecho en el historial de la persona. Si la persona no existe, no hace nada. */
+export type Hecho = Omit<HechoPendiente, 'personaId'>;
+
+/** Deja constancia del hecho. Si la persona no existe, no hace nada. Pasado el tope, se descartan los más viejos. */
 export function registrarHecho(mundo: DatosMundo, personaId: string, hecho: Hecho): DatosMundo {
   if (!mundo.personas[personaId]) return mundo;
-  return conHistorial(mundo, anotarHecho(historialDe(mundo, personaId), hecho));
+  const pendientes = [...(mundo.hechosPendientes ?? []), { personaId, ...hecho }];
+  return { ...mundo, hechosPendientes: pendientes.slice(-MAX_HECHOS_PENDIENTES) };
 }
+
+/** Los hechos que esperan para una persona. */
+export const hechosDe = (mundo: DatosMundo, personaId: string): readonly HechoPendiente[] => (mundo.hechosPendientes ?? []).filter((h) => h.personaId === personaId);

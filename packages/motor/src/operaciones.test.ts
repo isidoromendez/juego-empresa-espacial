@@ -6,7 +6,11 @@ import type { Nucleo, Pedido } from './nucleo.js';
 import { crearPartida } from './partida.js';
 import { aceptarPedido, DESCARGA_MS, origenDe, PEDIDO_VENCE, pedidosDe, REVISION_DE_PEDIDO } from './pedidos.js';
 import { PARTE_DEL_MIEMBRO, aplicarParteDelMiembro, despertadoresPendientes, hechosParaElParte, aplicarDecisionDeNave, aplicarDecisionDelGerente, navesEsperandoAlGerente, pedidosEsperandoAlGerente } from './operaciones.js';
-import { contadorDe, historialDe } from '@light-delay/personas';
+import { hechosDe } from './resultados.js';
+import type { HechoPendiente } from './nucleo.js';
+
+const historialDe = hechosDe;
+const contadorDe = (hs: readonly HechoPendiente[], clase: string, area: string, sujeto?: string): number => hs.filter((h) => h.clase === clase && h.area === area && (sujeto === undefined || h.sujeto === sujeto)).length;
 
 const HORA = 3_600_000;
 const T0 = Date.parse('2026-12-12T00:00:00Z');

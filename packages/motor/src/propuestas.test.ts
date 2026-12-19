@@ -32,13 +32,6 @@ describe('propuestas validadas por el motor', () => {
     expect(ok.aplicadas).toHaveLength(1);
   });
 
-  it('el ajuste de relación queda acotado a ±0,1', () => {
-    const antes = n().mundo.personas['p-piloto']!.relaciones['e-jugador']!;
-    const r = aplicarPropuestas(n(), 'p-piloto', [{ tipo: 'ajustar-relacion', confianza: 0.9 }]);
-    const despues = r.nucleo.mundo.personas['p-piloto']!.relaciones['e-jugador']!;
-    expect(despues.confianza - antes.confianza).toBeLessThanOrEqual(0.1 + 1e-9);
-  });
-
   it('una persona que no existe se rechaza', () => {
     expect(aplicarPropuestas(n(), 'nadie', [{ tipo: 'gastar', monto: 1, concepto: 'x' }]).rechazadas).toHaveLength(1);
   });

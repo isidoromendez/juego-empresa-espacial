@@ -4,19 +4,9 @@
  * A la IA se le dice cómo es la persona y cómo es su trato con el dueño, en palabras; los números de la
  * relación nunca salen del motor. La IA solo escribe texto y propone: el motor valida cada propuesta.
  */
-import { EMPRESA_DEL_JUGADOR, RRHH_DEL_JUGADOR, type Nucleo, type Persona } from '@light-delay/motor';
-import { AREAS_DE_CASO, CAMBIOS_DE_CASO, DISPARADORES_DE_CASO, FAMILIAS, hechosSinLeer, historialDe, describirRelacion, memoriaDe, porPrecedencia, vigentes } from '@light-delay/personas';
+import { EMPRESA_DEL_JUGADOR, RRHH_DEL_JUGADOR, type Nucleo } from '@light-delay/motor';
 import { MODULOS_DE_OPERACIONES } from '@light-delay/modelo';
 import { z } from 'zod';
-
-const nivel = (x: number): string => (x >= 0.67 ? 'alta' : x >= 0.34 ? 'media' : 'baja');
-
-export function descripcionDePersona(p: Persona): string {
-  const r = p.rasgos;
-  const rasgos = `cautela ${nivel(r.cautela)}, ambición ${nivel(r.ambicion)}, empatía ${nivel(r.empatia)}, disciplina ${nivel(r.disciplina)}`;
-  const defectos = p.defectos.length ? p.defectos.join(', ') : 'ninguno que se note';
-  return `Nombre: ${p.nombre}. Puesto: ${p.puesto}. Rasgos: ${rasgos}. Defectos: ${defectos}.`;
-}
 
 const ESTADOS: Readonly<Record<string, string>> = {
   'en-tierra': 'en tierra',
@@ -44,15 +34,6 @@ export function hechosDelMundo(nucleo: Nucleo, personaId?: string): string {
     .map((c) => `${c.nombre} (${c.puesto.toLowerCase()}, pide ${c.candidatura!.sueldoPedido} por mes; ${c.candidatura!.informe ? `tu informe al jefe: "${c.candidatura!.informe.slice(0, 300)}"` : 'todavía no te pidió el informe, así que no tenés una impresión para contar'})`) : [];
   const postulantes = candidatos.length ? ` Candidatos en la lista del jefe: ${candidatos.join('; ')}.` : '';
   return `${flota}. ${contratacion}${postulantes} No hay otros cargueros, lanzamientos ni cargas programados en este momento.`;
-}
-
-/** Hasta cuántas cosas que le pidió el jefe se le muestran a la persona (lo más reciente y lo que más pesa, primero). */
-const MAXIMO_DE_PEDIDOS_A_MOSTRAR = 8;
-
-/** Lo que el jefe le fue pidiendo, en texto (nunca la estructura que usa el motor). Sin pedidos no agrega nada. */
-export function loQueLePidioElJefe(nucleo: Nucleo, personaId: string): readonly string[] {
-  const datos = porPrecedencia(vigentes(memoriaDe(nucleo.mundo, personaId), nucleo.avanzadoHasta)).slice(0, MAXIMO_DE_PEDIDOS_A_MOSTRAR);
-  return datos.length ? ['LO QUE TE PIDIÓ EL JEFE:', ...datos.map((d) => `- ${d.texto}`)] : [];
 }
 
 export const EsquemaEcosistema = z.object({
@@ -86,98 +67,3 @@ export const SISTEMA_PLANTILLA = [
 ].join('\n');
 
 export const usuarioParaPlantilla = (nombreEmpresa: string, rubro: string): string => `Empresa del jugador: ${nombreEmpresa}. Rubro: ${rubro}.`;
-
-/**
- * El prompt pide claves planas con punto (`"cuando.cliente": "x"`), pero el modelo a veces anida (`"cuando": {"cliente": "x"}`).
- * Se aplana un nivel antes de validar: el significado es el mismo y el motor sigue recibiendo lo de siempre.
- */
-export function aplanarEstructura(v: unknown): unknown {
-  if (typeof v !== 'object' || v === null || Array.isArray(v)) return v;
-  const plano: Record<string, unknown> = {};
-  for (const [k, x] of Object.entries(v)) {
-    if (typeof x === 'object' && x !== null && !Array.isArray(x)) for (const [k2, y] of Object.entries(x)) plano[`${k}.${k2}`] = y;
-    else plano[k] = x;
-  }
-  return plano;
-}
-
-/** Lo que la IA puede proponer al leer: una postura (familia en datos) o un ajuste de la relación. Los valores los valida el motor. */
-export const EsquemaLectura = z.object({
-  propuestas: z
-    .array(
-      z.discriminatedUnion('tipo', [
-        z.object({ tipo: z.literal('postura'), estructura: z.preprocess(aplanarEstructura, z.record(z.string().max(40), z.union([z.string().max(40), z.number()]))), texto: z.string().trim().min(1).max(300), vigenciaDias: z.number().optional() }),
-        z.object({ tipo: z.literal('ajustar-relacion'), confianza: z.number().optional(), lealtad: z.number().optional(), roces: z.number().optional() }),
-        // Solo piezas del catálogo (el motor las valida): nada de texto libre.
-        z.object({ tipo: z.literal('caso-no-cubierto'), area: z.string().max(40), disparador: z.string().max(40), cambio: z.string().max(40) }),
-      ]),
-    )
-    .max(3)
-    .default([]),
-});
-export type RespuestaDeLectura = z.infer<typeof EsquemaLectura>;
-export const FORMATO_LECTURA = 'Contestá SOLO con un objeto JSON válido: {"propuestas": [ {"tipo":"postura","estructura":{"familia":"pedidos", ...},"texto":string,"vigenciaDias":number} | {"tipo":"ajustar-relacion","confianza"?:number,"lealtad"?:number,"roces"?:number} | {"tipo":"caso-no-cubierto","area":string,"disparador":string,"cambio":string} ]}. Si no hay nada que concluir, {"propuestas": []}.';
-
-/** El catálogo de familias, armado desde los datos: una familia nueva aparece sola, sin tocar el prompt. */
-export function catalogoDeFamilias(): string {
-  return Object.entries(FAMILIAS)
-    .map(([nombre, f]) => {
-      const cond = Object.entries(f.condiciones).map(([k, c]) => `${k} (${c.operador === 'igual' ? 'texto' : c.operador === 'desde' ? 'número, mínimo' : 'número, máximo'})`);
-      const acc = Object.entries(f.acciones).map(([k, a]) => `${k} (${a.tipo === 'opcion' ? a.opciones.join(' | ') : `número de ${a.min} a ${a.max}`})`);
-      return `- familia "${nombre}". Condiciones: ${cond.join(', ')}. Acciones: ${acc.join(', ')}.`;
-    })
-    .join('\n');
-}
-
-/** Un ejemplo de `estructura` armado con la primera familia del catálogo: claves planas con punto, nunca objetos anidados. */
-export function ejemploDeEstructura(): string {
-  const [nombre, f] = Object.entries(FAMILIAS)[0]!;
-  const cond = Object.keys(f.condiciones)[0];
-  const acc = Object.entries(f.acciones)[0];
-  const ejemplo: Record<string, string | number> = { familia: nombre };
-  if (cond) ejemplo[cond] = '<valor>';
-  if (acc) ejemplo[acc[0]] = acc[1].tipo === 'opcion' ? acc[1].opciones[0]! : acc[1].min;
-  return JSON.stringify(ejemplo);
-}
-
-export const SISTEMA_LECTURA = [
-  'Sos una persona de un juego de gestión de una empresa espacial, ambientado en el futuro. Repasás en silencio lo que te pasó en el trabajo desde la última vez que lo pensaste.',
-  'Podés sacar una conclusión sobre cómo trabajar de ahora en más (una "postura") y, si lo que pasó cambia cómo te sentís con tu jefe, proponer un ajuste chico de la relación. Proponer es opcional: si no hay nada claro, no propongas nada.',
-  'Una postura es "con tal cliente o ruta o monto, hago tal cosa". Tiene que estar respaldada por lo que figura en LO QUE PASÓ y en tus contadores; no inventes clientes ni cifras. La suerte no es un error tuyo: ante un solo hecho dudoso no cambies de postura.',
-  'Las posturas solo pueden usar estas familias, condiciones y acciones, y nada más:',
-  '{{CATALOGO}}',
-  'La "estructura" de una postura es un objeto PLANO: cada condición y cada acción es una clave con su nombre completo (con el punto) y un valor de texto o número; nunca objetos anidados. Ejemplo con el formato exacto: {{EJEMPLO}}',
-  'Lo que el jefe te pidió expresamente manda sobre tus conclusiones: no lo contradigas. Tu forma de ser marca qué tan rápido concluís (alguien cauteloso concluye antes que consultar; alguien ambicioso, antes que aceptar solo).',
-  `Si ninguna familia cubre lo que querés concluir, no inventes una postura: podés dejar un "caso-no-cubierto" (uno solo), que es un aviso anónimo y abstracto para los diseñadores del juego. Se arma ÚNICAMENTE con estas piezas, sin texto libre, sin nombres ni cifras: area (${AREAS_DE_CASO.join(' | ')}), disparador (${DISPARADORES_DE_CASO.join(' | ')}), cambio (${CAMBIOS_DE_CASO.join(' | ')}).`,
-  'Respondé solo con el JSON pedido.',
-].join('\n');
-
-/** El sistema ya con el catálogo vigente. */
-export const sistemaDeLectura = (): string => SISTEMA_LECTURA.replace('{{CATALOGO}}', catalogoDeFamilias()).replace('{{EJEMPLO}}', ejemploDeEstructura());
-
-const FRASE_DE_CLASE: Readonly<Record<string, string>> = { acierto: 'salió bien', error: 'salió mal', dudoso: 'dudoso (pudo ser suerte)' };
-
-/** Usuario de la lectura: sus contadores, lo nuevo, lo que ya concluyó y lo que le pidió el jefe. Sin números de la relación ni rasgos crudos. */
-export function usuarioParaLectura(nucleo: Nucleo, personaId: string): string {
-  const p = nucleo.mundo.personas[personaId];
-  if (!p) throw new RangeError(`No existe la persona ${personaId}`);
-  const h = historialDe(nucleo.mundo, personaId);
-  const relacion = p.empresaId ? p.relaciones[p.empresaId] : undefined;
-  const cuenta = (tabla: Readonly<Record<string, number>>, tope: number): string[] =>
-    Object.entries(tabla)
-      .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
-      .slice(0, tope)
-      .map(([k, n]) => `- ${k.split('|').join(' / ')}: ${n}`);
-  const posturas = vigentes(memoriaDe(nucleo.mundo, personaId), nucleo.avanzadoHasta, 'postura').map((d) => `- ${d.texto} (${JSON.stringify(d.estructura)})`);
-  return [
-    `PERSONA: ${descripcionDePersona(p)}`,
-    `TRATO CON EL JEFE: ${relacion ? describirRelacion(relacion).join(', ') : 'recién se conocen'}.`,
-    'TUS CONTADORES DE SIEMPRE (clase / área [/ sujeto]: cuántos):',
-    ...cuenta(h.totales, 12),
-    ...cuenta(h.porSujeto, 12),
-    'LO QUE PASÓ DESDE LA ÚLTIMA VEZ:',
-    ...hechosSinLeer(h).map((x) => `- ${FRASE_DE_CLASE[x.clase] ?? x.clase}: ${x.area}${x.sujeto ? ` con ${x.sujeto}` : ''}`),
-    ...(posturas.length ? ['POSTURAS QUE YA TENÉS:', ...posturas] : []),
-    ...loQueLePidioElJefe(nucleo, personaId),
-  ].join('\n');
-}

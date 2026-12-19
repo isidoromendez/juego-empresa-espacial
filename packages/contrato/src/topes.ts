@@ -21,6 +21,10 @@ export const MAX_DESPERTARES_POR_PERSONA_POR_HORA = 12;
 export const MAX_ADELANTO_DE_DESPERTADOR_DIAS = 90;
 /** Largo máximo de los argumentos de una acción propuesta, ya convertidos a texto. */
 export const MAX_LARGO_DE_ARGUMENTOS = 2000;
+/** Cantidad máxima de hechos claros (acierto, error, dudoso) que entran al historial de una persona en una sola llamada. */
+export const MAX_HECHOS_POR_EVOLUCION = 50;
+/** Cuántos hechos del mundo esperan, como máximo, a que se los lleve al historial de cada persona (el resto se descarta, el más viejo primero). */
+export const MAX_HECHOS_PENDIENTES = 100;
 /** Cuánto se guarda el registro de despertares y de acciones propuestas, para auditar. */
 export const GUARDAR_REGISTRO_DE_DESPERTARES_DIAS = 30;
 /** Cuánto se guarda la clave de idempotencia de un despertar. */

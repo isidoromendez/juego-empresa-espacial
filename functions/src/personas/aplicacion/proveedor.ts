@@ -13,6 +13,10 @@ import {
   EntradaDeDespertar,
   EntradaDeEvolucionar,
   EntradaDeImportar,
+  EntradaDeReflexionDebida,
+  EntradaDeReflexionar,
+  SalidaDeReflexionar,
+  type SalidaDeReflexionar as TSalidaDeReflexionar,
   EntradaDeTerminar,
   GUARDAR_IDEMPOTENCIA_DE_DESPERTARES_DIAS,
   GUARDAR_PERSONA_TERMINADA_DIAS,
@@ -34,7 +38,16 @@ import {
   MAX_LARGO_DEL_TEXTO,
   MemoriaInvalida,
   agregarDato,
+  aplicarReflexion,
   ajustarRelacion,
+  anotarHecho,
+  HechoInvalido,
+  FORMATO_DE_REFLEXION,
+  hastaDeReflexion,
+  reflexionDebida,
+  sistemaDeReflexion,
+  usuarioDeReflexion,
+  type PropuestaDeReflexion,
   armarContexto,
   depurarSalida,
   describirRasgos,
@@ -82,6 +95,31 @@ const SalidaDelModelo = z.object({
   guardarCostumbre: z.object({ texto: z.string().min(1).max(300), estructura: z.record(z.string(), z.union([z.string().max(60), z.number(), z.boolean()])) }).optional(),
   ajustarRelacion: z.object({ confianza: z.number().optional(), lealtad: z.number().optional(), roces: z.number().optional() }).optional(),
 });
+
+/** Lo que la persona puede proponer al reflexionar. Los valores los valida el dominio (`aplicarReflexion`). */
+const SalidaDeLaReflexion = z.object({
+  propuestas: z
+    .array(
+      z.discriminatedUnion('tipo', [
+        z.object({ tipo: z.literal('postura'), estructura: z.preprocess(aplanarEstructura, z.record(z.string().max(40), z.union([z.string().max(40), z.number()]))), texto: z.string().trim().min(1).max(300), vigenciaDias: z.number().optional() }),
+        z.object({ tipo: z.literal('ajustar-relacion'), confianza: z.number().optional(), lealtad: z.number().optional(), roces: z.number().optional() }),
+        z.object({ tipo: z.literal('caso-no-cubierto'), area: z.string().max(40), disparador: z.string().max(40), cambio: z.string().max(40) }),
+      ]),
+    )
+    .max(3)
+    .default([]),
+});
+
+/** Si el modelo anida las condiciones y acciones de una postura, se aplanan con punto. */
+export function aplanarEstructura(v: unknown): unknown {
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return v;
+  const plano: Record<string, unknown> = {};
+  for (const [k, x] of Object.entries(v as Record<string, unknown>)) {
+    if (x && typeof x === 'object' && !Array.isArray(x)) for (const [k2, y] of Object.entries(x as Record<string, unknown>)) plano[`${k}.${k2}`] = y;
+    else plano[k] = x;
+  }
+  return plano;
+}
 
 const LIMITE_TOKENS_DE_SALIDA = 700;
 
@@ -161,11 +199,19 @@ export class ProveedorDePersonas {
     await this.unaVez(e.identidad, `evolucionar:${e.idempotencia}`, async () => {
       const f = await this.fichaActiva(e.identidad, e.personaId);
       let memoria: MemoriaDeMiembro = f.memoria;
+      let historial: Historial = f.historial;
+      for (const h of e.hechosClaros) {
+        try {
+          historial = anotarHecho(historial, { enMs: h.enMs, clase: h.clase, area: h.area, ...(h.sujeto ? { sujeto: h.sujeto } : {}) });
+        } catch (err) {
+          if (!(err instanceof HechoInvalido)) throw err;
+        }
+      }
       e.hechos.forEach((h, i) => {
         if (h.origen === 'tercero') return;
         memoria = agregarDato(memoria, { id: `ev-${e.idempotencia}-${i}`, clase: 'recuerdo', texto: h.texto, origen: h.origen === 'dueno' ? 'dueno-en-chat' : 'miembro', desdeMs: e.ahoraMs }, e.ahoraMs);
       });
-      await this.d.repo.guardar(e.identidad.mundoId, { ...f, memoria });
+      await this.d.repo.guardar(e.identidad.mundoId, { ...f, memoria, historial });
       return true;
     });
   }
@@ -249,6 +295,33 @@ export class ProveedorDePersonas {
         ...(limpia.pideDespertarEnMs !== undefined ? { pideDespertarEnMs: limpia.pideDespertarEnMs } : {}),
       });
       return armada.success ? armada.data : { idempotencia: e.idempotencia };
+    });
+  }
+
+  /** ¿Le toca reflexionar? Barato: no llama al modelo. */
+  async reflexionDebida(entrada: unknown): Promise<boolean> {
+    const e = EntradaDeReflexionDebida.parse(entrada);
+    const f = await this.d.repo.leer(e.identidad.mundoId, e.personaId);
+    return !!f && reflexionDebida(f, e.ahoraMs);
+  }
+
+  /**
+   * La persona repasa lo que le pasó y puede concluir algo (una postura), ajustar cómo se siente con el dueño o dejar un
+   * aviso anónimo. Si todavía no le tocaba, no se llama al modelo. Si el modelo falla, nada se guarda y se reintenta.
+   */
+  async reflexionar(entrada: unknown): Promise<TSalidaDeReflexionar> {
+    const e = EntradaDeReflexionar.parse(entrada);
+    return this.unaVez(e.identidad, `reflexionar:${e.idempotencia}`, async () => {
+      const f = await this.fichaActiva(e.identidad, e.personaId);
+      if (!reflexionDebida(f, e.ahoraMs)) return { hecha: false, aplicadas: 0, rechazadas: 0, casos: [] };
+      const hastaMs = hastaDeReflexion(f);
+      const bruta = await this.d.modelo.generar({ sistema: sistemaDeReflexion(), usuario: usuarioDeReflexion(f, e.duenoId, e.ahoraMs), limiteTokensSalida: 400, formato: FORMATO_DE_REFLEXION });
+      const p = SalidaDeLaReflexion.safeParse(bruta);
+      const propuestas: readonly PropuestaDeReflexion[] = p.success ? p.data.propuestas : [];
+      const r = aplicarReflexion(f, e.duenoId, propuestas, hastaMs, e.ahoraMs);
+      await this.d.repo.guardar(e.identidad.mundoId, r.ficha);
+      await this.d.repo.registrarDespertar(e.identidad.mundoId, e.personaId, { enMs: e.ahoraMs, motivo: 'reflexion', origen: 'sistema', descartes: [...(p.success ? [] : ['salida-invalida']), ...r.rechazadas.map((x) => `rechazada:${x.motivo}`.slice(0, 80))] });
+      return SalidaDeReflexionar.parse({ hecha: true, aplicadas: r.aplicadas.length, rechazadas: r.rechazadas.length, casos: r.casos.map((c) => ({ area: c.area, disparador: c.disparador, cambio: c.cambio })) });
     });
   }
 

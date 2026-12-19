@@ -3,12 +3,10 @@
  * valida. Una propuesta nunca cambia el mundo por sí sola: el motor decide si cae dentro de la
  * autoridad de esa persona y de los límites. Lo que no pasa se descarta con su motivo.
  */
-import { ajustarRelacion, type Relacion } from '@light-delay/personas';
 import type { Nucleo } from './nucleo.js';
 import { PARAMETROS_ECONOMIA } from './economia.js';
 
 export type Propuesta =
-  | { readonly tipo: 'ajustar-relacion'; readonly confianza?: number | undefined; readonly lealtad?: number | undefined; readonly roces?: number | undefined }
   /** Pedir plata de la caja de la empresa de la persona. */
   | { readonly tipo: 'gastar'; readonly monto: number; readonly concepto: string };
 
@@ -39,22 +37,6 @@ export function aplicarPropuestas(nucleo: Nucleo, personaId: string, propuestas:
     const persona = n.mundo.personas[personaId];
     if (!persona) {
       rechazadas.push({ propuesta: p, motivo: 'La persona no existe.' });
-      continue;
-    }
-    if (p.tipo === 'ajustar-relacion') {
-      const empresaId = persona.empresaId;
-      if (!empresaId || !persona.relaciones[empresaId]) {
-        rechazadas.push({ propuesta: p, motivo: 'No hay relación que ajustar.' });
-        continue;
-      }
-      const ajuste: Partial<Relacion> = {
-        ...(p.confianza !== undefined ? { confianza: p.confianza } : {}),
-        ...(p.lealtad !== undefined ? { lealtad: p.lealtad } : {}),
-        ...(p.roces !== undefined ? { roces: p.roces } : {}),
-      };
-      const nueva = ajustarRelacion(persona.relaciones[empresaId]!, ajuste);
-      n = { ...n, mundo: { ...n.mundo, personas: { ...n.mundo.personas, [personaId]: { ...persona, relaciones: { ...persona.relaciones, [empresaId]: nueva } } } } };
-      aplicadas.push(p);
       continue;
     }
     // gastar

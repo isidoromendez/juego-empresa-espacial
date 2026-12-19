@@ -10,7 +10,7 @@ import { RepositorioConProveedor } from './repositorioConProveedor.js';
 import { RepositorioDePersonasFirestore } from '../personas/adaptadores/firestore/repositorioFirestore.js';
 import { RepositorioFirestore } from '../juego/adaptadores/firestore/repositorioFirestore.js';
 import { comoSeMostroEnLaEntrevista } from '@light-delay/personas';
-import { despertadorDelProveedor } from './despertadorDelProveedor.js';
+import { despertadorDelProveedor, proveedorDePersonas } from './despertadorDelProveedor.js';
 import { huellaSha256 } from '../juego/adaptadores/huella/sha256.js';
 import { relojDelSistema } from '../juego/adaptadores/reloj/relojDelSistema.js';
 
@@ -27,7 +27,7 @@ export const comando = onCall(
     try {
       return await ejecutarComando(peticion.auth?.uid, peticion.data, {
         reloj: relojDelSistema,
-        repositorio: new RepositorioConProveedor(new RepositorioFirestore(db), personas, () => relojDelSistema.ahora().getTime()),
+        repositorio: new RepositorioConProveedor(new RepositorioFirestore(db), personas, () => relojDelSistema.ahora().getTime(), proveedorDePersonas(personas, modelo, () => relojDelSistema.ahora().getTime())),
         huella: huellaSha256,
         cuota: new CuotaFirestore(db),
         avisos: { registro: new RegistroFirestore(db), notificador: new NotificadorFcm() },
