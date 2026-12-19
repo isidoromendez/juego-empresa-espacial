@@ -444,8 +444,12 @@ Según el comentario de cabecera de cada módulo de `packages/motor/src`. Es sol
 | `decisiones.ts` | Modelo Empresa (la decisión que le llega al dueño) | Decisiones con plazo, costo y riesgo; es la capa 3 |
 | `operaciones.ts`, `gerencia.ts` | Servicio de miembros, capa 1; y la función "aceptar pedido" en la Empresa | Hoy el gerente decide con código escrito para él |
 | `memoria.ts`, `posturas.ts`, `historial.ts`, `resultados.ts`, `lectura.ts`, `errores.ts`, `casos.ts`, `personas.ts`, `propuestas.ts` | Servicio de miembros | Memoria, posturas, historial, lectura periódica, errores claros, casos no cubiertos, ficha |
-| `prioridades.ts` | Compartido | La prioridad de un aviso la propone el miembro y la aplica el entorno al avisar |
-| `nucleo.ts`, `mundo.ts`, `proyecciones.ts` | Núcleo de cada mundo | Hoy `mundo.memorias` y `mundo.historiales` viven dentro del documento |
+| `prioridades.ts` | Contrato compartido | La prioridad de un aviso la propone el miembro y la aplica el entorno al avisar |
+| `nucleo.ts` | Se parte (sección 17) | Un solo tipo juntaba todo el estado; cada modelo pasa a ser dueño de su pedazo |
+| `mundo.ts` | Se parte (sección 17) | El avance del reloj es del Entorno; los eventos de pago son de la Empresa |
+| `proyecciones.ts` | Capa de aplicación | Arma lo que ve la PWA leyendo de todos los modelos |
+| `azar.ts` | Biblioteca común mínima | Sin estado propio; cada módulo guarda su contador |
+| `informe.ts` | Desaparece (sección 17) | Era una regla fija de RRHH; pasa a ser comportamiento de un miembro más |
 
 ## 13. Qué se mantiene de lo aprobado
 
@@ -479,7 +483,7 @@ Los principios de [arquitectura.md](arquitectura.md), sección 3:
 - ~~¿"Servicio" quiere decir ya un despliegue aparte o primero módulos separados en el mismo repo?~~ **Decidido por Isidoro (19/12/2026):** dos módulos separados en el mismo repo, con el contrato como única frontera. Si se despliegan por separado se decide después (etapa 6 de la sección 15).
 - ¿Los canales son parte del modelo Entorno o un modelo propio?
 - ~~¿Cómo se llama el modelo para no confundirlo con el mundo de cada jugador?~~ **Decidido por Isidoro (19/12/2026):** Entorno.
-- ¿Qué parte de la ficha vive en el servicio de miembros y qué parte es de la empresa (puesto, sueldo, ubicación)?
+- ~~¿Qué parte de la ficha vive en el servicio de miembros y qué parte es de la empresa?~~ **Decidido por Isidoro (19/12/2026):** puesto y sueldo son de la empresa; personalidad, memoria e historial son del servicio de miembros (sección 17).
 - ¿Puede la IA de la capa 2 encadenar varias funciones en un despertar, o elige una por vez?
 - La exploración del "proveedor de miembros" para otras verticales (recordatorio puesto para el 25/12/2026): ¿se funde con la idea 14 o es una idea nueva?
 
@@ -517,3 +521,41 @@ La idea 14 ya proponía empezar migrando "aceptar un pedido" y después los avis
 | [10. App de administración](ideas.md#10-aplicación-de-administración-separada-consolas-de-prueba-y-observación) | Es el lugar natural para ver las capacidades de cada miembro y auditar qué hizo. |
 | [11. Día de pago](ideas.md#11-cambiar-el-día-de-pago-de-los-sueldos) | Hoy es un comando del dueño. Podría pasar a ser una función de la Empresa. |
 | [Verticales](verticales.md) | El servicio de miembros, sin saber del espacio, es lo que se reutilizaría en otro mundo. |
+
+## 17. Decisiones de implementación
+
+Esta sección junta lo necesario para construir sin volver a preguntar. Lo decidido por Isidoro va marcado; lo demás es **(propuesta)** y se puede ejecutar mientras él no diga otra cosa.
+
+### 17.1 Decidido por Isidoro (19/12/2026)
+
+- **Dos módulos separados en el mismo repo,** con el contrato como única frontera. Si se despliegan por separado se decide más adelante.
+- **Vocabulario:** *mundo* es solo el documento de cada jugador (`m-{uid}`); *entorno* es el modelo del reloj, la física, el calendario y los canales. No se mezclan.
+- **La ficha de la persona se reparte así:** puesto y sueldo son de la empresa; personalidad, memoria e historial son del servicio de miembros.
+- **Las personas deciden como personas y no hay reglas fijas de comportamiento.** Las reglas fijas **desaparecen, no se mudan a otro lado.** Lo que hoy es un número o una lista escrita en el código (tiempo de respuesta, frecuencia y largo del parte, autoridad de gasto, umbrales de las posturas, paso de confianza, frases hechas, `gerencia.ts`) pasa a ser **dato de la persona**, que arranca según su personalidad y puesto y se moldea con el trato.
+- **RRHH es un miembro más.** `informe.ts` deja de existir: evaluar a un candidato es una función del catálogo de la jefa de RRHH y ella decide qué nota y cómo lo cuenta, igual que cualquier otro miembro.
+- **Los topes duros de seguridad se quedan hardcodeados,** todos juntos en un solo lugar fácil de encontrar (propuesta del lugar: `packages/modelo`, archivo `topes.ts`). Ahí van, por ejemplo, el tope de gasto, el máximo de un pago fijable y los límites de tamaño de la memoria y el historial.
+
+### 17.2 Qué se queda y qué desaparece (propuesta)
+
+- **Se queda, porque no es decisión de nadie:** la física y los hechos del mundo (velocidad de la luz, radios, duración de un viaje, calendario, día de pago de sueldos y alquileres) y los topes de seguridad.
+- **Pasa a ser dato de la persona:** todo lo que hoy es una regla de comportamiento con un valor fijo.
+- **Desaparece sin reemplazo:** las listas de frases hechas, el umbral del informe y las plantillas de texto que la IA puede escribir sola.
+
+### 17.3 Corte del estado (propuesta)
+
+`nucleo.ts` es hoy un solo tipo con todo el estado. Se parte así:
+
+- **Entorno:** agenda, espacio y trayectorias, canales y mensajes en tránsito.
+- **Empresa:** caja, pedidos, contratación, puesto y sueldo de cada persona.
+- **Servicio de miembros:** personalidad, memoria, historial, posturas.
+- El documento del mundo de cada jugador pasa a ser solo una **composición** de esos pedazos, armada en la capa de aplicación de las funciones, no en el motor.
+
+### 17.4 Cómo se prueba (propuesta)
+
+- Entorno y Empresa son deterministas: se prueban con tests exactos, como hoy.
+- Los miembros ya no tienen resultado exacto. Se prueban con el modelo falso para que respeten el catálogo y el contrato, y con el circuito de prompts contra Gemini real (`functions/prompts/`) como forma principal de ver cómo se comportan. Cada vez que cambia un prompt o su esquema se corren los dos circuitos.
+- Un test de arquitectura (`dependency-cruiser`) falla si un módulo importa al otro por fuera del contrato.
+
+### 17.5 Qué puede decidir quien implemente sin preguntar (propuesta)
+
+Nombres de archivos y funciones, el lugar exacto de cada tope, el formato interno de la ficha, el orden de los pasos dentro de una etapa, y cómo le llega a un miembro lo que percibió (por ejemplo, una impresión de la entrevista y no una etiqueta con el defecto). **Hay que frenar y preguntar** si algo contradice el eje central de los miembros, si una función nueva exige tocar la regla de "la IA propone y el modelo dispone", o si hace falta un cambio que el contrato no puede absorber.
