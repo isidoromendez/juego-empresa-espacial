@@ -160,3 +160,21 @@ describe('bandeja de casos no cubiertos', () => {
     await assertFails(getDocs(collection(como('ana'), 'casosNoCubiertos')));
   });
 });
+
+describe('proveedor de personas y respaldos', () => {
+  it('ni se leen ni se escriben desde la app, ni siquiera por el dueño del mundo', async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      const db = ctx.firestore();
+      await setDoc(doc(db, 'proveedorPersonas/m1/personas/p1'), { datos: '{}', estado: 'activa' });
+      await setDoc(doc(db, 'proveedorPersonas/m1/personas/p1/registro/r1'), { enMs: 1 });
+      await setDoc(doc(db, 'proveedorPersonas/m1/idempotencia/k1'), { respuesta: '{}', enMs: 1 });
+      await setDoc(doc(db, 'respaldos/m1/copias/t1'), { datos: '{}' });
+    });
+    for (const ruta of ['proveedorPersonas/m1/personas/p1', 'proveedorPersonas/m1/personas/p1/registro/r1', 'proveedorPersonas/m1/idempotencia/k1', 'respaldos/m1/copias/t1']) {
+      await assertFails(getDoc(doc(como('ana'), ruta)));
+      await assertFails(setDoc(doc(como('ana'), ruta), { x: 1 }));
+      await assertFails(getDoc(doc(como(null), ruta)));
+    }
+    await assertFails(getDocs(collection(como('ana'), 'proveedorPersonas/m1/personas')));
+  });
+});
