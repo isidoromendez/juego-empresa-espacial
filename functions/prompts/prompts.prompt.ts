@@ -5,16 +5,15 @@
  */
 import { VERSION_API, mundoDe, nuevaIdempotencia } from '@light-delay/modelo';
 import { type NucleoGuardado } from '@light-delay/motor';
-import { anotarHecho, historialDe } from '@light-delay/personas';
+import { anotarHecho } from '@light-delay/personas';
 import { describe, expect, it } from 'vitest';
 import { huellaSha256 } from '../src/juego/adaptadores/huella/sha256.js';
 import { CuotaEnMemoria } from '../src/juego/adaptadores/memoria/cuotaEnMemoria.js';
 import { RepositorioEnMemoria } from '../src/juego/adaptadores/memoria/repositorioEnMemoria.js';
 import { MS_POR_DIA } from '../src/juego/aplicacion/configuracion.js';
-import { EsquemaLectura, FORMATO_LECTURA, sistemaDeLectura, usuarioParaLectura } from '../src/juego/aplicacion/contextoIA.js';
 import { ejecutarComando } from '../src/juego/aplicacion/ejecutarComando.js';
 import { leerMundo } from '../src/juego/aplicacion/lecturaDelMiembro.js';
-import { despertadorDelProveedor } from '../src/entrada/despertadorDelProveedor.js';
+import { despertadorDelProveedor, reflexionadorDelProveedor } from '../src/entrada/despertadorDelProveedor.js';
 import { despertarGerentes } from '../src/juego/aplicacion/gerenteDespierta.js';
 import { RepositorioDePersonasEnMemoria } from '../src/personas/adaptadores/memoria/repositorioEnMemoria.js';
 import { historialVacio, memoriaVacia } from '@light-delay/personas';
@@ -62,23 +61,19 @@ describe.skipIf(!HAY_CLAVE)('prompts contra Gemini real', () => {
     expect(respuesta).toBeDefined();
   });
 
-  it('lectura semanal: la respuesta pasa el esquema y el motor puede aplicarla', async () => {
+  it('reflexión semanal: Tomás reflexiona por el proveedor y lo que concluye pasa el dominio', async () => {
     const modelo = new ModeloGrabado();
     const repo = new RepositorioEnMemoria();
     await correr(repo, { tipo: 'crearPartida', nombreEmpresa: 'X', rubro: 'y', induccion: false }, undefined);
-    const guardado = repo.mundos.get(mundoDe(UID))!.guardado as NucleoGuardado;
-    let h = historialDe(guardado.nucleo.mundo, G);
+    const p = nucleoDe(repo).mundo.personas[G]!;
+    const personas = new RepositorioDePersonasEnMemoria();
+    let h = historialVacio(G);
     for (let i = 0; i < 5; i++) h = anotarHecho(h, { enMs: T0 + 1000 * (i + 1), clase: i === 2 ? 'error' : 'acierto', area: 'pedidos', sujeto: 'e-selene' });
-    (guardado.nucleo.mundo as { historiales?: unknown }).historiales = { [G]: h };
+    await personas.guardar(mundoDe(UID), { personaId: G, nombre: p.nombre, estado: 'activa', creadaEnMs: T0, rasgos: p.rasgos, defectos: p.defectos, relaciones: p.relaciones, memoria: memoriaVacia(G), historial: h });
     const ahora = T0 + 8 * MS_POR_DIA;
-
-    // 1) Directo, para ver el error exacto de validación si lo hay.
-    await modelo
-      .generar({ tarea: 'lectura', sistema: sistemaDeLectura(), usuario: usuarioParaLectura(nucleoDe(repo), G), esquema: EsquemaLectura, limiteTokensSalida: 400, formatoJson: FORMATO_LECTURA })
-      .catch(() => undefined);
-    // 2) El camino real de la app.
-    const hechas = await leerMundo({ reloj: { ahora: () => new Date(ahora) }, modelo, cuota: new CuotaEnMemoria() }, repo, huellaSha256, mundoDe(UID), ahora);
+    const hechas = await leerMundo({ reloj: { ahora: () => new Date(ahora) }, reflexionador: reflexionadorDelProveedor(personas, modelo, () => ahora), cuota: new CuotaEnMemoria() }, repo, huellaSha256, mundoDe(UID), ahora);
     console.log(modelo.informe());
+    console.log('MEMORIA DE TOMÁS:', ((await personas.leer(mundoDe(UID), G))?.memoria.datos ?? []).map((d) => `${d.clase}: ${d.texto}`));
     expect(modelo.llamadas.filter((l) => l.error)).toEqual([]);
     expect(hechas).toBe(1);
   });

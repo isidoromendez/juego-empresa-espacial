@@ -7,13 +7,24 @@
  * semilla el mundo se repite igual.
  */
 import { type EstadoAzar, enteroEntre } from '@light-delay/comun';
-import type { DatosMundo, Persona } from './nucleo.js';
+import type { DatosMundo, Nucleo, Persona } from './nucleo.js';
 
 const MIN = 60_000;
 const HORA = 60 * MIN;
 
 /** Quién toma las decisiones de operaciones: quien tenga ese puesto en la empresa (si no hay, decide el dueño). */
 export const esGerenteDeOperaciones = (p: Persona): boolean => /operaciones/i.test(p.puesto);
+
+/** A quién se le pide la reflexión periódica: al gerente de cada empresa con dueño humano. Si le toca o no lo sabe el proveedor. */
+export function miembrosParaReflexionar(nucleo: Nucleo): readonly string[] {
+  const ids: string[] = [];
+  for (const e of Object.values(nucleo.mundo.empresas)) {
+    if (e.duenoUid === null) continue;
+    const g = gerenteDe(nucleo.mundo, e.id);
+    if (g) ids.push(g.id);
+  }
+  return ids;
+}
 
 export const gerenteDe = (mundo: DatosMundo, empresaId: string): Persona | undefined =>
   Object.values(mundo.personas)

@@ -535,3 +535,10 @@ Detalle y diagramas en [arquitectura-miembros-y-modelos.md](arquitectura-miembro
 
 - Al pedir un informe, el juego despierta a la jefa de RRHH por el proveedor y le cuenta solo lo que se vio del candidato (puesto, sueldo pedido, entrevista): nunca rasgos ni defectos. Lo que escribe es el informe. Sin proveedor, sin cupo o si falla, sigue saliendo el informe de plantilla con los datos. Desaparecen el prompt, el esquema y el formato propios del informe.
 
+## Etapa 4f: hechos y reflexión por el proveedor de personas
+
+- El motor ya no guarda historial ni memoria ni lee ni aplica nada de las personas: deja constancia de lo que pasó en una cola del mundo (`hechosPendientes`) y `RepositorioConProveedor` la lleva al historial de cada persona en el proveedor (operación `evolucionar`, idempotente) y la saca del mundo.
+- La reflexión periódica la hace el proveedor (`reflexionDebida` y `reflexionar`): el juego solo pregunta si le toca, cuida el cupo de IA y anota los casos no cubiertos en la bandeja. Las posturas, el ajuste de relación (acotado) y los topes los valida el proveedor. Desaparecieron del motor `lectura.ts` y la propuesta `ajustar-relacion`.
+- El juego deja de pisar la ficha de una persona: solo la crea si no existe y le suma relaciones nuevas. (Decidido por mí como parte de "el proveedor es dueño de la persona"; propuesta hasta que Isidoro la confirme.)
+- Si el proveedor termina una reflexión con salida inválida, igual se cierra (no se reintenta en bucle).
+

@@ -11,7 +11,7 @@ import { baseDeDatos } from '../juego/adaptadores/firestore/baseDeDatos.js';
 import { NotificadorFcm } from '../juego/adaptadores/firestore/notificadorFcm.js';
 import { RegistroFirestore } from '../juego/adaptadores/firestore/registroFirestore.js';
 import { RepositorioConProveedor } from './repositorioConProveedor.js';
-import { despertadorDelProveedor } from './despertadorDelProveedor.js';
+import { despertadorDelProveedor, proveedorDePersonas, reflexionadorDelProveedor } from './despertadorDelProveedor.js';
 import { RepositorioDePersonasFirestore } from '../personas/adaptadores/firestore/repositorioFirestore.js';
 import { RepositorioFirestore } from '../juego/adaptadores/firestore/repositorioFirestore.js';
 import { huellaSha256 } from '../juego/adaptadores/huella/sha256.js';
@@ -30,12 +30,12 @@ export const motorProgramado = onSchedule(
     const modelo = new ModeloGemini(() => GEMINI_API_KEY.value());
     const cuota = new CuotaFirestore(db);
     const r = await pasadaDelMotor(
-      new RepositorioConProveedor(new RepositorioFirestore(db), personas, reloj),
+      new RepositorioConProveedor(new RepositorioFirestore(db), personas, reloj, proveedorDePersonas(personas, modelo, reloj)),
       huellaSha256,
       ahora,
       undefined,
       undefined,
-      { reloj: relojDelSistema, cuota, bandeja: new BandejaDeCasosFirestore(db, huellaSha256), modelo },
+      { reloj: relojDelSistema, cuota, bandeja: new BandejaDeCasosFirestore(db, huellaSha256), reflexionador: reflexionadorDelProveedor(personas, modelo, reloj) },
       { reloj: relojDelSistema, cuota, despertador: despertadorDelProveedor(personas, modelo, reloj), criteriosDe: (mundoId, personaId, ahoraMs) => personas.leer(mundoId, personaId).then((f) => (f ? criteriosDe(f.memoria, ahoraMs) : {})) },
     );
     console.log(JSON.stringify({ motorProgramado: r }));

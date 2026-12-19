@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { anotarCompromisoRoto, anotarErrorClaro, contradiceAlDueno, verificarAceptacion } from './errores.js';
-import { contadorDe, historialDe } from '@light-delay/personas';
+import { hechosDe } from './resultados.js';
+import type { HechoPendiente } from './nucleo.js';
+
+const historialDe = hechosDe;
+const contadorDe = (hs: readonly HechoPendiente[], clase: string, area: string, sujeto?: string): number => hs.filter((h) => h.clase === clase && h.area === area && (sujeto === undefined || h.sujeto === sujeto)).length;
 import type { DatosMundo, Nucleo } from './nucleo.js';
 import { crearPartida } from './partida.js';
 

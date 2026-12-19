@@ -6,7 +6,7 @@
  * (propuesta, etapa 1: son tipos con validación, todavía no hay implementación.)
  */
 import { z } from 'zod';
-import { MAX_FUNCIONES_EN_CATALOGO, MAX_LARGO_DE_NOVEDAD, MAX_NOVEDADES_POR_DESPERTAR } from './topes.js';
+import { MAX_FUNCIONES_EN_CATALOGO, MAX_HECHOS_POR_EVOLUCION, MAX_LARGO_DE_ETIQUETA, MAX_LARGO_DE_NOVEDAD, MAX_NOVEDADES_POR_DESPERTAR } from './topes.js';
 
 export const VERSION_DEL_CONTRATO = 1;
 
@@ -113,8 +113,40 @@ export const FichaPublica = z.object({
 });
 export type FichaPublica = z.infer<typeof FichaPublica>;
 
-export const EntradaDeEvolucionar = z.object({ identidad: Identidad, personaId: Id, idempotencia: Idempotencia, ahoraMs: InstanteMs, hechos: z.array(Novedad).max(MAX_NOVEDADES_POR_DESPERTAR) });
+/** Un hecho claro de lo que le pasó a la persona: lo escribe el juego, nunca el modelo ni el chat. Tres datos abiertos. */
+export const HechoClaro = z.object({
+  enMs: InstanteMs,
+  clase: z.enum(['acierto', 'error', 'dudoso']),
+  area: z.string().min(1).max(MAX_LARGO_DE_ETIQUETA),
+  sujeto: z.string().max(MAX_LARGO_DE_ETIQUETA).optional(),
+});
+export type HechoClaro = z.infer<typeof HechoClaro>;
+
+export const EntradaDeEvolucionar = z.object({
+  identidad: Identidad,
+  personaId: Id,
+  idempotencia: Idempotencia,
+  ahoraMs: InstanteMs,
+  hechos: z.array(Novedad).max(MAX_NOVEDADES_POR_DESPERTAR).default([]),
+  /** Los hechos claros pasan al historial de la persona (contadores y recientes). */
+  hechosClaros: z.array(HechoClaro).max(MAX_HECHOS_POR_EVOLUCION).default([]),
+});
 export type EntradaDeEvolucionar = z.infer<typeof EntradaDeEvolucionar>;
+
+/** Reflexión periódica: la persona repasa lo que le pasó y puede sacar una conclusión. */
+export const EntradaDeReflexionar = z.object({ identidad: Identidad, personaId: Id, idempotencia: Idempotencia, ahoraMs: InstanteMs, duenoId: Id });
+export type EntradaDeReflexionar = z.infer<typeof EntradaDeReflexionar>;
+export const SalidaDeReflexionar = z.object({
+  /** `false` si todavía no le tocaba reflexionar (no se llamó al modelo). */
+  hecha: z.boolean(),
+  aplicadas: z.number().int().nonnegative(),
+  rechazadas: z.number().int().nonnegative(),
+  /** Avisos anónimos de algo que ninguna familia cubre: piezas del catálogo, sin texto libre. */
+  casos: z.array(z.object({ area: z.string().max(40), disparador: z.string().max(40), cambio: z.string().max(40) })).max(1),
+});
+export type SalidaDeReflexionar = z.infer<typeof SalidaDeReflexionar>;
+export const EntradaDeReflexionDebida = z.object({ identidad: Identidad, personaId: Id, ahoraMs: InstanteMs });
+export type EntradaDeReflexionDebida = z.infer<typeof EntradaDeReflexionDebida>;
 
 export const EntradaDeTerminar = z.object({ identidad: Identidad, personaId: Id, idempotencia: Idempotencia, motivo: z.string().min(1).max(200) });
 export type EntradaDeTerminar = z.infer<typeof EntradaDeTerminar>;

@@ -111,7 +111,7 @@ export async function llamarModelo<T>(deps: Pick<Dependencias, 'reloj' | 'modelo
 }
 
 /** Hace la llamada con cupo diario del jugador y del miembro, espera máxima y devolución del cupo si falla. `null` = no se hizo. */
-async function conCupo<T>(deps: Pick<Dependencias, 'reloj' | 'cuota' | 'cuotaDiariaIA' | 'cuotaDiariaIAPorMiembro'>, uid: string, personaId: string, llamada: () => Promise<T>): Promise<T | null> {
+export async function conCupo<T>(deps: Pick<Dependencias, 'reloj' | 'cuota' | 'cuotaDiariaIA' | 'cuotaDiariaIAPorMiembro'>, uid: string, personaId: string, llamada: () => Promise<T>): Promise<T | null> {
   const dia = deps.reloj.ahora().toISOString().slice(0, 10);
   let reservada = false;
   let reservadaDelMiembro = false;

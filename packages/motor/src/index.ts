@@ -25,7 +25,6 @@ export * from './ecosistema.js';
 export * from './lugares.js';
 export * from './rutas.js';
 export * from './gerencia.js';
-export * from './lectura.js';
 export * from './resultados.js';
 export * from './errores.js';
 export * from './operaciones.js';
