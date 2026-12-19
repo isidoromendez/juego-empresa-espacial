@@ -1,0 +1,241 @@
+/**
+ * El proveedor de personas (docs/arquitectura-miembros-y-modelos.md, secciones 18, 19 y 22).
+ * Crea, consulta, evoluciona, termina, importa y despierta personas. Todas funcionan igual; no sabe de qué trata
+ * el juego: el rol y el catálogo de funciones llegan como datos. La IA propone y este módulo valida (sección 21).
+ */
+import { createHash } from 'node:crypto';
+import { z } from 'zod';
+import {
+  AccionPropuesta,
+  DIA_MS,
+  EntradaDeConsultar,
+  EntradaDeCrear,
+  EntradaDeDespertar,
+  EntradaDeEvolucionar,
+  EntradaDeImportar,
+  EntradaDeTerminar,
+  GUARDAR_IDEMPOTENCIA_DE_DESPERTARES_DIAS,
+  GUARDAR_PERSONA_TERMINADA_DIAS,
+  GUARDAR_REGISTRO_DE_DESPERTARES_DIAS,
+  HORA_MS,
+  MAX_DESPERTARES_POR_PERSONA_POR_HORA,
+  PreguntaAlDueno,
+  SalidaDeDespertar,
+  type EntradaDeCrear as TEntradaDeCrear,
+  type FichaPublica,
+  type Identidad,
+  type SalidaDeCrear,
+} from '@light-delay/contrato';
+import { nuevoAzar } from '@light-delay/comun';
+import {
+  type FichaDelProveedor,
+  type Historial,
+  type MemoriaDeMiembro,
+  agregarDato,
+  armarContexto,
+  depurarSalida,
+  describirRasgos,
+  describirRelacion,
+  fichaPublica,
+  generarDefectos,
+  generarRasgos,
+  historialVacio,
+  instruccionesDelSistema,
+  memoriaVacia,
+  relacionCon,
+  vigentes,
+  type Defecto,
+  type Rasgos,
+} from '@light-delay/personas';
+import type { ModeloDeLenguaje } from '../puertos/modeloDeLenguaje.js';
+import type { RepositorioDePersonas } from '../puertos/repositorioDePersonas.js';
+
+export class PersonaInexistente extends Error {
+  constructor(id: string) {
+    super(`No existe la persona ${id} en este mundo.`);
+    this.name = 'PersonaInexistente';
+  }
+}
+export class DemasiadosDespertares extends Error {
+  constructor() {
+    super('La persona ya fue despertada demasiadas veces en la última hora.');
+    this.name = 'DemasiadosDespertares';
+  }
+}
+export class PersonaTerminada extends Error {
+  constructor(id: string) {
+    super(`La persona ${id} ya terminó.`);
+    this.name = 'PersonaTerminada';
+  }
+}
+
+const SalidaDelModelo = z.object({
+  mensaje: z.object({ para: z.string().min(1).max(64), texto: z.string().min(1).max(600) }).optional(),
+  accion: AccionPropuesta.optional(),
+  preguntaAlDueno: PreguntaAlDueno.optional(),
+  pideDespertarEnMs: z.number().int().optional(),
+  guardarRecuerdo: z.object({ texto: z.string().min(1).max(300) }).optional(),
+});
+
+const LIMITE_TOKENS_DE_SALIDA = 700;
+
+export interface DependenciasDelProveedor {
+  readonly repo: RepositorioDePersonas;
+  readonly modelo: ModeloDeLenguaje;
+  readonly nuevoId: () => string;
+  readonly ahora: () => number;
+}
+
+const semillaDe = (texto: string): number => createHash('sha256').update(texto).digest().readUInt32BE(0);
+
+export class ProveedorDePersonas {
+  constructor(private readonly d: DependenciasDelProveedor) {}
+
+  /** Repetir la misma llamada (misma clave) devuelve lo mismo sin repetir el trabajo. */
+  private async unaVez<T>(id: Identidad, clave: string, trabajo: () => Promise<T>): Promise<T> {
+    const previa = await this.d.repo.leerRespuesta(id.mundoId, clave);
+    if (previa !== undefined) return previa as T;
+    const r = await trabajo();
+    await this.d.repo.guardarRespuesta(id.mundoId, clave, r, this.d.ahora());
+    return r;
+  }
+
+  private async fichaActiva(id: Identidad, personaId: string): Promise<FichaDelProveedor> {
+    const f = await this.d.repo.leer(id.mundoId, personaId);
+    if (!f) throw new PersonaInexistente(personaId);
+    if (f.estado === 'terminada') throw new PersonaTerminada(personaId);
+    return f;
+  }
+
+  async crear(entrada: TEntradaDeCrear): Promise<SalidaDeCrear> {
+    const e = EntradaDeCrear.parse(entrada);
+    return this.unaVez(e.identidad, `crear:${e.idempotencia}`, async () => {
+      const personaId = this.d.nuevoId();
+      const azar0 = nuevoAzar(e.semilla ?? semillaDe(e.idempotencia));
+      const r = generarRasgos(azar0);
+      const df = generarDefectos(r.azar);
+      const ficha: FichaDelProveedor = {
+        personaId,
+        nombre: e.nombre,
+        estado: 'activa',
+        creadaEnMs: this.d.ahora(),
+        ...(e.personalidadInicial ? { descripcion: e.personalidadInicial } : {}),
+        rasgos: r.rasgos,
+        defectos: df.defectos,
+        relaciones: {},
+        memoria: memoriaVacia(personaId),
+        historial: historialVacio(personaId),
+      };
+      await this.d.repo.guardar(e.identidad.mundoId, ficha);
+      return { personaId };
+    });
+  }
+
+  /** Lo único que sale hacia afuera: nunca rasgos, defectos ni números de relación. */
+  async consultar(entrada: unknown): Promise<FichaPublica> {
+    const e = EntradaDeConsultar.parse(entrada);
+    const f = await this.d.repo.leer(e.identidad.mundoId, e.personaId);
+    if (!f) throw new PersonaInexistente(e.personaId);
+    return fichaPublica(f, e.conId);
+  }
+
+  async terminar(entrada: unknown): Promise<void> {
+    const e = EntradaDeTerminar.parse(entrada);
+    await this.unaVez(e.identidad, `terminar:${e.idempotencia}`, async () => {
+      const f = await this.d.repo.leer(e.identidad.mundoId, e.personaId);
+      if (!f) throw new PersonaInexistente(e.personaId);
+      if (f.estado === 'activa') await this.d.repo.guardar(e.identidad.mundoId, { ...f, estado: 'terminada', terminadaEnMs: this.d.ahora(), motivoDeTerminacion: e.motivo });
+      return true;
+    });
+  }
+
+  /** Lo que le pasó a la persona y que debe recordar. Los hechos de terceros no entran a su memoria. */
+  async evolucionar(entrada: unknown): Promise<void> {
+    const e = EntradaDeEvolucionar.parse(entrada);
+    await this.unaVez(e.identidad, `evolucionar:${e.idempotencia}`, async () => {
+      const f = await this.fichaActiva(e.identidad, e.personaId);
+      let memoria: MemoriaDeMiembro = f.memoria;
+      e.hechos.forEach((h, i) => {
+        if (h.origen === 'tercero') return;
+        memoria = agregarDato(memoria, { id: `ev-${e.idempotencia}-${i}`, clase: 'recuerdo', texto: h.texto, origen: h.origen === 'dueno' ? 'dueno-en-chat' : 'miembro', desdeMs: e.ahoraMs }, e.ahoraMs);
+      });
+      await this.d.repo.guardar(e.identidad.mundoId, { ...f, memoria });
+      return true;
+    });
+  }
+
+  /** Para la migración: sube una persona que ya existía. Idempotente: repetirla deja lo mismo. */
+  async importar(entrada: unknown): Promise<void> {
+    const e = EntradaDeImportar.parse(entrada);
+    const previa = await this.d.repo.leer(e.identidad.mundoId, e.personaId);
+    if (previa) return;
+    const memoria = (e.memoria as MemoriaDeMiembro | undefined) ?? memoriaVacia(e.personaId);
+    const historial = (e.historial as Historial | undefined) ?? historialVacio(e.personaId);
+    await this.d.repo.guardar(e.identidad.mundoId, {
+      personaId: e.personaId,
+      nombre: e.nombre,
+      estado: 'activa',
+      creadaEnMs: e.ahoraMs,
+      rasgos: e.rasgos as Rasgos,
+      defectos: e.defectos as Defecto[],
+      relaciones: e.relaciones,
+      memoria,
+      historial,
+    });
+  }
+
+  async despertar(entrada: unknown): Promise<SalidaDeDespertar> {
+    const e = EntradaDeDespertar.parse(entrada);
+    const id = e.identidad;
+    return this.unaVez(id, `despertar:${e.idempotencia}`, async () => {
+      const f = await this.fichaActiva(id, e.personaId);
+      if ((await this.d.repo.contarDespertares(id.mundoId, e.personaId, e.ahoraMs - HORA_MS)) >= MAX_DESPERTARES_POR_PERSONA_POR_HORA) throw new DemasiadosDespertares();
+
+      const contexto = armarContexto({
+        rol: e.rol,
+        nombre: f.nombre,
+        personalidad: [...describirRasgos(f.rasgos), ...(f.descripcion ? [f.descripcion] : [])],
+        relacion: describirRelacion(relacionCon(f, e.duenoId)),
+        memoria: vigentes(f.memoria, e.ahoraMs).map((x) => x.texto),
+        ubicacion: e.ubicacion,
+        motivo: e.motivo,
+        novedades: e.novedades,
+        catalogo: e.catalogo,
+        ahoraMs: e.ahoraMs,
+      });
+
+      // Un fallo del modelo no se cachea: la próxima llamada con la misma clave vuelve a intentar.
+      const bruta = await this.d.modelo.generar({ sistema: instruccionesDelSistema(), usuario: contexto, limiteTokensSalida: LIMITE_TOKENS_DE_SALIDA });
+      const p = SalidaDelModelo.safeParse(bruta);
+      const descartes: readonly string[] = p.success ? [] : ['salida-invalida'];
+      const salidaModelo: z.infer<typeof SalidaDelModelo> = p.success ? p.data : {};
+
+      const limpia = depurarSalida(salidaModelo, { catalogo: e.catalogo, motivo: e.motivo, ahoraMs: e.ahoraMs, secretos: f.defectos });
+      const todos = [...descartes, ...limpia.descartes];
+
+      if (limpia.recuerdo) {
+        const memoria = agregarDato(f.memoria, { id: `r-${e.idempotencia}`, clase: 'recuerdo', texto: limpia.recuerdo, origen: 'dueno-en-chat', desdeMs: e.ahoraMs }, e.ahoraMs);
+        await this.d.repo.guardar(id.mundoId, { ...f, memoria });
+      }
+      await this.d.repo.registrarDespertar(id.mundoId, e.personaId, { enMs: e.ahoraMs, motivo: e.motivo.tipo, origen: e.motivo.origen, funcionPropuesta: limpia.accion?.funcion, descartes: todos });
+
+      const armada = SalidaDeDespertar.safeParse({
+        idempotencia: e.idempotencia,
+        ...(limpia.accion ? { accion: limpia.accion } : {}),
+        ...(limpia.preguntaAlDueno ? { preguntaAlDueno: limpia.preguntaAlDueno } : {}),
+        ...(limpia.mensaje ? { mensaje: limpia.mensaje } : {}),
+        ...(limpia.pideDespertarEnMs !== undefined ? { pideDespertarEnMs: limpia.pideDespertarEnMs } : {}),
+      });
+      return armada.success ? armada.data : { idempotencia: e.idempotencia };
+    });
+  }
+
+  /** Poda de lo que crece: registros, respuestas guardadas y personas terminadas. */
+  limpiar(identidad: Identidad, ahoraMs: number): Promise<number> {
+    return this.d.repo.limpiar(identidad.mundoId, {
+      registroMs: ahoraMs - GUARDAR_REGISTRO_DE_DESPERTARES_DIAS * DIA_MS,
+      respuestasMs: ahoraMs - GUARDAR_IDEMPOTENCIA_DE_DESPERTARES_DIAS * DIA_MS,
+      terminadasMs: ahoraMs - GUARDAR_PERSONA_TERMINADA_DIAS * DIA_MS,
+    });
+  }
+}

@@ -6,6 +6,7 @@ const identidad = { clienteId: 'juego', mundoId: 'm-1' };
 const despertar = {
   identidad,
   personaId: 'p-1',
+  duenoId: 'e-jugador',
   idempotencia: 'abcdefgh1234',
   ahoraMs: 1_000,
   motivo: { tipo: 'mensaje-del-dueno', origen: 'dueno', detalle: 'Hola' },
