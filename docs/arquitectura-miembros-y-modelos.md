@@ -143,6 +143,8 @@ Ejemplos de funciones (ilustrativos; el catálogo real se diseña más adelante)
 
 ## 4. Los miembros
 
+> **Decidido por Isidoro (19/12/2026):** el servicio de miembros es un **proveedor de personas**; ver las secciones 18 y 19.
+
 Planteado por Isidoro: los miembros son **reactivos**. Trabajan a demanda y no tienen reloj propio.
 
 ```mermaid
@@ -533,6 +535,9 @@ Esta sección junta lo necesario para construir sin volver a preguntar. Lo decid
 - **La ficha de la persona se reparte así:** puesto y sueldo son de la empresa; personalidad, memoria e historial son del servicio de miembros.
 - **Las personas deciden como personas y no hay reglas fijas de comportamiento.** Las reglas fijas **desaparecen, no se mudan a otro lado.** Lo que hoy es un número o una lista escrita en el código (tiempo de respuesta, frecuencia y largo del parte, autoridad de gasto, umbrales de las posturas, paso de confianza, frases hechas, `gerencia.ts`) pasa a ser **dato de la persona**, que arranca según su personalidad y puesto y se moldea con el trato.
 - **RRHH es un miembro más.** `informe.ts` deja de existir: evaluar a un candidato es una función del catálogo de la jefa de RRHH y ella decide qué nota y cómo lo cuenta, igual que cualquier otro miembro.
+- **El módulo de miembros es un proveedor de personas** (sección 18): un servicio que crea, evoluciona y termina personas y las provee con sus características a otros servicios. Hoy es un módulo del mismo repo y su único cliente es el juego, pero queda listo para separarse. Todas las personas viven ahí y en ningún otro lado.
+- **Todas las personas funcionan mecánicamente igual,** con la misma arquitectura. Cualquier pieza nueva que haga falta para resolver algo tiene que ser genérica y pasar a ser parte de todas las personas.
+- **Arquitectura hexagonal en las dos partes** (sección 19): tanto en el módulo del juego (entorno, empresa, activos y mundos) como en el proveedor de personas, para poder separarlas después sin reescribir.
 - **Los topes duros de seguridad se quedan hardcodeados,** todos juntos en un solo lugar fácil de encontrar (propuesta del lugar: `packages/modelo`, archivo `topes.ts`). Ahí van, por ejemplo, el tope de gasto, el máximo de un pago fijable y los límites de tamaño de la memoria y el historial.
 
 ### 17.2 Qué se queda y qué desaparece (propuesta)
@@ -559,3 +564,100 @@ Esta sección junta lo necesario para construir sin volver a preguntar. Lo decid
 ### 17.5 Qué puede decidir quien implemente sin preguntar (propuesta)
 
 Nombres de archivos y funciones, el lugar exacto de cada tope, el formato interno de la ficha, el orden de los pasos dentro de una etapa, y cómo le llega a un miembro lo que percibió (por ejemplo, una impresión de la entrevista y no una etiqueta con el defecto). **Hay que frenar y preguntar** si algo contradice el eje central de los miembros, si una función nueva exige tocar la regla de "la IA propone y el modelo dispone", o si hace falta un cambio que el contrato no puede absorber.
+
+## 18. El servicio de miembros es un proveedor de personas
+
+**Decidido por Isidoro (19/12/2026).** Un proveedor de personas es un servicio capaz de **proveer instancias de personas**: crearlas, evolucionarlas, terminarlas y entregarlas con sus características a otros servicios. Hoy es un módulo y su único cliente es el juego, pero se diseña como servicio independiente.
+
+```mermaid
+flowchart LR
+  classDef modelo fill:#1168bd,stroke:#0b4884,color:#ffffff
+  classDef miembros fill:#2e8b57,stroke:#1d5c39,color:#ffffff
+  classDef externo fill:#8a8a8a,stroke:#6b6b6b,color:#ffffff
+
+  juego["<b>El juego</b><br/>entorno y empresa<br/>único cliente por ahora"]:::modelo
+  otro["<b>Otro servicio</b><br/>no existe hoy<br/>podría pedir personas"]:::externo
+
+  subgraph prov ["Proveedor de personas (módulo hoy, separable mañana)"]
+    ciclo["<b>Ciclo de vida</b><br/>crear, evolucionar, terminar"]:::miembros
+    ficha["<b>La persona</b><br/>personalidad, memoria, historial<br/>hábitos y criterios como datos"]:::miembros
+    decide["<b>Decide</b><br/>las tres capas<br/>sin saber de qué trata el juego"]:::miembros
+    ciclo --> ficha
+    ficha --> decide
+  end
+
+  ia["<b>Modelo de IA</b><br/>Gemini"]:::externo
+  alm["<b>Almacenamiento propio</b><br/>todas las personas viven acá<br/>y en ningún otro lugar"]:::externo
+
+  juego -->|"crear persona<br/>consultar ficha<br/>despertar con catálogo<br/>terminar persona"| ciclo
+  otro -.->|"el mismo contrato"| ciclo
+  decide -->|"acción propuesta"| juego
+  decide --> ia
+  ficha --> alm
+```
+
+### 18.1 Reglas (decididas por Isidoro)
+
+- **Todas las personas viven en el proveedor y en ningún otro lado.** Eso incluye a los gerentes, a la jefa de RRHH (Marina) y a los candidatos. Hoy `nucleo.mundo.personas` y `RRHH_DEL_JUGADOR` guardan personas dentro del estado del juego; eso desaparece.
+- **Todas funcionan igual.** Marina no es un caso especial: es el ejemplo de que cualquier requerimiento se resuelve dentro de la misma arquitectura de persona. Un requerimiento que parezca pedir algo distinto se resuelve con una pieza **genérica** que pasa a ser parte de todas las personas, nunca con un caso particular.
+- **Las reglas fijas desaparecen** y pasan a ser datos de la persona (sección 17.1).
+
+### 18.2 Qué ofrece el contrato (propuesta)
+
+| Operación | Quién la usa | Qué hace |
+|---|---|---|
+| Crear persona | El juego | Crea una instancia con personalidad y características iniciales; devuelve su identificador. Los candidatos también se crean así. |
+| Consultar ficha | El juego | Devuelve lo que el cliente puede saber de la persona. Lo oculto (rasgos, defectos) no sale. |
+| Despertar | El juego | Entrega contexto y catálogo con estado; la persona decide con sus tres capas y devuelve una acción propuesta. |
+| Evolucionar | El proveedor, por lo que vive la persona | Actualiza memoria, historial, hábitos y relación a partir de lo que pasó. |
+| Terminar persona | El juego | Cierra la instancia (despido, renuncia, fin). La historia queda archivada. |
+
+### 18.3 Qué sabe y qué no sabe (propuesta)
+
+- **No sabe de qué trata el juego.** No conoce naves, pedidos ni rutas. Lo que puede hacer en cada momento le llega en el catálogo de funciones con estado, y su rol (el puesto) le llega como dato en cada llamada. Eso es lo que permite reutilizarlo en otra vertical ([verticales.md](verticales.md)).
+- **No tiene reloj propio.** La hora le llega por parámetro en cada llamada, igual que hoy el motor no usa reloj global.
+- **No escribe en el estado del juego.** Propone; el modelo dispone.
+- **El puesto y el sueldo son de la empresa** (sección 17.1); el proveedor los recibe como dato, no los decide.
+
+## 19. Arquitectura hexagonal en las dos partes
+
+**Decidido por Isidoro (19/12/2026):** ambas partes, el módulo del juego y el proveedor de personas, se implementan con arquitectura hexagonal. Esa es la condición para separarlas más adelante sin reescribir: lo que cambia entonces son adaptadores, no el dominio.
+
+```mermaid
+flowchart TB
+  classDef modelo fill:#1168bd,stroke:#0b4884,color:#ffffff
+  classDef miembros fill:#2e8b57,stroke:#1d5c39,color:#ffffff
+  classDef externo fill:#8a8a8a,stroke:#6b6b6b,color:#ffffff
+  classDef contrato fill:#e0b84a,stroke:#9a7a1f,color:#222222
+
+  subgraph A ["Módulo del juego: entorno, empresa, activos y mundos"]
+    direction TB
+    a_ad["<b>Adaptadores</b><br/>funciones y PWA, Firestore<br/>avisos, adaptador hacia el proveedor"]:::externo
+    a_pu["<b>Puertos</b><br/>comandos, vencimientos del calendario<br/>repositorio, notificador, reloj<br/>proveedor de personas"]:::modelo
+    a_ap["<b>Aplicación</b><br/>casos de uso"]:::modelo
+    a_do["<b>Dominio</b><br/>modelos puros<br/>sin Firebase, sin reloj global"]:::modelo
+    a_ad --> a_pu --> a_ap --> a_do
+  end
+
+  K["<b>Contrato</b><br/>packages/modelo<br/>única frontera entre los dos módulos<br/>y topes de seguridad"]:::contrato
+
+  subgraph B ["Módulo proveedor de personas"]
+    direction TB
+    b_ad["<b>Adaptadores</b><br/>en proceso hoy, HTTP si se separa<br/>Gemini, almacenamiento propio, modelo falso"]:::externo
+    b_pu["<b>Puertos</b><br/>contrato de entrada<br/>modelo de IA, repositorio de personas"]:::miembros
+    b_ap["<b>Aplicación</b><br/>crear, evolucionar, terminar<br/>despertar"]:::miembros
+    b_do["<b>Dominio</b><br/>persona, memoria, historial<br/>las tres capas"]:::miembros
+    b_ad --> b_pu --> b_ap --> b_do
+  end
+
+  a_pu <-->|"habla solo con el contrato"| K
+  K <-->|"habla solo con el contrato"| b_pu
+```
+
+### 19.1 Reglas (propuesta)
+
+- **Cada lado tiene sus cuatro capas:** dominio, aplicación, puertos y adaptadores. La dependencia apunta siempre hacia adentro: los adaptadores dependen de los puertos, la aplicación del dominio, y el dominio de nada externo.
+- **Los dos módulos solo comparten el contrato** (`packages/modelo`) y los topes de seguridad. Ninguno importa código del otro.
+- **Hacia el proveedor, el juego tiene un puerto** ("proveedor de personas"). Hoy su adaptador llama al módulo dentro del mismo proceso; si se separan, el adaptador pasa a ser HTTP y nada más cambia.
+- **El proveedor tiene sus propios puertos de salida:** el modelo de IA, su repositorio de personas y, si hace falta, un notificador. Su almacenamiento es propio, separado del documento del mundo; eso resuelve el riesgo del tamaño de 1 MiB (sección 14).
+- **Cómo se hace cumplir:** `dependency-cruiser` suma reglas por módulo: el dominio no importa adaptadores ni Firebase, y un módulo no importa al otro, solo al contrato. Hoy el test de arquitectura ya cubre las capas de `functions`; se extiende a las dos partes.
