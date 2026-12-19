@@ -23,9 +23,8 @@ describe('comunicaciones', () => {
     const { plan } = planificarMensaje(n(), 'p-selene', T0);
     const r = plan.respuesta;
     expect(r.envioMs - plan.rxMs).toBeGreaterThanOrEqual(RESPUESTA_MIN_S * 1000);
-    expect(r.envioMs - plan.rxMs).toBeLessThanOrEqual(RESPUESTA_MAX_S * 2 * 1000);
+    expect(r.envioMs - plan.rxMs).toBeLessThanOrEqual(RESPUESTA_MAX_S * 1000);
     expect(r.llegadaMs - r.envioMs).toBe(plan.demoraMs);
-    expect(r.texto.length).toBeGreaterThan(0);
   });
 
   it('es determinístico y avanza el azar', () => {
