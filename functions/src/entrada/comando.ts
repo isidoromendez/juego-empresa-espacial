@@ -10,6 +10,7 @@ import { RepositorioConProveedor } from './repositorioConProveedor.js';
 import { RepositorioDePersonasFirestore } from '../personas/adaptadores/firestore/repositorioFirestore.js';
 import { RepositorioFirestore } from '../juego/adaptadores/firestore/repositorioFirestore.js';
 import { comoSeMostroEnLaEntrevista } from '@light-delay/personas';
+import { despertadorDelProveedor } from './despertadorDelProveedor.js';
 import { huellaSha256 } from '../juego/adaptadores/huella/sha256.js';
 import { relojDelSistema } from '../juego/adaptadores/reloj/relojDelSistema.js';
 
@@ -22,6 +23,7 @@ export const comando = onCall(
   async (peticion) => {
     const db = baseDeDatos();
     const personas = new RepositorioDePersonasFirestore(db);
+    const modelo = new ModeloGemini(() => GEMINI_API_KEY.value());
     try {
       return await ejecutarComando(peticion.auth?.uid, peticion.data, {
         reloj: relojDelSistema,
@@ -33,7 +35,8 @@ export const comando = onCall(
           const f = await personas.leer(mundoId, personaId);
           return f ? comoSeMostroEnLaEntrevista(f.defectos) : null;
         },
-        modelo: new ModeloGemini(() => GEMINI_API_KEY.value()),
+        modelo,
+        despertador: despertadorDelProveedor(personas, modelo, () => relojDelSistema.ahora().getTime()),
       });
     } catch (e) {
       if (e instanceof ErrorDeComando) {

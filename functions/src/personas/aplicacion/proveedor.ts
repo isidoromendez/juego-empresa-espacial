@@ -31,7 +31,10 @@ import {
   type FichaDelProveedor,
   type Historial,
   type MemoriaDeMiembro,
+  MAX_LARGO_DEL_TEXTO,
+  MemoriaInvalida,
   agregarDato,
+  ajustarRelacion,
   armarContexto,
   depurarSalida,
   describirRasgos,
@@ -75,6 +78,9 @@ const SalidaDelModelo = z.object({
   preguntaAlDueno: PreguntaAlDueno.optional(),
   pideDespertarEnMs: z.number().int().optional(),
   guardarRecuerdo: z.object({ texto: z.string().min(1).max(300) }).optional(),
+  guardarCriterio: z.object({ texto: z.string().min(1).max(300), estructura: z.record(z.string(), z.union([z.string().max(60), z.number(), z.boolean()])) }).optional(),
+  guardarCostumbre: z.object({ texto: z.string().min(1).max(300), estructura: z.record(z.string(), z.union([z.string().max(60), z.number(), z.boolean()])) }).optional(),
+  ajustarRelacion: z.object({ confianza: z.number().optional(), lealtad: z.number().optional(), roces: z.number().optional() }).optional(),
 });
 
 const LIMITE_TOKENS_DE_SALIDA = 700;
@@ -202,6 +208,7 @@ export class ProveedorDePersonas {
         novedades: e.novedades,
         catalogo: e.catalogo,
         ahoraMs: e.ahoraMs,
+        instruccionesDelJuego: e.instruccionesDelJuego,
       });
 
       // Un fallo del modelo no se cachea: la próxima llamada con la misma clave vuelve a intentar.
@@ -210,14 +217,29 @@ export class ProveedorDePersonas {
       const descartes: readonly string[] = p.success ? [] : ['salida-invalida'];
       const salidaModelo: z.infer<typeof SalidaDelModelo> = p.success ? p.data : {};
 
-      const limpia = depurarSalida(salidaModelo, { catalogo: e.catalogo, motivo: e.motivo, ahoraMs: e.ahoraMs, secretos: f.defectos });
+      const limpia = depurarSalida(salidaModelo, { catalogo: e.catalogo, motivo: e.motivo, ahoraMs: e.ahoraMs, secretos: f.defectos, memoriaPermitida: e.memoriaPermitida });
       const todos = [...descartes, ...limpia.descartes];
 
-      if (limpia.recuerdo) {
-        const memoria = agregarDato(f.memoria, { id: `r-${e.idempotencia}`, clase: 'recuerdo', texto: limpia.recuerdo, origen: 'dueno-en-chat', desdeMs: e.ahoraMs }, e.ahoraMs);
-        await this.d.repo.guardar(id.mundoId, { ...f, memoria });
+      let ficha: FichaDelProveedor = f;
+      const descartesDeMemoria: string[] = [];
+      const guardar = (dato: Parameters<typeof agregarDato>[1]): void => {
+        try {
+          ficha = { ...ficha, memoria: agregarDato(ficha.memoria, dato, e.ahoraMs) };
+        } catch (err) {
+          if (!(err instanceof MemoriaInvalida)) throw err;
+          descartesDeMemoria.push('memoria-invalida');
+        }
+      };
+      if (limpia.recuerdo) guardar({ id: `r-${e.idempotencia}`, clase: 'recuerdo', texto: limpia.recuerdo, origen: 'dueno-en-chat', desdeMs: e.ahoraMs });
+      for (const [clase, x] of [['criterio', limpia.criterio], ['costumbre', limpia.costumbre]] as const) {
+        if (x) guardar({ id: `${clase}-${Object.keys(x.estructura).sort().join('+')}`, clase, texto: x.texto.slice(0, MAX_LARGO_DEL_TEXTO), estructura: x.estructura, origen: 'dueno-en-chat', desdeMs: e.ahoraMs });
       }
-      await this.d.repo.registrarDespertar(id.mundoId, e.personaId, { enMs: e.ahoraMs, motivo: e.motivo.tipo, origen: e.motivo.origen, funcionPropuesta: limpia.accion?.funcion, descartes: todos });
+      if (limpia.relacion) {
+        const actual = relacionCon(ficha, e.duenoId);
+        ficha = { ...ficha, relaciones: { ...ficha.relaciones, [e.duenoId]: ajustarRelacion(actual, limpia.relacion) } };
+      }
+      if (ficha !== f) await this.d.repo.guardar(id.mundoId, ficha);
+      await this.d.repo.registrarDespertar(id.mundoId, e.personaId, { enMs: e.ahoraMs, motivo: e.motivo.tipo, origen: e.motivo.origen, funcionPropuesta: limpia.accion?.funcion, descartes: [...todos, ...descartesDeMemoria] });
 
       const armada = SalidaDeDespertar.safeParse({
         idempotencia: e.idempotencia,

@@ -4,7 +4,9 @@ import { describe, expect, it } from 'vitest';
 import { huellaSha256 } from '../adaptadores/huella/sha256.js';
 import { RepositorioEnMemoria } from '../adaptadores/memoria/repositorioEnMemoria.js';
 import { ModeloFalso } from '../adaptadores/ia/modeloFalso.js';
+import { DespertadorFalso } from '../adaptadores/ia/despertadorFalso.js';
 import { CuotaEnMemoria } from '../adaptadores/memoria/cuotaEnMemoria.js';
+import type { Despertador } from '../puertos/despertador.js';
 import type { ModeloIA } from '../puertos/modeloIA.js';
 import { ejecutarComando, textoDelGancho } from './ejecutarComando.js';
 
@@ -53,8 +55,8 @@ describe('enviarMensaje', () => {
 
   it('guarda el mensaje del jugador y la respuesta, que queda oculta hasta que llega', async () => {
     const repo = await conPartida();
-    const modelo = new ModeloFalso(() => ({ texto: 'Hola, jefe.' }));
-    const r = (await ejecutarComando('u1', pedido({ tipo: 'enviarMensaje', canalId: 'c-p-selene', texto: 'Hola Hana' }), { reloj: { ahora: () => new Date(T0) }, repositorio: repo, huella: huellaSha256, modelo })) as Extract<RespuestaComando, { tipo: 'mensaje-enviado' }>;
+    const despertador = new DespertadorFalso(() => ({ texto: 'Hola, jefe.' }));
+    const r = (await ejecutarComando('u1', pedido({ tipo: 'enviarMensaje', canalId: 'c-p-selene', texto: 'Hola Hana' }), { reloj: { ahora: () => new Date(T0) }, repositorio: repo, huella: huellaSha256, despertador })) as Extract<RespuestaComando, { tipo: 'mensaje-enviado' }>;
     const base = 'empresas/e-jugador/canales/c-p-selene/mensajes';
     const mio = docs(repo).get(`${base}/${r.mensajeId}`) as { visibleDesde: number; de: string };
     const suyo = docs(repo).get(`${base}/${r.mensajeId}-r`) as { visibleDesde: number; de: string; txMs: number };
@@ -88,9 +90,9 @@ describe('enviarMensaje', () => {
 });
 
 describe('enviarMensaje con IA', () => {
-  const deps = (repo: RepositorioEnMemoria, modelo?: ModeloIA) => ({ reloj: { ahora: () => new Date(T0) }, repositorio: repo, huella: huellaSha256, ...(modelo ? { modelo } : {}) });
-  const enviar = (repo: RepositorioEnMemoria, canalId: string, modelo?: ModeloIA, p = pedido({ tipo: 'enviarMensaje', canalId, texto: 'Necesito plata para la nave' })) =>
-    ejecutarComando('u1', p, deps(repo, modelo));
+  const deps = (repo: RepositorioEnMemoria, despertador?: Despertador) => ({ reloj: { ahora: () => new Date(T0) }, repositorio: repo, huella: huellaSha256, ...(despertador ? { despertador } : {}) });
+  const enviar = (repo: RepositorioEnMemoria, canalId: string, despertador?: Despertador, p = pedido({ tipo: 'enviarMensaje', canalId, texto: 'Necesito plata para la nave' })) =>
+    ejecutarComando('u1', p, deps(repo, despertador));
   const respuestaGuardada = (repo: RepositorioEnMemoria, r: unknown) =>
     docs(repo).get(`empresas/e-jugador/canales/c-p-selene/mensajes/${(r as { mensajeId: string }).mensajeId}-r`) as { texto: string };
   const respuestaOpcional = (repo: RepositorioEnMemoria, r: unknown) =>
@@ -100,107 +102,107 @@ describe('enviarMensaje con IA', () => {
 
   it('la respuesta sale del modelo y queda registrado su uso', async () => {
     const repo = await conPartida();
-    const modelo = new ModeloFalso(() => ({ texto: 'Dale, jefe, lo veo hoy mismo.' }));
-    const r = await enviar(repo, 'c-p-selene', modelo);
+    const despertador = new DespertadorFalso(() => ({ texto: 'Dale, jefe, lo veo hoy mismo.' }));
+    const r = await enviar(repo, 'c-p-selene', despertador);
     expect(respuestaGuardada(repo, r).texto).toBe('Dale, jefe, lo veo hoy mismo.');
-    expect(modelo.pedidos).toHaveLength(1);
-    expect(modelo.pedidos[0]!.usuario).toMatch(/Nombre: [^.]+\./);
+    expect(despertador.entradas).toHaveLength(1);
+    expect(despertador.entradas[0]!.motivo).toEqual({ tipo: 'mensaje-del-dueno', origen: 'dueno' });
     expect(JSON.stringify(repo.mundos.get(mundoDe('u1'))!.anexos)).toContain('uso-ia');
   });
 
-  it('sin modelo, o si el modelo falla o contesta mal, el mensaje sale igual y la persona no contesta', async () => {
-    for (const modelo of [undefined, new ModeloFalso(() => { throw new Error('caído'); }), new ModeloFalso(() => ({ texto: '' }))]) {
+  it('sin proveedor, o si falla o contesta vacío, el mensaje sale igual y la persona no contesta', async () => {
+    for (const despertador of [undefined, new DespertadorFalso(() => { throw new Error('caído'); }), new DespertadorFalso(() => ({ texto: '' }))]) {
       const repo = await conPartida();
-      const r = await enviar(repo, 'c-p-selene', modelo);
+      const r = await enviar(repo, 'c-p-selene', despertador);
       expect(r).toMatchObject({ tipo: 'mensaje-enviado' });
       expect(respuestaOpcional(repo, r)).toBeUndefined();
       expect(mundoSalida(repo).some((x) => x.tipo === 'mensaje-de-persona')).toBe(false);
     }
   });
 
-  const conCuota = (repo: RepositorioEnMemoria, modelo: ModeloIA, cuota: CuotaEnMemoria, limite: number) =>
-    ejecutarComando('u1', pedido({ tipo: 'enviarMensaje', canalId: 'c-p-selene', texto: 'hola' }), { ...deps(repo, modelo), cuota, cuotaDiariaIA: limite });
+  const conCuota = (repo: RepositorioEnMemoria, despertador: Despertador, cuota: CuotaEnMemoria, limite: number) =>
+    ejecutarComando('u1', pedido({ tipo: 'enviarMensaje', canalId: 'c-p-selene', texto: 'hola' }), { ...deps(repo, despertador), cuota, cuotaDiariaIA: limite });
 
   it('pasado el límite diario la persona no contesta y no se llama a la IA', async () => {
     const repo = await conPartida();
-    const modelo = new ModeloFalso(() => ({ texto: 'IA' }));
+    const despertador = new DespertadorFalso(() => ({ texto: 'IA' }));
     const cuota = new CuotaEnMemoria();
-    const r1 = await conCuota(repo, modelo, cuota, 1);
-    const r2 = await conCuota(repo, modelo, cuota, 1);
+    const r1 = await conCuota(repo, despertador, cuota, 1);
+    const r2 = await conCuota(repo, despertador, cuota, 1);
     expect(respuestaGuardada(repo, r1).texto).toBe('IA');
     expect(respuestaOpcional(repo, r2)).toBeUndefined();
-    expect(modelo.pedidos).toHaveLength(1);
+    expect(despertador.entradas).toHaveLength(1);
   });
 
   it('si la IA falla, el cupo se devuelve', async () => {
     const repo = await conPartida();
     const cuota = new CuotaEnMemoria();
-    await conCuota(repo, new ModeloFalso(() => { throw new Error('caído'); }), cuota, 5);
+    await conCuota(repo, new DespertadorFalso(() => { throw new Error('caído'); }), cuota, 5);
     expect([...cuota.usos.values()].every((v) => v === 0)).toBe(true); // el del jugador y el del miembro
   });
 
   it('cada miembro tiene su cupo diario: uno que lo gasta no contesta y otro sigue con IA', async () => {
     const repo = await conPartida();
-    const modelo = new ModeloFalso(() => ({ texto: 'IA' }));
+    const despertador = new DespertadorFalso(() => ({ texto: 'IA' }));
     const cuota = new CuotaEnMemoria();
-    const a = (canalId: string) => ejecutarComando('u1', pedido({ tipo: 'enviarMensaje', canalId, texto: 'hola' }), { ...deps(repo, modelo), cuota, cuotaDiariaIAPorMiembro: 1 });
+    const a = (canalId: string) => ejecutarComando('u1', pedido({ tipo: 'enviarMensaje', canalId, texto: 'hola' }), { ...deps(repo, despertador), cuota, cuotaDiariaIAPorMiembro: 1 });
     const r1 = await a('c-p-selene');
     const r2 = await a('c-p-selene');
     const r3 = await a('c-p-orbital');
     expect(respuestaGuardada(repo, r1).texto).toBe('IA');
     expect(respuestaOpcional(repo, r2)).toBeUndefined();
     expect((docs(repo).get(`empresas/e-jugador/canales/c-p-orbital/mensajes/${(r3 as { mensajeId: string }).mensajeId}-r`) as { texto: string }).texto).toBe('IA');
-    expect(modelo.pedidos).toHaveLength(2);
+    expect(despertador.entradas).toHaveLength(2);
   });
 
   it('si no queda cupo del jugador, no se gasta el del miembro', async () => {
     const repo = await conPartida();
-    const modelo = new ModeloFalso(() => ({ texto: 'IA' }));
+    const despertador = new DespertadorFalso(() => ({ texto: 'IA' }));
     const cuota = new CuotaEnMemoria();
-    await ejecutarComando('u1', pedido({ tipo: 'enviarMensaje', canalId: 'c-p-selene', texto: 'hola' }), { ...deps(repo, modelo), cuota, cuotaDiariaIA: 0 });
+    await ejecutarComando('u1', pedido({ tipo: 'enviarMensaje', canalId: 'c-p-selene', texto: 'hola' }), { ...deps(repo, despertador), cuota, cuotaDiariaIA: 0 });
     expect([...cuota.usos.values()].every((v) => v === 0)).toBe(true);
-    expect(modelo.pedidos).toHaveLength(0);
+    expect(despertador.entradas).toHaveLength(0);
   });
 
   it('pedirle plata a alguien sin autoridad no cambia la caja', async () => {
     const repo = await conPartida();
     const antes = caja(repo);
-    const modelo = new ModeloFalso(() => ({ texto: 'Hecho, te transfiero.', propuestas: [{ tipo: 'gastar', monto: 9000, concepto: 'regalo' }] }));
-    await enviar(repo, 'c-p-piloto', modelo);
+    const despertador = new DespertadorFalso(() => ({ texto: 'Hecho, te transfiero.', gasto: { monto: 9000, concepto: 'regalo' } }));
+    await enviar(repo, 'c-p-piloto', despertador);
     expect(caja(repo)).toBe(antes);
     expect(JSON.stringify(repo.mundos.get(mundoDe('u1'))!.anexos)).toContain('autoridad');
   });
 
   it('repetir el envío no vuelve a llamar al modelo', async () => {
     const repo = await conPartida();
-    const modelo = new ModeloFalso(() => ({ texto: 'Ok.' }));
+    const despertador = new DespertadorFalso(() => ({ texto: 'Ok.' }));
     const p = pedido({ tipo: 'enviarMensaje', canalId: 'c-p-selene', texto: 'hola' });
-    await enviar(repo, 'c-p-selene', modelo, p);
-    await enviar(repo, 'c-p-selene', modelo, p);
-    expect(modelo.pedidos).toHaveLength(1);
+    await enviar(repo, 'c-p-selene', despertador, p);
+    await enviar(repo, 'c-p-selene', despertador, p);
+    expect(despertador.entradas).toHaveLength(1);
   });
 
   it('dos personas distintas reciben contextos distintos', async () => {
     const repo = await conPartida();
-    const modelo = new ModeloFalso(() => ({ texto: 'Ok.' }));
-    await enviar(repo, 'c-p-selene', modelo);
-    await enviar(repo, 'c-p-piloto', modelo);
-    expect(modelo.pedidos[0]!.usuario).not.toBe(modelo.pedidos[1]!.usuario);
+    const despertador = new DespertadorFalso(() => ({ texto: 'Ok.' }));
+    await enviar(repo, 'c-p-selene', despertador);
+    await enviar(repo, 'c-p-piloto', despertador);
+    expect(despertador.novedades[0]).not.toBe(despertador.novedades[1]);
   });
 });
 
 describe('memoria de la conversación', () => {
   it('la segunda respuesta de la IA ve lo que ya se habló', async () => {
     const repo = await conPartida();
-    const modelo = new ModeloFalso(() => ({ texto: 'Recibido, jefe.' }));
-    const d = { reloj: { ahora: () => new Date(T0) }, repositorio: repo, huella: huellaSha256, modelo };
+    const despertador = new DespertadorFalso(() => ({ texto: 'Recibido, jefe.' }));
+    const d = { reloj: { ahora: () => new Date(T0) }, repositorio: repo, huella: huellaSha256, despertador };
     const enviar = (texto: string) => ejecutarComando('u1', pedido({ tipo: 'enviarMensaje', canalId: 'c-p-selene', texto }), d);
     await enviar('Primero revisá el combustible');
     await enviar('¿Y qué encontraste?');
-    const segundo = modelo.pedidos[1]!.usuario;
+    const segundo = despertador.novedades[1]!;
     expect(segundo).toContain('Jefe: Primero revisá el combustible');
     expect(segundo).toMatch(/\S+ \S+: Recibido, jefe\./);
-    expect(modelo.pedidos[0]!.usuario.match(/Primero revisá/g)).toHaveLength(1); // solo el mensaje actual, sin historial
+    expect(despertador.novedades[0]!.match(/Primero revisá/g)).toHaveLength(1); // solo el mensaje actual, sin historial
     expect(segundo.match(/Primero revisá/g)).toHaveLength(1); // el historial no duplica el mensaje de recién
   });
 });
@@ -478,47 +480,5 @@ describe('probar push', () => {
     expect(await t.correr()).toEqual({ tipo: 'push-probado', dispositivos: 0, enviados: 0 });
     expect(t.enviados).toHaveLength(0);
     await expect(ejecutarComando('u1', pedido({ tipo: 'probarPush', codigo: 'x y' }), { reloj: { ahora: () => new Date(T0) }, repositorio: new RepositorioEnMemoria(), huella: huellaSha256 })).rejects.toThrow();
-  });
-});
-
-describe('lo que el dueño le pide a un miembro', () => {
-  const deps = (repo: RepositorioEnMemoria, modelo: ModeloIA, ms = T0) => ({ reloj: { ahora: () => new Date(ms) }, repositorio: repo, huella: huellaSha256, modelo });
-  const memoriaGuardada = (repo: RepositorioEnMemoria) =>
-    (repo.mundos.get(mundoDe('u1'))!.guardado as { nucleo: { mundo: { memorias?: Record<string, { datos: { clase: string; estructura?: Record<string, unknown> }[] }> } } }).nucleo.mundo.memorias?.['p-orbital']?.datos ?? [];
-
-  it('si el miembro propone guardarlo, queda en su memoria con lo que dijo el dueño; si propone algo inválido, no', async () => {
-    const repo = await conPartida();
-    const modelo = new ModeloFalso(() => ({
-      texto: 'Entendido, jefe: lo chico lo resuelvo yo.',
-      propuestas: [
-        { tipo: 'guardar-criterio', texto: 'Resuelve solo los pedidos hasta 45.000', autonomia: 'decide-solo', pagoMaximoSinConsultar: 45_000 },
-        { tipo: 'guardar-criterio', texto: 'inválido', autonomia: 'cualquiera' },
-      ],
-    }));
-    await ejecutarComando('u1', pedido({ tipo: 'enviarMensaje', canalId: 'c-p-orbital', texto: 'Los pedidos de hasta 45 mil resolvelos vos' }), deps(repo, modelo));
-    const guardados = memoriaGuardada(repo);
-    expect(guardados).toHaveLength(1);
-    expect(guardados[0]).toMatchObject({ clase: 'criterio', estructura: { autonomia: 'decide-solo', pagoMaximoSinConsultar: 45_000 } });
-    const uso = repo.mundos.get(mundoDe('u1'))!.anexos.map((a) => (a as { datos: { tipo?: string } }).datos).find((d) => d.tipo === 'uso-ia') as unknown as { aplicadas: unknown[]; rechazadas: unknown[] };
-    expect(uso.aplicadas).toHaveLength(1);
-    expect(uso.rechazadas).toHaveLength(1);
-  });
-
-  it('en la conversación siguiente el miembro recibe lo que ya le pidieron, y nunca los números del motor', async () => {
-    const repo = await conPartida();
-    await ejecutarComando('u1', pedido({ tipo: 'enviarMensaje', canalId: 'c-p-orbital', texto: 'Mandame un parte cada 12 horas' }), deps(repo, new ModeloFalso(() => ({ texto: 'Dale.', propuestas: [{ tipo: 'cambiar-costumbre', texto: 'Parte cada 12 horas', parteCadaHoras: 12 }] }))));
-    const segundo = new ModeloFalso(() => ({ texto: 'Ahí va.' }));
-    await ejecutarComando('u1', pedido({ tipo: 'enviarMensaje', canalId: 'c-p-orbital', texto: '¿Cómo andamos?' }), deps(repo, segundo, T0 + 60_000));
-    const usuario = segundo.pedidos[0]!.usuario;
-    expect(usuario).toContain('LO QUE TE PIDIÓ EL JEFE:');
-    expect(usuario).toContain('- Parte cada 12 horas');
-    expect(usuario).not.toContain('parteCadaHoras');
-  });
-
-  it('sin pedidos previos el contexto no trae ese bloque', async () => {
-    const repo = await conPartida();
-    const modelo = new ModeloFalso(() => ({ texto: 'Hola.' }));
-    await ejecutarComando('u1', pedido({ tipo: 'enviarMensaje', canalId: 'c-p-orbital', texto: 'Hola' }), deps(repo, modelo));
-    expect(modelo.pedidos[0]!.usuario).not.toContain('LO QUE TE PIDIÓ EL JEFE');
   });
 });

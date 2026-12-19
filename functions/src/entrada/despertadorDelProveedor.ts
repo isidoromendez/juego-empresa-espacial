@@ -12,7 +12,7 @@ import type { RepositorioDePersonas } from '../personas/puertos/repositorioDePer
 
 const FORMATO_DE_DESPERTAR =
   'Contestá SOLO con un objeto JSON válido, sin texto alrededor. Todos los campos son opcionales: ' +
-  '{"mensaje":{"para":string,"texto":string},"accion":{"funcion":string,"argumentos":{...}},"preguntaAlDueno":{"pregunta":string},"pideDespertarEnMs":number,"guardarRecuerdo":{"texto":string}}. ' +
+  '{"mensaje":{"para":string,"texto":string},"accion":{"funcion":string,"argumentos":{...}},"preguntaAlDueno":{"pregunta":string},"pideDespertarEnMs":number,"guardarRecuerdo":{"texto":string},"guardarCriterio":{"texto":string,"estructura":{...}},"guardarCostumbre":{"texto":string,"estructura":{...}},"ajustarRelacion":{"confianza":number,"lealtad":number,"roces":number}}. ' +
   'Una acción o una pregunta, no las dos.';
 
 export const modeloDeLenguajeSobre = (modelo: ModeloIA): ModeloDeLenguaje => ({

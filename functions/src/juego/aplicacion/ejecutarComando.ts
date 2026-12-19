@@ -2,6 +2,7 @@ import { PedidoComando, type PlantillaDeRubro, type RespuestaComando, mundoDe } 
 import { AvisoInvalido, DecisionInvalida, normalizarEcosistema, type Ecosistema, decidir, EMPRESA_DEL_JUGADOR, PedidoInvalido, PersonalInvalido, aceptarPedido, contratar, descartarCandidato, despedir, type HechosDelInforme, type Json, type Nucleo, RRHH_DEL_JUGADOR, guardarInforme, hechosDelInforme, informeBase, publicarAviso, aplicarPropuestas, crearPartida, migrar, personaDeCanal, planificarMensaje } from '@light-delay/motor';
 import type { AvisoPush, Notificador, RegistroDeAvisos } from '../puertos/avisos.js';
 import type { Huella } from '../puertos/huella.js';
+import type { Despertador } from '../puertos/despertador.js';
 import type { CuotaIA } from '../puertos/cuotaIA.js';
 import type { ModeloIA, PedidoIA } from '../puertos/modeloIA.js';
 import type { Reloj } from '../puertos/reloj.js';
@@ -10,7 +11,8 @@ import { operacionDeAvance } from './avance.js';
 import { itemParaAvisar, recortar } from './avisos.js';
 import { CONFIGURACION_POR_DEFECTO } from './configuracion.js';
 import { plantillaDesdeIA, plantillaGenerica, plantillaManual } from './plantillas.js';
-import { EsquemaPlantilla, FORMATO_PLANTILLA, SISTEMA_PLANTILLA, usuarioParaPlantilla, EsquemaEcosistema, FORMATO_ECOSISTEMA, SISTEMA_ECOSISTEMA, usuarioParaEcosistema, EsquemaInforme, EsquemaRespuesta, FORMATO_INFORME, type RespuestaIA, SISTEMA_INFORME, SISTEMA_RESPONDER, usuarioParaInforme, usuarioParaResponder } from './contextoIA.js';
+import { catalogoDeCharla, duenoDeCharla, FUNCION_GASTAR, INSTRUCCIONES_DE_CHARLA, MEMORIA_PERMITIDA, novedadesDeCharla } from './charla.js';
+import { EsquemaPlantilla, FORMATO_PLANTILLA, SISTEMA_PLANTILLA, usuarioParaPlantilla, EsquemaEcosistema, FORMATO_ECOSISTEMA, SISTEMA_ECOSISTEMA, usuarioParaEcosistema, EsquemaInforme, FORMATO_INFORME, SISTEMA_INFORME, usuarioParaInforme } from './contextoIA.js';
 import { MundoInexistente, crearEnUnidad, ejecutarEnUnidad } from './unidadDeTrabajo.js';
 
 export type CodigoDeError = 'no-autenticado' | 'pedido-invalido' | 'sin-partida';
@@ -30,8 +32,10 @@ export interface Dependencias {
   reloj: Reloj;
   repositorio: RepositorioMundo;
   huella: Huella;
-  /** Si no hay modelo (o falla), la persona no contesta: no hay respuestas armadas. */
+  /** Para lo que el juego le pide a la IA directamente (nombres del ecosistema, plantilla del rubro, informe). */
   modelo?: ModeloIA;
+  /** Para que la persona conteste en la charla: la despierta el proveedor de personas. Sin esto (o si falla), no contesta: no hay respuestas armadas. */
+  despertador?: Despertador;
   /** Sin cuota, la IA no tiene límite diario. */
   cuota?: CuotaIA;
   cuotaDiariaIA?: number;
@@ -106,9 +110,41 @@ export async function llamarModelo<T>(deps: Pick<Dependencias, 'reloj' | 'modelo
   }
 }
 
-/** Pide la respuesta a la IA fuera de toda transacción. Si no hay modelo, falla o tarda, devuelve `null` y la persona no contesta. */
-async function respuestaDeIA(deps: Dependencias, uid: string, personaId: string, canalId: string, texto: string, idempotencia: string): Promise<{ r: RespuestaIA; uso: unknown } | null> {
-  if (!deps.modelo) return null;
+/** Hace la llamada con cupo diario del jugador y del miembro, espera máxima y devolución del cupo si falla. `null` = no se hizo. */
+async function conCupo<T>(deps: Pick<Dependencias, 'reloj' | 'cuota' | 'cuotaDiariaIA' | 'cuotaDiariaIAPorMiembro'>, uid: string, personaId: string, llamada: () => Promise<T>): Promise<T | null> {
+  const dia = deps.reloj.ahora().toISOString().slice(0, 10);
+  let reservada = false;
+  let reservadaDelMiembro = false;
+  try {
+    if (deps.cuota) {
+      if (!(await deps.cuota.reservarDeMiembro(uid, dia, personaId, deps.cuotaDiariaIAPorMiembro ?? CONFIGURACION_POR_DEFECTO.cuotaDiariaIAPorMiembro))) return null;
+      reservadaDelMiembro = true;
+      if (!(await deps.cuota.reservar(uid, dia, deps.cuotaDiariaIA ?? CONFIGURACION_POR_DEFECTO.cuotaDiariaIA))) {
+        await deps.cuota.devolverDeMiembro(uid, dia, personaId).catch(() => undefined);
+        return null;
+      }
+      reservada = true;
+    }
+    const timeout = new Promise<never>((_, rechazar) => setTimeout(() => rechazar(new Error('La IA tardó demasiado')), ESPERA_MAXIMA_IA_MS));
+    const r = await Promise.race([llamada(), timeout]);
+    await deps.cuota?.registrar(uid, dia, 'responder', { modelo: 'proveedor-de-personas', tokensEntrada: 0, tokensSalida: 0, ms: 0 }).catch(() => undefined);
+    return r;
+  } catch {
+    if (reservada) await deps.cuota?.devolver(uid, dia).catch(() => undefined);
+    if (reservadaDelMiembro) await deps.cuota?.devolverDeMiembro(uid, dia, personaId).catch(() => undefined);
+    return null;
+  }
+}
+
+/** Lo que contestó la persona en la charla: su mensaje y, si lo hubo, el gasto que propuso. */
+interface RespuestaDeCharla {
+  readonly texto: string;
+  readonly gasto?: { readonly monto: number; readonly concepto: string };
+}
+
+/** Despierta a la persona (fuera de toda transacción) para que conteste. Sin despertador, sin cupo, con falla o sin mensaje, devuelve `null` y la persona no contesta. */
+async function respuestaDeCharla(deps: Dependencias, uid: string, personaId: string, canalId: string, texto: string, idempotencia: string): Promise<RespuestaDeCharla | null> {
+  if (!deps.despertador) return null;
   try {
     const previo = await deps.repositorio.transaccion(mundoDe(uid), async (tx) => ({
       comando: await tx.leerComando(idempotencia),
@@ -117,9 +153,27 @@ async function respuestaDeIA(deps: Dependencias, uid: string, personaId: string,
     }));
     if (previo.comando || !previo.nucleo) return null; // ya procesado (no se gasta IA) o sin mundo
     const nucleo = migrar(previo.nucleo.guardado);
-    const pedido = { tarea: 'responder' as const, sistema: SISTEMA_RESPONDER, usuario: usuarioParaResponder(nucleo, personaId, texto, previo.recientes), esquema: EsquemaRespuesta, limiteTokensSalida: 300 };
-    const r = await llamarModelo(deps, uid, pedido, personaId);
-    return r && { r: r.salida, uso: r.uso };
+    const persona = nucleo.mundo.personas[personaId];
+    if (!persona) return null;
+    const entrada = {
+      identidad: { clienteId: 'light-delay', mundoId: mundoDe(uid) },
+      personaId,
+      duenoId: duenoDeCharla,
+      idempotencia: `charla-${idempotencia}`.slice(0, 64),
+      ahoraMs: deps.reloj.ahora().getTime(),
+      motivo: { tipo: 'mensaje-del-dueno' as const, origen: 'dueno' as const },
+      novedades: novedadesDeCharla(nucleo, personaId, texto, previo.recientes),
+      rol: persona.puesto,
+      catalogo: catalogoDeCharla(persona.puesto),
+      memoriaPermitida: { criterio: [...MEMORIA_PERMITIDA.criterio], costumbre: [...MEMORIA_PERMITIDA.costumbre] },
+      instruccionesDelJuego: INSTRUCCIONES_DE_CHARLA,
+    };
+    const r = await conCupo(deps, uid, personaId, () => deps.despertador!.despertar(entrada));
+    const mensaje = r?.mensaje?.texto;
+    if (!r || !mensaje) return null;
+    const g = r.accion?.funcion === FUNCION_GASTAR ? r.accion.argumentos : undefined;
+    const monto = g ? Number(g['monto']) : NaN;
+    return { texto: mensaje, ...(g && Number.isFinite(monto) ? { gasto: { monto, concepto: String(g['concepto'] ?? 'gasto').slice(0, 80) } } : {}) };
   } catch {
     return null;
   }
@@ -187,7 +241,7 @@ export async function ejecutarComando(uid: string | undefined, datos: unknown, d
     case 'enviarMensaje': {
       const personaId = personaDeCanal(cmd.canalId);
       const ms = ahora.getTime();
-      const ia = personaId ? await respuestaDeIA(deps, uid, personaId, cmd.canalId, cmd.texto, idempotencia) : null;
+      const ia = personaId ? await respuestaDeCharla(deps, uid, personaId, cmd.canalId, cmd.texto, idempotencia) : null;
       try {
         const r = await ejecutarEnUnidad(deps.repositorio, deps.huella, {
           mundoId: mundoDe(uid),
@@ -200,8 +254,8 @@ export async function ejecutarComando(uid: string | undefined, datos: unknown, d
             if (!personaId || !persona || !accesible) throw new ErrorDeComando('pedido-invalido', 'Ese canal no existe.');
             const p = planificarMensaje(n, personaId, ms);
             // Si contestó la persona (con IA), su texto sale con los tiempos del motor y el motor valida lo que propone. Si no, queda sin respuesta.
-            const texto = ia ? ia.r.texto : null;
-            const validadas = ia ? aplicarPropuestas({ ...n, azar: p.azar }, personaId, ia.r.propuestas, ms) : null;
+            const texto = ia ? ia.texto : null;
+            const validadas = ia?.gasto ? aplicarPropuestas({ ...n, azar: p.azar }, personaId, [{ tipo: 'gastar', monto: ia.gasto.monto, concepto: ia.gasto.concepto }]) : null;
             const ruta = `empresas/${EMPRESA_DEL_JUGADOR}/canales/${cmd.canalId}/mensajes`;
             const base = { demoraMs: p.plan.demoraMs, marcasDeTiempo: ['visibleDesde'] };
             const mio = { de: 'jugador', texto: cmd.texto, txMs: p.plan.txMs, rxMs: p.plan.rxMs, ackMs: p.plan.ackMs, demoraMs: base.demoraMs, visibleDesde: p.plan.txMs };
@@ -211,7 +265,7 @@ export async function ejecutarComando(uid: string | undefined, datos: unknown, d
               nucleo: validadas ? validadas.nucleo : { ...n, azar: p.azar },
               respuesta,
               anexos: [
-                ...(ia ? [{ datos: { tipo: 'uso-ia', enMs: ms, personaId, uso: aJson(ia.uso), aplicadas: aJson(validadas!.aplicadas), rechazadas: aJson(validadas!.rechazadas) } }] : []),
+                ...(ia ? [{ datos: { tipo: 'uso-ia', enMs: ms, personaId, aplicadas: aJson(validadas?.aplicadas ?? []), rechazadas: aJson(validadas?.rechazadas ?? []) } }] : []),
                 { ruta: `${ruta}/${idempotencia}`, datos: mio, marcasDeTiempo: base.marcasDeTiempo },
                 ...(suyo ? [{ ruta: `${ruta}/${idempotencia}-r`, datos: suyo, marcasDeTiempo: base.marcasDeTiempo }] : []),
               ],

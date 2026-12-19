@@ -1,0 +1,50 @@
+import { crearPartida, publicarAviso } from '@light-delay/motor';
+import { describe, expect, it } from 'vitest';
+import { catalogoDeCharla, INSTRUCCIONES_DE_CHARLA, novedadesDeCharla } from './charla.js';
+
+const n = () => crearPartida({ semilla: 5, ahoraMs: 0, duenoUid: 'u1', nombreEmpresa: 'Astilleros', rubro: 'turismo' });
+const texto = (nucleo: ReturnType<typeof n>, id: string, msg = 'hola', recientes: { de: 'jugador' | 'persona'; texto: string }[] = []) =>
+  novedadesDeCharla(nucleo, id, msg, recientes).map((x) => x.texto).join('\n');
+
+describe('lo que se le cuenta a la persona en la charla', () => {
+  it('trae la empresa, los hechos del mundo y el mensaje del jefe como dicho por el dueño; nunca rasgos ni números', () => {
+    const nov = novedadesDeCharla(n(), 'p-piloto', 'Hola, ¿cómo va todo?', []);
+    expect(nov.at(-1)).toEqual({ origen: 'dueno', texto: 'Hola, ¿cómo va todo?' });
+    const t = nov.map((x) => x.texto).join('\n');
+    expect(t).toContain('EMPRESA: Astilleros (turismo).');
+    expect(t).not.toMatch(/cautela|empatía|\d\.\d/);
+  });
+
+  it('incluye los hechos del mundo: la flota real y que no hay otros lanzamientos', () => {
+    const t = texto(n(), 'p-piloto');
+    expect(t).toContain('HECHOS DEL MUNDO: la flota del jefe es');
+    expect(t).toContain('LN-CG-0001');
+    expect(t).toContain('No hay otros cargueros, lanzamientos ni cargas programados');
+    expect(INSTRUCCIONES_DE_CHARLA).toContain('HECHOS DEL MUNDO');
+  });
+
+  it('los hechos incluyen los avisos publicados y cuántos candidatos llegaron', () => {
+    expect(texto(n(), 'p-rrhh')).toContain('Contratación: no hay avisos publicados.');
+    const conAviso = publicarAviso(n(), 'e-jugador', 'Piloto', 0).nucleo;
+    expect(texto(conAviso, 'p-rrhh')).toContain('aviso de piloto abierto (0 de 3 candidatos recibidos)');
+  });
+
+  it('la conversación reciente se limita y va antes del mensaje de ahora', () => {
+    const recientes = Array.from({ length: 12 }, (_, i) => ({ de: 'jugador' as const, texto: `msg ${i}` }));
+    const t = texto(n(), 'p-selene', 'último', recientes);
+    expect(t).toContain('Jefe: msg 11');
+    expect(t).not.toContain('msg 0');
+  });
+
+  it('es determinístico y personas distintas dan novedades distintas', () => {
+    expect(texto(n(), 'p-piloto')).toBe(texto(n(), 'p-piloto'));
+    expect(texto(n(), 'p-piloto')).not.toBe(texto(n(), 'p-selene'));
+  });
+});
+
+describe('el catálogo de la charla', () => {
+  it('gastar está disponible solo para quien tiene autoridad sobre la plata', () => {
+    expect(catalogoDeCharla('Piloto')[0]!.estado).toBe('no-disponible');
+    expect(catalogoDeCharla('Piloto')[0]!.motivoNoDisponible).toBeTruthy();
+  });
+});

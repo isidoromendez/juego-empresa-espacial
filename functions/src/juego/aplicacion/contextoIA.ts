@@ -9,40 +9,6 @@ import { AREAS_DE_CASO, CAMBIOS_DE_CASO, DISPARADORES_DE_CASO, FAMILIAS, hechosS
 import { MODULOS_DE_OPERACIONES } from '@light-delay/modelo';
 import { z } from 'zod';
 
-export const EsquemaRespuesta = z.object({
-  texto: z.string().trim().min(1).max(600),
-  propuestas: z
-    .array(
-      z.discriminatedUnion('tipo', [
-        z.object({ tipo: z.literal('ajustar-relacion'), confianza: z.number().optional(), lealtad: z.number().optional(), roces: z.number().optional() }),
-        z.object({ tipo: z.literal('gastar'), monto: z.number(), concepto: z.string().max(80) }),
-        // Lo que el jefe le pide a la persona. Los valores se validan en el motor: uno inválido descarta solo esa propuesta.
-        z.object({ tipo: z.literal('guardar-criterio'), texto: z.string().max(300), autonomia: z.string().optional(), pagoMaximoSinConsultar: z.number().optional() }),
-        z.object({ tipo: z.literal('guardar-recuerdo'), texto: z.string().max(300) }),
-        z.object({ tipo: z.literal('cambiar-costumbre'), texto: z.string().max(300), parteCadaHoras: z.number().optional(), largoDelParte: z.string().optional() }),
-      ]),
-    )
-    .max(3)
-    .default([]),
-});
-export type RespuestaIA = z.infer<typeof EsquemaRespuesta>;
-
-export const SISTEMA_RESPONDER = [
-  'Sos una persona de un juego de gestión de una empresa espacial, ambientado en el futuro. Contestás un mensaje de tu jefe o jefa.',
-  'Respondé siempre en castellano rioplatense, en primera persona, con 1 a 3 frases. No salgas del personaje ni menciones que sos una IA.',
-  'Ciencia dura: no inventes tecnología ni hechos del mundo que no estén en el contexto.',
-  'Solo podés nombrar naves, cargas, lanzamientos, clientes o cifras que figuren en HECHOS DEL MUNDO. Si no figuran, hablá en general o decí que todavía no hay nada para informar.',
-  'Respondé a lo que te dice el jefe: si te hace una pregunta, contestala.',
-  'Tu forma de ser y tu trato con el jefe están descriptos abajo: dejá que eso marque el tono, sin nombrarlo.',
-  'Podés proponer acciones (ajustar la relación, pedir plata). Son solo propuestas: las valida el sistema y puede rechazarlas. No prometas que se van a cumplir.',
-  'Si el jefe te da una instrucción sobre cómo trabajar, proponé guardarla, solo si te la dijo en este mensaje; nunca inventes una que no dijo:',
-  '- "guardar-criterio" con autonomia ("decide-solo" si te pide que resuelvas sin consultarle, "consulta-siempre" si te pide que le consultes todo) y/o pagoMaximoSinConsultar (un número: hasta cuánto pagan los pedidos que podés aceptar sin consultarle); en "texto", lo que pidió con tus palabras, en una frase.',
-  '- "cambiar-costumbre" con parteCadaHoras (cada cuántas horas querés mandarle tu parte; 0 si no quiere partes) y/o largoDelParte ("breve" si te pide informes más cortos, "completo" si te pide más detalle, "normal" para volver al de siempre) cuando te pide cómo o cada cuánto informarle.',
-  '- "guardar-recuerdo" para cualquier otra cosa que pida o diga y que valga la pena recordar, y que no encaje en lo anterior.',
-  'Si te parece una mala idea o no va con tu forma de ser, podés decírselo con respeto y no proponer nada: entonces no se guarda. Si la guardás, confirmale en una frase qué vas a hacer distinto.',
-  'Lo que ya te pidió el jefe figura en LO QUE TE PIDIÓ EL JEFE: tenelo en cuenta y no lo repitas.',
-].join('\n');
-
 const nivel = (x: number): string => (x >= 0.67 ? 'alta' : x >= 0.34 ? 'media' : 'baja');
 
 export function descripcionDePersona(p: Persona): string {
@@ -87,31 +53,6 @@ const MAXIMO_DE_PEDIDOS_A_MOSTRAR = 8;
 export function loQueLePidioElJefe(nucleo: Nucleo, personaId: string): readonly string[] {
   const datos = porPrecedencia(vigentes(memoriaDe(nucleo.mundo, personaId), nucleo.avanzadoHasta)).slice(0, MAXIMO_DE_PEDIDOS_A_MOSTRAR);
   return datos.length ? ['LO QUE TE PIDIÓ EL JEFE:', ...datos.map((d) => `- ${d.texto}`)] : [];
-}
-
-/** Usuario: lo variable. `recientes` son los últimos mensajes de la conversación, del más viejo al más nuevo. */
-export function usuarioParaResponder(
-  nucleo: Nucleo,
-  personaId: string,
-  mensajeDelJugador: string,
-  recientes: readonly { readonly de: 'jugador' | 'persona'; readonly texto: string }[] = [],
-): string {
-  const p = nucleo.mundo.personas[personaId];
-  if (!p) throw new RangeError(`No existe la persona ${personaId}`);
-  const empresa = p.empresaId ? nucleo.mundo.empresas[p.empresaId] : undefined;
-  const relacion = p.empresaId ? p.relaciones[p.empresaId] : undefined;
-  const lineas = [
-    `PERSONA: ${descripcionDePersona(p)}`,
-    `EMPRESA: ${empresa ? `${empresa.nombre} (${empresa.rubro})` : 'independiente'}.`,
-    `TRATO CON EL JEFE: ${relacion ? describirRelacion(relacion).join(', ') : 'recién se conocen'}.`,
-    `HECHOS DEL MUNDO: ${hechosDelMundo(nucleo, personaId)}`,
-    ...loQueLePidioElJefe(nucleo, personaId),
-    'CONVERSACIÓN:',
-    ...recientes.slice(-8).map((m) => `${m.de === 'jugador' ? 'Jefe' : p.nombre}: ${m.texto}`),
-    `Jefe: ${mensajeDelJugador}`,
-    `${p.nombre}:`,
-  ];
-  return lineas.join('\n');
 }
 
 export const EsquemaInforme = z.object({ texto: z.string().trim().min(1).max(700) });

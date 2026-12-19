@@ -1,6 +1,6 @@
 /**
- * Simulación del criterio del dueño: le dice al gerente (por chat, con modelo falso) que acepte solo hasta el umbral
- * y se deja correr el segundo plano varias semanas. El gerente se despierta con un despertador falso que respeta
+ * Simulación del criterio del dueño: el gerente (un despertador falso que ya conoce el umbral, como lo conocería una persona
+ * a la que se lo dijeron por chat) acepta solo hasta el umbral y se deja correr el segundo plano varias semanas. El gerente se despierta con un despertador falso que respeta
  * ese criterio como lo haría una persona sensata (la decisión real es de la IA); lo que se prueba es la cañería
  * completa: revisión, despertar, validación del motor y aplicación. Mira qué pasó con cada pedido según su pago.
  */
@@ -25,9 +25,6 @@ describe.each([60_000, 45_000])('criterio de monto del dueño (%i), en semanas s
     const repo = new RepositorioEnMemoria();
     const reloj = { ahora: () => new Date(T0) };
     await ejecutarComando(UID, { idempotencia: nuevaIdempotencia(1_800_000_000_000, new Uint8Array(10).fill(7)), versionApi: VERSION_API, cmd: { tipo: 'crearPartida', nombreEmpresa: 'Crit', rubro: 'logística', induccion: false } }, { reloj, repositorio: repo, huella: huellaSha256 });
-    const modeloChat = new ModeloFalso(() => ({ texto: 'Dale, jefe.', propuestas: [{ tipo: 'guardar-criterio', texto: 'Aceptar solo pedidos de hasta 60.000 créditos sin consultar', pagoMaximoSinConsultar: UMBRAL }] }));
-    await ejecutarComando(UID, { idempotencia: nuevaIdempotencia(1_800_000_000_001, new Uint8Array(10).fill(8)), versionApi: VERSION_API, cmd: { tipo: 'enviarMensaje', canalId: 'c-p-orbital', texto: 'Aceptá solo hasta 60 mil sin consultarme' } }, { reloj, repositorio: repo, huella: huellaSha256, modelo: modeloChat });
-
     const cuota = new CuotaEnMemoria();
     const bandeja = new BandejaDeCasosEnMemoria(huellaSha256);
     const modelo = new ModeloFalso(() => ({ propuestas: [] }));

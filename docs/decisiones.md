@@ -524,3 +524,10 @@ Detalle y diagramas en [arquitectura-miembros-y-modelos.md](arquitectura-miembro
 ### Etapa 4d-5: las proyecciones muestran el trato que trae el proveedor (19/12/2026)
 
 - `proyecciones.ts` deja de traducir la relación a palabras: el proveedor la describe al leer a la persona (`trato`) y el motor solo la muestra en el legajo.
+
+### Etapa 4e: la charla la contesta el proveedor de personas (19/12/2026)
+
+- Cuando el jugador le escribe a un miembro, el juego despierta a esa persona por el proveedor (motivo `mensaje-del-dueno`) en vez de armarle un prompt propio. El juego solo aporta lo que le toca: los hechos del mundo, la conversación reciente, qué puede proponer (pedir plata, solo si el puesto tiene autoridad) y qué claves entienden sus criterios y costumbres. Quién es la persona, cómo se lleva con el dueño y qué recuerda lo sabe el proveedor.
+- Lo que el dueño le deja dicho (`guardarCriterio`, `guardarCostumbre`, `guardarRecuerdo`) y el ajuste de la relación (`ajustarRelacion`, con tope por paso) lo valida y lo guarda el proveedor: solo si lo dijo el dueño, solo con las claves permitidas y con números válidos. El motor sigue validando el gasto.
+- Desaparecen el prompt de responder, su esquema y la validación de memoria que vivía en `propuestas.ts`. Si el proveedor no está, no hay cupo o falla, la persona no contesta: no hay respuesta armada.
+

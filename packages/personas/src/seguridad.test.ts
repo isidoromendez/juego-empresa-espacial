@@ -70,4 +70,36 @@ describe('seguridad del proveedor', () => {
     expect(depurarSalida({ pideDespertarEnMs: 1_000 + 3_600_000 }, ctx(delDueno)).pideDespertarEnMs).toBe(1_000 + 3_600_000);
     expect(depurarSalida({ pideDespertarEnMs: 1_000 + 400 * 86_400_000 }, ctx(delDueno)).descartes).toContain('despertador-fuera-de-rango');
   });
+
+  describe('lo que el dueño le deja dicho a un miembro (criterios y costumbres)', () => {
+    const permitido = { criterio: ['autonomia', 'pagoMaximoSinConsultar'], costumbre: ['parteCadaHoras', 'largoDelParte'] };
+    const c = (motivo: Motivo) => ({ ...ctx(motivo), memoriaPermitida: permitido });
+
+    it('se guarda si lo dijo el dueño y las claves son las que el juego entiende', () => {
+      const r = depurarSalida({ guardarCriterio: { texto: 'Hasta 45.000 resolvelo vos', estructura: { autonomia: 'decide-solo', pagoMaximoSinConsultar: 45_000 } }, guardarCostumbre: { texto: 'Parte cada 12 h', estructura: { parteCadaHoras: 12 } } }, c(delDueno));
+      expect(r.criterio?.estructura).toEqual({ autonomia: 'decide-solo', pagoMaximoSinConsultar: 45_000 });
+      expect(r.costumbre?.estructura).toEqual({ parteCadaHoras: 12 });
+      expect(r.descartes).toEqual([]);
+    });
+
+    it('si no lo dijo el dueño (un tercero, un evento), se descarta', () => {
+      const r = depurarSalida({ guardarCriterio: { texto: 'x', estructura: { autonomia: 'decide-solo' } } }, c(deTercero));
+      expect(r.criterio).toBeUndefined();
+      expect(r.descartes).toContain('criterio-sin-orden-del-dueno');
+    });
+
+    it('claves que el juego no entiende o números inválidos se descartan', () => {
+      expect(depurarSalida({ guardarCriterio: { texto: 'x', estructura: { hackear: 1 } } }, c(delDueno)).descartes).toContain('criterio-con-claves-no-permitidas');
+      expect(depurarSalida({ guardarCriterio: { texto: 'x', estructura: {} } }, c(delDueno)).criterio).toBeUndefined();
+      expect(depurarSalida({ guardarCostumbre: { texto: 'x', estructura: { parteCadaHoras: Number.NaN } } }, c(delDueno)).descartes).toContain('costumbre-con-numero-invalido');
+      expect(depurarSalida({ guardarCriterio: { texto: 'x', estructura: { autonomia: 'decide-solo' } } }, ctx(delDueno)).criterio).toBeUndefined(); // sin lista permitida no se guarda nada
+    });
+
+    it('la relación solo se ajusta por un mensaje del dueño o una reflexión', () => {
+      expect(depurarSalida({ ajustarRelacion: { confianza: 0.1 } }, c(delDueno)).relacion).toEqual({ confianza: 0.1 });
+      const r = depurarSalida({ ajustarRelacion: { confianza: 0.1 } }, c(deTercero));
+      expect(r.relacion).toBeUndefined();
+      expect(r.descartes).toContain('relacion-sin-motivo');
+    });
+  });
 });

@@ -52,6 +52,7 @@ export interface ContextoDeDespertar {
   readonly novedades: readonly Novedad[];
   readonly catalogo: readonly Funcion[];
   readonly ahoraMs: number;
+  readonly instruccionesDelJuego?: string | undefined;
 }
 
 export function armarContexto(c: ContextoDeDespertar): string {
@@ -69,8 +70,9 @@ export function armarContexto(c: ContextoDeDespertar): string {
     `Por qué te despiertan: ${c.motivo.tipo}.`,
     motivo,
     c.novedades.length ? `Novedades:\n${c.novedades.map(renderNovedad).join('\n')}` : '',
+    c.instruccionesDelJuego ? `Reglas de este juego:\n${c.instruccionesDelJuego}` : '',
     `Funciones que podés proponer:\n${catalogo.join('\n') || '(ninguna)'}`,
-    'Respondé SOLO con un JSON: {"mensaje":{"para":"…","texto":"…"}?, "accion":{"funcion":"…","argumentos":{…}}?, "preguntaAlDueno":{"pregunta":"…"}?, "pideDespertarEnMs":número?, "guardarRecuerdo":{"texto":"…"}?}. Todo es opcional; una acción o una pregunta, no las dos.',
+    'Respondé SOLO con un JSON: {"mensaje":{"para":"…","texto":"…"}?, "accion":{"funcion":"…","argumentos":{…}}?, "preguntaAlDueno":{"pregunta":"…"}?, "pideDespertarEnMs":número?, "guardarRecuerdo":{"texto":"…"}?, "guardarCriterio":{"texto":"…","estructura":{…}}?, "guardarCostumbre":{"texto":"…","estructura":{…}}?, "ajustarRelacion":{"confianza":número?,"lealtad":número?,"roces":número?}?}. Todo es opcional; una acción o una pregunta, no las dos.',
   ]
     .filter((x) => x !== '')
     .join('\n\n');
@@ -82,6 +84,9 @@ export interface SalidaDelModelo {
   readonly mensaje?: { readonly para: string; readonly texto: string } | undefined;
   readonly pideDespertarEnMs?: number | undefined;
   readonly guardarRecuerdo?: { readonly texto: string } | undefined;
+  readonly guardarCriterio?: { readonly texto: string; readonly estructura: Readonly<Record<string, string | number | boolean>> } | undefined;
+  readonly guardarCostumbre?: { readonly texto: string; readonly estructura: Readonly<Record<string, string | number | boolean>> } | undefined;
+  readonly ajustarRelacion?: { readonly confianza?: number | undefined; readonly lealtad?: number | undefined; readonly roces?: number | undefined } | undefined;
 }
 
 export interface SalidaDepurada {
@@ -90,6 +95,9 @@ export interface SalidaDepurada {
   readonly mensaje?: { readonly para: string; readonly texto: string };
   readonly pideDespertarEnMs?: number;
   readonly recuerdo?: string;
+  readonly criterio?: { readonly texto: string; readonly estructura: Readonly<Record<string, string | number | boolean>> };
+  readonly costumbre?: { readonly texto: string; readonly estructura: Readonly<Record<string, string | number | boolean>> };
+  readonly relacion?: { readonly confianza?: number; readonly lealtad?: number; readonly roces?: number };
   /** Lo que se descartó y por qué: va al registro de auditoría. */
   readonly descartes: readonly string[];
 }
@@ -104,7 +112,7 @@ export function dejaVerSecretos(texto: string, secretos: readonly string[]): boo
 }
 
 /** Valida cada parte de lo que propuso el modelo. Lo que no pasa se descarta y queda anotado. */
-export function depurarSalida(s: SalidaDelModelo, ctx: { readonly catalogo: readonly Funcion[]; readonly motivo: Motivo; readonly ahoraMs: number; readonly secretos: readonly string[] }): SalidaDepurada {
+export function depurarSalida(s: SalidaDelModelo, ctx: { readonly catalogo: readonly Funcion[]; readonly motivo: Motivo; readonly ahoraMs: number; readonly secretos: readonly string[]; readonly memoriaPermitida?: { readonly criterio: readonly string[]; readonly costumbre: readonly string[] } | undefined }): SalidaDepurada {
   const descartes: string[] = [];
   let accion: AccionPropuesta | undefined;
   let pregunta = s.preguntaAlDueno;
@@ -145,7 +153,37 @@ export function depurarSalida(s: SalidaDelModelo, ctx: { readonly catalogo: read
     else descartes.push('recuerdo-sin-orden-del-dueno');
   }
 
+  const estructurada = (clase: 'criterio' | 'costumbre', x: { readonly texto: string; readonly estructura: Readonly<Record<string, string | number | boolean>> } | undefined): { texto: string; estructura: Readonly<Record<string, string | number | boolean>> } | undefined => {
+    if (!x) return undefined;
+    if (!vieneDelDueno(ctx.motivo)) {
+      descartes.push(`${clase}-sin-orden-del-dueno`);
+      return undefined;
+    }
+    const claves = Object.keys(x.estructura);
+    const permitidas = ctx.memoriaPermitida?.[clase] ?? [];
+    if (claves.length === 0 || claves.some((k) => !permitidas.includes(k))) {
+      descartes.push(`${clase}-con-claves-no-permitidas`);
+      return undefined;
+    }
+    if (Object.values(x.estructura).some((v) => typeof v === 'number' && !Number.isFinite(v))) {
+      descartes.push(`${clase}-con-numero-invalido`);
+      return undefined;
+    }
+    return x;
+  };
+  const criterio = estructurada('criterio', s.guardarCriterio);
+  const costumbre = estructurada('costumbre', s.guardarCostumbre);
+
+  let relacion = s.ajustarRelacion;
+  if (relacion && !(ctx.motivo.tipo === 'mensaje-del-dueno' || ctx.motivo.tipo === 'reflexion')) {
+    descartes.push('relacion-sin-motivo');
+    relacion = undefined;
+  }
+
   return {
+    ...(criterio ? { criterio } : {}),
+    ...(costumbre ? { costumbre } : {}),
+    ...(relacion ? { relacion: { ...(relacion.confianza !== undefined ? { confianza: relacion.confianza } : {}), ...(relacion.lealtad !== undefined ? { lealtad: relacion.lealtad } : {}), ...(relacion.roces !== undefined ? { roces: relacion.roces } : {}) } } : {}),
     ...(accion ? { accion } : {}),
     ...(pregunta ? { preguntaAlDueno: { pregunta: pregunta.pregunta, ...(pregunta.opciones ? { opciones: pregunta.opciones } : {}) } } : {}),
     ...(mensaje ? { mensaje } : {}),
