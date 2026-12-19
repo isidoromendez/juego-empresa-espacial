@@ -31,6 +31,9 @@ export class RepositorioDePersonasFirestore implements RepositorioDePersonas {
       .doc(f.personaId)
       .set({ datos: JSON.stringify(f), estado: f.estado, ...(f.terminadaEnMs !== undefined ? { terminadaEnMs: f.terminadaEnMs } : {}) });
   }
+  async mundos(): Promise<readonly string[]> {
+    return (await this.db.collection('proveedorPersonas').listDocuments()).map((d) => d.id);
+  }
   async listar(m: string): Promise<readonly FichaDelProveedor[]> {
     const q = await this.personas(m).get();
     return q.docs.map((d) => JSON.parse(String(d.get('datos'))) as FichaDelProveedor);

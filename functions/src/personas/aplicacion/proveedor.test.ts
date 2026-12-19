@@ -156,4 +156,44 @@ describe('proveedor de personas', () => {
     expect(await t.proveedor.limpiar(A, t.ahora() + 100 * 86_400_000)).toBeGreaterThan(0);
     expect(await t.repo.listar('m-a')).toHaveLength(0);
   });
+
+  describe('alta de personas del mundo', () => {
+    const alta = (extra: Record<string, unknown> = {}) => ({ identidad: A, personaId: 'p-x', nombre: 'Hana', ahoraMs: 1_000_000, ...extra });
+
+    it('crea la ficha sorteando rasgos y defectos, igual siempre para la misma persona, y no la repite', async () => {
+      const t = armar();
+      await t.proveedor.alta(alta({ trataCon: 'e-1' }));
+      const f = (await t.repo.leer('m-a', 'p-x'))!;
+      expect(f.relaciones['e-1']).toBeDefined();
+      await t.proveedor.alta(alta({ nombre: 'Otra', trataCon: 'e-1' }));
+      expect((await t.repo.leer('m-a', 'p-x'))!).toEqual(f);
+      await t.proveedor.alta({ ...alta(), identidad: B });
+      expect((await t.repo.leer('m-b', 'p-x'))!.rasgos).not.toBeUndefined();
+    });
+
+    it('un personaje con rasgos fijos los conserva, y a una ficha existente solo se le suma la relación', async () => {
+      const t = armar();
+      const rasgos = { cautela: 0.6, ambicion: 0.4, empatia: 0.7, disciplina: 0.7 };
+      await t.proveedor.alta(alta({ rasgos, defectos: [] }));
+      expect((await t.repo.leer('m-a', 'p-x'))!.rasgos).toEqual(rasgos);
+      expect((await t.repo.leer('m-a', 'p-x'))!.relaciones).toEqual({});
+      await t.proveedor.alta(alta({ trataCon: 'e-2' }));
+      expect(Object.keys((await t.repo.leer('m-a', 'p-x'))!.relaciones)).toEqual(['e-2']);
+    });
+  });
+
+  describe('poda de candidatos', () => {
+    it('un candidato que nadie contrató se da de baja pasado su plazo, y después se borra; el que trabaja en una empresa no', async () => {
+      const t = armar();
+      await t.proveedor.alta({ identidad: A, personaId: 'p-cand', nombre: 'C', ahoraMs: t.ahora() });
+      await t.proveedor.alta({ identidad: A, personaId: 'p-emp', nombre: 'E', trataCon: 'e-1', ahoraMs: t.ahora() });
+      expect(await t.proveedor.limpiarTodo(t.ahora() + 10 * 86_400_000)).toBe(0);
+      expect(await t.proveedor.limpiarTodo(t.ahora() + 31 * 86_400_000)).toBe(1);
+      expect((await t.repo.leer('m-a', 'p-cand'))!.estado).toBe('terminada');
+      expect((await t.repo.leer('m-a', 'p-emp'))!.estado).toBe('activa');
+      expect(await t.proveedor.limpiarTodo(t.ahora() + 130 * 86_400_000)).toBe(1);
+      expect(await t.repo.leer('m-a', 'p-cand')).toBeUndefined();
+      expect(await t.repo.leer('m-a', 'p-emp')).toBeDefined();
+    });
+  });
 });

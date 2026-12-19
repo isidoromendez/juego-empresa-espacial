@@ -15,6 +15,8 @@ export interface RegistroDeDespertar {
 export interface RepositorioDePersonas {
   leer(mundoId: string, personaId: string): Promise<FichaDelProveedor | undefined>;
   guardar(mundoId: string, ficha: FichaDelProveedor): Promise<void>;
+  /** Los mundos que tienen personas (para la poda programada). */
+  mundos(): Promise<readonly string[]>;
   listar(mundoId: string): Promise<readonly FichaDelProveedor[]>;
   /** Respuestas ya dadas, por clave de idempotencia (así repetir una llamada no repite el trabajo). */
   leerRespuesta(mundoId: string, clave: string): Promise<unknown | undefined>;

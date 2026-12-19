@@ -105,3 +105,14 @@ describe('lo que se le muestra a la persona', () => {
     expect(u).not.toContain('parteCadaHoras');
   });
 });
+
+describe('el documento de una persona no crece sin techo', () => {
+  it('con muchísimos hechos y reflexiones sigue lejos de 1 MiB', () => {
+    let f = ficha(0);
+    for (let i = 0; i < 2000; i++) {
+      f = { ...f, historial: anotarHecho(f.historial, { enMs: T0 + i, clase: i % 3 ? 'acierto' : 'error', area: 'pedidos', sujeto: `e-${i}` }) };
+      if (i % 5 === 0) f = aplicarReflexion(f, DUENO, [postura(`e-${i}`)], hastaDeReflexion(f), T0 + i * 8 * DIA).ficha;
+    }
+    expect(JSON.stringify(f).length).toBeLessThan(200_000);
+  });
+});

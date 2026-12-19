@@ -14,6 +14,9 @@ export class RepositorioDePersonasEnMemoria implements RepositorioDePersonas {
     this.fichas.set(`${mundoId}/${ficha.personaId}`, ficha);
     return Promise.resolve();
   }
+  mundos(): Promise<readonly string[]> {
+    return Promise.resolve([...new Set([...this.fichas.keys()].map((k) => k.split('/')[0]!))]);
+  }
   listar(mundoId: string): Promise<readonly FichaDelProveedor[]> {
     return Promise.resolve([...this.fichas.entries()].filter(([k]) => k.startsWith(`${mundoId}/`)).map(([, f]) => f));
   }
