@@ -743,3 +743,71 @@ Se suma al circuito de prompts contra Gemini real una batería de ataques: un me
 ### 21.3 Para la iteración específica (queda afuera por ahora)
 
 Un clasificador de entrada para detectar intentos, una revisión sistemática de ataques (red teaming) más amplia, detección de comportamientos anómalos por persona y por mundo, y la rotación y el resguardo de claves.
+
+## 22. Especificación para implementar de corrido
+
+Esta sección cierra los huecos que quedaban para poder construir sin preguntar. Todo es **(propuesta)** y lo puede ejecutar quien implemente, salvo lo marcado en 22.8.
+
+### 22.1 Dónde vive cada cosa en el repo
+
+- `packages/modelo`: el contrato entre los dos módulos y el archivo de topes. Es lo único compartido.
+- `packages/motor`: queda como el **dominio del módulo del juego** (entorno, empresa y activos), ya sin las piezas de miembros. Se mantiene el nombre para no mover todo sin necesidad.
+- `packages/personas` (nuevo): el **dominio del proveedor de personas**: persona, personalidad, memoria, historial, posturas y las tres capas. Puro y sin Firebase.
+- `functions/src/juego/` y `functions/src/personas/` (nuevos): la aplicación, los puertos y los adaptadores de cada módulo. `functions/src/entrada/` queda como la única pieza que conoce a los dos y los conecta.
+- `dependency-cruiser` suma reglas por módulo (sección 19.1).
+
+### 22.2 Qué datos van a cada lado
+
+| Dato de hoy | Va a | Motivo |
+|---|---|---|
+| Rasgos, defectos y personalidad | Proveedor | Es lo oculto de la persona. |
+| Relación con cada dueño (confianza, lealtad, roces) | Proveedor | La relación es de la persona. |
+| Memoria, historial y posturas | Proveedor | Ya decidido. |
+| Hábitos y criterios (tiempo de respuesta, parte, autonomía, gasto) | Proveedor, como datos | Ya decidido: dejan de ser reglas. |
+| Puesto, sueldo y empresa | Empresa | Ya decidido. |
+| Candidatura (aviso, sueldo pedido) | Empresa (contratación) | Es un hecho del aviso, no de la persona. |
+| Informe de un candidato | Empresa, dentro de la candidatura | Lo escribe Marina con una función del catálogo y la empresa lo guarda. |
+| Ubicación | Entorno | Es un hecho físico: el entorno la necesita para la demora de la luz. Al proveedor le llega como dato en cada despertar. |
+
+### 22.3 Persistencia del proveedor
+
+- Raíz propia, separada de `mundos/{m}`: `proveedorPersonas/{mundoId}/personas/{personaId}` con la ficha, y subcolecciones para lo que crece (`historial`, `recuerdos`, `registro`). Un documento por persona (sección 18).
+- Solo servidor: las reglas de Firestore niegan todo al cliente y se agrega el caso a `reglas/firestore.test.ts`. Las consultas son por un solo campo, así que no hacen falta índices compuestos.
+
+### 22.4 Migración de las personas actuales
+
+Se usa el mecanismo que ya existe (`migrar`, `VERSION_NUCLEO`) y el patrón expandir y contraer:
+
+1. **Respaldo lógico:** antes de tocar un mundo, se copia su documento a `respaldos/{mundoId}/{marca de tiempo}`. No necesita permisos de exportación y se poda a los 30 días.
+2. **Copia idempotente:** un caso de uso lleva `personas`, `memorias`, `historiales` y posturas del núcleo al proveedor y deja una marca en el mundo. Correrlo dos veces no duplica nada.
+3. **Cambio de lectura:** el juego lee personas del proveedor. El núcleo conserva su copia sin escribirla.
+4. **Contraer:** una migración de versión (`VERSION_NUCLEO` pasa de 4 a 5) saca las personas del núcleo, solo después de verificar la copia. Marina (`RRHH_DEL_JUGADOR`) y Tomás pasan por el mismo camino que cualquier otra persona.
+5. Se prueba primero en el mundo de prueba y con datos de ejemplo de cada versión anterior.
+
+### 22.5 Cómo se reemplazan los flujos de hoy por el despertar
+
+| Hoy | Pasa a ser |
+|---|---|
+| El dueño le escribe a una persona | Despertar con motivo "mensaje del dueño". |
+| El parte del miembro (`parte-del-miembro`) | Un despertador propio de la persona en el calendario. |
+| Las revisiones de pedidos y de naves (`operaciones.ts`) | Despertar con motivo "cambió algo de su área". |
+| La lectura periódica (`lectura.ts`) | Un despertador de reflexión que dispara la evolución de la persona. |
+| Los avisos y candidatos (`contratacion.ts`) | Crear persona. |
+| El informe de RRHH | Una función del catálogo de Marina. |
+| Un despido | Terminar persona. |
+
+### 22.6 La PWA
+
+El contrato con la PWA no cambia. `proyecciones.ts` pasa a la capa de aplicación y arma los documentos de lectura combinando lo del juego con la **ficha pública** que entrega el proveedor. Lo oculto nunca sale.
+
+### 22.7 Forma mínima del contrato (propuesta, etapa 1)
+
+- **Despertar, entrada:** identidad del cliente y del mundo, id de la persona, hora del juego, motivo con su origen, novedades, ubicación, rol (puesto) y catálogo de funciones con su estado, y un id de idempotencia.
+- **Despertar, salida:** a lo sumo una acción propuesta (función del catálogo con sus argumentos) o una pregunta para el dueño, y el texto si hay mensaje para alguien.
+- **Crear:** nombre, rol, personalidad inicial opcional (si no se da, la genera el proveedor). **Consultar:** devuelve la ficha pública. **Terminar:** motivo. **Evolucionar:** lo que vivió la persona.
+- Todo con esquemas de validación y versionado del contrato.
+
+### 22.8 Lo que no puedo verificar desde acá
+
+- **Secretos y permisos.** No puedo ver los secretos de GitHub ni los roles de la cuenta de servicio. El circuito contra Gemini real necesita `GEMINI_API_KEY` en GitHub, y publicar funciones nuevas podría necesitar roles que la cuenta no tenga. Lo sabría en el primer PR de código, cuando corra el CI. Si falta algo, es lo único que me frena y te aviso.
+- **Autorización de merge de código.** Hoy puedo mergear PRs de documentación. Mergear código a `main` publica en producción. Para avanzar hasta el deploy sin pedirte validación necesito tu orden explícita de empezar la implementación y tu autorización de mergear PRs de código con CI en verde.
