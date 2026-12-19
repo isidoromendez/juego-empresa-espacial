@@ -10,7 +10,6 @@ import { type EstadoAzar, enteroEntre } from '@light-delay/comun';
 import { type DatoDeMemoria, type MemoriaDeMiembro, porPrecedencia, vigentes } from '@light-delay/personas';
 import type { DatosMundo, Persona } from './nucleo.js';
 import { RELACION_INICIAL, type Relacion } from '@light-delay/personas';
-import { type Contexto, efectosDePosturas } from '@light-delay/personas';
 
 const MIN = 60_000;
 const HORA = 60 * MIN;
@@ -91,43 +90,6 @@ export function costumbresDe(memoria: MemoriaDeMiembro, ahoraMs: number): Costum
     if (largoDelParte === undefined && LARGOS_DE_PARTE.includes(l as LargoDeParte)) largoDelParte = l as LargoDeParte;
   }
   return { ...(parteCadaHoras !== undefined ? { parteCadaHoras } : {}), ...(largoDelParte !== undefined ? { largoDelParte } : {}) };
-}
-
-/**
- * Los criterios con que decide sobre un pedido: lo que dijo el dueño (criterio) manda; lo que el propio miembro
- * concluyó (postura de la familia `pedidos`) completa lo que el dueño no dijo. Una postura que dice "aceptar
- * solo" o "consultar" vale como autonomía, y su umbral como monto máximo sin consultar. (propuesta)
- */
-export function criteriosParaPedido(memoria: MemoriaDeMiembro, contexto: Contexto, ahoraMs: number): { readonly criterios: Criterios; readonly prioridad?: string } {
-  const dueno = criteriosDe(memoria, ahoraMs);
-  const e = efectosDePosturas(memoria, 'pedidos', contexto, ahoraMs);
-  const nivel = e['hace.nivel'];
-  const umbral = e['hace.umbral'];
-  const criterios: Criterios = {
-    ...(nivel === 'aceptar-solo' ? { autonomia: 'decide-solo' as const } : nivel === 'consultar' ? { autonomia: 'consulta-siempre' as const } : {}),
-    ...(typeof umbral === 'number' ? { pagoMaximoSinConsultar: umbral } : {}),
-    ...dueno,
-  };
-  return { criterios, ...(typeof e['hace.prioridad'] === 'string' ? { prioridad: e['hace.prioridad'] } : {}) };
-}
-
-export type DecisionSobrePedido = 'aceptar' | 'consultar';
-
-/** (propuesta) Qué tan importante le parece un pedido: de 0 (chico) a 1 (grande), según lo que paga. */
-export const importanciaDelPedido = (pago: number): number => acotar01((pago - 30_000) / 30_000);
-
-/**
- * Acepta un pedido que puede cumplir o se lo consulta al dueño. Una instrucción explícita del dueño le gana a
- * la personalidad; sin instrucción, decide su disposición (con un poco de azar: el mismo gerente no siempre
- * duda igual) frente a la importancia del pedido.
- */
-export function decidirSobrePedido(p: Persona, relacion: Relacion, criterios: Criterios, pago: number, azar: EstadoAzar): { readonly decision: DecisionSobrePedido; readonly azar: EstadoAzar } {
-  if (criterios.autonomia === 'consulta-siempre') return { decision: 'consultar', azar };
-  if (criterios.autonomia === 'decide-solo') return { decision: 'aceptar', azar };
-  if (criterios.pagoMaximoSinConsultar !== undefined) return { decision: pago > criterios.pagoMaximoSinConsultar ? 'consultar' : 'aceptar', azar };
-  const ruido = enteroEntre(azar, -100, 100);
-  const umbral = disposicionAResolverSolo(p, relacion) + ruido.valor / 1000; // ±0,1
-  return { decision: importanciaDelPedido(pago) <= umbral ? 'aceptar' : 'consultar', azar: ruido.azar };
 }
 
 /** (propuesta) Cuánto espera una carga de vuelta antes de mandar la nave vacía: de 6 a 72 horas, más el que tiene ambición y aguante. */

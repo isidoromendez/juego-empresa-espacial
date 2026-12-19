@@ -1,9 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { criteriosDe, decidirSobrePedido, deberiaConsultar, disposicionAResolverSolo, gerenteDe, importanciaDelPedido, pacienciaConLaNaveMs } from './gerencia.js';
+import { criteriosDe, deberiaConsultar, disposicionAResolverSolo, gerenteDe, pacienciaConLaNaveMs } from './gerencia.js';
 import { agregarDato, type DatoDeMemoria, type MemoriaDeMiembro } from '@light-delay/personas';
 import type { DatosMundo, Persona } from './nucleo.js';
 import { RELACION_INICIAL } from '@light-delay/personas';
-import { estadoInicial } from './agenda.js';
 
 const HORA = 3_600_000;
 const persona = (id: string, puesto: string, rasgos: Partial<Persona['rasgos']> = {}): Persona => ({
@@ -16,7 +15,6 @@ const persona = (id: string, puesto: string, rasgos: Partial<Persona['rasgos']> 
   defectos: [],
   relaciones: {},
 });
-const azar = () => estadoInicial<DatosMundo>(1, 0, { empresas: {}, personas: {}, activos: {}, contadorMatriculas: 0 }).azar;
 const dato = (id: string, estructura: Record<string, unknown>, extra: Partial<DatoDeMemoria> = {}): DatoDeMemoria => ({ id, clase: 'criterio', texto: id, estructura, origen: 'dueno-en-chat', desdeMs: 0, ...extra });
 const memoria = (...datos: DatoDeMemoria[]): MemoriaDeMiembro => datos.reduce((m, d) => agregarDato(m, d, 0), { personaId: 'g', datos: [] } as MemoriaDeMiembro);
 
@@ -39,22 +37,6 @@ describe('gerencia', () => {
   it('confiar en el dueño lo anima un poco más', () => {
     const p = persona('c', 'Gerente de operaciones');
     expect(disposicionAResolverSolo(p, { ...RELACION_INICIAL, confianza: 0.8 })).toBeGreaterThan(disposicionAResolverSolo(p, { ...RELACION_INICIAL, confianza: -0.8 }));
-  });
-
-  it('un pedido chico lo acepta casi cualquiera; uno grande lo consulta el prudente', () => {
-    const prudente = persona('b', 'Gerente de operaciones', { ambicion: 0.1, cautela: 0.9 });
-    expect(importanciaDelPedido(36_000)).toBeLessThan(importanciaDelPedido(54_000));
-    expect(decidirSobrePedido(prudente, RELACION_INICIAL, {}, 31_000, azar()).decision).toBe('aceptar');
-    expect(decidirSobrePedido(prudente, RELACION_INICIAL, {}, 60_000, azar()).decision).toBe('consultar');
-  });
-
-  it('lo que dijo el dueño le gana a la personalidad', () => {
-    const prudente = persona('b', 'Gerente de operaciones', { ambicion: 0.1, cautela: 0.9 });
-    const audaz = persona('a', 'Gerente de operaciones', { ambicion: 0.9, cautela: 0.1 });
-    expect(decidirSobrePedido(prudente, RELACION_INICIAL, { autonomia: 'decide-solo' }, 60_000, azar()).decision).toBe('aceptar');
-    expect(decidirSobrePedido(audaz, RELACION_INICIAL, { autonomia: 'consulta-siempre' }, 31_000, azar()).decision).toBe('consultar');
-    expect(decidirSobrePedido(audaz, RELACION_INICIAL, { pagoMaximoSinConsultar: 40_000 }, 45_000, azar()).decision).toBe('consultar');
-    expect(decidirSobrePedido(prudente, RELACION_INICIAL, { pagoMaximoSinConsultar: 40_000 }, 35_000, azar()).decision).toBe('aceptar');
   });
 
   it('los criterios se leen de la memoria: manda lo último que dijo el dueño, y lo vencido no cuenta', () => {

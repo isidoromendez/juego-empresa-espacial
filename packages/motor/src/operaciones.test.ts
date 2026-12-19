@@ -5,9 +5,8 @@ import { avanzarMundo } from './mundo.js';
 import type { Nucleo, Pedido } from './nucleo.js';
 import { crearPartida } from './partida.js';
 import { aceptarPedido, DESCARGA_MS, origenDe, PEDIDO_VENCE, pedidosDe, REVISION_DE_PEDIDO } from './pedidos.js';
-import { PARTE_DEL_MIEMBRO } from './operaciones.js';
+import { PARTE_DEL_MIEMBRO, aplicarDecisionDelGerente, pedidosEsperandoAlGerente } from './operaciones.js';
 import { contadorDe, historialDe } from '@light-delay/personas';
-import { datoDePostura } from '@light-delay/personas';
 
 const HORA = 3_600_000;
 const T0 = Date.parse('2026-12-12T00:00:00Z');
@@ -30,42 +29,72 @@ function conPedidoRevisado(n: Nucleo, p: Partial<Pedido>, enMs: number): Nucleo 
   return agendar(con, [{ en: enMs, tipo: REVISION_DE_PEDIDO, datos: { pedidoId: pedido.id } }]);
 }
 
+/** Corre hasta que el gerente "se despierta" por el pedido: queda esperando su decisión, que llega de afuera. */
+const despertado = (n: Nucleo, p: Partial<Pedido> = {}): Nucleo => avanzarMundo(conPedidoRevisado(n, p, T0 + HORA), T0 + 2 * HORA).nucleo;
+
 describe('el gerente de operaciones y los pedidos', () => {
-  it('si el dueño le dijo que decida solo, acepta el pedido con la nave y el piloto libres', () => {
+  it('con nave y piloto libres el motor no decide: deja el pedido esperando al gerente, sin avisos ni viaje', () => {
     const n = conPedidoRevisado(conGerente({}, { autonomia: 'decide-solo' }), {}, T0 + HORA);
     const r = avanzarMundo(n, T0 + 2 * HORA);
     const p = pedidosDe(r.nucleo.mundo)['ped-x']!;
+    expect(p.estado).toBe('abierto');
+    expect(p.esperandoA).toBe(GERENTE);
+    expect(r.salidas.some((s) => s.tipo === 'resolvio-un-miembro' || s.tipo === 'consulta-de-miembro')).toBe(false);
+    expect(pedidosEsperandoAlGerente(r.nucleo, T0 + 2 * HORA)).toContainEqual({ pedidoId: 'ped-x', personaId: GERENTE });
+    // Si la decisión no llega, se vuelve a mirar más tarde.
+    expect(r.nucleo.agenda.some((e) => e.tipo === REVISION_DE_PEDIDO && (e.datos as { pedidoId: string }).pedidoId === 'ped-x')).toBe(true);
+  });
+
+  it('si decide aceptar, el motor lo cumple con la nave y el piloto libres y lo anota como suyo', () => {
+    const n = despertado(conGerente({}));
+    const r = aplicarDecisionDelGerente(n, 'ped-x', GERENTE, { decision: 'aceptar' }, T0 + 2 * HORA);
+    expect(r.aplicada).toBe(true);
+    const p = pedidosDe(r.nucleo.mundo)['ped-x']!;
     expect(p.estado).toBe('en-curso');
-    expect(p.activoId).toBeDefined();
+    expect(p.decididoPor).toBe(GERENTE);
+    expect(p.esperandoA).toBeUndefined();
     expect(r.nucleo.mundo.activos[p.activoId!]!.estado).toBe('en-viaje');
-    const aviso = r.salidas.find((s) => s.tipo === 'resolvio-un-miembro')!;
-    expect(aviso.datos).toMatchObject({ personaId: GERENTE, que: 'acepto-pedido', prioridad: 'informativo' });
+    expect(r.salidas[0]!.datos).toMatchObject({ personaId: GERENTE, que: 'acepto-pedido', prioridad: 'informativo' });
   });
 
-  it('si le dijo que consulte siempre, no acepta: le pregunta al dueño y el pedido sigue abierto', () => {
-    const n = conPedidoRevisado(conGerente({}, { autonomia: 'consulta-siempre' }), {}, T0 + HORA);
-    const r = avanzarMundo(n, T0 + 2 * HORA);
+  it('si decide consultar, el pedido sigue abierto, queda marcado con quién consultó y sale la consulta con sus palabras', () => {
+    const n = despertado(conGerente({}));
+    const r = aplicarDecisionDelGerente(n, 'ped-x', GERENTE, { decision: 'consultar', texto: 'Es grande, ¿lo tomo?' }, T0 + 2 * HORA);
+    expect(r.aplicada).toBe(true);
+    const p = pedidosDe(r.nucleo.mundo)['ped-x']!;
+    expect(p.estado).toBe('abierto');
+    expect(p.consultadoA).toBe(GERENTE);
+    expect(p.esperandoA).toBeUndefined();
+    expect(r.salidas[0]!.datos).toMatchObject({ personaId: GERENTE, motivo: 'pedido', pedidoId: 'ped-x', prioridad: 'decision', texto: 'Es grande, ¿lo tomo?' });
+  });
+
+  it('el motor dispone: rechaza una decisión de quien no esperaba el pedido o de un pedido que ya no está abierto', () => {
+    const n = despertado(conGerente({}));
+    expect(aplicarDecisionDelGerente(n, 'ped-x', 'p-otro', { decision: 'aceptar' }, T0 + 2 * HORA).aplicada).toBe(false);
+    expect(aplicarDecisionDelGerente(n, 'ped-x', GERENTE, { decision: 'aceptar' }, T0 + 41 * HORA).aplicada).toBe(false); // venció
+    const aceptado = aplicarDecisionDelGerente(n, 'ped-x', GERENTE, { decision: 'aceptar' }, T0 + 2 * HORA).nucleo;
+    expect(aplicarDecisionDelGerente(aceptado, 'ped-x', GERENTE, { decision: 'aceptar' }, T0 + 2 * HORA).aplicada).toBe(false); // ya está en curso
+  });
+
+  it('si ya no hay con qué cumplirlo al decidir, no cambia el viaje y se vuelve a mirar más tarde', () => {
+    const n = despertado(conGerente({}));
+    const nave = Object.values(n.mundo.activos).find((a) => a.empresaId === 'e-jugador')!.id;
+    const piloto = Object.values(n.mundo.personas).find((p) => p.puesto === 'Piloto')!.id;
+    const ocupada = aceptarPedido(conPedidoRevisado({ ...n, agenda: [] }, { id: 'ped-a', venceMs: T0 + 30 * HORA }, T0 + 30 * HORA), 'e-jugador', 'ped-a', nave, piloto, T0 + 2 * HORA).nucleo;
+    const r = aplicarDecisionDelGerente(ocupada, 'ped-x', GERENTE, { decision: 'aceptar' }, T0 + 2 * HORA);
+    expect(r.aplicada).toBe(false);
     expect(pedidosDe(r.nucleo.mundo)['ped-x']!.estado).toBe('abierto');
-    expect(r.salidas.find((s) => s.tipo === 'consulta-de-miembro')!.datos).toMatchObject({ personaId: GERENTE, motivo: 'pedido', pedidoId: 'ped-x', prioridad: 'decision' });
   });
 
-  it('sin instrucciones, decide su personalidad: el audaz acepta un pedido grande, el prudente lo consulta', () => {
-    const grande = { pago: 58_000, kg: 900 };
-    const audaz = avanzarMundo(conPedidoRevisado(conGerente({ ambicion: 0.95, cautela: 0.05 }), grande, T0 + HORA), T0 + 2 * HORA);
-    const prudente = avanzarMundo(conPedidoRevisado(conGerente({ ambicion: 0.05, cautela: 0.95 }), grande, T0 + HORA), T0 + 2 * HORA);
-    expect(pedidosDe(audaz.nucleo.mundo)['ped-x']!.estado).toBe('en-curso');
-    expect(pedidosDe(prudente.nucleo.mundo)['ped-x']!.estado).toBe('abierto');
-    expect(prudente.salidas.some((s) => s.tipo === 'consulta-de-miembro')).toBe(true);
-  });
-
-  it('si no hay nave libre lo deja abierto y vuelve a mirarlo más tarde', () => {
-    const base = conGerente({}, { autonomia: 'decide-solo' });
+  it('si no hay nave libre lo deja abierto, sin esperar a nadie, y vuelve a mirarlo más tarde', () => {
+    const base = conGerente({});
     const nave = Object.values(base.mundo.activos).find((a) => a.empresaId === 'e-jugador')!.id;
     const piloto = Object.values(base.mundo.personas).find((p) => p.puesto === 'Piloto')!.id;
     const ocupada = aceptarPedido(conPedidoRevisado(base, { id: 'ped-a' }, T0 + 30 * HORA), 'e-jugador', 'ped-a', nave, piloto, T0 + HORA).nucleo;
     const n = conPedidoRevisado(ocupada, { id: 'ped-b', venceMs: T0 + 40 * HORA }, T0 + 2 * HORA);
     const r = avanzarMundo(n, T0 + 3 * HORA);
     expect(pedidosDe(r.nucleo.mundo)['ped-b']!.estado).toBe('abierto');
+    expect(pedidosDe(r.nucleo.mundo)['ped-b']!.esperandoA).toBeUndefined();
     expect(r.nucleo.agenda.some((e) => e.tipo === REVISION_DE_PEDIDO && (e.datos as { pedidoId: string }).pedidoId === 'ped-b' && e.en > T0 + 3 * HORA)).toBe(true);
   });
 
@@ -73,7 +102,7 @@ describe('el gerente de operaciones y los pedidos', () => {
     const r = avanzarMundo(conGerente({}), T0 + 3 * HORA);
     const hay = pedidosDe(r.nucleo.mundo);
     expect(Object.keys(hay).length).toBeGreaterThan(0);
-    const revisado = r.salidas.some((s) => s.tipo === 'resolvio-un-miembro' || s.tipo === 'consulta-de-miembro') || r.nucleo.agenda.some((e) => e.tipo === REVISION_DE_PEDIDO);
+    const revisado = Object.values(hay).some((p) => p.esperandoA !== undefined) || r.nucleo.agenda.some((e) => e.tipo === REVISION_DE_PEDIDO);
     expect(revisado).toBe(true);
   });
 });
@@ -132,56 +161,19 @@ describe('el gerente de operaciones y las naves en la Luna', () => {
     expect(salidas.some((s) => s.tipo === 'resolvio-un-miembro')).toBe(true);
   });
 
-  it('el que decide solo no pregunta: toma una carga de vuelta mientras la nave descarga y no la manda vacía', () => {
-    const { nucleo, llegadaMs, nave } = conNaveEnLaLuna(conGerente({ ambicion: 1, cautela: 0 }), { autonomia: 'decide-solo' });
+  it('si el gerente acepta una carga de vuelta mientras la nave descarga, la nave sale con ella y no vuelve vacía', () => {
+    const { nucleo, llegadaMs, nave } = conNaveEnLaLuna(conGerente({ ambicion: 1, cautela: 0 }));
     const vuelta: Pedido = { id: 'ped-vuelta', empresaId: 'e-jugador', clienteId: 'e-selene', cliente: 'Selene', carga: 'Ilmenita refinada', kg: 400, origen: 'luna', destino: 'tierra', pago: 42_000, venceMs: llegadaMs + 60 * HORA, estado: 'abierto' };
     const con = agendar({ ...nucleo, mundo: { ...nucleo.mundo, pedidos: { ...pedidosDe(nucleo.mundo), [vuelta.id]: vuelta } } }, [{ en: llegadaMs + HORA / 2, tipo: REVISION_DE_PEDIDO, datos: { pedidoId: vuelta.id } }]);
     const r = avanzarMundo(con, llegadaMs + HORA);
-    expect(pedidosDe(r.nucleo.mundo)['ped-vuelta']!.estado).toBe('en-curso');
-    expect(r.nucleo.mundo.activos[nave]!.estado).toBe('en-viaje');
-    expect(r.salidas.some((s) => s.tipo === 'consulta-de-miembro')).toBe(false);
-    const fin = avanzarMundo(r.nucleo, llegadaMs + HORA + 90 * HORA);
+    expect(pedidosDe(r.nucleo.mundo)['ped-vuelta']!.esperandoA).toBe(GERENTE);
+    const d = aplicarDecisionDelGerente(r.nucleo, 'ped-vuelta', GERENTE, { decision: 'aceptar' }, llegadaMs + HORA);
+    expect(d.aplicada).toBe(true);
+    expect(pedidosDe(d.nucleo.mundo)['ped-vuelta']!.estado).toBe('en-curso');
+    expect(d.nucleo.mundo.activos[nave]!.estado).toBe('en-viaje');
+    const fin = avanzarMundo(d.nucleo, llegadaMs + HORA + 90 * HORA);
     expect(pedidosDe(fin.nucleo.mundo)['ped-vuelta']!.estado).toBe('entregado');
-    expect(fin.salidas.some((x) => x.tipo === 'nave-de-regreso')).toBe(false); // nunca volvió vacía (y después puede haber salido con otra carga)
-  });
-});
-
-describe('las posturas del gerente al decidir sobre pedidos', () => {
-  const conPostura = (n: Nucleo, estructura: Record<string, string | number>, origen?: 'dueno-en-chat'): Nucleo => {
-    const d = datoDePostura({ familia: 'pedidos', ...estructura }, 'lo que concluyó', T0);
-    if (typeof d === 'string') throw new Error(d);
-    return { ...n, mundo: conMemoria(n.mundo, { personaId: GERENTE, datos: [...(n.mundo.memorias?.[GERENTE]?.datos ?? []), origen ? { ...d, origen } : d] }) };
-  };
-  const audaz = { ambicion: 0.95, cautela: 0.05 };
-  const resultado = (n: Nucleo) => avanzarMundo(conPedidoRevisado(n, { pago: 58_000, kg: 900 }, T0 + HORA), T0 + 2 * HORA);
-
-  it('una postura con ese cliente lo hace consultar aunque su personalidad aceptaría', () => {
-    expect(pedidosDe(resultado(conGerente(audaz)).nucleo.mundo)['ped-x']!.estado).toBe('en-curso');
-    const r = resultado(conPostura(conGerente(audaz), { 'cuando.cliente': 'e-selene', 'hace.nivel': 'consultar' }));
-    expect(pedidosDe(r.nucleo.mundo)['ped-x']!.estado).toBe('abierto');
-    expect(r.salidas.find((s) => s.tipo === 'consulta-de-miembro')!.datos).toMatchObject({ prioridad: 'decision' });
-  });
-
-  it('la postura de otro cliente no cambia nada', () => {
-    const r = resultado(conPostura(conGerente(audaz), { 'cuando.cliente': 'e-otro', 'hace.nivel': 'consultar' }));
-    expect(pedidosDe(r.nucleo.mundo)['ped-x']!.estado).toBe('en-curso');
-  });
-
-  it('puede subir la prioridad del aviso cuando consulta', () => {
-    const r = resultado(conPostura(conGerente(audaz, { autonomia: 'consulta-siempre' }), { 'cuando.cliente': 'e-selene', 'hace.prioridad': 'urgente' }));
-    expect(r.salidas.find((s) => s.tipo === 'consulta-de-miembro')!.datos).toMatchObject({ prioridad: 'urgente' });
-  });
-
-  it('lo que dijo el dueño manda sobre lo que concluyó el miembro', () => {
-    const r = resultado(conPostura(conGerente(audaz, { autonomia: 'decide-solo' }), { 'cuando.cliente': 'e-selene', 'hace.nivel': 'consultar' }));
-    expect(pedidosDe(r.nucleo.mundo)['ped-x']!.estado).toBe('en-curso');
-  });
-
-  it('un umbral de monto de la postura se aplica, y uno que el dueño fijó lo reemplaza', () => {
-    const consulta = resultado(conPostura(conGerente(audaz), { 'cuando.cliente': 'e-selene', 'hace.umbral': 30_000 }));
-    expect(pedidosDe(consulta.nucleo.mundo)['ped-x']!.estado).toBe('abierto');
-    const pisada = resultado(conPostura(conGerente(audaz, { pagoMaximoSinConsultar: 90_000 }), { 'cuando.cliente': 'e-selene', 'hace.umbral': 30_000 }));
-    expect(pedidosDe(pisada.nucleo.mundo)['ped-x']!.estado).toBe('en-curso');
+    expect(fin.salidas.some((x) => x.tipo === 'nave-de-regreso')).toBe(false); // nunca volvió vacía
   });
 });
 
@@ -189,9 +181,9 @@ describe('lo que le pasa al gerente queda en su historial', () => {
   const historial = (n: Nucleo) => historialDe(n.mundo, GERENTE);
 
   it('un pedido que aceptó él y se entrega es un acierto suyo con ese cliente, y su confianza sube', () => {
-    const n = conPedidoRevisado(conGerente({}, { autonomia: 'decide-solo' }), {}, T0 + HORA);
+    const n = despertado(conGerente({}));
     const antes = n.mundo.personas[GERENTE]!.relaciones['e-jugador']!.confianza;
-    const aceptado = avanzarMundo(n, T0 + 2 * HORA).nucleo;
+    const aceptado = aplicarDecisionDelGerente(n, 'ped-x', GERENTE, { decision: 'aceptar' }, T0 + 2 * HORA).nucleo;
     expect(pedidosDe(aceptado.mundo)['ped-x']!.decididoPor).toBe(GERENTE);
     expect(contadorDe(historial(aceptado), 'acierto', 'pedidos')).toBe(0); // todavía no llegó
     const llegada = pedidosDe(aceptado.mundo)['ped-x']!.llegadaMs!;
@@ -215,7 +207,8 @@ describe('lo que le pasa al gerente queda en su historial', () => {
   });
 
   it('un pedido que vence abierto se anota como dudoso y no mueve la confianza', () => {
-    const n = agendar(conPedidoRevisado(conGerente({}, { autonomia: 'consulta-siempre' }), { venceMs: T0 + 5 * HORA }, T0 + HORA), [{ en: T0 + 5 * HORA, tipo: PEDIDO_VENCE, datos: { pedidoId: 'ped-x' } }]);
+    const consultado = aplicarDecisionDelGerente(despertado(conGerente({}), { venceMs: T0 + 5 * HORA }), 'ped-x', GERENTE, { decision: 'consultar' }, T0 + 2 * HORA).nucleo;
+    const n = agendar(consultado, [{ en: T0 + 5 * HORA, tipo: PEDIDO_VENCE, datos: { pedidoId: 'ped-x' } }]);
     const antes = n.mundo.personas[GERENTE]!.relaciones['e-jugador']!.confianza;
     const fin = avanzarMundo(n, T0 + 6 * HORA).nucleo;
     expect(pedidosDe(fin.mundo)['ped-x']!.estado).toBe('vencido');
@@ -232,8 +225,8 @@ describe('lo que le pasa al gerente queda en su historial', () => {
   });
 
   it('el pedido consultado queda marcado con quién consultó', () => {
-    const n = conPedidoRevisado(conGerente({}, { autonomia: 'consulta-siempre' }), {}, T0 + HORA);
-    const r = avanzarMundo(n, T0 + 2 * HORA);
+    const n = despertado(conGerente({}));
+    const r = aplicarDecisionDelGerente(n, 'ped-x', GERENTE, { decision: 'consultar' }, T0 + 2 * HORA);
     expect(pedidosDe(r.nucleo.mundo)['ped-x']!.consultadoA).toBe(GERENTE);
   });
 });

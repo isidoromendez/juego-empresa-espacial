@@ -485,3 +485,9 @@ Detalle y diagramas en [arquitectura-miembros-y-modelos.md](arquitectura-miembro
 
 - Isidoro (19/12): los mundos de hoy son todos de prueba; se pueden borrar y recrear, y quedó autorizado a eliminar datos de producción mientras dure la construcción. Por eso no hay llave de lectura ni migración con respaldo aparte.
 - Hecho: el proveedor (`functions/src/personas`) y el repositorio compuesto (`functions/src/entrada/repositorioConProveedor.ts`). El proveedor manda al leer; al confirmar cada transacción se le copia el estado de las personas. El núcleo conserva su copia hasta la etapa 4. (Limitación: la copia ocurre después de confirmar, no dentro de la transacción.)
+
+### Etapa 4a: el gerente decide despertado (19/12/2026)
+
+- Isidoro aprobó el diseño (19/12): el motor no decide más sobre los pedidos; deja el pedido "esperando al gerente", se despierta a la persona fuera de la transacción con el catálogo `aceptar-pedido` (o preguntar al dueño), y el motor valida y aplica lo que propone. Si el despertar falla o no decide, el pedido sigue esperando y se vuelve a mirar en la revisión siguiente (cada 6 h): no hay regla de respaldo.
+- Desaparecieron las cuentas fijas de `gerencia.ts` para pedidos (`decidirSobrePedido`, `importanciaDelPedido`, `criteriosParaPedido`) y el efecto de las posturas de la familia `pedidos` sobre la decisión (siguen guardadas como memoria que la persona lee). Quedan en `gerencia.ts` las de las naves y el parte, que pasan a datos en la etapa 4b.
+- Cada despertar cuenta contra el cupo de IA del miembro y del jugador. Hasta 3 por mundo y por pasada (`topes.ts`).

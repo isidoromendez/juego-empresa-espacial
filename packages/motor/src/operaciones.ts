@@ -15,11 +15,11 @@
  * todavía no aporta las condiciones del espacio: no hay clima espacial en el motor. Todo propuesta.
  */
 import { verificarAceptacion } from './errores.js';
-import { type Manejador, type NuevoEvento, type Salida } from './agenda.js';
-import { PARTE_POR_DEFECTO_HORAS, REVISION_DE_NAVE_MS, costumbresDe, criteriosDe, criteriosParaPedido, decidirSobrePedido, deberiaConsultar, esGerenteDeOperaciones, gerenteDe, pacienciaConLaNaveMs } from './gerencia.js';
+import { type Manejador, type NuevoEvento, type Salida, agendar } from './agenda.js';
+import { PARTE_POR_DEFECTO_HORAS, REVISION_DE_NAVE_MS, costumbresDe, criteriosDe, deberiaConsultar, esGerenteDeOperaciones, gerenteDe, pacienciaConLaNaveMs } from './gerencia.js';
 import { memoriaDe } from '@light-delay/personas';
 import type { DatosMundo, Nucleo, Pedido, Persona } from './nucleo.js';
-import { DECISION_DE_NAVE, REGRESO_DE_NAVE, REGRESO_MS, REVISION_DE_PEDIDO, PedidoInvalido, iniciarViaje, origenDe, pedidosDe } from './pedidos.js';
+import { DECISION_DE_NAVE, REGRESO_DE_NAVE, REGRESO_MS, REVISION_DE_PEDIDO, PedidoInvalido, aceptarPedido, origenDe, pedidosDe } from './pedidos.js';
 import { RELACION_INICIAL } from '@light-delay/personas';
 import { sitioDeActivo } from './rutas.js';
 
@@ -61,24 +61,79 @@ export const manejadorRevisionDePedido: Manejador<DatosMundo> = ({ mundo, evento
     const nuevos: NuevoEvento[] = otra < pedido.venceMs ? [{ en: otra, tipo: REVISION_DE_PEDIDO, datos: { pedidoId } }] : [];
     return { mundo, azar, nuevos };
   }
-  const { criterios, prioridad } = criteriosParaPedido(memoriaDe(mundo, gerente.id), { cliente: pedido.clienteId, ruta: `${origenDe(pedido)}-${pedido.destino}`, pago: pedido.pago }, evento.en);
-  const d = decidirSobrePedido(gerente, relacionCon(gerente, pedido.empresaId), criterios, pedido.pago, azar);
+  // Puede cumplirlo: el gerente se despierta y decide como persona (su personalidad, su memoria y lo que el dueño le dijo).
+  // La decisión llega de afuera (`aplicarDecisionDelGerente`); si no llega, se vuelve a mirar más tarde.
+  const pedidos = pedidosDe(mundo);
+  const otra = evento.en + REINTENTO_DE_PEDIDO_MS;
+  const nuevos: NuevoEvento[] = otra < pedido.venceMs ? [{ en: otra, tipo: REVISION_DE_PEDIDO, datos: { pedidoId } }] : [];
+  return { mundo: { ...mundo, pedidos: { ...pedidos, [pedidoId]: { ...pedido, esperandoA: gerente.id } } }, azar, nuevos };
+};
+
+/** Los pedidos que esperan la decisión de un gerente despertado, con quién tiene que decidir y con qué cuenta (sin tocar nada). */
+export function pedidosEsperandoAlGerente(nucleo: Nucleo, ahoraMs: number): readonly { readonly pedidoId: string; readonly personaId: string }[] {
+  return Object.values(pedidosDe(nucleo.mundo))
+    .filter((p) => p.estado === 'abierto' && p.esperandoA !== undefined && p.venceMs > ahoraMs && conQueCumplirlo(nucleo.mundo, p) !== null)
+    .sort((a, b) => a.id.localeCompare(b.id))
+    .map((p) => ({ pedidoId: p.id, personaId: p.esperandoA! }));
+}
+
+/** ¿Con qué nave y piloto se cumpliría hoy este pedido? (para armar el catálogo del gerente). */
+export const conQueCumplirElPedido = (mundo: DatosMundo, pedidoId: string): { readonly activoId: string; readonly pilotoId: string } | null => {
+  const p = pedidosDe(mundo)[pedidoId];
+  return p ? conQueCumplirlo(mundo, p) : null;
+};
+
+export interface DecisionDelGerente {
+  readonly decision: 'aceptar' | 'consultar';
+  /** Lo que le dice al dueño si consulta, con sus palabras. */
+  readonly texto?: string;
+}
+
+export interface ResultadoDeDecision {
+  readonly nucleo: Nucleo;
+  readonly salidas: readonly Salida[];
+  readonly aplicada: boolean;
+  readonly motivo?: string;
+}
+
+/**
+ * Aplica lo que decidió el gerente despertado. El motor valida: el pedido tiene que seguir abierto y vigente, esperando
+ * a ese gerente, y (si acepta) tiene que haber con qué cumplirlo. Si algo no cierra, no cambia nada salvo volver a
+ * agendar la revisión del pedido. (La IA propone; el motor dispone.)
+ */
+export function aplicarDecisionDelGerente(nucleo: Nucleo, pedidoId: string, personaId: string, d: DecisionDelGerente, ahoraMs: number): ResultadoDeDecision {
+  const pedido = pedidosDe(nucleo.mundo)[pedidoId];
+  const gerente = nucleo.mundo.personas[personaId];
+  const rechazar = (motivo: string): ResultadoDeDecision => {
+    const yaVuelve = nucleo.agenda.some((e) => e.tipo === REVISION_DE_PEDIDO && (e.datos as { pedidoId?: string } | undefined)?.pedidoId === pedidoId);
+    const vuelve = pedido && !yaVuelve && pedido.venceMs > ahoraMs + REINTENTO_DE_PEDIDO_MS ? agendar(nucleo, [{ en: ahoraMs + REINTENTO_DE_PEDIDO_MS, tipo: REVISION_DE_PEDIDO, datos: { pedidoId } }]) : nucleo;
+    return { nucleo: vuelve, salidas: [], aplicada: false, motivo };
+  };
+  if (!pedido || pedido.estado !== 'abierto' || pedido.venceMs <= ahoraMs) return { nucleo, salidas: [], aplicada: false, motivo: 'El pedido ya no está abierto.' };
+  if (!gerente || pedido.esperandoA !== personaId) return { nucleo, salidas: [], aplicada: false, motivo: 'Ese miembro no es quien tiene que decidir este pedido.' };
+  const sinEspera: Pedido = { ...pedido };
+  delete (sinEspera as { esperandoA?: string }).esperandoA;
   if (d.decision === 'consultar') {
-    const pedidos = pedidosDe(mundo);
-    const consultado: DatosMundo = { ...mundo, pedidos: { ...pedidos, [pedidoId]: { ...pedido, consultadoA: gerente.id } } }; // si vence sin respuesta, la duda es de quien consultó
-    return { mundo: consultado, azar: d.azar, salidas: [{ tipo: 'consulta-de-miembro', datos: { empresaId: pedido.empresaId, ...quien(gerente), motivo: 'pedido', pedidoId, prioridad: prioridad ?? 'decision' } }] };
+    const mundo: DatosMundo = { ...nucleo.mundo, pedidos: { ...pedidosDe(nucleo.mundo), [pedidoId]: { ...sinEspera, consultadoA: gerente.id } } };
+    return { nucleo: { ...nucleo, mundo }, aplicada: true, salidas: [{ tipo: 'consulta-de-miembro', datos: { empresaId: pedido.empresaId, ...quien(gerente), motivo: 'pedido', pedidoId, prioridad: 'decision', ...(d.texto ? { texto: d.texto } : {}) } }] };
   }
+  const con = conQueCumplirlo(nucleo.mundo, pedido);
+  if (!con) return rechazar('No hay con qué cumplir el pedido.');
   try {
-    const r = iniciarViaje(mundo, d.azar, pedido.empresaId, pedidoId, con.activoId, con.pilotoId, evento.en);
-    const salidas: Salida[] = [{ tipo: 'resolvio-un-miembro', datos: { empresaId: pedido.empresaId, ...quien(gerente), que: 'acepto-pedido', pedidoId, activoId: con.activoId, prioridad: 'informativo' } }];
-    const pedidos = r.mundo.pedidos ?? {};
-    const conDecisor: DatosMundo = { ...r.mundo, pedidos: { ...pedidos, [pedidoId]: { ...pedidos[pedidoId]!, decididoPor: gerente.id } } }; // de ahí sale a quién se le anota el resultado
-    return { mundo: verificarAceptacion(conDecisor, gerente.id, pedido, evento.en), azar: r.azar, nuevos: [...r.nuevos], salidas }; // red de seguridad: no se saltó una instrucción del dueño
+    const liberado: Nucleo = { ...nucleo, mundo: { ...nucleo.mundo, pedidos: { ...pedidosDe(nucleo.mundo), [pedidoId]: sinEspera } } };
+    const r = aceptarPedido(liberado, pedido.empresaId, pedidoId, con.activoId, con.pilotoId, ahoraMs);
+    const pedidos = r.nucleo.mundo.pedidos ?? {};
+    const conDecisor: DatosMundo = { ...r.nucleo.mundo, pedidos: { ...pedidos, [pedidoId]: { ...pedidos[pedidoId]!, decididoPor: gerente.id } } };
+    return {
+      nucleo: { ...r.nucleo, mundo: verificarAceptacion(conDecisor, gerente.id, pedido, ahoraMs) }, // red de seguridad: no se saltó una instrucción del dueño
+      aplicada: true,
+      salidas: [{ tipo: 'resolvio-un-miembro', datos: { empresaId: pedido.empresaId, ...quien(gerente), que: 'acepto-pedido', pedidoId, activoId: con.activoId, prioridad: 'informativo' } }],
+    };
   } catch (e) {
-    if (e instanceof PedidoInvalido) return { mundo, azar: d.azar }; // no se pudo: queda abierto para el dueño
+    if (e instanceof PedidoInvalido) return rechazar(e.message);
     throw e;
   }
-};
+}
 
 export const manejadorDecisionDeNave: Manejador<DatosMundo> = ({ mundo, evento, azar }) => {
   const { activoId, desdeMs, consultado } = evento.datos as { activoId: string; desdeMs: number; consultado?: boolean };

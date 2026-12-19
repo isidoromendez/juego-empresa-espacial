@@ -1,0 +1,83 @@
+import { VERSION_API, mundoDe, nuevaIdempotencia } from '@light-delay/modelo';
+import type { Pedido, NucleoGuardado } from '@light-delay/motor';
+import type { EntradaDeDespertar, SalidaDeDespertar } from '@light-delay/contrato';
+import { describe, expect, it } from 'vitest';
+import { huellaSha256 } from '../adaptadores/huella/sha256.js';
+import { CuotaEnMemoria } from '../adaptadores/memoria/cuotaEnMemoria.js';
+import { RepositorioEnMemoria } from '../adaptadores/memoria/repositorioEnMemoria.js';
+import type { Despertador } from '../puertos/despertador.js';
+import { ejecutarComando } from './ejecutarComando.js';
+import { despertarGerentes } from './gerenteDespierta.js';
+
+const T0 = Date.parse('2026-12-01T10:00:00.000Z');
+const UID = 'u1';
+const G = 'p-orbital';
+
+async function mundoConPedidoEsperando() {
+  const repo = new RepositorioEnMemoria();
+  await ejecutarComando(UID, { idempotencia: nuevaIdempotencia(1_800_000_000_000, new Uint8Array(10).fill(3)), versionApi: VERSION_API, cmd: { tipo: 'crearPartida', nombreEmpresa: 'X', rubro: 'y', induccion: false } }, { reloj: { ahora: () => new Date(T0) }, repositorio: repo, huella: huellaSha256 });
+  const g = repo.mundos.get(mundoDe(UID))!.guardado as NucleoGuardado;
+  const pedido: Pedido = { id: 'ped-x', empresaId: 'e-jugador', clienteId: 'e-selene', cliente: 'Selene', carga: 'Repuestos', kg: 300, origen: 'tierra', destino: 'luna', pago: 39_000, venceMs: T0 + 40 * 3_600_000, estado: 'abierto', esperandoA: G };
+  (g.nucleo.mundo as { pedidos?: unknown }).pedidos = { 'ped-x': pedido };
+  return repo;
+}
+const pedidoDe = (repo: RepositorioEnMemoria) => (repo.mundos.get(mundoDe(UID))!.guardado as NucleoGuardado).nucleo.mundo.pedidos!['ped-x']!;
+
+function despertador(respuesta: (e: EntradaDeDespertar) => Partial<SalidaDeDespertar> | Error) {
+  const entradas: EntradaDeDespertar[] = [];
+  const d: Despertador = {
+    despertar: (e) => {
+      entradas.push(e);
+      const r = respuesta(e);
+      return r instanceof Error ? Promise.reject(r) : Promise.resolve({ idempotencia: e.idempotencia, ...r });
+    },
+  };
+  return { d, entradas };
+}
+const deps = (d: Despertador, cuota = new CuotaEnMemoria()) => ({ reloj: { ahora: () => new Date(T0) }, cuota, despertador: d });
+const correr = (repo: RepositorioEnMemoria, d: Despertador, cuota?: CuotaEnMemoria) => despertarGerentes(deps(d, cuota), repo, huellaSha256, mundoDe(UID), T0);
+
+describe('el gerente decide despertado', () => {
+  it('lo despierta con el pedido, su puesto y el catálogo, y el motor aplica que acepte', async () => {
+    const repo = await mundoConPedidoEsperando();
+    const { d, entradas } = despertador(() => ({ accion: { funcion: 'aceptar-pedido', argumentos: { pedidoId: 'ped-x' } } }));
+    expect(await correr(repo, d)).toBe(1);
+    expect(entradas[0]).toMatchObject({ personaId: G, duenoId: 'e-jugador', motivo: { tipo: 'cambio-en-su-area', origen: 'sistema' } });
+    expect(entradas[0]!.rol).toMatch(/operaciones/i);
+    expect(entradas[0]!.catalogo[0]).toMatchObject({ nombre: 'aceptar-pedido', estado: 'disponible' });
+    expect(entradas[0]!.novedades[0]!.texto).toContain('ped-x');
+    expect(pedidoDe(repo)).toMatchObject({ estado: 'en-curso', decididoPor: G });
+    expect(pedidoDe(repo).esperandoA).toBeUndefined();
+  });
+
+  it('si pregunta, el pedido sigue abierto y la consulta al dueño lleva sus palabras', async () => {
+    const repo = await mundoConPedidoEsperando();
+    const { d } = despertador(() => ({ preguntaAlDueno: { pregunta: 'Es de Selene y paga bien, ¿lo tomo?' } }));
+    expect(await correr(repo, d)).toBe(1);
+    expect(pedidoDe(repo)).toMatchObject({ estado: 'abierto', consultadoA: G });
+    expect(JSON.stringify(repo.mundos.get(mundoDe(UID))!.anexos)).toContain('Es de Selene y paga bien, ¿lo tomo?');
+  });
+
+  it('si no decide, o propone otra cosa, no cambia nada y sigue esperando', async () => {
+    const repo = await mundoConPedidoEsperando();
+    expect(await correr(repo, despertador(() => ({})).d)).toBe(0);
+    expect(await correr(repo, despertador(() => ({ accion: { funcion: 'transferir-todo', argumentos: {} } })).d)).toBe(0);
+    expect(await correr(repo, despertador(() => ({ accion: { funcion: 'aceptar-pedido', argumentos: { pedidoId: 'ped-otro' } } })).d)).toBe(0);
+    expect(pedidoDe(repo)).toMatchObject({ estado: 'abierto', esperandoA: G });
+  });
+
+  it('si el despertar falla, no tira, no cambia nada y devuelve el cupo', async () => {
+    const repo = await mundoConPedidoEsperando();
+    const cuota = new CuotaEnMemoria();
+    expect(await correr(repo, despertador(() => new Error('caído')).d, cuota)).toBe(0);
+    expect(pedidoDe(repo).esperandoA).toBe(G);
+  });
+
+  it('no despierta a nadie si no hay pedidos esperando', async () => {
+    const repo = await mundoConPedidoEsperando();
+    (repo.mundos.get(mundoDe(UID))!.guardado as NucleoGuardado).nucleo.mundo.pedidos!['ped-x'] = { ...pedidoDe(repo), esperandoA: undefined } as Pedido;
+    const { d, entradas } = despertador(() => ({}));
+    expect(await correr(repo, d)).toBe(0);
+    expect(entradas).toHaveLength(0);
+  });
+});

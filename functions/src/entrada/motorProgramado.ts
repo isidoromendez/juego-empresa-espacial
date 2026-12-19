@@ -10,6 +10,7 @@ import { baseDeDatos } from '../juego/adaptadores/firestore/baseDeDatos.js';
 import { NotificadorFcm } from '../juego/adaptadores/firestore/notificadorFcm.js';
 import { RegistroFirestore } from '../juego/adaptadores/firestore/registroFirestore.js';
 import { RepositorioConProveedor } from './repositorioConProveedor.js';
+import { despertadorDelProveedor } from './despertadorDelProveedor.js';
 import { RepositorioDePersonasFirestore } from '../personas/adaptadores/firestore/repositorioFirestore.js';
 import { RepositorioFirestore } from '../juego/adaptadores/firestore/repositorioFirestore.js';
 import { huellaSha256 } from '../juego/adaptadores/huella/sha256.js';
@@ -23,7 +24,19 @@ export const motorProgramado = onSchedule(
   async () => {
     const db = baseDeDatos();
     const ahora = relojDelSistema.ahora().getTime();
-    const r = await pasadaDelMotor(new RepositorioConProveedor(new RepositorioFirestore(db), new RepositorioDePersonasFirestore(db), () => relojDelSistema.ahora().getTime()), huellaSha256, ahora, undefined, undefined, { reloj: relojDelSistema, cuota: new CuotaFirestore(db), bandeja: new BandejaDeCasosFirestore(db, huellaSha256), modelo: new ModeloGemini(() => GEMINI_API_KEY.value()) });
+    const reloj = () => relojDelSistema.ahora().getTime();
+    const personas = new RepositorioDePersonasFirestore(db);
+    const modelo = new ModeloGemini(() => GEMINI_API_KEY.value());
+    const cuota = new CuotaFirestore(db);
+    const r = await pasadaDelMotor(
+      new RepositorioConProveedor(new RepositorioFirestore(db), personas, reloj),
+      huellaSha256,
+      ahora,
+      undefined,
+      undefined,
+      { reloj: relojDelSistema, cuota, bandeja: new BandejaDeCasosFirestore(db, huellaSha256), modelo },
+      { reloj: relojDelSistema, cuota, despertador: despertadorDelProveedor(personas, modelo, reloj) },
+    );
     console.log(JSON.stringify({ motorProgramado: r }));
     const avisos = await barridoDeAvisos({ registro: new RegistroFirestore(db), notificador: new NotificadorFcm(), bandeja: new BandejaFirestore(db) }, relojDelSistema.ahora().getTime());
     console.log(JSON.stringify({ barridoDeAvisos: avisos }));
