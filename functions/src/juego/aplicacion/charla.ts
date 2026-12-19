@@ -5,7 +5,7 @@
  * lleva con el dueño y qué recuerda lo sabe el proveedor; el motor valida lo que la persona propone.
  */
 import type { EntradaDeDespertar, Funcion } from '@light-delay/contrato';
-import { AUTORIDAD_DE_GASTO, EMPRESA_DEL_JUGADOR, type Nucleo } from '@light-delay/motor';
+import { AUTORIDAD_DE_GASTO, EMPRESA_DEL_JUGADOR, type HechosDelInforme, type Nucleo } from '@light-delay/motor';
 import { hechosDelMundo } from './contextoIA.js';
 
 export const FUNCION_GASTAR = 'gastar';
@@ -52,3 +52,18 @@ export function novedadesDeCharla(nucleo: Nucleo, personaId: string, mensajeDelJ
 }
 
 export const duenoDeCharla = EMPRESA_DEL_JUGADOR;
+
+export const INSTRUCCIONES_DE_INFORME = [
+  'Tu jefe o jefa te pidió un informe sobre un candidato que entrevistaste, en un juego de gestión de una empresa espacial. Escribilo en el campo "mensaje" (para: el id de tu jefe o jefa), en castellano rioplatense, en primera persona, en 2 a 4 frases.',
+  'Usá SOLO los datos de las novedades. En la ENTREVISTA figura lo que se vio del candidato, si hubo algo. Lo que notás y lo que te llama la atención depende de quién sos: contalo con tus palabras, como una impresión y no como un hecho, o decí que no notaste nada preocupante.',
+  'No inventes experiencia, empresas anteriores, títulos ni cifras. No nombres defectos ni rasgos que no estén en la entrevista. No hagas nada más que escribir el informe.',
+].join('\n');
+
+/** Lo que se le cuenta a la jefa de RRHH para su informe: el pedido del jefe y lo que se vio del candidato. Nunca rasgos ni defectos. */
+export function novedadesDeInforme(h: HechosDelInforme): EntradaDeDespertar['novedades'] {
+  return [
+    { origen: 'sistema', texto: `CANDIDATO: ${h.candidato}. Puesto: ${h.puesto}. Pide ${h.sueldoPedido} por mes.` },
+    { origen: 'sistema', texto: `ENTREVISTA: ${h.entrevista ?? 'nada especial'}` },
+    { origen: 'dueno', texto: `Contame qué te pareció ${h.candidato}.` },
+  ];
+}

@@ -531,3 +531,7 @@ Detalle y diagramas en [arquitectura-miembros-y-modelos.md](arquitectura-miembro
 - Lo que el dueño le deja dicho (`guardarCriterio`, `guardarCostumbre`, `guardarRecuerdo`) y el ajuste de la relación (`ajustarRelacion`, con tope por paso) lo valida y lo guarda el proveedor: solo si lo dijo el dueño, solo con las claves permitidas y con números válidos. El motor sigue validando el gasto.
 - Desaparecen el prompt de responder, su esquema y la validación de memoria que vivía en `propuestas.ts`. Si el proveedor no está, no hay cupo o falla, la persona no contesta: no hay respuesta armada.
 
+### Etapa 4e-2: el informe de RRHH lo escribe Marina despertada por el proveedor (19/12/2026)
+
+- Al pedir un informe, el juego despierta a la jefa de RRHH por el proveedor y le cuenta solo lo que se vio del candidato (puesto, sueldo pedido, entrevista): nunca rasgos ni defectos. Lo que escribe es el informe. Sin proveedor, sin cupo o si falla, sigue saliendo el informe de plantilla con los datos. Desaparecen el prompt, el esquema y el formato propios del informe.
+
