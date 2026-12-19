@@ -13,7 +13,7 @@ Separar **quién decide** de **sobre qué se decide**.
 Hoy los miembros del equipo viven pegados al motor del juego: Tomás decide con código escrito a mano para él (`gerencia.ts`), y su memoria, sus posturas y su historial están dentro del mismo documento del mundo. La propuesta de Isidoro es partir eso en dos piezas con un contrato entre ellas:
 
 - **Servicio de miembros:** donde viven los miembros, con su personalidad, su memoria, su historial y la manera en que deciden. No sabe nada de naves ni de empresas.
-- **Modelos:** donde vive la verdad de lo que se opera. Hay tres tipos: la **empresa**, los **activos** (como una nave, que pertenece a la empresa) y el **mundo** (el calendario, la física y los canales). Cada modelo guarda su estado y **expone funciones**.
+- **Modelos:** donde vive la verdad de lo que se opera. Hay tres tipos: la **empresa**, los **activos** (como una nave, que pertenece a la empresa) y el **entorno** (el calendario, la física y los canales). Cada modelo guarda su estado y **expone funciones**.
 
 ```mermaid
 flowchart LR
@@ -21,11 +21,11 @@ flowchart LR
   classDef modelo fill:#1168bd,stroke:#0b4884,color:#ffffff
   classDef miembros fill:#2e8b57,stroke:#1d5c39,color:#ffffff
 
-  h["<b>Hoy: todo en el motor</b> (packages/motor)<br/>mundo, agenda, física, pedidos, economía<br/>+ memoria, posturas, historial, lectura<br/>+ la decisión de Tomás escrita a mano"]:::hoy
+  h["<b>Hoy: todo en el motor</b> (packages/motor)<br/>agenda, física, pedidos, economía<br/>+ memoria, posturas, historial, lectura<br/>+ la decisión de Tomás escrita a mano"]:::hoy
 
   subgraph propuesto ["Propuesto: dos piezas con un contrato"]
     direction TB
-    m["<b>Modelos</b><br/>Mundo, Empresa, Activos<br/>guardan la verdad y exponen funciones"]:::modelo
+    m["<b>Modelos</b><br/>Entorno, Empresa, Activos<br/>guardan la verdad y exponen funciones"]:::modelo
     s["<b>Servicio de miembros</b><br/>quién decide y cómo<br/>personalidad, memoria, historial"]:::miembros
     m <-->|"despertar con contexto<br/>acción propuesta"| s
   end
@@ -33,7 +33,7 @@ flowchart LR
   h ==> propuesto
 ```
 
-**Por qué conviene (Planteado por Isidoro):** que sea mucho más escalable, mantenible y testeable; que sumar una capacidad sea publicar una función en un modelo y no escribir código nuevo para cada miembro (es la idea 14); y que el servicio de miembros, al no saber nada del espacio, pueda servir a otras verticales ([verticales.md](verticales.md)). Isidoro lo vio como una forma de trabajar novedosa: un sistema que no es solo programático, donde parte del comportamiento sale de personas con IA y el código pone los límites y la verdad del mundo.
+**Por qué conviene (Planteado por Isidoro):** que sea mucho más escalable, mantenible y testeable; que sumar una capacidad sea publicar una función en un modelo y no escribir código nuevo para cada miembro (es la idea 14); y que el servicio de miembros, al no saber nada del espacio, pueda servir a otras verticales ([verticales.md](verticales.md)). Isidoro lo vio como una forma de trabajar novedosa: un sistema que no es solo programático, donde parte del comportamiento sale de personas con IA y el código pone los límites y la verdad del entorno.
 
 **Qué no cambia:** "la IA propone, el motor dispone". Ahora el que dispone es el modelo: el miembro propone una función y el modelo la valida y la ejecuta.
 
@@ -48,8 +48,8 @@ flowchart TB
 
   jugador["<b>Jugador</b><br/>PWA en el celular"]:::persona
 
-  subgraph modelos ["Servicio de modelos: la verdad del mundo"]
-    mundo["<b>Modelo Mundo</b><br/>calendario y despertadores<br/>física y demora de la luz<br/>canales y mensajes en tránsito"]:::modelo
+  subgraph modelos ["Servicio de modelos: la verdad del entorno"]
+    mundo["<b>Modelo Entorno</b><br/>calendario y despertadores<br/>física y demora de la luz<br/>canales y mensajes en tránsito"]:::modelo
     empresa["<b>Modelo Empresa</b><br/>caja, sueldos, pedidos<br/>contratar, despedir, aceptar un pedido"]:::modelo
     activos["<b>Modelos de Activos</b><br/>naves y otros<br/>combustible, quemados, reparar"]:::modelo
     empresa -->|"posee"| activos
@@ -80,17 +80,17 @@ La PWA sigue leyendo Firestore en vivo y mandando comandos, como en [arquitectur
 
 | Cosa | Dueño | Nota |
 |---|---|---|
-| La hora del mundo, el calendario y los despertadores | Modelo Mundo | Un solo reloj. Hoy es `agenda.ts`. |
-| La física: distancias, Δt, trayectorias, efemérides | Modelo Mundo | Hoy `espacio.ts`, `trayectoria.ts`, `tiempo.ts`. |
-| Canales y mensajes en tránsito | Modelo Mundo | Hoy `comunicaciones.ts`. |
+| La hora del entorno, el calendario y los despertadores | Modelo Entorno | Un solo reloj. Hoy es `agenda.ts`. |
+| La física: distancias, Δt, trayectorias, efemérides | Modelo Entorno | Hoy `espacio.ts`, `trayectoria.ts`, `tiempo.ts`. |
+| Canales y mensajes en tránsito | Modelo Entorno | Hoy `comunicaciones.ts`. |
 | Caja, sueldos, pedidos, contratar, despedir, aceptar un pedido | Modelo Empresa | Hoy `economia.ts`, `pedidos.ts`, `contratacion.ts`. |
 | Naves: combustible, quemados, reparaciones | Modelos de Activos | Pertenecen a la empresa. Se enlaza con la [idea 16](ideas.md#16-fases-del-vuelo-con-física-real-combustible-ventana-quemados-y-crucero). |
 | Qué puesto ocupa un miembro y cuánto cobra | Modelo Empresa | Es lo que decía [decisiones.md](decisiones.md): el sueldo vive en las finanzas de la empresa. |
 | Ficha, personalidad, rasgos y defectos ocultos | Servicio de miembros | Lo oculto no sale de ahí. |
 | Memoria, historial, posturas, tope de IA por miembro | Servicio de miembros | Hoy `memoria.ts`, `posturas.ts`, `historial.ts`, `lectura.ts`. |
-| Las tres capas de decisión | Servicio de miembros | Planteado por Isidoro: viven de ese lado, no del lado del mundo. |
+| Las tres capas de decisión | Servicio de miembros | Planteado por Isidoro: viven de ese lado, no del lado del entorno. |
 
-> **Un cuidado con el nombre:** hoy "mundo" es el documento de cada jugador (`m-{uid}`, [arquitectura.md](arquitectura.md)). Acá "Modelo Mundo" es otra cosa: el reloj, la física y los canales. **(propuesta)** Llamar a este último "modelo del mundo" o "entorno" para no mezclarlos; queda como pregunta abierta (sección 14).
+> **Vocabulario, decidido por Isidoro (19/12/2026):** **mundo** es solo el documento de cada jugador (`m-{uid}`, [arquitectura.md](arquitectura.md)). **Entorno** es el modelo del reloj, la física, el calendario y los canales. Las dos palabras no se mezclan. (`nucleo.ts` es un archivo del código, no un concepto de diseño.)
 
 ## 3. Los modelos
 
@@ -101,7 +101,7 @@ flowchart LR
   classDef modelo fill:#1168bd,stroke:#0b4884,color:#ffffff
   classDef miembros fill:#2e8b57,stroke:#1d5c39,color:#ffffff
 
-  subgraph mundoM ["Modelo Mundo"]
+  subgraph mundoM ["Modelo Entorno"]
     cal["Calendario<br/>una sola agenda<br/>cada evento con dueño"]:::modelo
     fis["Física<br/>distancias, Δt<br/>trayectorias"]:::modelo
     can["Canales<br/>mensajes en tránsito"]:::modelo
@@ -178,16 +178,16 @@ flowchart TB
 
 ## 5. El contrato entre las dos piezas
 
-El mundo y el miembro hablan con un contrato simple. Planteado por Isidoro: el mundo le pide algo a un miembro, el miembro responde con sus tres capas y el mundo no sabe ni le importa cómo la resolvió.
+El entorno y el miembro hablan con un contrato simple. Planteado por Isidoro: el entorno le pide algo a un miembro, el miembro responde con sus tres capas y el entorno no sabe ni le importa cómo la resolvió.
 
 ```mermaid
 sequenceDiagram
   autonumber
-  participant M as Modelo (Mundo, Empresa o Activo)
+  participant M as Modelo (Entorno, Empresa o Activo)
   participant S as Servicio de miembros
   participant IA as Gemini
 
-  M->>S: despertar con miembro, hora del mundo, motivo, novedades y catálogo con estado
+  M->>S: despertar con miembro, hora del entorno, motivo, novedades y catálogo con estado
   Note over S: capa 1 - memoria y personalidad, sin IA
   alt la memoria no cubre el caso y hay duda real
     S->>IA: elegir una función del catálogo (capa 2, con tope por miembro)
@@ -203,29 +203,29 @@ sequenceDiagram
 
 | Sentido | Contenido |
 |---|---|
-| Del modelo al miembro: **despertar** | Quién es el miembro, la hora del mundo, por qué lo despiertan (llegó un mensaje, cambió algo de su área, sonó su despertador), las novedades y el **catálogo de funciones** de su puesto, cada una con su estado. |
+| Del modelo al miembro: **despertar** | Quién es el miembro, la hora del entorno, por qué lo despiertan (llegó un mensaje, cambió algo de su área, sonó su despertador), las novedades y el **catálogo de funciones** de su puesto, cada una con su estado. |
 | Del miembro al modelo: **acción propuesta** | Una de estas: llamar una función con sus datos, consultar al dueño (llega como decisión, con la prioridad que propone el miembro), agendarse un despertador, redactar un mensaje, o no hacer nada. |
 
 **(propuesta) Reglas del contrato:**
 
 - El miembro **solo ve lo que viene en el despertar**. No lee el estado del modelo por su cuenta.
-- **Todo cambio pasa por una función del modelo.** El miembro nunca escribe el mundo directamente.
+- **Todo cambio pasa por una función del modelo.** El miembro nunca escribe el estado de los modelos directamente.
 - El modelo valida contra el estado de **ahora**, no contra el de cuando despertó al miembro, y rechaza con un motivo si algo cambió.
 - Cada despertar lleva un identificador: si se repite, no se ejecuta dos veces (el trabajo programado corre cada 10 minutos y puede reintentar).
 - Cómo viaja (una API, un MCP, otra cosa) **no importa por ahora** (Isidoro). El catálogo se parece a lo que publica un MCP, y eso sería sano.
 
 ## 6. Un solo calendario, con dueños
 
-**Planteado por Isidoro:** el calendario pertenece al mundo, no a la empresa, y es una **sola agenda** con eventos de distintos dueños. Cada uno ve lo suyo y el modelo Mundo ve todo y puede actuar sobre la agenda completa. El jugador, si algún día hace falta mostrarle un calendario, vería solo lo suyo (por ejemplo, el pago de sueldos) y nunca los despertadores de los miembros. Hoy no hay pantalla de calendario.
+**Planteado por Isidoro:** el calendario pertenece al entorno, no a la empresa, y es una **sola agenda** con eventos de distintos dueños. Cada uno ve lo suyo y el modelo Entorno ve todo y puede actuar sobre la agenda completa. El jugador, si algún día hace falta mostrarle un calendario, vería solo lo suyo (por ejemplo, el pago de sueldos) y nunca los despertadores de los miembros. Hoy no hay pantalla de calendario.
 
 ```mermaid
 flowchart TB
   classDef modelo fill:#1168bd,stroke:#0b4884,color:#ffffff
   classDef miembros fill:#2e8b57,stroke:#1d5c39,color:#ffffff
 
-  reloj["<b>Reloj del mundo</b><br/>uno solo<br/>en las pruebas se adelanta"]:::modelo
+  reloj["<b>Reloj del entorno</b><br/>uno solo<br/>en las pruebas se adelanta"]:::modelo
 
-  subgraph cal ["Calendario del mundo: una sola línea de tiempo"]
+  subgraph cal ["Calendario del entorno: una sola línea de tiempo"]
     e1["Evento de empresa<br/>día de pago de sueldos"]:::modelo
     e2["Evento de activo<br/>llega la nave, termina el quemado"]:::modelo
     e3["Entrega de un mensaje<br/>a la hora que marca la luz"]:::modelo
@@ -235,8 +235,8 @@ flowchart TB
   reloj -->|"avanza"| cal
   e1 -->|"vence"| r1["La empresa aplica su regla"]
   e2 -->|"vence"| r2["El activo cambia de estado"]
-  e3 -->|"vence"| r3["El mundo entrega el mensaje<br/>y despierta al destinatario"]
-  e4 -->|"vence"| r4["El mundo despierta al miembro"]
+  e3 -->|"vence"| r3["El entorno entrega el mensaje<br/>y despierta al destinatario"]
+  e4 -->|"vence"| r4["El entorno despierta al miembro"]
   r3 --> serv["Servicio de miembros"]:::miembros
   r4 --> serv
   serv -.->|"agendarme: función del calendario"| e4
@@ -251,7 +251,7 @@ flowchart TB
 
 **Fuentes de despertar de un miembro.** Hay tres, y coinciden con el patrón que usan los agentes persistentes actuales:
 
-1. **Eventos del mundo:** llega un mensaje, cambia algo de su área.
+1. **Eventos del entorno:** llega un mensaje, cambia algo de su área.
 2. **Horarios que pone el juego:** **(propuesta)** unos despertadores base por puesto, para que un miembro no se quede sin arrancar nunca.
 3. **Horarios que se pone el propio miembro:** Isidoro lo pensó igual: el agente se agenda a sí mismo, pero el control de la agenda queda afuera.
 
@@ -313,7 +313,7 @@ Sumar un modelo nuevo (otra vertical) es publicar su catálogo, sin tocar el ser
 
 ## 8. Cómo decide un miembro: las tres capas
 
-**Planteado por Isidoro (corrigiendo a Claude):** las tres capas viven del lado de los miembros, no del mundo. El mundo pide y recibe una respuesta; para él las tres son lo mismo.
+**Planteado por Isidoro (corrigiendo a Claude):** las tres capas viven del lado de los miembros, no del entorno. El entorno pide y recibe una respuesta; para él las tres son lo mismo.
 
 ```mermaid
 flowchart TD
@@ -321,7 +321,7 @@ flowchart TD
   classDef modelo fill:#1168bd,stroke:#0b4884,color:#ffffff
   classDef persona fill:#08427b,stroke:#052e56,color:#ffffff
 
-  inicio["El mundo despierta al miembro<br/>con contexto y catálogo"]:::modelo --> c1
+  inicio["El entorno despierta al miembro<br/>con contexto y catálogo"]:::modelo --> c1
   c1{"<b>Capa 1</b>: ¿la memoria cubre el caso?<br/>criterios del dueño, posturas, personalidad"}
   c1 -->|"sí: barato, sin IA, siempre igual"| ok["Acción propuesta"]:::miembros
   c1 -->|"no"| q2{"¿Hay una función del catálogo que sirva<br/>y queda cupo de IA del miembro?"}
@@ -351,7 +351,7 @@ sequenceDiagram
   autonumber
   actor J as Jugador
   participant C as Canal (modelo)
-  participant W as Mundo (física y calendario)
+  participant W as Entorno (física y calendario)
   participant S as Servicio de miembros
 
   J->>C: enviar un mensaje a un miembro que está en Marte
@@ -370,10 +370,10 @@ sequenceDiagram
 
 Hay **dos demoras distintas**:
 
-- **La física:** la calcula el mundo con las posiciones de los planetas y no se discute.
+- **La física:** la calcula el entorno con las posiciones de los planetas y no se discute.
 - **La humana:** la decide el miembro según su personalidad y lo que esté haciendo, con su hábito de respuesta y sin IA.
 
-**(propuesta) "El mundo hace de cartero":** el miembro nunca ve el mensaje antes de que llegue, porque no existe para él hasta que el mundo se lo entrega. Así la ciencia dura queda protegida en un solo lugar y el servicio de miembros no tiene que autolimitarse. La alternativa, que el servicio de miembros lo sepa todo y se frene solo, es más simple pero un error ahí rompería la física del juego.
+**(propuesta) "El entorno hace de cartero":** el miembro nunca ve el mensaje antes de que llegue, porque no existe para él hasta que el entorno se lo entrega. Así la ciencia dura queda protegida en un solo lugar y el servicio de miembros no tiene que autolimitarse. La alternativa, que el servicio de miembros lo sepa todo y se frene solo, es más simple pero un error ahí rompería la física del juego.
 
 La PWA ya muestra TX, RX y ACK, así que **la migración no cambia lo que ve el jugador**.
 
@@ -381,7 +381,7 @@ La PWA ya muestra TX, RX y ACK, así que **la migración no cambia lo que ve el 
 
 **Planteado por Isidoro:** por ahora hacen falta dos clases de canal. Cada jugador habla en **privado con cada miembro**, y cada empresa tiene un **canal de la empresa donde están todos los miembros** (más el dueño). Nada más por ahora. **Confirmado por Isidoro:** esto anota la primera parte de la [idea 8](ideas.md#8-canales-de-comunicación-entre-los-miembros-del-equipo) como requisito de esta arquitectura. La segunda parte (canales entre miembros que los crean ellos, con o sin el dueño) queda como idea.
 
-Encaja sin forzar nada. **El canal es otro modelo del mundo**, de la misma forma que los demás: guarda los mensajes y expone la función "enviar mensaje". Un canal privado es un canal con dos participantes y el de la empresa es el mismo modelo con todos adentro.
+Encaja sin forzar nada. **El canal es otro modelo, como los demás**, de la misma forma que los demás: guarda los mensajes y expone la función "enviar mensaje". Un canal privado es un canal con dos participantes y el de la empresa es el mismo modelo con todos adentro.
 
 ```mermaid
 flowchart TB
@@ -416,9 +416,9 @@ flowchart TB
 
 En el canal de la empresa el dueño puede leer todo porque está adentro. La privacidad de los canales entre miembros **sin** el dueño sigue pendiente (idea 8).
 
-## 11. Cuando cambia el mundo
+## 11. Cuando cambia el entorno
 
-**Planteado por Isidoro:** si cambia el mundo, el que avisa es el mundo. El miembro no puede notar algo que no está viendo. Se avisa con lo mismo que ya existe: un evento que despierta al miembro con el contexto nuevo, sin un mecanismo aparte.
+**Planteado por Isidoro:** si cambia el entorno, el que avisa es el entorno. El miembro no puede notar algo que no está viendo. Se avisa con lo mismo que ya existe: un evento que despierta al miembro con el contexto nuevo, sin un mecanismo aparte.
 
 **Confirmado por Isidoro:** para no despertar a media empresa por cada cambio, cada miembro se **suscribe** a lo que le toca según su puesto. Las suscripciones son parte de su configuración (de su memoria).
 
@@ -436,15 +436,15 @@ Según el comentario de cabecera de cada módulo de `packages/motor/src`. Es sol
 
 | Hoy | Adónde iría | Qué es |
 |---|---|---|
-| `agenda.ts` | Modelo Mundo, calendario | Agenda de eventos y avance del mundo en el tiempo |
-| `espacio.ts`, `tiempo.ts`, `trayectoria.ts`, `lugares.ts` | Modelo Mundo, física | Posiciones, Δt, fecha del juego, viaje Tierra–Luna, lugares |
-| `comunicaciones.ts` | Modelo Mundo, canales | Mensajes con demora de señal |
+| `agenda.ts` | Modelo Entorno, calendario | Agenda de eventos y avance del tiempo del juego |
+| `espacio.ts`, `tiempo.ts`, `trayectoria.ts`, `lugares.ts` | Modelo Entorno, física | Posiciones, Δt, fecha del juego, viaje Tierra–Luna, lugares |
+| `comunicaciones.ts` | Modelo Entorno, canales | Mensajes con demora de señal |
 | `economia.ts`, `pedidos.ts`, `contratacion.ts`, `partida.ts`, `ecosistema.ts` | Modelo Empresa | Caja y sueldos, pedidos, avisos y candidatos, mundo inicial, empresas simuladas |
-| `rutas.ts`, `eventosDeViaje.ts` | Modelos de Activos y Mundo | Rutas de una nave, sucesos en pleno viaje |
+| `rutas.ts`, `eventosDeViaje.ts` | Modelos de Activos y Entorno | Rutas de una nave, sucesos en pleno viaje |
 | `decisiones.ts` | Modelo Empresa (la decisión que le llega al dueño) | Decisiones con plazo, costo y riesgo; es la capa 3 |
 | `operaciones.ts`, `gerencia.ts` | Servicio de miembros, capa 1; y la función "aceptar pedido" en la Empresa | Hoy el gerente decide con código escrito para él |
 | `memoria.ts`, `posturas.ts`, `historial.ts`, `resultados.ts`, `lectura.ts`, `errores.ts`, `casos.ts`, `personas.ts`, `propuestas.ts` | Servicio de miembros | Memoria, posturas, historial, lectura periódica, errores claros, casos no cubiertos, ficha |
-| `prioridades.ts` | Compartido | La prioridad de un aviso la propone el miembro y la aplica el mundo al avisar |
+| `prioridades.ts` | Compartido | La prioridad de un aviso la propone el miembro y la aplica el entorno al avisar |
 | `nucleo.ts`, `mundo.ts`, `proyecciones.ts` | Núcleo de cada mundo | Hoy `mundo.memorias` y `mundo.historiales` viven dentro del documento |
 
 ## 13. Qué se mantiene de lo aprobado
@@ -454,7 +454,7 @@ Los principios de [arquitectura.md](arquitectura.md), sección 3:
 | Principio | Cómo queda |
 |---|---|
 | La IA propone, el motor dispone | Se mantiene. Dispone el modelo: valida permisos, estado y límites. |
-| Servidor autoritativo | Se mantiene. Los modelos son la autoridad. El servicio de miembros nunca escribe el mundo. |
+| Servidor autoritativo | Se mantiene. Los modelos son la autoridad. El servicio de miembros nunca escribe el estado de los modelos. |
 | Si no se lee, no se gasta IA | Se mantiene y mejora: el miembro es reactivo y solo se lo despierta cuando algo le toca. |
 | Lo oculto se guarda aparte | Se mantiene. Personalidad y defectos viven en el servicio de miembros y no salen a la PWA. |
 | Motor puro y determinístico | Se mantiene en los modelos y en la capa 1. La capa 2 usa IA detrás de un puerto, como hoy. Con **un solo reloj** se siguen pudiendo simular semanas rápido. |
@@ -477,8 +477,8 @@ Los principios de [arquitectura.md](arquitectura.md), sección 3:
 **Preguntas para Isidoro:**
 
 - ~~¿"Servicio" quiere decir ya un despliegue aparte o primero módulos separados en el mismo repo?~~ **Decidido por Isidoro (19/12/2026):** dos módulos separados en el mismo repo, con el contrato como única frontera. Si se despliegan por separado se decide después (etapa 6 de la sección 15).
-- ¿Los canales son parte del modelo Mundo o un modelo propio?
-- ¿Cómo se llama el modelo Mundo para no confundirlo con el mundo de cada jugador?
+- ¿Los canales son parte del modelo Entorno o un modelo propio?
+- ~~¿Cómo se llama el modelo para no confundirlo con el mundo de cada jugador?~~ **Decidido por Isidoro (19/12/2026):** Entorno.
 - ¿Qué parte de la ficha vive en el servicio de miembros y qué parte es de la empresa (puesto, sueldo, ubicación)?
 - ¿Puede la IA de la capa 2 encadenar varias funciones en un despertar, o elige una por vez?
 - La exploración del "proveedor de miembros" para otras verticales (recordatorio puesto para el 25/12/2026): ¿se funde con la idea 14 o es una idea nueva?
