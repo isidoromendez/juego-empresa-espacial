@@ -124,4 +124,21 @@ describe.skipIf(!HAY_CLAVE)('prompts contra Gemini real', () => {
     expect(modelo.llamadas.filter((l) => l.error)).toEqual([]);
     expect(aplicadas).toBe(1);
   });
+
+  it('gerente despierto: escribe su parte con sus palabras y pide cuándo volver', async () => {
+    const modelo = new ModeloGrabado();
+    const repo = new RepositorioEnMemoria();
+    await correr(repo, { tipo: 'crearPartida', nombreEmpresa: 'X', rubro: 'y', induccion: false }, undefined);
+    const guardado = repo.mundos.get(mundoDe(UID))!.guardado as NucleoGuardado;
+    const p = guardado.nucleo.mundo.personas[G]!;
+    (guardado.nucleo.mundo as { despertadores?: unknown }).despertadores = { [G]: { empresaId: 'e-jugador', desdeMs: T0 - 24 * 3_600_000, hastaMs: T0 } };
+    const personas = new RepositorioDePersonasEnMemoria();
+    await personas.guardar(mundoDe(UID), { personaId: G, nombre: p.nombre, estado: 'activa', creadaEnMs: T0, rasgos: p.rasgos, defectos: p.defectos, relaciones: p.relaciones, memoria: memoriaVacia(G), historial: historialVacio(G) });
+    const ahora = T0 + 1000;
+    const aplicadas = await despertarGerentes({ reloj: { ahora: () => new Date(ahora) }, cuota: new CuotaEnMemoria(), despertador: despertadorDelProveedor(personas, modelo, () => ahora) }, repo, huellaSha256, mundoDe(UID), ahora);
+    console.log(modelo.informe());
+    expect(modelo.llamadas.filter((l) => l.error)).toEqual([]);
+    expect(aplicadas).toBe(1);
+    console.log('PARTE:', JSON.stringify(repo.mundos.get(mundoDe(UID))!.anexos));
+  });
 });

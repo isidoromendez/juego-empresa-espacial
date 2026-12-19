@@ -16,8 +16,7 @@
  */
 import { verificarAceptacion } from './errores.js';
 import { type Manejador, type NuevoEvento, type Salida, agendar } from './agenda.js';
-import { PARTE_POR_DEFECTO_HORAS, REVISION_DE_NAVE_MS, costumbresDe, esGerenteDeOperaciones, gerenteDe } from './gerencia.js';
-import { memoriaDe } from '@light-delay/personas';
+import { PARTE_POR_DEFECTO_HORAS, REVISION_DE_NAVE_MS, esGerenteDeOperaciones, gerenteDe } from './gerencia.js';
 import type { DatosMundo, Nucleo, Pedido, Persona } from './nucleo.js';
 import { DECISION_DE_NAVE, REGRESO_DE_NAVE, REGRESO_MS, REVISION_DE_PEDIDO, PedidoInvalido, aceptarPedido, origenDe, pedidosDe } from './pedidos.js';
 import { sitioDeActivo } from './rutas.js';
@@ -197,45 +196,83 @@ export function aplicarDecisionDeNave(nucleo: Nucleo, activoId: string, personaI
   return { nucleo: vuelve, aplicada: true, salidas: [{ tipo: 'resolvio-un-miembro', datos: { empresaId: nave.empresaId, ...quien(gerente), que: 'mando-de-vuelta-la-nave', activoId, prioridad: 'informativo' } }] };
 }
 
-/** El gerente manda su parte: qué entregó, qué cobró y cómo está lo pendiente desde el parte anterior. */
+/** El gerente manda su parte: se lo despierta a la hora y él escribe qué entregó, qué cobró y cómo está lo pendiente, y cuándo quiere volver a mandarlo. */
 export const PARTE_DEL_MIEMBRO = 'parte-del-miembro';
 
 /**
- * Agenda el primer parte de la empresa si tiene gerente, todavía no hay uno agendado y su costumbre no es no mandar.
- * (Lo llama `asegurarAgenda`, así que es idempotente.)
+ * Agenda el primer parte de la empresa si tiene gerente, todavía no hay uno agendado ni esperando, y es la primera vez.
+ * Sin que la persona haya pedido otra cosa, es uno por día (el valor de partida; la persona lo cambia al pedir cuándo
+ * volver). (Lo llama `asegurarAgenda`, así que es idempotente.)
  */
 export function eventoDeParteInicial(nucleo: Nucleo, empresaId: string): NuevoEvento | null {
   const g = gerenteDe(nucleo.mundo, empresaId);
   if (!g || nucleo.mundo.fase === 'induccion') return null;
+  if (nucleo.mundo.despertadores?.[g.id]) return null; // ya le llegó la hora: falta que lo escriba
   if (nucleo.agenda.some((x) => x.tipo === PARTE_DEL_MIEMBRO && (x.datos as { empresaId?: string } | undefined)?.empresaId === empresaId)) return null;
-  const cada = costumbresDe(memoriaDe(nucleo.mundo, g.id), nucleo.avanzadoHasta).parteCadaHoras ?? PARTE_POR_DEFECTO_HORAS;
-  if (cada === 0) return null;
-  return { en: nucleo.avanzadoHasta + cada * HORA, tipo: PARTE_DEL_MIEMBRO, datos: { empresaId, personaId: g.id, desdeMs: nucleo.avanzadoHasta } };
+  return { en: nucleo.avanzadoHasta + PARTE_POR_DEFECTO_HORAS * HORA, tipo: PARTE_DEL_MIEMBRO, datos: { empresaId, personaId: g.id, desdeMs: nucleo.avanzadoHasta } };
 }
 
+/** A la hora del parte el motor no escribe nada: deja anotado que el miembro tiene que ser despertado. */
 export const manejadorParteDelMiembro: Manejador<DatosMundo> = ({ mundo, evento, azar }) => {
   const { empresaId, personaId, desdeMs } = evento.datos as { empresaId: string; personaId: string; desdeMs: number };
   const g = mundo.personas[personaId];
   if (!g || g.empresaId !== empresaId || !esGerenteDeOperaciones(g) || !mundo.empresas[empresaId]) return { mundo, azar }; // si cambió el gerente, `asegurarAgenda` agenda el del nuevo
-  const costumbres = costumbresDe(memoriaDe(mundo, g.id), evento.en);
-  const cada = costumbres.parteCadaHoras ?? PARTE_POR_DEFECTO_HORAS;
-  const largo = costumbres.largoDelParte ?? 'normal';
-  const pedidos = Object.values(pedidosDe(mundo)).filter((p) => p.empresaId === empresaId);
-  const entregados = pedidos.filter((p) => p.estado === 'entregado' && (p.llegadaMs ?? 0) > desdeMs && (p.llegadaMs ?? 0) <= evento.en);
-  const datos = {
-    empresaId,
-    ...quien(g),
-    desdeMs,
-    hastaMs: evento.en,
-    entregados: entregados.length,
-    cobrado: entregados.reduce((t, p) => t + p.pago, 0),
-    enCurso: pedidos.filter((p) => p.estado === 'en-curso').length,
-    abiertos: pedidos.filter((p) => p.estado === 'abierto' && p.venceMs > evento.en).length,
-    esperandoEnLaLuna: Object.values(mundo.activos).filter((a) => a.empresaId === empresaId && a.estado === 'en-luna').length,
-    largo,
-    ...(largo === 'completo' ? { detalleEnCurso: pedidos.filter((p) => p.estado === 'en-curso').slice(0, 5).map((p) => `${p.carga} de ${p.cliente}`) } : {}),
-    prioridad: 'informativo',
-  };
-  const nuevos: NuevoEvento[] = cada > 0 ? [{ en: evento.en + cada * HORA, tipo: PARTE_DEL_MIEMBRO, datos: { empresaId, personaId, desdeMs: evento.en } }] : [];
-  return { mundo, azar, nuevos, salidas: [{ tipo: 'parte-de-miembro', datos }] };
+  return { mundo: { ...mundo, despertadores: { ...(mundo.despertadores ?? {}), [personaId]: { empresaId, desdeMs, hastaMs: evento.en } } }, azar };
 };
+
+export interface DespertadorDeMiembro {
+  readonly personaId: string;
+  readonly empresaId: string;
+  readonly desdeMs: number;
+  readonly hastaMs: number;
+}
+
+/** Los miembros a los que les llegó la hora de mandar su parte y todavía no lo escribieron. */
+export function despertadoresPendientes(nucleo: Nucleo): readonly DespertadorDeMiembro[] {
+  return Object.entries(nucleo.mundo.despertadores ?? {})
+    .filter(([id, d]) => nucleo.mundo.personas[id]?.empresaId === d.empresaId)
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([personaId, d]) => ({ personaId, ...d }));
+}
+
+/** Lo que pasó en la empresa en el período, en hechos, para que el miembro escriba su parte con sus palabras. */
+export function hechosParaElParte(nucleo: Nucleo, empresaId: string, desdeMs: number, hastaMs: number): string {
+  const pedidos = Object.values(pedidosDe(nucleo.mundo)).filter((p) => p.empresaId === empresaId);
+  const entregados = pedidos.filter((p) => p.estado === 'entregado' && (p.llegadaMs ?? 0) > desdeMs && (p.llegadaMs ?? 0) <= hastaMs);
+  const enCurso = pedidos.filter((p) => p.estado === 'en-curso');
+  const abiertos = pedidos.filter((p) => p.estado === 'abierto' && p.venceMs > hastaMs).length;
+  const enLaLuna = Object.values(nucleo.mundo.activos).filter((a) => a.empresaId === empresaId && a.estado === 'en-luna').length;
+  const cobrado = entregados.reduce((t, p) => t + p.pago, 0);
+  return [
+    `Desde el último parte: ${entregados.length} pedidos entregados y ${cobrado} créditos cobrados.`,
+    `Ahora hay ${enCurso.length} pedidos en viaje${enCurso.length ? ` (${enCurso.slice(0, 5).map((p) => `${p.carga} de ${p.cliente}`).join('; ')})` : ''}, ${abiertos} pedidos abiertos por decidir y ${enLaLuna} naves esperando en la Luna.`,
+  ].join(' ');
+}
+
+export interface ParteEscrito {
+  /** El parte, con las palabras del miembro. */
+  readonly texto?: string;
+  /** Cuándo pide que lo vuelvan a despertar (ms). */
+  readonly proximoEnMs?: number;
+}
+
+/**
+ * Aplica el parte que escribió el miembro despertado: lo manda como novedad informativa y agenda el próximo parte para
+ * cuando él pidió. Si no pidió fecha, `asegurarAgenda` vuelve a agendar el de partida (uno por día).
+ */
+export function aplicarParteDelMiembro(nucleo: Nucleo, personaId: string, parte: ParteEscrito, ahoraMs: number): ResultadoDeDecision {
+  const pendiente = nucleo.mundo.despertadores?.[personaId];
+  const persona = nucleo.mundo.personas[personaId];
+  if (!pendiente || !persona || persona.empresaId !== pendiente.empresaId) return { nucleo, salidas: [], aplicada: false, motivo: 'Ese miembro no tenía un parte pendiente.' };
+  if (!parte.texto && parte.proximoEnMs === undefined) return { nucleo, salidas: [], aplicada: false, motivo: 'No escribió el parte ni pidió cuándo volver.' };
+  const { [personaId]: _hecho, ...resto } = nucleo.mundo.despertadores ?? {};
+  void _hecho;
+  const mundo: DatosMundo = { ...nucleo.mundo, despertadores: resto };
+  const conEstado: Nucleo = { ...nucleo, mundo };
+  const proximo = parte.proximoEnMs !== undefined && parte.proximoEnMs > ahoraMs ? [{ en: parte.proximoEnMs, tipo: PARTE_DEL_MIEMBRO, datos: { empresaId: pendiente.empresaId, personaId, desdeMs: ahoraMs } }] : [];
+  return {
+    nucleo: proximo.length ? agendar(conEstado, proximo) : conEstado,
+    aplicada: true,
+    salidas: parte.texto ? [{ tipo: 'parte-de-miembro', datos: { empresaId: pendiente.empresaId, ...quien(persona), desdeMs: pendiente.desdeMs, hastaMs: pendiente.hastaMs, texto: parte.texto, prioridad: 'informativo' } }] : [],
+  };
+}

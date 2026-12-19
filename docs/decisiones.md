@@ -496,3 +496,9 @@ Detalle y diagramas en [arquitectura-miembros-y-modelos.md](arquitectura-miembro
 
 - Misma forma que los pedidos (aprobada por Isidoro el 19/12): al terminar de descargar, el motor deja la nave `esperandoA` el gerente y lo vuelve a despertar cada 6 h; la persona elige `esperar-carga`, `mandar-de-vuelta` o pregunta al dueño, y el motor valida y aplica. Sin regla de respaldo.
 - Desaparecen `pacienciaConLaNaveMs`, `deberiaConsultar` y `disposicionAResolverSolo`. Queda para la 4c el parte periódico (costumbre `parteCadaHoras`), que pasa a ser un despertador propio de la persona.
+
+### Etapa 4c: el parte lo escribe la persona despertada (19/12/2026)
+
+- Isidoro dijo "dale" (19/12). A la hora del parte el motor ya no arma nada: deja a la persona pendiente (`despertadores` en el mundo) y la pasada de segundo plano la despierta con el motivo `despertador`, con los hechos del período (entregas, cobrado, lo que está en viaje, lo abierto y las naves en la Luna). Lo que escribe sale tal cual como parte informativo, con sus palabras (no hay más textos armados por largo).
+- La persona pide cuándo quiere volver con `pideDespertarEnMs`, y el motor lo valida (que sea futuro) y lo agenda. Si no pide fecha, vuelve el valor de partida: un parte por día. Si no escribe nada, queda pendiente y se reintenta en la pasada siguiente.
+- Ya no se lee `parteCadaHoras` ni `largoDelParte`: quedan en la memoria de la persona para que ella los lea y los tenga en cuenta.
