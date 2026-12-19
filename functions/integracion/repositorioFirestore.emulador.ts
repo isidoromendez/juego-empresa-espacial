@@ -6,9 +6,9 @@ import { VERSION_API, mundoDe, nuevaIdempotencia } from '@light-delay/modelo';
 import { initializeApp } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { ejecutarComando } from '../src/aplicacion/ejecutarComando.js';
-import { huellaSha256 } from '../src/adaptadores/huella/sha256.js';
-import { RepositorioFirestore } from '../src/adaptadores/firestore/repositorioFirestore.js';
+import { ejecutarComando } from '../src/juego/aplicacion/ejecutarComando.js';
+import { huellaSha256 } from '../src/juego/adaptadores/huella/sha256.js';
+import { RepositorioFirestore } from '../src/juego/adaptadores/firestore/repositorioFirestore.js';
 
 const reloj = { ahora: () => new Date('2026-12-12T22:00:00.000Z') };
 const pedido = (n: number) => ({

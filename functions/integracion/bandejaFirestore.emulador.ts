@@ -6,9 +6,9 @@ import { mundoDe } from '@light-delay/modelo';
 import { initializeApp } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { BandejaFirestore, VIGENCIA_DE_UN_RECLAMO_MS } from '../src/adaptadores/firestore/bandejaFirestore.js';
-import { RegistroFirestore } from '../src/adaptadores/firestore/registroFirestore.js';
-import { despacharCola } from '../src/aplicacion/avisos.js';
+import { BandejaFirestore, VIGENCIA_DE_UN_RECLAMO_MS } from '../src/juego/adaptadores/firestore/bandejaFirestore.js';
+import { RegistroFirestore } from '../src/juego/adaptadores/firestore/registroFirestore.js';
+import { despacharCola } from '../src/juego/aplicacion/avisos.js';
 
 const T = Date.parse('2026-12-16T18:00:00Z'); // 15:00 en Buenos Aires
 const item = (tipo: string, avisarDesdeMs: number, datos: Record<string, unknown> | null = null) => ({ tipo, enMs: T, datos, estado: 'pendiente', intentos: 0, creadoEn: T, despachado: false, avisarDesdeMs });

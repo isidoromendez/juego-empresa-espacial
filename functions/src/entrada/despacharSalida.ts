@@ -1,10 +1,10 @@
 import { onDocumentCreated } from 'firebase-functions/v2/firestore';
-import { BandejaFirestore } from '../adaptadores/firestore/bandejaFirestore.js';
-import { NotificadorFcm } from '../adaptadores/firestore/notificadorFcm.js';
-import { baseDeDatos } from '../adaptadores/firestore/baseDeDatos.js';
-import { RegistroFirestore } from '../adaptadores/firestore/registroFirestore.js';
-import { relojDelSistema } from '../adaptadores/reloj/relojDelSistema.js';
-import { despacharCola } from '../aplicacion/avisos.js';
+import { BandejaFirestore } from '../juego/adaptadores/firestore/bandejaFirestore.js';
+import { NotificadorFcm } from '../juego/adaptadores/firestore/notificadorFcm.js';
+import { baseDeDatos } from '../juego/adaptadores/firestore/baseDeDatos.js';
+import { RegistroFirestore } from '../juego/adaptadores/firestore/registroFirestore.js';
+import { relojDelSistema } from '../juego/adaptadores/reloj/relojDelSistema.js';
+import { despacharCola } from '../juego/aplicacion/avisos.js';
 
 /**
  * Cada ítem nuevo de la bandeja de salida de un mundo: se procesa la cola de ese mundo. Si corresponde sale una

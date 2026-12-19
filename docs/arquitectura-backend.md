@@ -20,7 +20,7 @@ flowchart TB
     QI["colaIA<br/>onTaskDispatched"]
     DS["despacharSalida<br/>onDocumentCreated"]
   end
-  subgraph App["Aplicación (functions/src/aplicacion)"]
+  subgraph App["Aplicación (functions/src/juego/aplicacion)"]
     EC["ejecutarComando"]
     AM["avanzarMundo"]
     RD["redactar<br/>(responder, evento, parte, informe, resumen, memoria)"]
@@ -33,7 +33,7 @@ flowchart TB
     RR["rrhh"] --- OP["operaciones"] --- CO["comms"] --- DE["decisiones"]
     ECS["ecosistema"] --- IN["induccion"] --- PR["proyecciones"]
   end
-  subgraph Puertos["Puertos y adaptadores (functions/src/adaptadores)"]
+  subgraph Puertos["Puertos y adaptadores (functions/src/juego/adaptadores)"]
     REPO["RepositorioMundo<br/>Firestore"]
     MIA["ModeloIA<br/>Genkit + Gemini"]
     PUSH["Mensajeria<br/>FCM"]
@@ -312,7 +312,7 @@ El adaptador real usa Genkit con el plugin de la API de Gemini; el modelo sale d
 ## 10. Avisos push
 
 - El motor emite `avisar` con categoría y plantilla; nunca texto libre de la IA.
-- La política vive en `functions/src/aplicacion/avisos.ts` (`despacharCola`, `avisoDeLote`): cada ítem avisable de la bandeja de salida (`despachado: false`) espera en una **cola por mundo**; al entrar algo nuevo y en cada barrido de `motorProgramado` (cada 10 minutos, mundos con `avisosEnCola`) se toma todo lo pendiente y se manda **una sola notificación** ("3 novedades en tu empresa") si corresponde. Se descarta lo que la persona ya vio (abrió la app después) y lo que es solo historia. Un mensaje con demora de señal se avisa al llegar (`avisarDesdeMs`).
+- La política vive en `functions/src/juego/aplicacion/avisos.ts` (`despacharCola`, `avisoDeLote`): cada ítem avisable de la bandeja de salida (`despachado: false`) espera en una **cola por mundo**; al entrar algo nuevo y en cada barrido de `motorProgramado` (cada 10 minutos, mundos con `avisosEnCola`) se toma todo lo pendiente y se manda **una sola notificación** ("3 novedades en tu empresa") si corresponde. Se descarta lo que la persona ya vio (abrió la app después) y lo que es solo historia. Un mensaje con demora de señal se avisa al llegar (`avisarDesdeMs`).
 - Tope diario (5 para empezar; el primer diseño decía 4), intervalo mínimo de 15 minutos entre notificaciones y horario de silencio según la zona horaria del jugador. Lo que no sale por silencio, tope o intervalo **queda en la cola** y sale en la primera oportunidad. Lo urgente **no** rompe el silencio (ausencia sin castigo fuerte).
 - El reclamo de los ítems es transaccional (`estado: 'reclamado'`): dos disparos a la vez no mandan el mismo aviso dos veces; un reclamo abandonado más de 5 minutos se reintenta.
 - **(propuesta de diseño)** el motor evita que una decisión venza durante la noche del jugador: estira el plazo hasta la mañana.

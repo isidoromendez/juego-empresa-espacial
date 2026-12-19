@@ -1,14 +1,14 @@
 import { defineSecret } from 'firebase-functions/params';
 import { HttpsError, onCall } from 'firebase-functions/v2/https';
-import { ModeloGemini } from '../adaptadores/genkit/modeloGemini.js';
-import { ErrorDeComando, ejecutarComando } from '../aplicacion/ejecutarComando.js';
-import { baseDeDatos } from '../adaptadores/firestore/baseDeDatos.js';
-import { CuotaFirestore } from '../adaptadores/firestore/cuotaFirestore.js';
-import { NotificadorFcm } from '../adaptadores/firestore/notificadorFcm.js';
-import { RegistroFirestore } from '../adaptadores/firestore/registroFirestore.js';
-import { RepositorioFirestore } from '../adaptadores/firestore/repositorioFirestore.js';
-import { huellaSha256 } from '../adaptadores/huella/sha256.js';
-import { relojDelSistema } from '../adaptadores/reloj/relojDelSistema.js';
+import { ModeloGemini } from '../juego/adaptadores/genkit/modeloGemini.js';
+import { ErrorDeComando, ejecutarComando } from '../juego/aplicacion/ejecutarComando.js';
+import { baseDeDatos } from '../juego/adaptadores/firestore/baseDeDatos.js';
+import { CuotaFirestore } from '../juego/adaptadores/firestore/cuotaFirestore.js';
+import { NotificadorFcm } from '../juego/adaptadores/firestore/notificadorFcm.js';
+import { RegistroFirestore } from '../juego/adaptadores/firestore/registroFirestore.js';
+import { RepositorioFirestore } from '../juego/adaptadores/firestore/repositorioFirestore.js';
+import { huellaSha256 } from '../juego/adaptadores/huella/sha256.js';
+import { relojDelSistema } from '../juego/adaptadores/reloj/relojDelSistema.js';
 
 const GEMINI_API_KEY = defineSecret('GEMINI_API_KEY');
 
