@@ -3,5 +3,5 @@
   "compilerOptions": { "outDir": "dist", "rootDir": "src" },
   "include": ["src"],
   "exclude": ["src/**/*.test.ts", "src/pruebas.ts"],
-  "references": [{ "path": "../contrato" }]
+  "references": [{ "path": "../comun" }, { "path": "../contrato" }, { "path": "../personas" }]
 }

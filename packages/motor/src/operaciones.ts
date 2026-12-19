@@ -17,10 +17,10 @@
 import { verificarAceptacion } from './errores.js';
 import { type Manejador, type NuevoEvento, type Salida } from './agenda.js';
 import { PARTE_POR_DEFECTO_HORAS, REVISION_DE_NAVE_MS, costumbresDe, criteriosDe, criteriosParaPedido, decidirSobrePedido, deberiaConsultar, esGerenteDeOperaciones, gerenteDe, pacienciaConLaNaveMs } from './gerencia.js';
-import { memoriaDe } from './memoria.js';
+import { memoriaDe } from '@light-delay/personas';
 import type { DatosMundo, Nucleo, Pedido, Persona } from './nucleo.js';
 import { DECISION_DE_NAVE, REGRESO_DE_NAVE, REGRESO_MS, REVISION_DE_PEDIDO, PedidoInvalido, iniciarViaje, origenDe, pedidosDe } from './pedidos.js';
-import { RELACION_INICIAL } from './personas.js';
+import { RELACION_INICIAL } from '@light-delay/personas';
 import { sitioDeActivo } from './rutas.js';
 
 const HORA = 3_600_000;

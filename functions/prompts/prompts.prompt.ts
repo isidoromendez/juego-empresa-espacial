@@ -4,7 +4,8 @@
  * Para agregar un caso: otro `it` acá, armado con el mismo código de la app (no copies prompts a mano).
  */
 import { VERSION_API, mundoDe, nuevaIdempotencia } from '@light-delay/modelo';
-import { type NucleoGuardado, anotarHecho, historialDe, memoriaDe } from '@light-delay/motor';
+import { type NucleoGuardado } from '@light-delay/motor';
+import { anotarHecho, historialDe, memoriaDe } from '@light-delay/personas';
 import { describe, expect, it } from 'vitest';
 import { huellaSha256 } from '../src/adaptadores/huella/sha256.js';
 import { CuotaEnMemoria } from '../src/adaptadores/memoria/cuotaEnMemoria.js';

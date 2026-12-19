@@ -5,11 +5,11 @@
  * Los números (cuántos, cuándo, cuánto piden) son propuestas.
  */
 import { type Manejador, type NuevoEvento, agendar } from './agenda.js';
-import { type EstadoAzar, enteroEntre, siguiente } from './azar.js';
+import { type EstadoAzar, enteroEntre, siguiente } from '@light-delay/comun';
 import { type Movimiento, PARAMETROS_ECONOMIA } from './economia.js';
 import type { Ubicacion } from './espacio.js';
 import type { Aviso, DatosMundo, Nucleo, Persona } from './nucleo.js';
-import { RELACION_INICIAL, ajustarRelacion, generarDefectos, generarRasgos } from './personas.js';
+import { RELACION_INICIAL, ajustarRelacion, generarDefectos, generarRasgos } from '@light-delay/personas';
 
 export const CANDIDATURA = 'candidatura';
 

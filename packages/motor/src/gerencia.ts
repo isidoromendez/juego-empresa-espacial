@@ -6,11 +6,11 @@
  * Funciones puras. El azar entra por parámetro: dos gerentes iguales pueden dudar distinto, pero con la misma
  * semilla el mundo se repite igual.
  */
-import { type EstadoAzar, enteroEntre } from './azar.js';
-import { type DatoDeMemoria, type MemoriaDeMiembro, porPrecedencia, vigentes } from './memoria.js';
+import { type EstadoAzar, enteroEntre } from '@light-delay/comun';
+import { type DatoDeMemoria, type MemoriaDeMiembro, porPrecedencia, vigentes } from '@light-delay/personas';
 import type { DatosMundo, Persona } from './nucleo.js';
-import { RELACION_INICIAL, type Relacion } from './personas.js';
-import { type Contexto, efectosDePosturas } from './posturas.js';
+import { RELACION_INICIAL, type Relacion } from '@light-delay/personas';
+import { type Contexto, efectosDePosturas } from '@light-delay/personas';
 
 const MIN = 60_000;
 const HORA = 60 * MIN;

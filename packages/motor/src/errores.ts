@@ -12,7 +12,7 @@
  * Funciones puras.
  */
 import { type Criterios, criteriosDe } from './gerencia.js';
-import { memoriaDe } from './memoria.js';
+import { memoriaDe } from '@light-delay/personas';
 import type { DatosMundo, Pedido } from './nucleo.js';
 
 import { registrarHecho } from './resultados.js';

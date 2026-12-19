@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { elegirDiaDePagoSueldos } from './economia.js';
 import { crearNucleoVacio, nuevaEmpresa, type Nucleo, type Persona } from './nucleo.js';
-import { RELACION_INICIAL, ajustarRelacion } from './personas.js';
+import { RELACION_INICIAL, ajustarRelacion } from '@light-delay/personas';
 import { proyectar } from './proyecciones.js';
 import { planificarViajeALaLuna } from './trayectoria.js';
 

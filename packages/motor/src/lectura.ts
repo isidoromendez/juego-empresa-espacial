@@ -10,12 +10,12 @@
  */
 import { MAX_PROPUESTAS_POR_LECTURA, MAX_LECTURAS_POR_MUNDO_Y_PASADA } from '@light-delay/contrato';
 export { MAX_PROPUESTAS_POR_LECTURA, MAX_LECTURAS_POR_MUNDO_Y_PASADA };
-import { type CasoNoCubierto, casoValido } from './casos.js';
-import { agregarDato, conMemoria, MemoriaInvalida, memoriaDe, estaVigente } from './memoria.js';
-import { cerrarLectura, conHistorial, hechosSinLeer, historialDe, lecturaDebida } from './historial.js';
+import { type CasoNoCubierto, casoValido } from '@light-delay/personas';
+import { agregarDato, conMemoria, MemoriaInvalida, memoriaDe, estaVigente } from '@light-delay/personas';
+import { cerrarLectura, conHistorial, hechosSinLeer, historialDe, lecturaDebida } from '@light-delay/personas';
 import { gerenteDe } from './gerencia.js';
 import type { Nucleo } from './nucleo.js';
-import { MAX_POSTURAS_POR_MIEMBRO, datoDePostura } from './posturas.js';
+import { MAX_POSTURAS_POR_MIEMBRO, datoDePostura } from '@light-delay/personas';
 import { aplicarPropuestas, type Propuesta, type Rechazo } from './propuestas.js';
 
 const MS_POR_DIA = 86_400_000;

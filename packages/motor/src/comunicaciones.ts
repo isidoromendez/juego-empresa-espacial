@@ -5,10 +5,10 @@
  * sin IA (la IA llega en la etapa 4), qué contesta la persona y cuándo le llega la
  * respuesta al jugador. El texto de la respuesta queda oculto hasta ese instante.
  */
-import { enteroEntre } from './azar.js';
+import { enteroEntre } from '@light-delay/comun';
 import { demoraSenialSegundos, type Ubicacion } from './espacio.js';
 import type { Nucleo, Persona } from './nucleo.js';
-import type { Rasgos } from './personas.js';
+import type { Rasgos } from '@light-delay/personas';
 
 export const UBICACION_DEL_JUGADOR: Ubicacion = { tipo: 'tierra', latitudGrados: -34.6, longitudGrados: -58.4 };
 

@@ -11,7 +11,7 @@ import { type Ecosistema, ecosistemaPorDefecto } from './ecosistema.js';
 import { BASE_SELENE, PUERTO_ESPACIAL } from './lugares.js';
 import { asegurarAgenda } from './mundo.js';
 import { type DatosMundo, type Empresa, type Nucleo, type Persona, RRHH_DEL_JUGADOR, crearNucleoVacio, nuevaEmpresa } from './nucleo.js';
-import { RELACION_INICIAL, generarDefectos, generarRasgos, siguienteMatricula } from './personas.js';
+import { RELACION_INICIAL, generarDefectos, generarRasgos, siguienteMatricula } from '@light-delay/personas';
 
 export interface ParametrosPartida {
   readonly semilla: number;

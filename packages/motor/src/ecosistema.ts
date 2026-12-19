@@ -3,7 +3,7 @@
  * de Selene. Los pone la IA al crear la partida (o una lista a mano si la IA no está); los números
  * (capital, sueldos, pagos) los sigue poniendo el motor, así la economía cierra igual en todos los mundos.
  */
-import { nuevoAzar, enteroEntre } from './azar.js';
+import { nuevoAzar, enteroEntre } from '@light-delay/comun';
 
 export interface Ecosistema {
   /** Nombre de la empresa de transporte orbital simulada. */

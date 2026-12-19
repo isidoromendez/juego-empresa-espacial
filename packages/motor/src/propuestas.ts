@@ -5,11 +5,11 @@
  */
 import { PAGO_MAXIMO_FIJABLE } from '@light-delay/contrato';
 export { PAGO_MAXIMO_FIJABLE };
-import { ajustarRelacion, type Relacion } from './personas.js';
+import { ajustarRelacion, type Relacion } from '@light-delay/personas';
 import type { Nucleo } from './nucleo.js';
 import { LARGOS_DE_PARTE } from './gerencia.js';
 import { PARAMETROS_ECONOMIA } from './economia.js';
-import { type DatoDeMemoria, MAX_LARGO_DEL_TEXTO, MemoriaInvalida, agregarDato, conMemoria, memoriaDe } from './memoria.js';
+import { type DatoDeMemoria, MAX_LARGO_DEL_TEXTO, MemoriaInvalida, agregarDato, conMemoria, memoriaDe } from '@light-delay/personas';
 
 export type Propuesta =
   | { readonly tipo: 'ajustar-relacion'; readonly confianza?: number | undefined; readonly lealtad?: number | undefined; readonly roces?: number | undefined }

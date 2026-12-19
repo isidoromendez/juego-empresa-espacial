@@ -4,7 +4,8 @@
  * A la IA se le dice cómo es la persona y cómo es su trato con el dueño, en palabras; los números de la
  * relación nunca salen del motor. La IA solo escribe texto y propone: el motor valida cada propuesta.
  */
-import { AREAS_DE_CASO, CAMBIOS_DE_CASO, DISPARADORES_DE_CASO, EMPRESA_DEL_JUGADOR, FAMILIAS, RRHH_DEL_JUGADOR, hechosSinLeer, historialDe, type HechosDelInforme, type Nucleo, type Persona, describirRelacion, memoriaDe, porPrecedencia, vigentes } from '@light-delay/motor';
+import { EMPRESA_DEL_JUGADOR, RRHH_DEL_JUGADOR, type HechosDelInforme, type Nucleo, type Persona } from '@light-delay/motor';
+import { AREAS_DE_CASO, CAMBIOS_DE_CASO, DISPARADORES_DE_CASO, FAMILIAS, hechosSinLeer, historialDe, describirRelacion, memoriaDe, porPrecedencia, vigentes } from '@light-delay/personas';
 import { MODULOS_DE_OPERACIONES } from '@light-delay/modelo';
 import { z } from 'zod';
 

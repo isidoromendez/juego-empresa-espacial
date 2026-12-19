@@ -4,7 +4,8 @@
  * importa a la larga: que no se rompa nada, que los topes se respeten y que el documento del mundo no crezca sin límite.
  */
 import { VERSION_API, mundoDe, nuevaIdempotencia } from '@light-delay/modelo';
-import { type NucleoGuardado, historialDe, memoriaDe, MAX_RECIENTES, MAX_POSTURAS_POR_MIEMBRO } from '@light-delay/motor';
+import { type NucleoGuardado } from '@light-delay/motor';
+import { historialDe, memoriaDe, MAX_RECIENTES, MAX_POSTURAS_POR_MIEMBRO } from '@light-delay/personas';
 import { describe, expect, it } from 'vitest';
 import { huellaSha256 } from '../adaptadores/huella/sha256.js';
 import { ModeloFalso } from '../adaptadores/ia/modeloFalso.js';

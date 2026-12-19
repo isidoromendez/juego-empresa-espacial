@@ -16,14 +16,14 @@ module.exports = {
       name: 'motor-y-modelo-sin-firebase',
       comment: 'El motor y el modelo son puros: no importan Firebase.',
       severity: 'error',
-      from: { path: '^packages/(motor|modelo|contrato)/src' },
+      from: { path: '^packages/(motor|modelo|contrato|comun|personas)/src' },
       to: { path: FIREBASE },
     },
     {
       name: 'motor-y-modelo-sin-funciones-ni-pwa',
       comment: 'El motor y el modelo no importan nada de functions ni de la PWA.',
       severity: 'error',
-      from: { path: '^packages/(motor|modelo|contrato)/src' },
+      from: { path: '^packages/(motor|modelo|contrato|comun|personas)/src' },
       to: { path: '^(functions|apps)/' },
     },
     {
@@ -46,6 +46,38 @@ module.exports = {
       severity: 'error',
       from: { path: '^packages/modelo/src' },
       to: { path: '^packages/contrato/' },
+    },
+    {
+      name: 'juego-no-importa-personas',
+      comment:
+        'Destino: el módulo del juego no importa código del proveedor de personas (solo el contrato). DEUDA de la etapa 2 (docs/arquitectura-miembros-y-modelos.md, 15.2): estos archivos todavía lo importan y se van sacando de la lista en las etapas 3 y 4. Un archivo nuevo no puede sumarse.',
+      severity: 'error',
+      from: {
+        path: '^packages/motor/src',
+        pathNot: '^packages/motor/src/(comunicaciones|contratacion|errores|gerencia|informe|lectura|nucleo|operaciones|partida|propuestas|proyecciones|resultados)\\.ts$',
+      },
+      to: { path: '^packages/personas/' },
+    },
+    {
+      name: 'comun-sin-dependencias',
+      comment: 'La biblioteca común no depende de ningún otro paquete del repo.',
+      severity: 'error',
+      from: { path: '^packages/comun/src' },
+      to: { path: '^packages/(motor|modelo|contrato|personas)/' },
+    },
+    {
+      name: 'personas-no-importa-el-juego',
+      comment: 'El proveedor de personas no conoce el módulo del juego ni el contrato con la PWA: solo el contrato entre módulos y la biblioteca común.',
+      severity: 'error',
+      from: { path: '^packages/personas/src' },
+      to: { path: '^packages/(motor|modelo)/' },
+    },
+    {
+      name: 'contrato-sin-comun-ni-personas',
+      comment: 'El contrato no depende de ningún otro paquete del repo.',
+      severity: 'error',
+      from: { path: '^packages/contrato/src' },
+      to: { path: '^packages/(comun|personas)/' },
     },
     {
       name: 'aplicacion-sin-detalles',

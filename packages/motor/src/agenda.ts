@@ -8,7 +8,7 @@
  * Los instantes son ms desde 1970 (epoch) del tiempo real; la fecha del juego
  * se obtiene con `tiempo.ts`.
  */
-import { type EstadoAzar, nuevoAzar } from './azar.js';
+import { type EstadoAzar, nuevoAzar } from '@light-delay/comun';
 
 /** Algo que va a pasar en el futuro, tal como lo pide quien lo agenda. */
 export interface NuevoEvento {

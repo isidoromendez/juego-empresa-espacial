@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { enteroEntre } from './azar.js';
+import { enteroEntre } from '@light-delay/comun';
 import {
   agendar,
   avanzar,

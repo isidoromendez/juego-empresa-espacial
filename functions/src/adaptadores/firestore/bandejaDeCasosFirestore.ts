@@ -1,4 +1,4 @@
-import { type CasoNoCubierto, claveDeCaso } from '@light-delay/motor';
+import { type CasoNoCubierto, claveDeCaso } from '@light-delay/personas';
 import { type Firestore } from 'firebase-admin/firestore';
 import { type BandejaDeCasos, MAX_CASOS_EN_BANDEJA } from '../../puertos/bandejaDeCasos.js';
 import type { Huella } from '../../puertos/huella.js';

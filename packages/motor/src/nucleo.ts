@@ -10,10 +10,10 @@ import { type Estado, estadoInicial } from './agenda.js';
 import type { Finanzas } from './economia.js';
 import { finanzasIniciales } from './economia.js';
 import type { Ubicacion } from './espacio.js';
-import type { MemoriaDeMiembro } from './memoria.js';
+import type { MemoriaDeMiembro } from '@light-delay/personas';
 import type { Sitio } from './lugares.js';
-import type { Historial } from './historial.js';
-import type { Defecto, Rasgos, Relacion } from './personas.js';
+import type { Historial } from '@light-delay/personas';
+import type { Defecto, Rasgos, Relacion } from '@light-delay/personas';
 import type { Trayectoria } from './trayectoria.js';
 
 export const VERSION_NUCLEO = 4;

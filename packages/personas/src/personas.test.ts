@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { nuevoAzar } from './azar.js';
+import { nuevoAzar } from '@light-delay/comun';
 import {
   AJUSTE_MAXIMO_DE_RELACION,
   DEFECTOS,

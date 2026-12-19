@@ -2,7 +2,13 @@
   "files": [],
   "references": [
     {
+      "path": "packages/comun"
+    },
+    {
       "path": "packages/contrato"
+    },
+    {
+      "path": "packages/personas"
     },
     {
       "path": "packages/motor"

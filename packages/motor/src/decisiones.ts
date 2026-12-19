@@ -7,7 +7,7 @@
 import { PODA_DE_DECISIONES_MS } from '@light-delay/contrato';
 export { PODA_DE_DECISIONES_MS };
 import type { Manejador } from './agenda.js';
-import { siguiente } from './azar.js';
+import { siguiente } from '@light-delay/comun';
 import type { Movimiento } from './economia.js';
 import type { Decision, DatosMundo, Nucleo, OpcionDeDecision } from './nucleo.js';
 
