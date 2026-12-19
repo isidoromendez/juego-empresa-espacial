@@ -1,0 +1,65 @@
+/**
+ * Topes duros de seguridad y de crecimiento: **todos juntos, en un solo lugar** (decidido por Isidoro, 19/12/2026).
+ * Están escritos en el código a propósito: la IA no los puede cambiar ni saltar. Incluyen los límites de tamaño,
+ * los plazos de poda y los topes de uso. Un test falla si aparece uno fuera de este archivo.
+ * Los valores de comportamiento de una persona (cuánto gasta, cada cuánto reporta) NO van acá: son datos de la persona.
+ */
+
+export const HORA_MS = 3_600_000;
+export const DIA_MS = 24 * HORA_MS;
+
+// Topes nuevos del proveedor de personas (docs/arquitectura-miembros-y-modelos.md, secciones 20 y 21). (propuesta)
+/** Largo máximo de un texto que entra al proveedor en un despertar. */
+export const MAX_LARGO_DE_NOVEDAD = 2000;
+/** Cantidad máxima de novedades en un solo despertar. */
+export const MAX_NOVEDADES_POR_DESPERTAR = 20;
+/** Cantidad máxima de funciones que puede traer un catálogo. */
+export const MAX_FUNCIONES_EN_CATALOGO = 60;
+/** Despertares por persona por hora: corta las cascadas. */
+export const MAX_DESPERTARES_POR_PERSONA_POR_HORA = 12;
+/** Cuánto se guarda el registro de despertares y de acciones propuestas, para auditar. */
+export const GUARDAR_REGISTRO_DE_DESPERTARES_DIAS = 30;
+/** Cuánto se guarda la clave de idempotencia de un despertar. */
+export const GUARDAR_IDEMPOTENCIA_DE_DESPERTARES_DIAS = 30;
+/** Cuánto se archiva una persona terminada antes de borrarla. */
+export const GUARDAR_PERSONA_TERMINADA_DIAS = 90;
+/** Cuánto se guarda un mensaje de canal ya entregado. */
+export const GUARDAR_MENSAJES_ENTREGADOS_DIAS = 30;
+/** Cuánto se guarda un respaldo lógico de una migración. */
+export const GUARDAR_RESPALDOS_DIAS = 30;
+
+
+// Movidos desde el código existente, sin cambiar su valor.
+/** (propuesta) Lo más que se aplica de una sola lectura. */
+export const MAX_PROPUESTAS_POR_LECTURA = 3;
+export const MAX_LECTURAS_POR_MUNDO_Y_PASADA = 2;
+/** (propuesta) Topes para que el documento del mundo no crezca sin límite y el contexto de la IA no se infle. */
+export const MAX_DATOS_POR_MIEMBRO = 40;
+export const MAX_LARGO_DEL_TEXTO = 300;
+export const MAX_CLAVES_DE_ESTRUCTURA = 8;
+/** (propuesta) Topes para que el mundo, que vive en un solo documento, no crezca sin límite. */
+export const MAX_TOTALES = 40;
+export const MAX_POR_SUJETO = 60;
+export const MAX_RECIENTES = 10;
+export const MAX_LARGO_DE_ETIQUETA = 40;
+/** Máximo de pago que se puede fijar como umbral (propuesta): lo que ningún pedido supera por mucho. */
+export const PAGO_MAXIMO_FIJABLE = 1_000_000;
+/** (propuesta) Lo más que puede valer un umbral de monto puesto por una postura: nunca más que esto, diga lo que diga la IA. */
+export const LIMITE_DURO_DE_UMBRAL = 100_000;
+/** (propuesta) Topes para que la memoria no se llene de posturas y el catálogo no se multiplique. */
+export const MAX_POSTURAS_POR_MIEMBRO = 12;
+export const MAX_FAMILIAS = 8;
+export const VIGENCIA_MAXIMA_MS = 90 * 24 * 3_600_000;
+/** (propuesta) Cuánto se guarda una decisión ya resuelta antes de podarla: 30 días desde su plazo. */
+export const PODA_DE_DECISIONES_MS = 30 * 86_400_000;
+/** (propuesta) Cuánto se guarda un pedido que ya terminó (vencido o entregado) antes de podarlo: 30 días. */
+export const PODA_DE_PEDIDOS_MS = 30 * 86_400_000;
+/** (propuesta) Los ítems ya despachados de la bandeja de salida se guardan 30 días. */
+export const GUARDAR_SALIDA_DIAS = 30;
+/** (propuesta) Los anexos (historia de movimientos y usos de la IA) se guardan 90 días. */
+export const GUARDAR_ANEXOS_DIAS = 90;
+/** Los registros de comandos (idempotencia) se guardan 30 días: un reintento legítimo ocurre en segundos o minutos. */
+export const GUARDAR_COMANDOS_DIAS = 30;
+export const TOPE_POR_PASADA = 50;
+/** (propuesta) Cuántos casos distintos como máximo: lo que pasa de acá no se guarda hasta que se procese la bandeja. */
+export const MAX_CASOS_EN_BANDEJA = 300;

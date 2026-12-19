@@ -16,14 +16,14 @@ module.exports = {
       name: 'motor-y-modelo-sin-firebase',
       comment: 'El motor y el modelo son puros: no importan Firebase.',
       severity: 'error',
-      from: { path: '^packages/(motor|modelo)/src' },
+      from: { path: '^packages/(motor|modelo|contrato)/src' },
       to: { path: FIREBASE },
     },
     {
       name: 'motor-y-modelo-sin-funciones-ni-pwa',
       comment: 'El motor y el modelo no importan nada de functions ni de la PWA.',
       severity: 'error',
-      from: { path: '^packages/(motor|modelo)/src' },
+      from: { path: '^packages/(motor|modelo|contrato)/src' },
       to: { path: '^(functions|apps)/' },
     },
     {
@@ -32,6 +32,20 @@ module.exports = {
       severity: 'error',
       from: { path: '^packages/motor/src' },
       to: { path: '^packages/modelo/' },
+    },
+    {
+      name: 'contrato-sin-dependencias',
+      comment: 'El contrato es la única frontera entre los dos módulos: no depende de ningún otro paquete del repo.',
+      severity: 'error',
+      from: { path: '^packages/contrato/src' },
+      to: { path: '^packages/(motor|modelo)/' },
+    },
+    {
+      name: 'modelo-no-importa-contrato-del-proveedor',
+      comment: 'El contrato con la PWA y el contrato del proveedor son dos cosas distintas.',
+      severity: 'error',
+      from: { path: '^packages/modelo/src' },
+      to: { path: '^packages/contrato/' },
     },
     {
       name: 'aplicacion-sin-detalles',

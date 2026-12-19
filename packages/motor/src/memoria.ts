@@ -14,6 +14,8 @@
  * (hoy está abierto). Estas memorias no se muestran en la app: el dueño las descubre por cómo se
  * comporta el miembro. Funciones puras: nada de reloj ni azar globales.
  */
+import { MAX_DATOS_POR_MIEMBRO, MAX_LARGO_DEL_TEXTO, MAX_CLAVES_DE_ESTRUCTURA } from '@light-delay/contrato';
+export { MAX_DATOS_POR_MIEMBRO, MAX_LARGO_DEL_TEXTO, MAX_CLAVES_DE_ESTRUCTURA };
 export type ClaseDeDato = 'criterio' | 'recuerdo' | 'postura' | 'costumbre';
 
 /** De dónde salió el dato (para resolver choques: lo último que dijo el dueño manda). */
@@ -39,10 +41,6 @@ export interface MemoriaDeMiembro {
   readonly datos: readonly DatoDeMemoria[];
 }
 
-/** (propuesta) Topes para que el documento del mundo no crezca sin límite y el contexto de la IA no se infle. */
-export const MAX_DATOS_POR_MIEMBRO = 40;
-export const MAX_LARGO_DEL_TEXTO = 300;
-export const MAX_CLAVES_DE_ESTRUCTURA = 8;
 
 export class MemoriaInvalida extends Error {
   constructor(mensaje: string) {

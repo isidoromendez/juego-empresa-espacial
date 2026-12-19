@@ -497,7 +497,7 @@ Los principios de [arquitectura.md](arquitectura.md), sección 3:
 flowchart TB
   classDef etapa fill:#eeeeee,stroke:#888888,color:#222222
   e0["<b>0. Cerrar el diseño</b><br/>este documento y decisiones.md"]:::etapa
-  e1["<b>1. Contrato y topes</b><br/>tipos en packages/modelo<br/>topes de seguridad juntos"]:::etapa
+  e1["<b>1. Contrato y topes</b><br/>tipos en packages/contrato<br/>topes de seguridad juntos"]:::etapa
   e2["<b>2. Dos módulos hexagonales</b><br/>mismo repo, solo el contrato<br/>en común, sin cambiar nada visible"]:::etapa
   e3["<b>3. Proveedor de personas</b><br/>almacenamiento propio, una persona<br/>por documento, seguridad básica"]:::etapa
   e4["<b>4. Fuera las reglas fijas</b><br/>pasan a datos de la persona<br/>primera función del catálogo"]:::etapa
@@ -523,7 +523,7 @@ flowchart TB
 | Etapa | Qué se hace | Criterio de listo |
 |---|---|---|
 | 0. Cerrar el diseño | Este documento queda validado y lo decidido pasa a `decisiones.md`. | Isidoro da el visto bueno del documento. |
-| 1. Contrato y topes | En `packages/modelo`: los tipos del contrato del proveedor (crear, consultar, despertar, evolucionar, terminar, catálogo con estado, acción propuesta, id de idempotencia), la prioridad de los avisos y el archivo único de topes. No se mueve código. | Los tipos tienen esquema y tests. Todos los topes de seguridad están en un solo archivo y un test falla si aparece uno afuera. Sin cambios de comportamiento. |
+| 1. Contrato y topes | En `packages/contrato` (paquete nuevo; `packages/modelo` sigue siendo el contrato con la PWA): los tipos del contrato del proveedor (crear, consultar, despertar, evolucionar, terminar, catálogo con estado, acción propuesta, id de idempotencia), la prioridad de los avisos y el archivo único de topes. No se mueve código. | Los tipos tienen esquema y tests. Todos los topes de seguridad están en un solo archivo y un test falla si aparece uno afuera. Sin cambios de comportamiento. |
 | 2. Dos módulos hexagonales | Se reorganiza el código en dos módulos del mismo repo, cada uno con dominio, aplicación, puertos y adaptadores (sección 19). `nucleo.ts` se parte (17.3). Adaptador en proceso hacia el proveedor. | Toda la suite existente pasa sin cambiar resultados. `dependency-cruiser` falla si un módulo importa al otro por fuera del contrato. El documento del mundo se arma como composición. |
 | 3. Proveedor de personas | Almacenamiento propio con **un documento por persona**; operaciones de ciclo de vida y despertar; modelo falso y circuito de Gemini real; **seguridad básica** (sección 21); poda por persona. Se migran las personas del documento del mundo, incluidas Marina y los candidatos, con expandir y contraer. | Ninguna persona vive en el estado del juego. La migración es idempotente y reversible y se probó primero en el mundo de prueba, con respaldo antes de tocar otros mundos. Los casos de ataque de la sección 21 pasan. Reglas e índices de Firestore para lo nuevo (solo servidor). |
 | 4. Fuera las reglas fijas | `gerencia.ts`, `informe.ts` y los valores de comportamiento fijos pasan a datos de la persona (17.1). Primera función del catálogo: "aceptar un pedido" en la Empresa. | Ningún valor de comportamiento queda escrito en el código fuera de los topes (test). El circuito contra Gemini real pasa. El catálogo con estado marca las funciones no disponibles. |
@@ -564,7 +564,7 @@ Esta sección junta lo necesario para construir sin volver a preguntar. Lo decid
 - **Arquitectura hexagonal en las dos partes** (sección 19): tanto en el módulo del juego (entorno, empresa, activos y mundos) como en el proveedor de personas, para poder separarlas después sin reescribir.
 - **La ubicación de una persona es del entorno** (22.2): es un hecho físico que el entorno necesita para la demora de la luz.
 - **Autorización para implementar (19/12/2026):** Isidoro autorizó expresamente mergear PRs de código y desplegar a producción **con el CI en verde**, y que las decisiones ya tomadas en este documento son de quien implementa. Se avisa solo si aparece una **gran decisión** o algo grande que faltó. Termina la etapa de investigación.
-- **Los topes duros de seguridad se quedan hardcodeados,** todos juntos en un solo lugar fácil de encontrar (propuesta del lugar: `packages/modelo`, archivo `topes.ts`). Ahí van, por ejemplo, el tope de gasto, el máximo de un pago fijable y los límites de tamaño de la memoria y el historial.
+- **Los topes duros de seguridad se quedan hardcodeados,** todos juntos en un solo lugar fácil de encontrar (`packages/contrato`, archivo `topes.ts`). Ahí van, por ejemplo, el tope de gasto, el máximo de un pago fijable y los límites de tamaño de la memoria y el historial.
 
 ### 17.2 Qué se queda y qué desaparece (propuesta)
 
@@ -667,7 +667,7 @@ flowchart TB
     a_ad --> a_pu --> a_ap --> a_do
   end
 
-  K["<b>Contrato</b><br/>packages/modelo<br/>única frontera entre los dos módulos<br/>y topes de seguridad"]:::contrato
+  K["<b>Contrato</b><br/>packages/contrato<br/>única frontera entre los dos módulos<br/>y topes de seguridad"]:::contrato
 
   subgraph B ["Módulo proveedor de personas"]
     direction TB
@@ -685,7 +685,7 @@ flowchart TB
 ### 19.1 Reglas (propuesta)
 
 - **Cada lado tiene sus cuatro capas:** dominio, aplicación, puertos y adaptadores. La dependencia apunta siempre hacia adentro: los adaptadores dependen de los puertos, la aplicación del dominio, y el dominio de nada externo.
-- **Los dos módulos solo comparten el contrato** (`packages/modelo`) y los topes de seguridad. Ninguno importa código del otro.
+- **Los dos módulos solo comparten el contrato** (`packages/contrato`) y los topes de seguridad. Ninguno importa código del otro.
 - **Hacia el proveedor, el juego tiene un puerto** ("proveedor de personas"). Hoy su adaptador llama al módulo dentro del mismo proceso; si se separan, el adaptador pasa a ser HTTP y nada más cambia.
 - **El proveedor tiene sus propios puertos de salida:** el modelo de IA, su repositorio de personas y, si hace falta, un notificador. Su almacenamiento es propio, separado del documento del mundo. Eso por sí solo **no** resuelve el límite de 1 MiB de Firestore, que es por documento: lo resuelve cómo se guarda. Propuesta: **un documento por persona**, con lo que crece sin techo (historial, recuerdos) en subcolecciones o con poda, de modo que ningún documento se acerque al límite (riesgo 5 de la sección 14).
 - **Cómo se hace cumplir:** `dependency-cruiser` suma reglas por módulo: el dominio no importa adaptadores ni Firebase, y un módulo no importa al otro, solo al contrato. Hoy el test de arquitectura ya cubre las capas de `functions`; se extiende a las dos partes.
@@ -752,7 +752,7 @@ Esta sección cierra los huecos que quedaban para poder construir sin preguntar.
 
 ### 22.1 Dónde vive cada cosa en el repo
 
-- `packages/modelo`: el contrato entre los dos módulos y el archivo de topes. Es lo único compartido.
+- `packages/contrato` (paquete nuevo, creado en la etapa 1): el contrato entre los dos módulos y el archivo de topes. Es lo único compartido. `packages/modelo` sigue siendo el contrato entre la PWA y las funciones, y no se mezcla con este.
 - `packages/motor`: queda como el **dominio del módulo del juego** (entorno, empresa y activos), ya sin las piezas de miembros. Se mantiene el nombre para no mover todo sin necesidad.
 - `packages/personas` (nuevo): el **dominio del proveedor de personas**: persona, personalidad, memoria, historial, posturas y las tres capas. Puro y sin Firebase.
 - `functions/src/juego/` y `functions/src/personas/` (nuevos): la aplicación, los puertos y los adaptadores de cada módulo. `functions/src/entrada/` queda como la única pieza que conoce a los dos y los conecta.

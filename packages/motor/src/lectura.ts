@@ -8,6 +8,8 @@
  * un ajuste de la relación con el dueño (como en el chat: con tope por paso). Una lectura aplica a lo sumo un ajuste
  * de relación y unas pocas posturas. Si la IA no contesta, la marca no avanza y se reintenta en la próxima pasada.
  */
+import { MAX_PROPUESTAS_POR_LECTURA, MAX_LECTURAS_POR_MUNDO_Y_PASADA } from '@light-delay/contrato';
+export { MAX_PROPUESTAS_POR_LECTURA, MAX_LECTURAS_POR_MUNDO_Y_PASADA };
 import { type CasoNoCubierto, casoValido } from './casos.js';
 import { agregarDato, conMemoria, MemoriaInvalida, memoriaDe, estaVigente } from './memoria.js';
 import { cerrarLectura, conHistorial, hechosSinLeer, historialDe, lecturaDebida } from './historial.js';
@@ -16,9 +18,6 @@ import type { Nucleo } from './nucleo.js';
 import { MAX_POSTURAS_POR_MIEMBRO, datoDePostura } from './posturas.js';
 import { aplicarPropuestas, type Propuesta, type Rechazo } from './propuestas.js';
 
-/** (propuesta) Lo más que se aplica de una sola lectura. */
-export const MAX_PROPUESTAS_POR_LECTURA = 3;
-export const MAX_LECTURAS_POR_MUNDO_Y_PASADA = 2;
 const MS_POR_DIA = 86_400_000;
 
 export type PropuestaDeLectura =

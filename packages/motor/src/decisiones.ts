@@ -4,6 +4,8 @@
  * si no responde, rige la opción por defecto (la barata). Si sale mal, el pedido cobra 15 % menos
  * por la entrega comprometida. Todos los números son propuestas.
  */
+import { PODA_DE_DECISIONES_MS } from '@light-delay/contrato';
+export { PODA_DE_DECISIONES_MS };
 import type { Manejador } from './agenda.js';
 import { siguiente } from './azar.js';
 import type { Movimiento } from './economia.js';
@@ -24,8 +26,6 @@ export class DecisionInvalida extends Error {
 
 export const decisionesDe = (m: DatosMundo): Readonly<Record<string, Decision>> => m.decisiones ?? {};
 
-/** (propuesta) Cuánto se guarda una decisión ya resuelta antes de podarla: 30 días desde su plazo. */
-export const PODA_DE_DECISIONES_MS = 30 * 86_400_000;
 
 /** Saca las decisiones resueltas hace más de `PODA_DE_DECISIONES_MS`. Las abiertas quedan siempre. */
 export function podarDecisiones(decisiones: Readonly<Record<string, Decision>>, ahoraMs: number): Readonly<Record<string, Decision>> {

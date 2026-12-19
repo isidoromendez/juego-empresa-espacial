@@ -3,6 +3,8 @@
  * valida. Una propuesta nunca cambia el mundo por sí sola: el motor decide si cae dentro de la
  * autoridad de esa persona y de los límites. Lo que no pasa se descarta con su motivo.
  */
+import { PAGO_MAXIMO_FIJABLE } from '@light-delay/contrato';
+export { PAGO_MAXIMO_FIJABLE };
 import { ajustarRelacion, type Relacion } from './personas.js';
 import type { Nucleo } from './nucleo.js';
 import { LARGOS_DE_PARTE } from './gerencia.js';
@@ -37,8 +39,6 @@ export interface ResultadoPropuestas {
   readonly rechazadas: readonly Rechazo[];
 }
 
-/** Máximo de pago que se puede fijar como umbral (propuesta): lo que ningún pedido supera por mucho. */
-export const PAGO_MAXIMO_FIJABLE = 1_000_000;
 
 /**
  * Convierte una propuesta de memoria en el dato que se guarda, o dice por qué no. Solo la memoria de miembros del

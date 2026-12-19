@@ -1,3 +1,5 @@
+import { MAX_CASOS_EN_BANDEJA } from '@light-delay/contrato';
+export { MAX_CASOS_EN_BANDEJA };
 import type { CasoNoCubierto } from '@light-delay/motor';
 
 /**
@@ -12,5 +14,3 @@ export interface BandejaDeCasos {
   registrar(caso: CasoNoCubierto, mundoId: string, ahoraMs: number): Promise<boolean>;
 }
 
-/** (propuesta) Cuántos casos distintos como máximo: lo que pasa de acá no se guarda hasta que se procese la bandeja. */
-export const MAX_CASOS_EN_BANDEJA = 300;

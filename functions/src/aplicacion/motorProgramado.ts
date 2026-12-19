@@ -4,13 +4,14 @@
  * (propuesta) Para el MVP se procesa directo desde el programador; Cloud Tasks (`colaMotor`)
  * queda para cuando haya tantos mundos que una pasada no alcance.
  */
+import { TOPE_POR_PASADA } from '@light-delay/contrato';
+export { TOPE_POR_PASADA };
 import type { Huella } from '../puertos/huella.js';
 import type { ConsultaMundos, RepositorioMundo } from '../puertos/repositorioMundo.js';
 import { avanzarEnSegundoPlano, mundosParaAvanzar } from './avance.js';
 import { type DepsDeLectura, leerMundo } from './lecturaDelMiembro.js';
 import { type ConfiguracionDelMotor, CONFIGURACION_POR_DEFECTO } from './configuracion.js';
 
-export const TOPE_POR_PASADA = 50;
 
 export interface ResumenDePasada {
   readonly candidatos: number;
