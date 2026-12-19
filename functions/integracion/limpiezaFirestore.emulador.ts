@@ -5,8 +5,8 @@
 import { initializeApp } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { LimpiezaFirestore } from '../src/adaptadores/firestore/limpiezaFirestore.js';
-import { limpiezaDiaria } from '../src/aplicacion/limpieza.js';
+import { LimpiezaFirestore } from '../src/juego/adaptadores/firestore/limpiezaFirestore.js';
+import { limpiezaDiaria } from '../src/juego/aplicacion/limpieza.js';
 
 const DIA = 86_400_000;
 const AHORA = Date.parse('2027-03-01T12:00:00Z');

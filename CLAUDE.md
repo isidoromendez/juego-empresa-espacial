@@ -15,7 +15,7 @@ Monorepo con npm workspaces (Node 22, TypeScript estricto). Hoy tiene `packages/
 
 - `npm install`: instala todo.
 - `npm test`: tests con Vitest y después el test de arquitectura. `npm run test:watch` para desarrollo.
-- `npm run arquitectura`: dependency-cruiser; rompe si se violan las capas (`.dependency-cruiser.cjs`). Regla: `entrada → aplicacion → (motor, puertos)`; `adaptadores → puertos`; el motor y el modelo no importan Firebase.
+- `npm run arquitectura`: dependency-cruiser; rompe si se violan las capas (`.dependency-cruiser.cjs`). Regla: `entrada → aplicacion → (motor, puertos)`; `adaptadores → puertos`; el motor y el modelo no importan Firebase. Las capas del módulo del juego viven en `functions/src/juego/` (`aplicacion`, `puertos`, `adaptadores`); `entrada` es la única pieza que conecta los módulos. Desde la etapa 2 (docs/arquitectura-miembros-y-modelos.md) hay dos paquetes más: `packages/comun` (azar) y `packages/personas` (dominio del proveedor de personas), y `packages/contrato` (contrato entre los dos módulos y topes de seguridad, todos en `topes.ts`). El motor todavía importa `personas` desde una lista de deuda explícita en `.dependency-cruiser.cjs`.
 - `npm run emuladores`: emulador de Functions y Auth (en otra terminal, la PWA con `VITE_EMULADORES=true`). Probar la conexión abriendo la PWA con `#diagnostico` en la dirección.
 - `npm run lint`: ESLint.
 - `npm run build`: compila los paquetes y la PWA.

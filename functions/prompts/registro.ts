@@ -2,8 +2,8 @@
  * Lo común de las pruebas de prompts: el modelo real envuelto para que cada llamada deje a la vista el prompt
  * completo, lo que contestó el modelo y el error de validación si lo hubo (el esquema es el mismo que usa la app).
  */
-import { ModeloGemini, MODELO_GEMINI_POR_DEFECTO } from '../src/adaptadores/genkit/modeloGemini.js';
-import type { ModeloIA, PedidoIA, UsoIA } from '../src/puertos/modeloIA.js';
+import { ModeloGemini, MODELO_GEMINI_POR_DEFECTO } from '../src/juego/adaptadores/genkit/modeloGemini.js';
+import type { ModeloIA, PedidoIA, UsoIA } from '../src/juego/puertos/modeloIA.js';
 
 export const HAY_CLAVE = Boolean(process.env['GEMINI_API_KEY']);
 
