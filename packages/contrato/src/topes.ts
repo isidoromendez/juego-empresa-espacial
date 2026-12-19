@@ -67,3 +67,6 @@ export const GUARDAR_COMANDOS_DIAS = 30;
 export const TOPE_POR_PASADA = 50;
 /** (propuesta) Cuántos casos distintos como máximo: lo que pasa de acá no se guarda hasta que se procese la bandeja. */
 export const MAX_CASOS_EN_BANDEJA = 300;
+
+/** Cuántos despertares de gerente se hacen por mundo y por pasada del segundo plano (el resto espera a la próxima). */
+export const MAX_DESPERTARES_DE_GERENTE_POR_PASADA = 3;

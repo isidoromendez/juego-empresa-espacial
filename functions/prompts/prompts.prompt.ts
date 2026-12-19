@@ -14,6 +14,10 @@ import { MS_POR_DIA } from '../src/juego/aplicacion/configuracion.js';
 import { EsquemaLectura, FORMATO_LECTURA, sistemaDeLectura, usuarioParaLectura } from '../src/juego/aplicacion/contextoIA.js';
 import { ejecutarComando } from '../src/juego/aplicacion/ejecutarComando.js';
 import { leerMundo } from '../src/juego/aplicacion/lecturaDelMiembro.js';
+import { despertadorDelProveedor } from '../src/entrada/despertadorDelProveedor.js';
+import { despertarGerentes } from '../src/juego/aplicacion/gerenteDespierta.js';
+import { RepositorioDePersonasEnMemoria } from '../src/personas/adaptadores/memoria/repositorioEnMemoria.js';
+import { historialVacio, memoriaVacia } from '@light-delay/personas';
 import { HAY_CLAVE, ModeloGrabado } from './registro.js';
 
 const T0 = Date.parse('2026-12-01T10:00:00.000Z');
@@ -69,5 +73,38 @@ describe.skipIf(!HAY_CLAVE)('prompts contra Gemini real', () => {
     console.log(modelo.informe());
     expect(modelo.llamadas.filter((l) => l.error)).toEqual([]);
     expect(hechas).toBe(1);
+  });
+
+  it('gerente despierto: decide un pedido con el catálogo y el motor aplica lo que propone', async () => {
+    const modelo = new ModeloGrabado();
+    const repo = new RepositorioEnMemoria();
+    await correr(repo, { tipo: 'crearPartida', nombreEmpresa: 'X', rubro: 'y', induccion: false }, undefined);
+    const guardado = repo.mundos.get(mundoDe(UID))!.guardado as NucleoGuardado;
+    const p = guardado.nucleo.mundo.personas[G]!;
+    (guardado.nucleo.mundo as { pedidos?: unknown }).pedidos = {
+      'ped-x': { id: 'ped-x', empresaId: 'e-jugador', clienteId: 'e-selene', cliente: 'Selene', carga: 'Repuestos', kg: 300, origen: 'tierra', destino: 'luna', pago: 39_000, venceMs: T0 + 40 * 3_600_000, estado: 'abierto', esperandoA: G },
+    };
+    const personas = new RepositorioDePersonasEnMemoria();
+    await personas.guardar(mundoDe(UID), {
+      personaId: G,
+      nombre: p.nombre,
+      estado: 'activa',
+      creadaEnMs: T0,
+      rasgos: p.rasgos,
+      defectos: p.defectos,
+      relaciones: p.relaciones,
+      memoria: {
+        ...memoriaVacia(G),
+        datos: [{ id: 'c1', clase: 'criterio', texto: 'Aceptá solo los pedidos de hasta 60.000 créditos sin consultarme.', origen: 'dueno-en-chat', desdeMs: T0 }],
+      },
+      historial: historialVacio(G),
+    });
+    const ahora = T0 + 1000;
+    const aplicadas = await despertarGerentes({ reloj: { ahora: () => new Date(ahora) }, cuota: new CuotaEnMemoria(), despertador: despertadorDelProveedor(personas, modelo, () => ahora) }, repo, huellaSha256, mundoDe(UID), ahora);
+    console.log(modelo.informe());
+    expect(modelo.llamadas.filter((l) => l.error)).toEqual([]);
+    expect(aplicadas).toBe(1);
+    // Con ese criterio y un pedido de 39.000 lo esperable es que acepte; lo que importa es que el motor lo aplicó sin romper nada.
+    console.log('PEDIDO:', JSON.stringify(nucleoDe(repo).mundo.pedidos?.['ped-x']));
   });
 });

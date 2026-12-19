@@ -25,6 +25,7 @@ export function textoDeNovedad(tipo: string, datos: Record<string, Json>, nucleo
     return null;
   }
   if (tipo === 'consulta-de-miembro') {
+    if (typeof datos['texto'] === 'string' && datos['texto'].trim()) return datos['texto'];
     if (datos['motivo'] === 'nave') return `Tengo ${nombreDeNave} esperando en la Luna. ¿Espero una carga de vuelta o la mando vacía?`;
     return `Entró ${ruta}${pedido ? ` por ${creditos(pedido.pago)}` : ''} y no quiero aceptarlo sin consultarte. ¿Lo tomo?`;
   }

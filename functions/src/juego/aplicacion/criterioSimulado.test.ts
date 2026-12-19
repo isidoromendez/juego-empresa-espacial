@@ -1,6 +1,8 @@
 /**
- * Simulación del criterio del dueño: le dice al gerente (por chat, con modelo falso) que acepte solo hasta 60.000
- * y se deja correr el segundo plano varias semanas. Mira qué pasó con cada pedido según su pago.
+ * Simulación del criterio del dueño: le dice al gerente (por chat, con modelo falso) que acepte solo hasta el umbral
+ * y se deja correr el segundo plano varias semanas. El gerente se despierta con un despertador falso que respeta
+ * ese criterio como lo haría una persona sensata (la decisión real es de la IA); lo que se prueba es la cañería
+ * completa: revisión, despertar, validación del motor y aplicación. Mira qué pasó con cada pedido según su pago.
  */
 import { VERSION_API, mundoDe, nuevaIdempotencia } from '@light-delay/modelo';
 import { type NucleoGuardado, pedidosDe } from '@light-delay/motor';
@@ -11,6 +13,7 @@ import { BandejaDeCasosEnMemoria } from '../adaptadores/memoria/bandejaEnMemoria
 import { CuotaEnMemoria } from '../adaptadores/memoria/cuotaEnMemoria.js';
 import { RepositorioEnMemoria } from '../adaptadores/memoria/repositorioEnMemoria.js';
 import { ejecutarComando } from './ejecutarComando.js';
+import type { Despertador } from '../puertos/despertador.js';
 import { pasadaDelMotor } from './motorProgramado.js';
 
 const T0 = Date.parse('2026-12-01T10:00:00.000Z');
@@ -29,10 +32,18 @@ describe.each([60_000, 45_000])('criterio de monto del dueño (%i), en semanas s
     const bandeja = new BandejaDeCasosEnMemoria(huellaSha256);
     const modelo = new ModeloFalso(() => ({ propuestas: [] }));
     let ahora = T0;
+    const despertador: Despertador = {
+      despertar: (e) => {
+        const texto = e.novedades[0]!.texto;
+        const pago = Number(/paga (\d+) créditos/.exec(texto)![1]);
+        const id = /pedido (ped-[\w-]+)/.exec(texto)![1]!;
+        return Promise.resolve(pago <= UMBRAL ? { idempotencia: e.idempotencia, accion: { funcion: 'aceptar-pedido', argumentos: { pedidoId: id } } } : { idempotencia: e.idempotencia, preguntaAlDueno: { pregunta: `Paga ${pago}, ¿lo tomo?` } });
+      },
+    };
     const vistos = new Map<string, { pago: number; estados: Set<string> }>();
     for (let paso = 0; paso < SEMANAS * 7 * 24 * 6; paso++) {
       ahora += 10 * 60_000;
-      await pasadaDelMotor(repo, huellaSha256, ahora, { diasHibernacion: 1000 }, undefined, { reloj: { ahora: () => new Date(ahora) }, modelo, cuota, bandeja });
+      await pasadaDelMotor(repo, huellaSha256, ahora, { diasHibernacion: 1000 }, undefined, { reloj: { ahora: () => new Date(ahora) }, modelo, cuota, bandeja }, { reloj: { ahora: () => new Date(ahora) }, cuota, despertador });
       const mundo = (repo.mundos.get(mundoDe(UID))!.guardado as NucleoGuardado).nucleo.mundo;
       for (const p of Object.values(pedidosDe(mundo))) {
         const v = vistos.get(p.id) ?? { pago: p.pago, estados: new Set<string>() };

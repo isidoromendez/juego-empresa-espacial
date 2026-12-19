@@ -116,6 +116,8 @@ export interface Pedido {
   readonly decididoPor?: string;
   /** Quién consultó al dueño por este pedido (un miembro del equipo): si vence sin respuesta, la duda es suya. Si nadie decidió nada (por ejemplo, no había nave libre), no es un hecho de nadie. */
   readonly consultadoA?: string;
+  /** Quién tiene que decidir este pedido y todavía no lo hizo: el gerente fue despertado y su decisión llega de afuera (etapa 4). */
+  readonly esperandoA?: string;
   readonly salidaMs?: number;
   readonly llegadaMs?: number;
 }
