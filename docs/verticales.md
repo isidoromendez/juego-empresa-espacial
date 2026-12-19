@@ -16,3 +16,5 @@ Lo que queda igual:
 - Las pantallas de mensajes y equipo.
 
 Ideas de otros mundos: todavía ninguna definida.
+
+**Actualización (18/12/2026):** Isidoro planteó separar un servicio de miembros (personalidad, memoria, historial y decisión) de los modelos que se operan (empresa, activos, mundo). Un mundo nuevo sería un conjunto de modelos con sus funciones, y el servicio de miembros se reutilizaría sin saber nada del espacio. Está en investigación en [arquitectura-miembros-y-modelos.md](arquitectura-miembros-y-modelos.md).

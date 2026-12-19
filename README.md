@@ -31,6 +31,7 @@ Todas las personas del juego (empleados, candidatos, clientes, proveedores) son 
 | [docs/mvp-y-tecnica.md](docs/mvp-y-tecnica.md) | Primer corte del MVP y opciones técnicas |
 | [docs/arquitectura.md](docs/arquitectura.md) | Arquitectura técnica (aprobada el 04/12/2026) |
 | [docs/arquitectura-backend.md](docs/arquitectura-backend.md) | Backend: módulos, servicios, transacciones, colas e IA (aprobado el 04/12/2026) |
+| [docs/arquitectura-miembros-y-modelos.md](docs/arquitectura-miembros-y-modelos.md) | Servicio de miembros y modelos (empresa, activos, mundo): investigación del 18/12/2026, sin decidir ni implementar |
 | [docs/c4.md](docs/c4.md) | Diagramas C4: contexto, contenedores, componentes, dinámico y despliegue (aprobados el 04/12/2026) |
 | [docs/plan-de-implementacion.md](docs/plan-de-implementacion.md) | Plan por etapas y pull requests para la software factory (propuesta) |
 | [docs/competencia.md](docs/competencia.md) | Juegos parecidos y nuestro diferencial |
