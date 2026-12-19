@@ -475,7 +475,7 @@ Los principios de [arquitectura.md](arquitectura.md), sección 3:
 2. **Consistencia.** El miembro propone sobre lo que vio al despertar y el modelo ejecuta sobre el estado de ahora. Puede haber cambiado. Por eso el modelo valida otra vez y rechaza con motivo.
 3. **Atribución al historial.** El hecho nace en el modelo y se anota en el miembro. Si el modelo no recuerda quién decidió, el historial se llena de hechos de nadie (ya pasó una vez con Tomás).
 4. **Un solo reloj y las pruebas.** El servicio de miembros no puede tener tiempo propio. La simulación rápida tiene que poder adelantar el calendario con miembros falsos y con los reales.
-5. **Tamaño del documento del mundo.** Hoy memorias e historiales están dentro del documento del mundo, con límite de 1 MiB. Sacarlos al servicio de miembros ayuda con el riesgo 1 de [decisiones.md](decisiones.md).
+5. **Tamaño del documento del mundo.** Hoy memorias e historiales están dentro del documento del mundo, con límite de 1 MiB. Pasarlos al proveedor de personas no alcanza por sí solo, porque el límite es por documento: hace falta un documento por persona y poda del historial (sección 19.1). Eso ayuda con el riesgo 1 de [decisiones.md](decisiones.md).
 6. **Despertadores en cascada.** Sin tope ni separación mínima, un miembro puede dispararse solo y quemar el cupo. Y la "emergencia" sigue siendo una lista cerrada que decide el motor.
 7. **Quién cuenta el cupo de IA.** Hoy hay 100 llamadas por jugador y 20 por miembro por día. Con dos servicios hay que decidir quién lleva esa cuenta.
 8. **Seguridad.** El servicio de miembros ve lo oculto. El modelo no debe aceptar una acción de un miembro sin el permiso de su puesto.
@@ -604,6 +604,8 @@ flowchart LR
 
 ### 18.2 Qué ofrece el contrato (propuesta)
 
+**Aclaración de Isidoro (19/12/2026):** estas cinco operaciones son un **ejemplo**, no una lista cerrada. El proveedor puede tener todas las operaciones que hagan falta para brindar los servicios que le pida la otra parte.
+
 | Operación | Quién la usa | Qué hace |
 |---|---|---|
 | Crear persona | El juego | Crea una instancia con personalidad y características iniciales; devuelve su identificador. Los candidatos también se crean así. |
@@ -659,5 +661,5 @@ flowchart TB
 - **Cada lado tiene sus cuatro capas:** dominio, aplicación, puertos y adaptadores. La dependencia apunta siempre hacia adentro: los adaptadores dependen de los puertos, la aplicación del dominio, y el dominio de nada externo.
 - **Los dos módulos solo comparten el contrato** (`packages/modelo`) y los topes de seguridad. Ninguno importa código del otro.
 - **Hacia el proveedor, el juego tiene un puerto** ("proveedor de personas"). Hoy su adaptador llama al módulo dentro del mismo proceso; si se separan, el adaptador pasa a ser HTTP y nada más cambia.
-- **El proveedor tiene sus propios puertos de salida:** el modelo de IA, su repositorio de personas y, si hace falta, un notificador. Su almacenamiento es propio, separado del documento del mundo; eso resuelve el riesgo del tamaño de 1 MiB (sección 14).
+- **El proveedor tiene sus propios puertos de salida:** el modelo de IA, su repositorio de personas y, si hace falta, un notificador. Su almacenamiento es propio, separado del documento del mundo. Eso por sí solo **no** resuelve el límite de 1 MiB de Firestore, que es por documento: lo resuelve cómo se guarda. Propuesta: **un documento por persona**, con lo que crece sin techo (historial, recuerdos) en subcolecciones o con poda, de modo que ningún documento se acerque al límite (riesgo 5 de la sección 14).
 - **Cómo se hace cumplir:** `dependency-cruiser` suma reglas por módulo: el dominio no importa adaptadores ni Firebase, y un módulo no importa al otro, solo al contrato. Hoy el test de arquitectura ya cubre las capas de `functions`; se extiende a las dos partes.
