@@ -9,6 +9,8 @@ import { BandejaFirestore } from '../juego/adaptadores/firestore/bandejaFirestor
 import { baseDeDatos } from '../juego/adaptadores/firestore/baseDeDatos.js';
 import { NotificadorFcm } from '../juego/adaptadores/firestore/notificadorFcm.js';
 import { RegistroFirestore } from '../juego/adaptadores/firestore/registroFirestore.js';
+import { RepositorioConProveedor } from './repositorioConProveedor.js';
+import { RepositorioDePersonasFirestore } from '../personas/adaptadores/firestore/repositorioFirestore.js';
 import { RepositorioFirestore } from '../juego/adaptadores/firestore/repositorioFirestore.js';
 import { huellaSha256 } from '../juego/adaptadores/huella/sha256.js';
 import { relojDelSistema } from '../juego/adaptadores/reloj/relojDelSistema.js';
@@ -21,7 +23,7 @@ export const motorProgramado = onSchedule(
   async () => {
     const db = baseDeDatos();
     const ahora = relojDelSistema.ahora().getTime();
-    const r = await pasadaDelMotor(new RepositorioFirestore(db), huellaSha256, ahora, undefined, undefined, { reloj: relojDelSistema, cuota: new CuotaFirestore(db), bandeja: new BandejaDeCasosFirestore(db, huellaSha256), modelo: new ModeloGemini(() => GEMINI_API_KEY.value()) });
+    const r = await pasadaDelMotor(new RepositorioConProveedor(new RepositorioFirestore(db), new RepositorioDePersonasFirestore(db), () => relojDelSistema.ahora().getTime()), huellaSha256, ahora, undefined, undefined, { reloj: relojDelSistema, cuota: new CuotaFirestore(db), bandeja: new BandejaDeCasosFirestore(db, huellaSha256), modelo: new ModeloGemini(() => GEMINI_API_KEY.value()) });
     console.log(JSON.stringify({ motorProgramado: r }));
     const avisos = await barridoDeAvisos({ registro: new RegistroFirestore(db), notificador: new NotificadorFcm(), bandeja: new BandejaFirestore(db) }, relojDelSistema.ahora().getTime());
     console.log(JSON.stringify({ barridoDeAvisos: avisos }));
