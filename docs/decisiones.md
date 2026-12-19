@@ -512,3 +512,7 @@ Detalle y diagramas en [arquitectura-miembros-y-modelos.md](arquitectura-miembro
 
 - Desaparecen `agudezaDeRRHH`, `AGUDEZA_PARA_NOTAR` y el mapa `PISTAS` del motor. El motor solo junta los hechos (quién es el candidato, puesto, sueldo pedido). Cómo se mostró el candidato en la entrevista lo aporta el proveedor de personas (`comoSeMostroEnLaEntrevista`, sin nombrar defectos), y qué nota Marina y cómo lo cuenta lo decide ella según quién es: su descripción entra al prompt. Sin modelo, el informe escueto da los datos y dice que todavía no tiene una impresión.
 - Queda para la siguiente etapa que el informe sea una función del catálogo de Marina despertada por el proveedor.
+
+### Etapa 4d-3: la relación ya no la mueve una cuenta del motor (19/12/2026)
+
+- Desaparecen `pesoDelHecho`, `PASO_DE_CONFIANZA` y `TOPE_DE_CONFIANZA_POR_HISTORIAL`: ya no hay una fórmula que suba o baje la confianza ponderada por rasgos al anotar un hecho, ni el "resentimiento" fijo al despedir. El motor solo anota el hecho en el historial. Mantiene lo que Isidoro decidió el 18/12 (la confianza crece con lo que pasa y con cómo lo trata el dueño): lo que pasa lo vive cada miembro al leer su historial, que propone su ajuste de relación con el tope por paso que valida el motor.

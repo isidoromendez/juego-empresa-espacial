@@ -88,7 +88,7 @@ describe('contratar y despedir', () => {
     expect(() => contratar(n, 'e-orbital', 'p-c-av-1-1')).toThrow(PersonalInvalido);
   });
 
-  it('despedir paga un mes de indemnización, saca el sueldo y deja a la persona sin empresa y resentida', () => {
+  it('despedir paga un mes de indemnización, saca el sueldo y deja a la persona sin empresa', () => {
     const n = partida();
     const cajaAntes = fin(n).caja;
     const r = despedir(n, EMPRESA_DEL_JUGADOR, 'p-piloto');
@@ -97,7 +97,6 @@ describe('contratar y despedir', () => {
     expect(fin(r.nucleo).sueldos.some((s) => s.id === 'p-piloto')).toBe(false);
     const p = r.nucleo.mundo.personas['p-piloto']!;
     expect(p.empresaId).toBeNull();
-    expect(p.relaciones[EMPRESA_DEL_JUGADOR]!.roces).toBeGreaterThan(0);
     expect(r.movimientos).toEqual([{ concepto: 'indemnizacion', monto: -6_000 }]);
     const rutas = proyectar(r.nucleo).map((x) => x.ruta);
     expect(rutas).not.toContain(`empresas/${EMPRESA_DEL_JUGADOR}/legajos/p-piloto`);

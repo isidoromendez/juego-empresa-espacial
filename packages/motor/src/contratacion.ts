@@ -9,7 +9,7 @@ import { type EstadoAzar, enteroEntre, siguiente } from '@light-delay/comun';
 import { type Movimiento, PARAMETROS_ECONOMIA } from './economia.js';
 import type { Ubicacion } from './espacio.js';
 import type { Aviso, DatosMundo, Nucleo, Persona } from './nucleo.js';
-import { RELACION_INICIAL, ajustarRelacion, generarDefectos, generarRasgos } from '@light-delay/personas';
+import { RELACION_INICIAL, generarDefectos, generarRasgos } from '@light-delay/personas';
 
 export const CANDIDATURA = 'candidatura';
 
@@ -180,7 +180,7 @@ export const MESES_DE_INDEMNIZACION = 1;
 
 /**
  * Despide a una persona del equipo: deja de cobrar, se le paga la indemnización de la caja y
- * queda independiente, con la relación resentida (un roce más y algo menos de confianza).
+ * queda independiente. Cómo vive el despido (y qué pasa con su relación con el dueño) lo decide ella, no una cuenta del motor.
  */
 export function despedir(
   nucleo: Nucleo,
@@ -193,8 +193,7 @@ export function despedir(
   if (!p || p.empresaId !== empresaId) throw new PersonalInvalido('Esa persona no trabaja en tu empresa.');
   const sueldo = empresa.finanzas.sueldos.find((s) => s.id === personaId)?.mensual ?? 0;
   const indemnizacion = sueldo * MESES_DE_INDEMNIZACION;
-  const relacion = ajustarRelacion(p.relaciones[empresaId] ?? RELACION_INICIAL, { roces: 0.1, confianza: -0.1 });
-  const salida: Persona = { ...p, empresaId: null, relaciones: { ...p.relaciones, [empresaId]: relacion } };
+  const salida: Persona = { ...p, empresaId: null };
   const movimientos: readonly Movimiento[] = indemnizacion > 0 ? [{ concepto: 'indemnizacion', monto: -indemnizacion }] : [];
   return {
     nucleo: {

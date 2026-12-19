@@ -23,19 +23,12 @@ const conInstruccion = (m: DatosMundo, personaId: string, estructura: Record<str
 const confianza = (m: DatosMundo, id: string) => m.personas[id]!.relaciones['e-jugador']!.confianza;
 
 describe('errores claros', () => {
-  it('anotar un error claro lo suma al historial de quien decidió y baja su confianza, sea cual sea su puesto', () => {
+  it('anotar un error claro lo suma al historial de quien decidió, sea cual sea su puesto, y no mueve la confianza por cuenta del motor', () => {
     const m = conOtroMiembro(sinInduccion(base()), {});
     const r = anotarErrorClaro(m, 'p-otro', { enMs: T0, area: 'pedidos', sujeto: 'c1' });
     expect(contadorDe(historialDe(r, 'p-otro'), 'error', 'pedidos', 'c1')).toBe(1);
-    expect(confianza(r, 'p-otro')).toBeLessThan(confianza(m, 'p-otro'));
+    expect(confianza(r, 'p-otro')).toBe(confianza(m, 'p-otro'));
     expect(confianza(r, G)).toBe(confianza(m, G)); // los demás no se enteran
-  });
-
-  it('al cauteloso un error le pesa más que al ambicioso', () => {
-    const cauto = conOtroMiembro(sinInduccion(base()), { cautela: 1, ambicion: 0 });
-    const osado = conOtroMiembro(sinInduccion(base()), { cautela: 0, ambicion: 1 });
-    const baja = (m: DatosMundo) => confianza(m, 'p-otro') - confianza(anotarErrorClaro(m, 'p-otro', { enMs: T0, area: 'x' }), 'p-otro');
-    expect(baja(cauto)).toBeGreaterThan(baja(osado));
   });
 
   it('en la primera sesión (inducción) no se anota nada', () => {
