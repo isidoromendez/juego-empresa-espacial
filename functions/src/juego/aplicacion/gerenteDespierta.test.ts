@@ -118,4 +118,31 @@ describe('el gerente decide despertado', () => {
       expect(naveDe(repo, activoId).esperandoA).toBe(G);
     });
   });
+
+  it('a la hora del parte lo despierta con el motivo "despertador"; lo que escribe sale como novedad y agenda el próximo cuando él pide', async () => {
+    const repo = await mundoConPedidoEsperando();
+    const g = repo.mundos.get(mundoDe(UID))!.guardado as NucleoGuardado;
+    (g.nucleo.mundo as { pedidos?: unknown; despertadores?: unknown }).pedidos = {};
+    (g.nucleo.mundo as { despertadores?: unknown }).despertadores = { [G]: { empresaId: 'e-jugador', desdeMs: T0 - 24 * 3_600_000, hastaMs: T0 } };
+    const proximo = T0 + 12 * 3_600_000;
+    const { d, entradas } = despertador(() => ({ mensaje: { para: 'e-jugador', texto: 'Todo tranquilo, jefe. Mañana les cuento más.' }, pideDespertarEnMs: proximo }));
+    expect(await correr(repo, d)).toBe(1);
+    expect(entradas[0]).toMatchObject({ personaId: G, motivo: { tipo: 'despertador', origen: 'sistema' } });
+    expect(entradas[0]!.novedades[0]!.texto).toMatch(/parte/i);
+    const guardado = repo.mundos.get(mundoDe(UID))!;
+    expect(JSON.stringify(guardado.anexos)).toContain('Todo tranquilo, jefe.');
+    const n = (guardado.guardado as NucleoGuardado).nucleo;
+    expect(n.mundo.despertadores?.[G]).toBeUndefined();
+    expect(n.agenda.find((e) => e.tipo === 'parte-del-miembro')!.en).toBe(proximo);
+  });
+
+  it('si no escribe nada el parte sigue pendiente y se vuelve a intentar', async () => {
+    const repo = await mundoConPedidoEsperando();
+    const g = repo.mundos.get(mundoDe(UID))!.guardado as NucleoGuardado;
+    (g.nucleo.mundo as { pedidos?: unknown; despertadores?: unknown }).pedidos = {};
+    (g.nucleo.mundo as { despertadores?: unknown }).despertadores = { [G]: { empresaId: 'e-jugador', desdeMs: T0 - 24 * 3_600_000, hastaMs: T0 } };
+    const { d } = despertador(() => ({}));
+    expect(await correr(repo, d)).toBe(0);
+    expect(((repo.mundos.get(mundoDe(UID))!.guardado as NucleoGuardado).nucleo.mundo.despertadores ?? {})[G]).toBeDefined();
+  });
 });

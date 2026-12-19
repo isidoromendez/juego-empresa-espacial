@@ -5,7 +5,7 @@ import { avanzarMundo } from './mundo.js';
 import type { Nucleo, Pedido } from './nucleo.js';
 import { crearPartida } from './partida.js';
 import { aceptarPedido, DESCARGA_MS, origenDe, PEDIDO_VENCE, pedidosDe, REVISION_DE_PEDIDO } from './pedidos.js';
-import { PARTE_DEL_MIEMBRO, aplicarDecisionDeNave, aplicarDecisionDelGerente, navesEsperandoAlGerente, pedidosEsperandoAlGerente } from './operaciones.js';
+import { PARTE_DEL_MIEMBRO, aplicarParteDelMiembro, despertadoresPendientes, hechosParaElParte, aplicarDecisionDeNave, aplicarDecisionDelGerente, navesEsperandoAlGerente, pedidosEsperandoAlGerente } from './operaciones.js';
 import { contadorDe, historialDe } from '@light-delay/personas';
 
 const HORA = 3_600_000;
@@ -242,48 +242,53 @@ describe('lo que le pasa al gerente queda en su historial', () => {
 });
 
 describe('el parte del gerente', () => {
-  const partesDe = (n: Nucleo, hasta: number) => avanzarMundo(n, hasta).salidas.filter((s) => s.tipo === 'parte-de-miembro');
+  const conHoraDelParte = (n: Nucleo = conGerente({})): Nucleo => avanzarMundo(n, T0 + 25 * HORA).nucleo;
 
-  it('por defecto manda uno por día, informativo y con lo que pasó', () => {
-    const n = conGerente({}, { autonomia: 'decide-solo' });
+  it('por defecto se agenda uno por día; a la hora el motor no escribe nada: deja al gerente pendiente de despertar', () => {
+    const n = conGerente({});
     expect(n.agenda.some((e) => e.tipo === PARTE_DEL_MIEMBRO)).toBe(true);
-    const partes = partesDe(n, T0 + 3.5 * 24 * HORA);
-    expect(partes).toHaveLength(3);
-    expect(partes[0]!.datos).toMatchObject({ personaId: GERENTE, prioridad: 'informativo', desdeMs: T0 });
-    expect(partes.reduce((t, p) => t + (p.datos as { entregados: number }).entregados, 0)).toBeGreaterThanOrEqual(0);
+    const r = avanzarMundo(n, T0 + 25 * HORA);
+    expect(r.salidas.some((s) => s.tipo === 'parte-de-miembro')).toBe(false);
+    expect(despertadoresPendientes(r.nucleo)).toEqual([expect.objectContaining({ personaId: GERENTE, empresaId: 'e-jugador', desdeMs: T0 })]);
+    // Mientras no lo escriba no se agenda otro parte.
+    expect(r.nucleo.agenda.some((e) => e.tipo === PARTE_DEL_MIEMBRO)).toBe(false);
+    expect(avanzarMundo(r.nucleo, T0 + 80 * HORA).nucleo.agenda.some((e) => e.tipo === PARTE_DEL_MIEMBRO)).toBe(false);
   });
 
-  it('el dueño lo puede moldear: cada 12 horas, o ninguno', () => {
-    const costumbre = (estructura: Record<string, unknown>): Nucleo => {
-      const n = conGerente({});
-      const d: DatoDeMemoria = { id: 'k', clase: 'costumbre', texto: 'cómo me quiere informar', estructura, origen: 'dueno-en-chat', desdeMs: T0 };
-      const mundo = conMemoria(n.mundo, { personaId: GERENTE, datos: [d] });
-      return { ...n, mundo, agenda: n.agenda.filter((e) => e.tipo !== PARTE_DEL_MIEMBRO) };
-    };
-    expect(partesDe(costumbre({ parteCadaHoras: 12 }), T0 + 2.5 * 24 * HORA)).toHaveLength(5);
-    expect(partesDe(costumbre({ parteCadaHoras: 0 }), T0 + 5 * 24 * HORA)).toHaveLength(0);
+  it('cuando lo escribe, sale como novedad informativa con sus palabras y se agenda el parte para cuando él pidió', () => {
+    const n = conHoraDelParte();
+    const ahora = T0 + 26 * HORA;
+    const r = aplicarParteDelMiembro(n, GERENTE, { texto: 'Todo tranquilo, jefe.', proximoEnMs: ahora + 12 * HORA }, ahora);
+    expect(r.aplicada).toBe(true);
+    expect(r.salidas[0]!.datos).toMatchObject({ personaId: GERENTE, texto: 'Todo tranquilo, jefe.', prioridad: 'informativo', desdeMs: T0 });
+    expect(despertadoresPendientes(r.nucleo)).toEqual([]);
+    expect(r.nucleo.agenda.find((e) => e.tipo === PARTE_DEL_MIEMBRO)!.en).toBe(ahora + 12 * HORA);
   });
 
-  it('el largo que le pidió el dueño viaja en el parte: normal por defecto, y el detalle de lo que está en viaje solo en el completo', () => {
-    const conLargo = (largoDelParte?: string): Nucleo => {
-      const base = conGerente({}, { autonomia: 'consulta-siempre' });
-      const enCurso: Pedido = { id: 'ped-v', empresaId: 'e-jugador', clienteId: 'e-selene', cliente: 'Selene', carga: 'Paneles', kg: 1, origen: 'tierra', destino: 'luna', pago: 40_000, venceMs: T0 + 1000 * HORA, estado: 'en-curso' };
-      const mundo = { ...base.mundo, pedidos: { ...pedidosDe(base.mundo), [enCurso.id]: enCurso } };
-      if (!largoDelParte) return { ...base, mundo };
-      const d: DatoDeMemoria = { id: 'k', clase: 'costumbre', texto: 'largo', estructura: { largoDelParte }, origen: 'dueno-en-chat', desdeMs: T0 };
-      return { ...base, mundo: conMemoria(mundo, { personaId: GERENTE, datos: [d] }) };
-    };
-    const primero = (n: Nucleo) => partesDe(n, T0 + 25 * HORA)[0]!.datos as Record<string, unknown>;
-    expect(primero(conLargo())).toMatchObject({ largo: 'normal' });
-    expect(primero(conLargo())).not.toHaveProperty('detalleEnCurso');
-    expect(primero(conLargo('breve'))).toMatchObject({ largo: 'breve' });
-    expect(primero(conLargo('completo'))).toMatchObject({ largo: 'completo', detalleEnCurso: ['Paneles de Selene'] });
+  it('si no pide fecha, el de partida vuelve a agendarse solo, un día después', () => {
+    const n = conHoraDelParte();
+    const ahora = T0 + 26 * HORA;
+    const r = aplicarParteDelMiembro(n, GERENTE, { texto: 'Sin novedades.' }, ahora);
+    expect(r.nucleo.agenda.some((e) => e.tipo === PARTE_DEL_MIEMBRO)).toBe(false);
+    const siguiente = avanzarMundo(r.nucleo, ahora + HORA).nucleo; // asegurarAgenda
+    expect(siguiente.agenda.some((e) => e.tipo === PARTE_DEL_MIEMBRO)).toBe(true);
   });
 
-  it('cuenta lo entregado y lo cobrado en el período', () => {
-    const base = conGerente({}, { autonomia: 'consulta-siempre' });
+  it('el motor dispone: no se aplica un parte que no estaba pendiente ni uno vacío', () => {
+    const n = conGerente({});
+    expect(aplicarParteDelMiembro(n, GERENTE, { texto: 'x' }, T0 + HORA).aplicada).toBe(false);
+    const pendiente = conHoraDelParte(n);
+    expect(aplicarParteDelMiembro(pendiente, GERENTE, {}, T0 + 26 * HORA).aplicada).toBe(false);
+    expect(aplicarParteDelMiembro(pendiente, 'p-otro', { texto: 'x' }, T0 + 26 * HORA).aplicada).toBe(false);
+  });
+
+  it('los hechos del período cuentan lo entregado, lo cobrado y lo pendiente', () => {
+    const base = conGerente({});
     const entregado: Pedido = { id: 'ped-e', empresaId: 'e-jugador', clienteId: 'e-selene', cliente: 'Selene', carga: 'x', kg: 1, origen: 'tierra', destino: 'luna', pago: 40_000, venceMs: T0, estado: 'entregado', llegadaMs: T0 + 10 * HORA };
-    const n = { ...base, mundo: { ...base.mundo, pedidos: { ...pedidosDe(base.mundo), [entregado.id]: entregado } } };
-    expect(partesDe(n, T0 + 25 * HORA)[0]!.datos).toMatchObject({ entregados: 1, cobrado: 40_000 });
+    const enCurso: Pedido = { id: 'ped-v', empresaId: 'e-jugador', clienteId: 'e-selene', cliente: 'Selene', carga: 'Paneles', kg: 1, origen: 'tierra', destino: 'luna', pago: 40_000, venceMs: T0 + 1000 * HORA, estado: 'en-curso' };
+    const n = { ...base, mundo: { ...base.mundo, pedidos: { ...pedidosDe(base.mundo), [entregado.id]: entregado, [enCurso.id]: enCurso } } };
+    const t = hechosParaElParte(n, 'e-jugador', T0, T0 + 25 * HORA);
+    expect(t).toContain('1 pedidos entregados y 40000 créditos cobrados');
+    expect(t).toContain('1 pedidos en viaje (Paneles de Selene)');
   });
 });

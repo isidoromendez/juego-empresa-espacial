@@ -144,6 +144,16 @@ export interface DatosMundo {
   readonly memorias?: Readonly<Record<string, MemoriaDeMiembro>>;
   /** Historial de resultados de cada miembro (ausente antes del paso 6: se lee como vacío). Ver `historial.ts`. */
   readonly historiales?: Readonly<Record<string, Historial>>;
+  /** Miembros a los que les llegó la hora de mandar su parte y todavía no lo escribieron: se los despierta y ellos deciden qué decir y cuándo volver (etapa 4c). */
+  readonly despertadores?: Readonly<Record<string, DespertadorPendiente>>;
+}
+
+export interface DespertadorPendiente {
+  readonly empresaId: string;
+  /** Desde cuándo cuenta el parte (el anterior). */
+  readonly desdeMs: number;
+  /** Cuándo les llegó la hora. */
+  readonly hastaMs: number;
 }
 
 /** Reloj, azar, contador de eventos, agenda y datos del mundo. */

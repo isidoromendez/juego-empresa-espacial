@@ -7,7 +7,7 @@
  */
 import { MAX_DESPERTARES_DE_GERENTE_POR_PASADA, type Funcion, type SalidaDeDespertar } from '@light-delay/contrato';
 import { uidDeMundo } from '@light-delay/modelo';
-import { type DecisionDeNave, type DecisionDelGerente, type Nucleo, aplicarDecisionDeNave, aplicarDecisionDelGerente, conQueCumplirElPedido, migrar, navesEsperandoAlGerente, origenDe, pedidosEsperandoAlGerente } from '@light-delay/motor';
+import { type DecisionDeNave, type DecisionDelGerente, type Nucleo, aplicarDecisionDeNave, aplicarDecisionDelGerente, aplicarParteDelMiembro, conQueCumplirElPedido, despertadoresPendientes, hechosParaElParte, migrar, navesEsperandoAlGerente, origenDe, pedidosEsperandoAlGerente } from '@light-delay/motor';
 import type { Despertador } from '../puertos/despertador.js';
 import type { Huella } from '../puertos/huella.js';
 import type { RepositorioMundo } from '../puertos/repositorioMundo.js';
@@ -59,12 +59,17 @@ function textoDeLaNave(nucleo: Nucleo, activoId: string, desdeMs: number | undef
   return `La nave ${n?.matricula ?? activoId} (${activoId}) terminó de descargar en la Luna${horas === null ? '' : ` hace ${horas} horas`} y no tiene carga para traer de vuelta. Podés dejarla esperando una carga o mandarla vacía a la Tierra. Si no estás segura de qué conviene, preguntale a tu jefe o jefa.`;
 }
 
+function textoDelParte(nucleo: Nucleo, empresaId: string, desdeMs: number, hastaMs: number): string {
+  return `Te toca mandarle tu parte a tu jefe o jefa. ${hechosParaElParte(nucleo, empresaId, desdeMs, hastaMs)} Escribí el parte con tus palabras, del largo y con el detalle que te parezca (si no hay nada que contar, podés decirlo corto), y pedí que te despierten cuando quieras mandar el próximo.`;
+}
+
 interface Trabajo {
   readonly clave: string;
   readonly personaId: string;
   readonly duenoId: string;
   readonly texto: string;
   readonly catalogo: Funcion[];
+  readonly motivo?: 'despertador';
   /** Lo que el motor aplica con lo que propuso la persona (o `null` si no decidió nada). */
   readonly aplicar: (salida: SalidaDeDespertar) => ((n: Nucleo) => ReturnType<typeof aplicarDecisionDelGerente>) | null;
 }
@@ -110,6 +115,21 @@ export async function despertarGerentes(deps: DepsDeGerente, repo: RepositorioMu
         },
       });
     }
+    for (const { personaId, empresaId, desdeMs, hastaMs } of despertadoresPendientes(nucleo)) {
+      trabajos.push({
+        clave: `parte-${personaId}-${hastaMs}`.slice(0, 64),
+        personaId,
+        duenoId: empresaId,
+        texto: textoDelParte(nucleo, empresaId, desdeMs, hastaMs),
+        catalogo: [],
+        motivo: 'despertador',
+        aplicar: (s) => {
+          const texto = s.mensaje?.texto;
+          if (!texto && s.pideDespertarEnMs === undefined) return null; // no escribió nada: sigue pendiente
+          return (n) => aplicarParteDelMiembro(n, personaId, { ...(texto ? { texto } : {}), ...(s.pideDespertarEnMs !== undefined ? { proximoEnMs: s.pideDespertarEnMs } : {}) }, ahoraMs);
+        },
+      });
+    }
     for (const t of trabajos.slice(0, MAX_DESPERTARES_DE_GERENTE_POR_PASADA)) {
       const persona = nucleo.mundo.personas[t.personaId];
       if (!persona) continue;
@@ -132,7 +152,7 @@ export async function despertarGerentes(deps: DepsDeGerente, repo: RepositorioMu
           duenoId: t.duenoId,
           idempotencia: t.clave,
           ahoraMs,
-          motivo: { tipo: 'cambio-en-su-area', origen: 'sistema' },
+          motivo: t.motivo === 'despertador' ? { tipo: 'despertador', origen: 'sistema' } : { tipo: 'cambio-en-su-area', origen: 'sistema' },
           novedades: [{ origen: 'sistema', texto: t.texto }],
           rol: persona.puesto,
           catalogo: t.catalogo,

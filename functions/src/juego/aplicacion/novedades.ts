@@ -9,9 +9,7 @@ import type { Anexo } from '../puertos/repositorioMundo.js';
 /** Los tipos de salida del motor que se guardan como novedad del equipo. */
 export const TIPOS_DE_NOVEDAD: ReadonlySet<string> = new Set(['resolvio-un-miembro', 'consulta-de-miembro', 'parte-de-miembro']);
 
-const num = (x: unknown): number => (typeof x === 'number' && Number.isFinite(x) ? x : 0);
 const creditos = (n: number): string => `${Math.round(n).toLocaleString('es-AR')} créditos`;
-const unaONadie = (n: number, uno: string, varios: string): string => (n === 1 ? `1 ${uno}` : `${n} ${varios}`);
 
 /** El texto de una novedad, en la voz de un resumen (primera persona del miembro). `null` si no hay qué decir. */
 export function textoDeNovedad(tipo: string, datos: Record<string, Json>, nucleo: Nucleo): string | null {
@@ -29,24 +27,7 @@ export function textoDeNovedad(tipo: string, datos: Record<string, Json>, nucleo
     if (datos['motivo'] === 'nave') return `Tengo ${nombreDeNave} esperando en la Luna. ¿Espero una carga de vuelta o la mando vacía?`;
     return `Entró ${ruta}${pedido ? ` por ${creditos(pedido.pago)}` : ''} y no quiero aceptarlo sin consultarte. ¿Lo tomo?`;
   }
-  if (tipo === 'parte-de-miembro') {
-    const entregados = num(datos['entregados']);
-    if (datos['largo'] === 'breve') return entregados > 0 ? `${unaONadie(entregados, 'entrega', 'entregas')}, ${creditos(num(datos['cobrado']))} cobrados.` : 'Sin entregas.';
-    const partes: string[] = [];
-    partes.push(entregados > 0 ? `Entregamos ${unaONadie(entregados, 'pedido', 'pedidos')} y se cobraron ${creditos(num(datos['cobrado']))}.` : 'No hubo entregas.');
-    const enCurso = num(datos['enCurso']);
-    const abiertos = num(datos['abiertos']);
-    const esperando = num(datos['esperandoEnLaLuna']);
-    const pendientes = [
-      enCurso > 0 ? `${unaONadie(enCurso, 'pedido en viaje', 'pedidos en viaje')}` : '',
-      abiertos > 0 ? `${unaONadie(abiertos, 'pedido por decidir', 'pedidos por decidir')}` : '',
-      esperando > 0 ? `${unaONadie(esperando, 'nave esperando en la Luna', 'naves esperando en la Luna')}` : '',
-    ].filter(Boolean);
-    partes.push(pendientes.length ? `Quedan ${pendientes.join(', ')}.` : 'No queda nada pendiente.');
-    const detalle = Array.isArray(datos['detalleEnCurso']) ? (datos['detalleEnCurso'] as unknown[]).filter((x): x is string => typeof x === 'string') : [];
-    if (datos['largo'] === 'completo' && detalle.length > 0) partes.push(`En viaje: ${detalle.join('; ')}.`);
-    return partes.join(' ');
-  }
+  if (tipo === 'parte-de-miembro') return typeof datos['texto'] === 'string' && datos['texto'].trim() ? datos['texto'] : null; // el parte lo escribe el miembro
   return null;
 }
 
