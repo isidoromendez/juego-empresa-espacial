@@ -55,6 +55,8 @@ export type PreguntaAlDueno = z.infer<typeof PreguntaAlDueno>;
 export const EntradaDeDespertar = z.object({
   identidad: Identidad,
   personaId: Id,
+  /** El dueño o la empresa con quien trata la persona: de ahí sale la relación que se le cuenta. */
+  duenoId: Id,
   idempotencia: Idempotencia,
   ahoraMs: InstanteMs,
   motivo: Motivo,
@@ -93,7 +95,7 @@ export type EntradaDeCrear = z.infer<typeof EntradaDeCrear>;
 export const SalidaDeCrear = z.object({ personaId: Id });
 export type SalidaDeCrear = z.infer<typeof SalidaDeCrear>;
 
-export const EntradaDeConsultar = z.object({ identidad: Identidad, personaId: Id });
+export const EntradaDeConsultar = z.object({ identidad: Identidad, personaId: Id, /** Con qué dueño se cuenta la relación. */ conId: Id.optional() });
 export type EntradaDeConsultar = z.infer<typeof EntradaDeConsultar>;
 
 /** Lo que el cliente puede saber de una persona. Lo oculto (rasgos, defectos) no sale, ni como número. */
@@ -112,3 +114,23 @@ export type EntradaDeEvolucionar = z.infer<typeof EntradaDeEvolucionar>;
 
 export const EntradaDeTerminar = z.object({ identidad: Identidad, personaId: Id, idempotencia: Idempotencia, motivo: z.string().min(1).max(200) });
 export type EntradaDeTerminar = z.infer<typeof EntradaDeTerminar>;
+
+const Relacion = z.object({ confianza: z.number().min(-1).max(1), lealtad: z.number().min(0).max(1), roces: z.number().min(0).max(1) });
+
+/**
+ * Importar una persona que ya existía en otro lado (la migración desde el estado del juego, sección 22.4).
+ * Es idempotente: importar dos veces la misma persona deja lo mismo. La memoria y el historial entran tal como estaban.
+ */
+export const EntradaDeImportar = z.object({
+  identidad: Identidad,
+  personaId: Id,
+  idempotencia: Idempotencia,
+  ahoraMs: InstanteMs,
+  nombre: z.string().min(1).max(80),
+  rasgos: z.object({ cautela: z.number().min(0).max(1), ambicion: z.number().min(0).max(1), empatia: z.number().min(0).max(1), disciplina: z.number().min(0).max(1) }),
+  defectos: z.array(z.string().max(40)).max(6),
+  relaciones: z.record(z.string().max(64), Relacion),
+  memoria: z.unknown().optional(),
+  historial: z.unknown().optional(),
+});
+export type EntradaDeImportar = z.infer<typeof EntradaDeImportar>;

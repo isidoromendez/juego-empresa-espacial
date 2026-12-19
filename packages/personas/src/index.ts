@@ -4,3 +4,6 @@ export * from './historial.js';
 export * from './memoria.js';
 export * from './posturas.js';
 export * from './personas.js';
+export * from './ficha.js';
+export * from './personalidad.js';
+export * from './seguridad.js';

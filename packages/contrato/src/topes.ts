@@ -17,6 +17,10 @@ export const MAX_NOVEDADES_POR_DESPERTAR = 20;
 export const MAX_FUNCIONES_EN_CATALOGO = 60;
 /** Despertares por persona por hora: corta las cascadas. */
 export const MAX_DESPERTARES_POR_PERSONA_POR_HORA = 12;
+/** Hasta cuántos días adelante puede pedir una persona que la despierten de nuevo. */
+export const MAX_ADELANTO_DE_DESPERTADOR_DIAS = 90;
+/** Largo máximo de los argumentos de una acción propuesta, ya convertidos a texto. */
+export const MAX_LARGO_DE_ARGUMENTOS = 2000;
 /** Cuánto se guarda el registro de despertares y de acciones propuestas, para auditar. */
 export const GUARDAR_REGISTRO_DE_DESPERTARES_DIAS = 30;
 /** Cuánto se guarda la clave de idempotencia de un despertar. */
