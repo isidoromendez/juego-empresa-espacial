@@ -542,3 +542,10 @@ Detalle y diagramas en [arquitectura-miembros-y-modelos.md](arquitectura-miembro
 - El juego deja de pisar la ficha de una persona: solo la crea si no existe y le suma relaciones nuevas. (Decidido por mí como parte de "el proveedor es dueño de la persona"; propuesta hasta que Isidoro la confirme.)
 - Si el proveedor termina una reflexión con salida inválida, igual se cierra (no se reintenta en bucle).
 
+## Etapa 4g: las personas las crea el proveedor
+
+- El motor ya no sortea rasgos, defectos ni relaciones, y la persona del núcleo no los lleva (tampoco `memorias` ni `historiales`). Cuando aparece alguien (la partida, un candidato, una contratación) deja un pedido de alta en `altasPendientes`; `RepositorioConProveedor` lo lleva con la operación nueva `alta` del proveedor, que crea la ficha (sorteando él los rasgos y defectos) o, si ya existe, le abre la relación inicial. Marina Soler es la única con rasgos fijos, porque el informe depende de ellos.
+- `VERSION_NUCLEO` pasa a 5. La migración 4 → 5 saca los datos de las personas y los deja como altas pendientes: si el proveedor ya las tiene (lo normal) no pasa nada.
+- La deuda de arquitectura de la etapa 2 quedó en cero: el motor no importa nada del paquete `personas`. Las matrículas de naves se mudaron al motor.
+- Propuesta mía: los candidatos descartados siguen con ficha en el proveedor hasta que la poda (etapa 7) los termine.
+

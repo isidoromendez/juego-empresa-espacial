@@ -50,11 +50,10 @@ module.exports = {
     {
       name: 'juego-no-importa-personas',
       comment:
-        'Destino: el módulo del juego no importa código del proveedor de personas (solo el contrato). DEUDA de la etapa 2 (docs/arquitectura-miembros-y-modelos.md, 15.2): estos archivos todavía lo importan y se van sacando de la lista en las etapas 3 y 4. Un archivo nuevo no puede sumarse.',
+        'El motor del juego no importa código del proveedor de personas (solo el contrato). Terminada la deuda de la etapa 2 (docs/arquitectura-miembros-y-modelos.md, 15.2).',
       severity: 'error',
       from: {
         path: '^packages/motor/src',
-        pathNot: '^packages/motor/src/(contratacion|nucleo|partida)\\.ts$',
       },
       to: { path: '^packages/personas/' },
     },

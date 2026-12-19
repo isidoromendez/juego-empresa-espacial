@@ -9,11 +9,8 @@ const persona: Persona = {
   id: 'p-1',
   nombre: 'Marina',
   puesto: 'rrhh',
-  empresaId: null,
+  empresaId: 'e1',
   ubicacion: { tipo: 'lugar', lugarId: 'tierra' } as never,
-  rasgos: { cautela: 0.5, ambicion: 0.5, empatia: 0.5, disciplina: 0.5 },
-  defectos: [],
-  relaciones: {},
 };
 
 function armar() {
@@ -21,52 +18,60 @@ function armar() {
   const n = crearNucleoVacio(1, 0);
   base.crearMundo('m1', guardable({ ...n, mundo: { ...n.mundo, personas: { 'p-1': persona } } }));
   const prov = new RepositorioDePersonasEnMemoria();
-  return { base, prov, repo: new RepositorioConProveedor(base, prov, () => 5) };
+  const proveedor = new ProveedorDePersonas({ repo: prov, modelo: { generar: async () => ({}) }, nuevoId: () => 'x', ahora: () => 5 });
+  return { base, prov, repo: new RepositorioConProveedor(base, prov, () => 5, proveedor) };
 }
 
 const cambios = (nucleo: ReturnType<typeof guardable>) => ({ nucleo, huellas: {}, escribir: [], borrar: [], anexos: [], salida: [], comando: { idempotencia: 'c1', respuesta: null, procesadoEn: 0 } });
 
+const guardarConMundo = (repo: RepositorioConProveedor, cambio: Record<string, unknown>) =>
+  repo.transaccion('m1', async (tx) => {
+    const g = (await tx.leerNucleo())!.guardado as ReturnType<typeof guardable>;
+    await tx.guardar(cambios({ ...g, nucleo: { ...g.nucleo, mundo: { ...g.nucleo.mundo, ...cambio } as never } }));
+  });
+const mundoVisto = (repo: RepositorioConProveedor) => repo.transaccion('m1', async (tx) => ((await tx.leerNucleo())!.guardado as ReturnType<typeof guardable>).nucleo.mundo as unknown as Record<string, unknown> & { personas: Record<string, Persona & { trato?: string[] }> });
+
 describe('repositorio con proveedor de personas', () => {
-  it('al guardar crea en el proveedor a las personas nuevas; si ya existen, solo suma relaciones y el proveedor manda', async () => {
+  it('un alta pendiente crea a la persona en el proveedor (con rasgos propios) y se saca del mundo', async () => {
     const { repo, prov } = armar();
-    const cambiar = (rel: Record<string, { confianza: number; lealtad: number; roces: number }>) =>
-      repo.transaccion('m1', async (tx) => {
-        const g = (await tx.leerNucleo())!.guardado as ReturnType<typeof guardable>;
-        const p = g.nucleo.mundo.personas['p-1']!;
-        await tx.guardar(cambios({ ...g, nucleo: { ...g.nucleo, mundo: { ...g.nucleo.mundo, personas: { 'p-1': { ...p, relaciones: rel } } } } }));
-      });
-    await cambiar({ e1: { confianza: 0.3, lealtad: 0.3, roces: 0 } });
+    await guardarConMundo(repo, { altasPendientes: [{ personaId: 'p-1', nombre: 'Marina', trataCon: 'e1' }] });
     const f = (await prov.leer('m1', 'p-1'))!;
     expect(f.nombre).toBe('Marina');
-    expect(f.relaciones['e1']?.confianza).toBe(0.3);
-    // El proveedor cambia por su lado; el juego ve eso y no lo pisa.
-    await prov.guardar('m1', { ...f, relaciones: { e1: { confianza: 0.9, lealtad: 0.3, roces: 0 } } });
-    await cambiar({ e1: { confianza: 0.1, lealtad: 0.1, roces: 0 }, e2: { confianza: 0.5, lealtad: 0.5, roces: 0 } });
-    const despues = (await prov.leer('m1', 'p-1'))!;
-    expect(despues.relaciones['e1']?.confianza).toBe(0.9);
-    expect(despues.relaciones['e2']?.confianza).toBe(0.5);
-    const visto = await repo.transaccion('m1', async (tx) => ((await tx.leerNucleo())!.guardado as ReturnType<typeof guardable>).nucleo.mundo.personas['p-1']!.relaciones['e1']?.confianza);
-    expect(visto).toBe(0.9);
+    expect(f.rasgos.cautela).toBeGreaterThanOrEqual(0);
+    expect(f.relaciones['e1']).toBeDefined();
+    expect((await mundoVisto(repo))['altasPendientes']).toBeUndefined();
   });
 
-  it('los hechos que deja el motor pasan al historial del proveedor y se sacan del mundo', async () => {
-    const base = new RepositorioEnMemoria();
-    const n = crearNucleoVacio(1, 0);
-    base.crearMundo('m1', guardable({ ...n, mundo: { ...n.mundo, personas: { 'p-1': persona } } }));
-    const prov = new RepositorioDePersonasEnMemoria();
-    const llamadas: unknown[] = [];
-    const proveedor = new ProveedorDePersonas({ repo: prov, modelo: { generar: async () => ({}) }, nuevoId: () => 'x', ahora: () => 5 });
-    const repo = new RepositorioConProveedor(base, prov, () => 5, { evolucionar: async (e) => { llamadas.push(e); await proveedor.evolucionar(e); } });
-    await repo.transaccion('m1', async (tx) => {
-      const g = (await tx.leerNucleo())!.guardado as ReturnType<typeof guardable>;
-      const hechosPendientes = [{ personaId: 'p-1', enMs: 1000, clase: 'acierto', area: 'pedidos' }];
-      await tx.guardar(cambios({ ...g, nucleo: { ...g.nucleo, mundo: { ...g.nucleo.mundo, hechosPendientes } as never } }));
-    });
-    expect(llamadas).toHaveLength(1);
+  it('un personaje con rasgos fijos conserva esos rasgos; repetir el alta no cambia nada, y un trato nuevo suma la relación', async () => {
+    const { repo, prov } = armar();
+    const rasgos = { cautela: 0.6, ambicion: 0.4, empatia: 0.7, disciplina: 0.7 };
+    await guardarConMundo(repo, { altasPendientes: [{ personaId: 'p-1', nombre: 'Marina', rasgos, defectos: [], trataCon: 'e1' }] });
+    const f = (await prov.leer('m1', 'p-1'))!;
+    expect(f.rasgos).toEqual(rasgos);
+    await prov.guardar('m1', { ...f, relaciones: { e1: { confianza: 0.9, lealtad: 0.3, roces: 0 } } });
+    await guardarConMundo(repo, { altasPendientes: [{ personaId: 'p-1', nombre: 'Otro', trataCon: 'e1' }, { personaId: 'p-1', nombre: 'Otro', trataCon: 'e2' }] });
+    const despues = (await prov.leer('m1', 'p-1'))!;
+    expect(despues.nombre).toBe('Marina');
+    expect(despues.relaciones['e1']?.confianza).toBe(0.9);
+    expect(despues.relaciones['e2']).toBeDefined();
+  });
+
+  it('al leer, el juego ve el nombre y el trato en palabras, nunca rasgos ni números', async () => {
+    const { repo } = armar();
+    await guardarConMundo(repo, { altasPendientes: [{ personaId: 'p-1', nombre: 'Marina', trataCon: 'e1' }] });
+    const p = (await mundoVisto(repo)).personas['p-1']!;
+    expect(p.trato?.length).toBeGreaterThan(0);
+    expect(JSON.stringify(p)).not.toMatch(/rasgos|defectos|confianza|lealtad|roces/);
+  });
+
+  it('los hechos que deja el motor pasan al historial del proveedor y se sacan del mundo; si la persona no existe todavía, esperan', async () => {
+    const { repo, prov } = armar();
+    await guardarConMundo(repo, { hechosPendientes: [{ personaId: 'p-1', enMs: 1000, clase: 'acierto', area: 'pedidos' }] });
+    expect(await prov.leer('m1', 'p-1')).toBeUndefined(); // sin alta, no hay a quién anotarle el hecho
+    expect((await mundoVisto(repo))['hechosPendientes']).toHaveLength(1);
+    await guardarConMundo(repo, { altasPendientes: [{ personaId: 'p-1', nombre: 'Marina' }] });
     expect((await prov.leer('m1', 'p-1'))!.historial.totales['acierto|pedidos']).toBe(1);
-    // Al leer, el motor ya no ve hechos pendientes (se llevaron).
-    const quedan = await repo.transaccion('m1', async (tx) => (((await tx.leerNucleo())!.guardado as ReturnType<typeof guardable>).nucleo.mundo as { hechosPendientes?: unknown[] }).hechosPendientes ?? []);
-    expect(quedan).toEqual([]);
+    expect((await mundoVisto(repo))['hechosPendientes']).toBeUndefined();
   });
 
   it('si la transacción falla, no se copia nada al proveedor', async () => {
@@ -74,7 +79,7 @@ describe('repositorio con proveedor de personas', () => {
     await expect(
       repo.transaccion('m1', async (tx) => {
         const g = (await tx.leerNucleo())!.guardado as ReturnType<typeof guardable>;
-        await tx.guardar(cambios(g));
+        await tx.guardar(cambios({ ...g, nucleo: { ...g.nucleo, mundo: { ...g.nucleo.mundo, altasPendientes: [{ personaId: 'p-1', nombre: 'Marina' }] } as never } }));
         throw new Error('falló');
       }),
     ).rejects.toThrow('falló');

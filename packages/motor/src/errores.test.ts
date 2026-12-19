@@ -5,31 +5,28 @@ import type { HechoPendiente } from './nucleo.js';
 
 const historialDe = hechosDe;
 const contadorDe = (hs: readonly HechoPendiente[], clase: string, area: string, sujeto?: string): number => hs.filter((h) => h.clase === clase && h.area === area && (sujeto === undefined || h.sujeto === sujeto)).length;
-import type { DatosMundo, Nucleo } from './nucleo.js';
+import type { DatosMundo } from './nucleo.js';
 import { crearPartida } from './partida.js';
 
 const T0 = Date.parse('2026-12-18T00:00:00Z');
 const base = (): DatosMundo => crearPartida({ semilla: 1, ahoraMs: T0, duenoUid: 'u1', nombreEmpresa: 'X', rubro: 'y' }).mundo;
 const G = 'p-orbital';
 /** Un segundo miembro de otro puesto y otra personalidad, para probar que nada depende del gerente. */
-const conOtroMiembro = (m: DatosMundo, rasgos: Partial<Nucleo['mundo']['personas'][string]['rasgos']>): DatosMundo => {
+const conOtroMiembro = (m: DatosMundo): DatosMundo => {
   const g = m.personas[G]!;
-  return { ...m, personas: { ...m.personas, 'p-otro': { ...g, id: 'p-otro', puesto: 'Contadora', rasgos: { ...g.rasgos, ...rasgos }, relaciones: { 'e-jugador': { ...g.relaciones['e-jugador']! } } } } };
+  return { ...m, personas: { ...m.personas, 'p-otro': { ...g, id: 'p-otro', puesto: 'Contadora' } } };
 };
 const sinInduccion = (m: DatosMundo): DatosMundo => {
   const { fase: _f, ...resto } = m;
   void _f;
   return resto as DatosMundo;
 };
-const confianza = (m: DatosMundo, id: string) => m.personas[id]!.relaciones['e-jugador']!.confianza;
 
 describe('errores claros', () => {
   it('anotar un error claro lo suma al historial de quien decidió, sea cual sea su puesto, y no mueve la confianza por cuenta del motor', () => {
-    const m = conOtroMiembro(sinInduccion(base()), {});
+    const m = conOtroMiembro(sinInduccion(base()));
     const r = anotarErrorClaro(m, 'p-otro', { enMs: T0, area: 'pedidos', sujeto: 'c1' });
     expect(contadorDe(historialDe(r, 'p-otro'), 'error', 'pedidos', 'c1')).toBe(1);
-    expect(confianza(r, 'p-otro')).toBe(confianza(m, 'p-otro'));
-    expect(confianza(r, G)).toBe(confianza(m, G)); // los demás no se enteran
   });
 
   it('en la primera sesión (inducción) no se anota nada', () => {
@@ -57,7 +54,7 @@ describe('errores claros', () => {
   });
 
   it('también vale para un miembro que no es el gerente', () => {
-    const m = conOtroMiembro(sinInduccion(base()), {});
+    const m = conOtroMiembro(sinInduccion(base()));
     const r = verificarAceptacion(m, 'p-otro', { pago: 10_000, clienteId: 'c1' }, T0, { autonomia: 'consulta-siempre' });
     expect(contadorDe(historialDe(r, 'p-otro'), 'error', 'pedidos')).toBe(1);
   });
