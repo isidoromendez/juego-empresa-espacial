@@ -502,3 +502,8 @@ Detalle y diagramas en [arquitectura-miembros-y-modelos.md](arquitectura-miembro
 - Isidoro dijo "dale" (19/12). A la hora del parte el motor ya no arma nada: deja a la persona pendiente (`despertadores` en el mundo) y la pasada de segundo plano la despierta con el motivo `despertador`, con los hechos del período (entregas, cobrado, lo que está en viaje, lo abierto y las naves en la Luna). Lo que escribe sale tal cual como parte informativo, con sus palabras (no hay más textos armados por largo).
 - La persona pide cuándo quiere volver con `pideDespertarEnMs`, y el motor lo valida (que sea futuro) y lo agenda. Si no pide fecha, vuelve el valor de partida: un parte por día. Si no escribe nada, queda pendiente y se reintenta en la pasada siguiente.
 - Ya no se lee `parteCadaHoras` ni `largoDelParte`: quedan en la memoria de la persona para que ella los lea y los tenga en cuenta.
+
+### Etapa 4d-1: las comunicaciones ya no tienen frases armadas (19/12/2026)
+
+- Isidoro dijo "dale" (19/12) a sacar las reglas fijas que usan rasgos, de a una, empezando por los mensajes, y confirmó que el proveedor de personas es quien crea a las personas (la creación de candidatos y contrataciones se hace en una etapa siguiente).
+- Desaparecen las frases por tono (`responderPorPlantilla`) y el retraso extra por el defecto "impuntual". El motor sigue decidiendo solo los tiempos (luz, ACK y cuánto tarda en contestar). Qué dice lo escribe la persona; si no hay modelo, no hay cupo o el modelo falla, la persona no contesta: el mensaje queda enviado y recibido, sin respuesta armada.

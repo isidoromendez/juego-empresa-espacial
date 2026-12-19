@@ -53,7 +53,8 @@ describe('enviarMensaje', () => {
 
   it('guarda el mensaje del jugador y la respuesta, que queda oculta hasta que llega', async () => {
     const repo = await conPartida();
-    const r = (await run(repo, { tipo: 'enviarMensaje', canalId: 'c-p-selene', texto: 'Hola Hana' })) as Extract<RespuestaComando, { tipo: 'mensaje-enviado' }>;
+    const modelo = new ModeloFalso(() => ({ texto: 'Hola, jefe.' }));
+    const r = (await ejecutarComando('u1', pedido({ tipo: 'enviarMensaje', canalId: 'c-p-selene', texto: 'Hola Hana' }), { reloj: { ahora: () => new Date(T0) }, repositorio: repo, huella: huellaSha256, modelo })) as Extract<RespuestaComando, { tipo: 'mensaje-enviado' }>;
     const base = 'empresas/e-jugador/canales/c-p-selene/mensajes';
     const mio = docs(repo).get(`${base}/${r.mensajeId}`) as { visibleDesde: number; de: string };
     const suyo = docs(repo).get(`${base}/${r.mensajeId}-r`) as { visibleDesde: number; de: string; txMs: number };
@@ -92,6 +93,9 @@ describe('enviarMensaje con IA', () => {
     ejecutarComando('u1', p, deps(repo, modelo));
   const respuestaGuardada = (repo: RepositorioEnMemoria, r: unknown) =>
     docs(repo).get(`empresas/e-jugador/canales/c-p-selene/mensajes/${(r as { mensajeId: string }).mensajeId}-r`) as { texto: string };
+  const respuestaOpcional = (repo: RepositorioEnMemoria, r: unknown) =>
+    docs(repo).get(`empresas/e-jugador/canales/c-p-selene/mensajes/${(r as { mensajeId: string }).mensajeId}-r`) as { texto: string } | undefined;
+  const mundoSalida = (repo: RepositorioEnMemoria) => repo.mundos.get(mundoDe('u1'))!.salida as { tipo: string }[];
   const caja = (repo: RepositorioEnMemoria) => (repo.mundos.get(mundoDe('u1'))!.guardado as { nucleo: { mundo: { empresas: Record<string, { finanzas: { caja: number } }> } } }).nucleo.mundo.empresas['e-jugador']!.finanzas.caja;
 
   it('la respuesta sale del modelo y queda registrado su uso', async () => {
@@ -104,27 +108,27 @@ describe('enviarMensaje con IA', () => {
     expect(JSON.stringify(repo.mundos.get(mundoDe('u1'))!.anexos)).toContain('uso-ia');
   });
 
-  it('sin modelo, o si el modelo falla o contesta mal, se usa la plantilla y el mensaje sale igual', async () => {
+  it('sin modelo, o si el modelo falla o contesta mal, el mensaje sale igual y la persona no contesta', async () => {
     for (const modelo of [undefined, new ModeloFalso(() => { throw new Error('caído'); }), new ModeloFalso(() => ({ texto: '' }))]) {
       const repo = await conPartida();
       const r = await enviar(repo, 'c-p-selene', modelo);
       expect(r).toMatchObject({ tipo: 'mensaje-enviado' });
-      expect(respuestaGuardada(repo, r).texto.length).toBeGreaterThan(0);
+      expect(respuestaOpcional(repo, r)).toBeUndefined();
+      expect(mundoSalida(repo).some((x) => x.tipo === 'mensaje-de-persona')).toBe(false);
     }
   });
 
   const conCuota = (repo: RepositorioEnMemoria, modelo: ModeloIA, cuota: CuotaEnMemoria, limite: number) =>
     ejecutarComando('u1', pedido({ tipo: 'enviarMensaje', canalId: 'c-p-selene', texto: 'hola' }), { ...deps(repo, modelo), cuota, cuotaDiariaIA: limite });
 
-  it('pasado el límite diario contesta la plantilla y no se llama a la IA', async () => {
+  it('pasado el límite diario la persona no contesta y no se llama a la IA', async () => {
     const repo = await conPartida();
     const modelo = new ModeloFalso(() => ({ texto: 'IA' }));
     const cuota = new CuotaEnMemoria();
     const r1 = await conCuota(repo, modelo, cuota, 1);
     const r2 = await conCuota(repo, modelo, cuota, 1);
     expect(respuestaGuardada(repo, r1).texto).toBe('IA');
-    expect(respuestaGuardada(repo, r2).texto).not.toBe('IA');
-    expect(respuestaGuardada(repo, r2).texto.length).toBeGreaterThan(0);
+    expect(respuestaOpcional(repo, r2)).toBeUndefined();
     expect(modelo.pedidos).toHaveLength(1);
   });
 
@@ -135,7 +139,7 @@ describe('enviarMensaje con IA', () => {
     expect([...cuota.usos.values()].every((v) => v === 0)).toBe(true); // el del jugador y el del miembro
   });
 
-  it('cada miembro tiene su cupo diario: uno que lo gasta contesta con plantilla y otro sigue con IA', async () => {
+  it('cada miembro tiene su cupo diario: uno que lo gasta no contesta y otro sigue con IA', async () => {
     const repo = await conPartida();
     const modelo = new ModeloFalso(() => ({ texto: 'IA' }));
     const cuota = new CuotaEnMemoria();
@@ -144,7 +148,7 @@ describe('enviarMensaje con IA', () => {
     const r2 = await a('c-p-selene');
     const r3 = await a('c-p-orbital');
     expect(respuestaGuardada(repo, r1).texto).toBe('IA');
-    expect(respuestaGuardada(repo, r2).texto).not.toBe('IA');
+    expect(respuestaOpcional(repo, r2)).toBeUndefined();
     expect((docs(repo).get(`empresas/e-jugador/canales/c-p-orbital/mensajes/${(r3 as { mensajeId: string }).mensajeId}-r`) as { texto: string }).texto).toBe('IA');
     expect(modelo.pedidos).toHaveLength(2);
   });

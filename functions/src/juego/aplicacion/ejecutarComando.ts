@@ -30,7 +30,7 @@ export interface Dependencias {
   reloj: Reloj;
   repositorio: RepositorioMundo;
   huella: Huella;
-  /** Si no hay modelo (o falla), las respuestas salen de plantillas del motor. */
+  /** Si no hay modelo (o falla), la persona no contesta: no hay respuestas armadas. */
   modelo?: ModeloIA;
   /** Sin cuota, la IA no tiene límite diario. */
   cuota?: CuotaIA;
@@ -104,7 +104,7 @@ export async function llamarModelo<T>(deps: Pick<Dependencias, 'reloj' | 'modelo
   }
 }
 
-/** Pide la respuesta a la IA fuera de toda transacción. Si no hay modelo, falla o tarda, devuelve `null` y se usa la plantilla. */
+/** Pide la respuesta a la IA fuera de toda transacción. Si no hay modelo, falla o tarda, devuelve `null` y la persona no contesta. */
 async function respuestaDeIA(deps: Dependencias, uid: string, personaId: string, canalId: string, texto: string, idempotencia: string): Promise<{ r: RespuestaIA; uso: unknown } | null> {
   if (!deps.modelo) return null;
   try {
@@ -197,13 +197,13 @@ export async function ejecutarComando(uid: string | undefined, datos: unknown, d
             const accesible = persona && (persona.empresaId === EMPRESA_DEL_JUGADOR || empresa?.duenoUid === null);
             if (!personaId || !persona || !accesible) throw new ErrorDeComando('pedido-invalido', 'Ese canal no existe.');
             const p = planificarMensaje(n, personaId, ms);
-            // Si contestó la IA, su texto reemplaza al de la plantilla (los tiempos son los del motor) y el motor valida lo que propone.
-            const texto = ia ? ia.r.texto : p.plan.respuesta.texto;
+            // Si contestó la persona (con IA), su texto sale con los tiempos del motor y el motor valida lo que propone. Si no, queda sin respuesta.
+            const texto = ia ? ia.r.texto : null;
             const validadas = ia ? aplicarPropuestas({ ...n, azar: p.azar }, personaId, ia.r.propuestas, ms) : null;
             const ruta = `empresas/${EMPRESA_DEL_JUGADOR}/canales/${cmd.canalId}/mensajes`;
             const base = { demoraMs: p.plan.demoraMs, marcasDeTiempo: ['visibleDesde'] };
             const mio = { de: 'jugador', texto: cmd.texto, txMs: p.plan.txMs, rxMs: p.plan.rxMs, ackMs: p.plan.ackMs, demoraMs: base.demoraMs, visibleDesde: p.plan.txMs };
-            const suyo = { de: 'persona', texto, txMs: p.plan.respuesta.envioMs, rxMs: p.plan.respuesta.llegadaMs, ackMs: p.plan.respuesta.llegadaMs, demoraMs: base.demoraMs, visibleDesde: p.plan.respuesta.llegadaMs };
+            const suyo = texto === null ? null : { de: 'persona', texto, txMs: p.plan.respuesta.envioMs, rxMs: p.plan.respuesta.llegadaMs, ackMs: p.plan.respuesta.llegadaMs, demoraMs: base.demoraMs, visibleDesde: p.plan.respuesta.llegadaMs };
             const respuesta: RespuestaComando = { tipo: 'mensaje-enviado', mensajeId: idempotencia, demoraMs: p.plan.demoraMs, txMs: p.plan.txMs, rxMs: p.plan.rxMs, ackMs: p.plan.ackMs };
             return {
               nucleo: validadas ? validadas.nucleo : { ...n, azar: p.azar },
@@ -211,10 +211,10 @@ export async function ejecutarComando(uid: string | undefined, datos: unknown, d
               anexos: [
                 ...(ia ? [{ datos: { tipo: 'uso-ia', enMs: ms, personaId, uso: aJson(ia.uso), aplicadas: aJson(validadas!.aplicadas), rechazadas: aJson(validadas!.rechazadas) } }] : []),
                 { ruta: `${ruta}/${idempotencia}`, datos: mio, marcasDeTiempo: base.marcasDeTiempo },
-                { ruta: `${ruta}/${idempotencia}-r`, datos: suyo, marcasDeTiempo: base.marcasDeTiempo },
+                ...(suyo ? [{ ruta: `${ruta}/${idempotencia}-r`, datos: suyo, marcasDeTiempo: base.marcasDeTiempo }] : []),
               ],
               // La respuesta se avisa cuando llega (demora de señal), si para entonces la persona no la vio.
-              salida: [itemParaAvisar('mensaje-de-persona', { canalId: cmd.canalId, nombre: persona.nombre, texto: recortar(texto) }, ms, ms, p.plan.respuesta.llegadaMs)],
+              salida: texto === null ? [] : [itemParaAvisar('mensaje-de-persona', { canalId: cmd.canalId, nombre: persona.nombre, texto: recortar(texto) }, ms, ms, p.plan.respuesta.llegadaMs)],
             };
           },
         });
