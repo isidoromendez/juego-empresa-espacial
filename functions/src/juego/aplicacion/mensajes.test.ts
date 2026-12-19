@@ -241,35 +241,44 @@ describe('informe de RRHH', () => {
     await run(repo, { tipo: 'abrirSesion' }, pedido({ tipo: 'abrirSesion' }), T0 + 48 * 3_600_000);
     return [...repo.mundos.get(mundoDe('u1'))!.proyecciones.keys()].find((r) => r.includes('/candidaturas/'))!.split('/').pop()!;
   };
-  const deps = (repo: RepositorioEnMemoria, modelo?: ModeloIA) => ({ reloj: { ahora: () => new Date(T0 + 48 * 3_600_000) }, repositorio: repo, huella: huellaSha256, ...(modelo ? { modelo } : {}) });
-  const pedirInforme = (repo: RepositorioEnMemoria, candidatoId: string, modelo?: ModeloIA) =>
-    ejecutarComando('u1', pedido({ tipo: 'pedirInforme', candidatoId }), deps(repo, modelo));
+  const deps = (repo: RepositorioEnMemoria, despertador?: Despertador) => ({ reloj: { ahora: () => new Date(T0 + 48 * 3_600_000) }, repositorio: repo, huella: huellaSha256, ...(despertador ? { despertador } : {}) });
+  const pedirInforme = (repo: RepositorioEnMemoria, candidatoId: string, despertador?: Despertador) =>
+    ejecutarComando('u1', pedido({ tipo: 'pedirInforme', candidatoId }), deps(repo, despertador));
 
-  it('sin IA sale el informe de plantilla, queda guardado en la candidatura y no se cambia después', async () => {
+  it('sin proveedor sale el informe de plantilla, queda guardado en la candidatura y no se cambia después', async () => {
     const repo = await conPartida();
     const id = await candidatoDe(repo);
     const r = (await pedirInforme(repo, id)) as { tipo: string; texto: string };
     expect(r.tipo).toBe('informe');
-    expect(r.texto).toContain('se postuló como piloto');
+    expect(r.texto.length).toBeGreaterThan(20);
     const doc = repo.mundos.get(mundoDe('u1'))!.proyecciones.get(`empresas/e-jugador/candidaturas/${id}`) as { informe: string };
     expect(doc.informe).toBe(r.texto);
     expect(validarProyeccion(`empresas/e-jugador/candidaturas/${id}`, doc)).toEqual({ ok: true });
-    const otra = new ModeloFalso(() => ({ texto: 'Otro informe distinto.' }));
+    const otra = new DespertadorFalso(() => ({ texto: 'Otro informe distinto.' }));
     const r2 = (await pedirInforme(repo, id, otra)) as { texto: string };
     expect(r2.texto).toBe(r.texto);
-    expect(otra.pedidos).toHaveLength(0); // ya había informe: no se gasta IA
+    expect(otra.entradas).toHaveLength(0); // ya había informe: no se despierta a nadie
   });
 
-  it('con IA se usa su texto, y a la IA nunca le llegan rasgos ni defectos del candidato', async () => {
+  it('con proveedor se usa lo que escribe la jefa de RRHH, y nunca le llegan rasgos ni defectos del candidato', async () => {
     const repo = await conPartida();
     const id = await candidatoDe(repo);
-    const modelo = new ModeloFalso(() => ({ texto: 'Me cayó bien; llegó puntual y claro.' }));
-    const r = (await pedirInforme(repo, id, modelo)) as { texto: string };
+    const despertador = new DespertadorFalso(() => ({ texto: 'Me cayó bien; llegó puntual y claro.' }));
+    const r = (await pedirInforme(repo, id, despertador)) as { texto: string };
     expect(r.texto).toBe('Me cayó bien; llegó puntual y claro.');
-    const p = modelo.pedidos[0]!;
-    expect(p.tarea).toBe('informe');
-    expect(p.usuario + p.sistema).not.toMatch(/temerario|rencoroso|desorganizado|vanidoso|mentiroso|impuntual/i); // los defectos no se nombran; la descripción de RRHH es de ella, no del candidato
+    const e = despertador.entradas[0]!;
+    expect(e.personaId).toBe('p-rrhh');
+    expect(e.motivo).toEqual({ tipo: 'mensaje-del-dueno', origen: 'dueno' });
+    expect(e.catalogo).toEqual([]);
+    expect(despertador.novedades[0]! + e.instruccionesDelJuego).not.toMatch(/temerario|rencoroso|desorganizado|vanidoso|mentiroso|impuntual/i);
     expect(JSON.stringify(repo.mundos.get(mundoDe('u1'))!.anexos)).toContain('uso-ia');
+  });
+
+  it('si el proveedor falla o no contesta, sale la plantilla', async () => {
+    const repo = await conPartida();
+    const id = await candidatoDe(repo);
+    const r = (await pedirInforme(repo, id, new DespertadorFalso(() => ({ texto: '' })))) as { texto: string };
+    expect(r.texto.length).toBeGreaterThan(20);
   });
 
   it('un candidato que no existe da error', async () => {

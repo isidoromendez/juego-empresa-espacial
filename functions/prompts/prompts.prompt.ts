@@ -157,10 +157,16 @@ describe.skipIf(!HAY_CLAVE)('prompts contra Gemini real', () => {
     await correr(repo, { tipo: 'publicarAviso', puesto: 'Piloto' }, undefined);
     await correr(repo, { tipo: 'abrirSesion' }, undefined, T0 + 48 * 3_600_000);
     const candidato = Object.values(nucleoDe(repo).mundo.personas).find((p) => p.candidatura)!;
-    const r = await ejecutarComando(UID, pedido({ tipo: 'pedirInforme', candidatoId: candidato.id }), { reloj: { ahora: () => new Date(T0 + 49 * 3_600_000) }, repositorio: repo, huella: huellaSha256, modelo, cuota: new CuotaEnMemoria(), entrevistaDe: async () => 'Habló mucho de sí mismo y casi nada del equipo.' });
+    const personas = new RepositorioDePersonasEnMemoria();
+    const marina = nucleoDe(repo).mundo.personas['p-rrhh']!;
+    await personas.guardar(mundoDe(UID), { personaId: 'p-rrhh', nombre: marina.nombre, estado: 'activa', creadaEnMs: T0, rasgos: marina.rasgos, defectos: marina.defectos, relaciones: marina.relaciones, memoria: memoriaVacia('p-rrhh'), historial: historialVacio('p-rrhh') });
+    const ahora = T0 + 49 * 3_600_000;
+    const despertador = despertadorDelProveedor(personas, modelo, () => ahora);
+    const r = await ejecutarComando(UID, pedido({ tipo: 'pedirInforme', candidatoId: candidato.id }), { reloj: { ahora: () => new Date(ahora) }, repositorio: repo, huella: huellaSha256, despertador, cuota: new CuotaEnMemoria(), entrevistaDe: async () => 'Habló mucho de sí mismo y casi nada del equipo.' });
     console.log(modelo.informe());
     expect(r).toMatchObject({ tipo: 'informe' });
     expect(modelo.llamadas.filter((l) => l.error)).toEqual([]);
+    expect(modelo.llamadas.length).toBe(1); // la escribió Marina, no la plantilla
     expect((r as { texto: string }).texto).not.toMatch(/vanidoso|temerario|rencoroso|desorganizado|impuntual|mentiroso/i);
   });
 });

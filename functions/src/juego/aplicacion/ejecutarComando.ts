@@ -1,5 +1,5 @@
 import { PedidoComando, type PlantillaDeRubro, type RespuestaComando, mundoDe } from '@light-delay/modelo';
-import { AvisoInvalido, DecisionInvalida, normalizarEcosistema, type Ecosistema, decidir, EMPRESA_DEL_JUGADOR, PedidoInvalido, PersonalInvalido, aceptarPedido, contratar, descartarCandidato, despedir, type HechosDelInforme, type Json, type Nucleo, RRHH_DEL_JUGADOR, guardarInforme, hechosDelInforme, informeBase, publicarAviso, aplicarPropuestas, crearPartida, migrar, personaDeCanal, planificarMensaje } from '@light-delay/motor';
+import { AvisoInvalido, DecisionInvalida, normalizarEcosistema, type Ecosistema, decidir, EMPRESA_DEL_JUGADOR, PedidoInvalido, PersonalInvalido, aceptarPedido, contratar, descartarCandidato, despedir, type HechosDelInforme, type Json, RRHH_DEL_JUGADOR, guardarInforme, hechosDelInforme, informeBase, publicarAviso, aplicarPropuestas, crearPartida, migrar, personaDeCanal, planificarMensaje } from '@light-delay/motor';
 import type { AvisoPush, Notificador, RegistroDeAvisos } from '../puertos/avisos.js';
 import type { Huella } from '../puertos/huella.js';
 import type { Despertador } from '../puertos/despertador.js';
@@ -11,8 +11,8 @@ import { operacionDeAvance } from './avance.js';
 import { itemParaAvisar, recortar } from './avisos.js';
 import { CONFIGURACION_POR_DEFECTO } from './configuracion.js';
 import { plantillaDesdeIA, plantillaGenerica, plantillaManual } from './plantillas.js';
-import { catalogoDeCharla, duenoDeCharla, FUNCION_GASTAR, INSTRUCCIONES_DE_CHARLA, MEMORIA_PERMITIDA, novedadesDeCharla } from './charla.js';
-import { EsquemaPlantilla, FORMATO_PLANTILLA, SISTEMA_PLANTILLA, usuarioParaPlantilla, EsquemaEcosistema, FORMATO_ECOSISTEMA, SISTEMA_ECOSISTEMA, usuarioParaEcosistema, EsquemaInforme, FORMATO_INFORME, SISTEMA_INFORME, usuarioParaInforme } from './contextoIA.js';
+import { catalogoDeCharla, duenoDeCharla, FUNCION_GASTAR, INSTRUCCIONES_DE_CHARLA, INSTRUCCIONES_DE_INFORME, novedadesDeInforme, MEMORIA_PERMITIDA, novedadesDeCharla } from './charla.js';
+import { EsquemaPlantilla, FORMATO_PLANTILLA, SISTEMA_PLANTILLA, usuarioParaPlantilla, EsquemaEcosistema, FORMATO_ECOSISTEMA, SISTEMA_ECOSISTEMA, usuarioParaEcosistema, } from './contextoIA.js';
 import { MundoInexistente, crearEnUnidad, ejecutarEnUnidad } from './unidadDeTrabajo.js';
 
 export type CodigoDeError = 'no-autenticado' | 'pedido-invalido' | 'sin-partida';
@@ -179,11 +179,27 @@ async function respuestaDeCharla(deps: Dependencias, uid: string, personaId: str
   }
 }
 
-/** Redacta el informe de RRHH con la IA; `null` si no hay IA, no hay cupo o falla (entonces va la plantilla). */
-async function informeDeIA(deps: Dependencias, uid: string, nucleo: Nucleo, rrhhId: string, hechos: HechosDelInforme): Promise<{ texto: string; uso: unknown } | null> {
-  const pedido = { tarea: 'informe' as const, sistema: SISTEMA_INFORME, usuario: usuarioParaInforme(nucleo, rrhhId, hechos), esquema: EsquemaInforme, limiteTokensSalida: 300, formatoJson: FORMATO_INFORME };
-  const r = await llamarModelo(deps, uid, pedido, rrhhId);
-  return r && { texto: r.salida.texto, uso: r.uso };
+/** La jefa de RRHH escribe el informe (la despierta el proveedor); `null` si no hay proveedor, no hay cupo o falla (entonces va la plantilla). */
+async function informeDeRRHH(deps: Dependencias, uid: string, rrhhId: string, hechos: HechosDelInforme, idempotencia: string): Promise<{ texto: string } | null> {
+  const despertador = deps.despertador;
+  if (!despertador) return null;
+  const rrhh = await deps.repositorio.transaccion(mundoDe(uid), async (tx) => (await tx.leerNucleo())?.guardado).then((g) => (g ? migrar(g).mundo.personas[rrhhId] : undefined)).catch(() => undefined);
+  if (!rrhh) return null;
+  const entrada = {
+    identidad: { clienteId: 'light-delay', mundoId: mundoDe(uid) },
+    personaId: rrhhId,
+    duenoId: duenoDeCharla,
+    idempotencia: `informe-${idempotencia}`.slice(0, 64),
+    ahoraMs: deps.reloj.ahora().getTime(),
+    motivo: { tipo: 'mensaje-del-dueno' as const, origen: 'dueno' as const },
+    novedades: novedadesDeInforme(hechos),
+    rol: rrhh.puesto,
+    catalogo: [],
+    instruccionesDelJuego: INSTRUCCIONES_DE_INFORME,
+  };
+  const r = await conCupo(deps, uid, rrhhId, () => despertador.despertar(entrada));
+  const texto = r?.mensaje?.texto?.trim();
+  return texto ? { texto } : null;
 }
 
 /** Plantilla del rubro: a mano si es de las tres del catálogo; si no, la arma la IA (validada contra el catálogo) o va la genérica. */
@@ -316,7 +332,7 @@ export async function ejecutarComando(uid: string | undefined, datos: unknown, d
       }
       const yaTiene = nucleoLeido.mundo.personas[cmd.candidatoId]?.candidatura?.informe;
       // Si ya hay informe (o el comando ya se procesó) no se gasta IA.
-      const ia = yaTiene || leido.comando ? null : await informeDeIA(deps, uid, nucleoLeido, RRHH_DEL_JUGADOR.id, hechos);
+      const ia = yaTiene || leido.comando ? null : await informeDeRRHH(deps, uid, RRHH_DEL_JUGADOR.id, hechos, idempotencia);
       const r = await ejecutarEnUnidad(deps.repositorio, deps.huella, {
         mundoId,
         idempotencia,
@@ -325,7 +341,7 @@ export async function ejecutarComando(uid: string | undefined, datos: unknown, d
           const existente = n.mundo.personas[cmd.candidatoId]?.candidatura?.informe;
           const texto = existente ?? ia?.texto ?? informeBase(hechos);
           const respuesta: RespuestaComando = { tipo: 'informe', candidatoId: cmd.candidatoId, texto };
-          const anexos = ia && !existente ? [{ datos: { tipo: 'uso-ia', enMs: ahora.getTime(), tarea: 'informe', uso: aJson(ia.uso) } }] : [];
+          const anexos = ia && !existente ? [{ datos: { tipo: 'uso-ia', enMs: ahora.getTime(), tarea: 'informe' } }] : [];
           return { nucleo: guardarInforme(n, cmd.candidatoId, texto), respuesta, anexos };
         },
       });
