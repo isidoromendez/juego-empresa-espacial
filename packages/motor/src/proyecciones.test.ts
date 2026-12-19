@@ -58,7 +58,9 @@ describe('proyectar', () => {
   });
 
   it('el legajo trae el sueldo y el trato en palabras; las finanzas, la caja y el gasto', () => {
-    const p = Object.fromEntries(proyectar(mundo()).map((x) => [x.ruta, x.datos]));
+    const n = mundo();
+    const conTrato = { ...n, mundo: { ...n.mundo, personas: { ...n.mundo.personas, p1: { ...n.mundo.personas['p1']!, trato: ['todavía no te conoce bien'] } } } };
+    const p = Object.fromEntries(proyectar(conTrato).map((x) => [x.ruta, x.datos]));
     expect(p['empresas/e1/legajos/p1']).toEqual({
       nombre: 'Lucía Pérez',
       puesto: 'Piloto',

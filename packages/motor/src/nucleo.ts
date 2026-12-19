@@ -39,6 +39,8 @@ export interface Persona {
   readonly defectos: readonly Defecto[];
   /** Relación con cada empresa (en el multijugador una persona trata con varios dueños). */
   readonly relaciones: Readonly<Record<string, Relacion>>;
+  /** Cómo es el trato con el dueño, en palabras. Lo trae el proveedor al leer; el motor solo lo muestra. */
+  readonly trato?: readonly string[];
   /** Solo en los candidatos: a qué aviso respondieron y cuánto piden por mes. */
   readonly candidatura?: { readonly avisoId: string; readonly empresaId: string; readonly sueldoPedido: number; readonly informe?: string };
 }

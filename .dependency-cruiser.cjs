@@ -54,7 +54,7 @@ module.exports = {
       severity: 'error',
       from: {
         path: '^packages/motor/src',
-        pathNot: '^packages/motor/src/(contratacion|lectura|nucleo|operaciones|partida|propuestas|proyecciones|resultados)\\.ts$',
+        pathNot: '^packages/motor/src/(contratacion|lectura|nucleo|partida|propuestas|resultados)\\.ts$',
       },
       to: { path: '^packages/personas/' },
     },
