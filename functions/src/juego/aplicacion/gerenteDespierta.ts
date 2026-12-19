@@ -7,7 +7,7 @@
  */
 import { MAX_DESPERTARES_DE_GERENTE_POR_PASADA, type Funcion, type SalidaDeDespertar } from '@light-delay/contrato';
 import { uidDeMundo } from '@light-delay/modelo';
-import { type DecisionDeNave, type DecisionDelGerente, type Nucleo, aplicarDecisionDeNave, aplicarDecisionDelGerente, aplicarParteDelMiembro, conQueCumplirElPedido, despertadoresPendientes, hechosParaElParte, migrar, navesEsperandoAlGerente, origenDe, pedidosEsperandoAlGerente } from '@light-delay/motor';
+import { type Criterios, type DecisionDeNave, type DecisionDelGerente, type Nucleo, aplicarDecisionDeNave, aplicarDecisionDelGerente, aplicarParteDelMiembro, conQueCumplirElPedido, despertadoresPendientes, hechosParaElParte, migrar, navesEsperandoAlGerente, origenDe, pedidosEsperandoAlGerente } from '@light-delay/motor';
 import type { Despertador } from '../puertos/despertador.js';
 import type { Huella } from '../puertos/huella.js';
 import type { RepositorioMundo } from '../puertos/repositorioMundo.js';
@@ -16,7 +16,11 @@ import { CONFIGURACION_POR_DEFECTO } from './configuracion.js';
 import { anexoDeNovedad } from './novedades.js';
 import { ejecutarEnUnidad } from './unidadDeTrabajo.js';
 
-export type DepsDeGerente = Pick<Dependencias, 'reloj' | 'cuota' | 'cuotaDiariaIA' | 'cuotaDiariaIAPorMiembro'> & { readonly despertador: Despertador };
+export type DepsDeGerente = Pick<Dependencias, 'reloj' | 'cuota' | 'cuotaDiariaIA' | 'cuotaDiariaIAPorMiembro'> & {
+  readonly despertador: Despertador;
+  /** Lo que el dueño le dejó dicho a la persona (autonomía, monto máximo): lo lee el proveedor de su memoria; el motor lo usa para validar. Sin esto, no hay instrucciones. */
+  readonly criteriosDe?: (mundoId: string, personaId: string, ahoraMs: number) => Promise<Criterios>;
+};
 
 /** Cada cuánto se renueva la clave del despertar: el mismo pedido puede volver a despertar al gerente pasado este lapso. */
 const VENTANA_DE_CLAVE_MS = 6 * 3_600_000;
@@ -71,7 +75,7 @@ interface Trabajo {
   readonly catalogo: Funcion[];
   readonly motivo?: 'despertador';
   /** Lo que el motor aplica con lo que propuso la persona (o `null` si no decidió nada). */
-  readonly aplicar: (salida: SalidaDeDespertar) => ((n: Nucleo) => ReturnType<typeof aplicarDecisionDelGerente>) | null;
+  readonly aplicar: (salida: SalidaDeDespertar, criterios: Criterios) => ((n: Nucleo) => ReturnType<typeof aplicarDecisionDelGerente>) | null;
 }
 
 /** Despierta a los gerentes que tienen pedidos o naves esperando. Devuelve cuántas decisiones se aplicaron. */
@@ -94,9 +98,9 @@ export async function despertarGerentes(deps: DepsDeGerente, repo: RepositorioMu
         duenoId: pedido.empresaId,
         texto: textoDelPedido(nucleo, pedidoId),
         catalogo: catalogoDelPedido(conQueCumplirElPedido(nucleo.mundo, pedidoId) !== null),
-        aplicar: (s) => {
+        aplicar: (s, criterios) => {
           const d = decisionDePedido(s, pedidoId);
-          return d ? (n) => aplicarDecisionDelGerente(n, pedidoId, personaId, d, ahoraMs) : null;
+          return d ? (n) => aplicarDecisionDelGerente(n, pedidoId, personaId, d, ahoraMs, criterios) : null;
         },
       });
     }
@@ -157,7 +161,8 @@ export async function despertarGerentes(deps: DepsDeGerente, repo: RepositorioMu
           rol: persona.puesto,
           catalogo: t.catalogo,
         });
-        const aplicar = t.aplicar(salida);
+        const criterios = (await deps.criteriosDe?.(mundoId, t.personaId, ahoraMs).catch(() => undefined)) ?? {};
+        const aplicar = t.aplicar(salida, criterios);
         if (!aplicar) continue; // no decidió: sigue esperando y se vuelve a mirar
         await ejecutarEnUnidad(repo, huella, {
           mundoId,

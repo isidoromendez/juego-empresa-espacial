@@ -10,8 +10,7 @@
  * aceptado, el viaje siempre llega); queda listo para cuando la economía agregue costos y pérdidas.
  * Funciones puras.
  */
-import { type Criterios, criteriosDe } from './gerencia.js';
-import { memoriaDe } from '@light-delay/personas';
+import type { Criterios } from './gerencia.js';
 import type { DatosMundo, Pedido } from './nucleo.js';
 
 import { registrarHecho } from './resultados.js';
@@ -40,8 +39,7 @@ export function contradiceAlDueno(criterios: Criterios, pago: number): boolean {
  * instrucción expresa del dueño; si lo hizo, es un error suyo. Hoy `decidirSobrePedido` ya respeta las
  * instrucciones, así que no debería saltar nunca: protege a cualquier miembro nuevo o postura nueva.
  */
-export function verificarAceptacion(mundo: DatosMundo, personaId: string, pedido: Pick<Pedido, 'pago' | 'clienteId'>, ahoraMs: number): DatosMundo {
-  const criterios = criteriosDe(memoriaDe(mundo, personaId), ahoraMs);
+export function verificarAceptacion(mundo: DatosMundo, personaId: string, pedido: Pick<Pedido, 'pago' | 'clienteId'>, ahoraMs: number, criterios: Criterios): DatosMundo {
   return contradiceAlDueno(criterios, pedido.pago) ? anotarErrorClaro(mundo, personaId, { enMs: ahoraMs, area: 'pedidos', sujeto: pedido.clienteId }) : mundo;
 }
 

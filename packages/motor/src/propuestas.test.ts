@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { crearPartida } from './partida.js';
 import { memoriaDe } from '@light-delay/personas';
-import { criteriosDe, costumbresDe } from './gerencia.js';
+import { criteriosDe, costumbresDe } from '@light-delay/personas';
 import { aplicarPropuestas } from './propuestas.js';
 
 const n = () => crearPartida({ semilla: 1, ahoraMs: 0, duenoUid: 'u1', nombreEmpresa: 'X', rubro: 'y' });

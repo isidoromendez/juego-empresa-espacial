@@ -1,3 +1,4 @@
+import { criteriosDe } from '@light-delay/personas';
 import { defineSecret } from 'firebase-functions/params';
 import { onSchedule } from 'firebase-functions/v2/scheduler';
 import { ModeloGemini } from '../juego/adaptadores/genkit/modeloGemini.js';
@@ -35,7 +36,7 @@ export const motorProgramado = onSchedule(
       undefined,
       undefined,
       { reloj: relojDelSistema, cuota, bandeja: new BandejaDeCasosFirestore(db, huellaSha256), modelo },
-      { reloj: relojDelSistema, cuota, despertador: despertadorDelProveedor(personas, modelo, reloj) },
+      { reloj: relojDelSistema, cuota, despertador: despertadorDelProveedor(personas, modelo, reloj), criteriosDe: (mundoId, personaId, ahoraMs) => personas.leer(mundoId, personaId).then((f) => (f ? criteriosDe(f.memoria, ahoraMs) : {})) },
     );
     console.log(JSON.stringify({ motorProgramado: r }));
     const avisos = await barridoDeAvisos({ registro: new RegistroFirestore(db), notificador: new NotificadorFcm(), bandeja: new BandejaFirestore(db) }, relojDelSistema.ahora().getTime());

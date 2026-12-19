@@ -7,7 +7,6 @@
  * semilla el mundo se repite igual.
  */
 import { type EstadoAzar, enteroEntre } from '@light-delay/comun';
-import { type DatoDeMemoria, type MemoriaDeMiembro, porPrecedencia, vigentes } from '@light-delay/personas';
 import type { DatosMundo, Persona } from './nucleo.js';
 
 const MIN = 60_000;
@@ -21,10 +20,9 @@ export const gerenteDe = (mundo: DatosMundo, empresaId: string): Persona | undef
     .filter((p) => p.empresaId === empresaId && esGerenteDeOperaciones(p))
     .sort((a, b) => a.id.localeCompare(b.id))[0];
 
-/** (propuesta) Cuánto tarda en mirar algo nuevo: entre media hora y tres horas y media; el disciplinado, antes. */
-export function demoraDeRevisionMs(p: Persona, azar: EstadoAzar): { readonly valor: number; readonly azar: EstadoAzar } {
-  const tope = Math.round((0.5 + 3 * (1 - p.rasgos.disciplina)) * HORA);
-  const s = enteroEntre(azar, 30 * MIN, Math.max(30 * MIN, tope));
+/** (propuesta) Cuánto tarda en llegar a mirar algo nuevo: entre media hora y dos horas. Es el tiempo que pasa hasta que se lo despierta; qué hace con eso lo decide él. */
+export function demoraDeRevisionMs(azar: EstadoAzar): { readonly valor: number; readonly azar: EstadoAzar } {
+  const s = enteroEntre(azar, 30 * MIN, 2 * HORA);
   return { valor: s.valor, azar: s.azar };
 }
 
@@ -40,45 +38,11 @@ export interface Criterios {
   readonly pagoMaximoSinConsultar?: number;
 }
 
-export function criteriosDe(memoria: MemoriaDeMiembro, ahoraMs: number): Criterios {
-  const datos: readonly DatoDeMemoria[] = porPrecedencia(vigentes(memoria, ahoraMs, 'criterio').filter((d) => d.estructura !== undefined));
-  let autonomia: Criterios['autonomia'];
-  let pagoMaximoSinConsultar: number | undefined;
-  for (const d of datos) {
-    const e = d.estructura as Record<string, unknown>;
-    if (autonomia === undefined && (e['autonomia'] === 'decide-solo' || e['autonomia'] === 'consulta-siempre')) autonomia = e['autonomia'];
-    if (pagoMaximoSinConsultar === undefined && typeof e['pagoMaximoSinConsultar'] === 'number' && Number.isFinite(e['pagoMaximoSinConsultar'])) pagoMaximoSinConsultar = e['pagoMaximoSinConsultar'];
-  }
-  return { ...(autonomia ? { autonomia } : {}), ...(pagoMaximoSinConsultar !== undefined ? { pagoMaximoSinConsultar } : {}) };
-}
-
-/**
- * Las costumbres de trabajo del miembro (clase `costumbre` de su memoria; el motor solo lee estas claves). (propuesta)
- * - `parteCadaHoras`: cada cuánto te manda su parte (de 1 a 168; `0` = no manda). Sin costumbre dicha, uno por día.
- */
+/** Cuánto dura el parte de una costumbre dicha por el dueño: breve, normal o completo (se guarda como costumbre del miembro; el motor ya no lo lee). */
 export const LARGOS_DE_PARTE = ['breve', 'normal', 'completo'] as const;
 export type LargoDeParte = (typeof LARGOS_DE_PARTE)[number];
 
-export interface Costumbres {
-  readonly parteCadaHoras?: number;
-  /** (propuesta) Qué tan largo es el parte: una línea, el resumen de siempre, o con el detalle de cada pedido en viaje. Sin costumbre dicha, `normal`. */
-  readonly largoDelParte?: LargoDeParte;
-}
 export const PARTE_POR_DEFECTO_HORAS = 24;
-
-export function costumbresDe(memoria: MemoriaDeMiembro, ahoraMs: number): Costumbres {
-  // Cada clave se lee aparte: lo último que dijo el dueño de cada cosa, aunque lo anterior de otra cosa esté en otro dato.
-  let parteCadaHoras: number | undefined;
-  let largoDelParte: LargoDeParte | undefined;
-  for (const d of porPrecedencia(vigentes(memoria, ahoraMs, 'costumbre').filter((x) => x.estructura !== undefined))) {
-    const e = d.estructura as Record<string, unknown>;
-    const h = e['parteCadaHoras'];
-    if (parteCadaHoras === undefined && typeof h === 'number' && Number.isFinite(h) && h >= 0 && h <= 168) parteCadaHoras = h === 0 ? 0 : Math.max(1, Math.round(h));
-    const l = e['largoDelParte'];
-    if (largoDelParte === undefined && LARGOS_DE_PARTE.includes(l as LargoDeParte)) largoDelParte = l as LargoDeParte;
-  }
-  return { ...(parteCadaHoras !== undefined ? { parteCadaHoras } : {}), ...(largoDelParte !== undefined ? { largoDelParte } : {}) };
-}
 
 /** Cada cuánto se vuelve a despertar al gerente por una nave que espera en la Luna (propuesta). */
 export const REVISION_DE_NAVE_MS = 6 * HORA;

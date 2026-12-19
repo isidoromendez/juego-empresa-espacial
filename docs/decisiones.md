@@ -516,3 +516,7 @@ Detalle y diagramas en [arquitectura-miembros-y-modelos.md](arquitectura-miembro
 ### Etapa 4d-3: la relación ya no la mueve una cuenta del motor (19/12/2026)
 
 - Desaparecen `pesoDelHecho`, `PASO_DE_CONFIANZA` y `TOPE_DE_CONFIANZA_POR_HISTORIAL`: ya no hay una fórmula que suba o baje la confianza ponderada por rasgos al anotar un hecho, ni el "resentimiento" fijo al despedir. El motor solo anota el hecho en el historial. Mantiene lo que Isidoro decidió el 18/12 (la confianza crece con lo que pasa y con cómo lo trata el dueño): lo que pasa lo vive cada miembro al leer su historial, que propone su ajuste de relación con el tope por paso que valida el motor.
+
+### Etapa 4d-4: el motor ya no lee la memoria del miembro (19/12/2026)
+
+- `gerencia.ts` y `errores.ts` dejan de importar el proveedor. Lo que el dueño le dejó dicho a un miembro (autonomía, monto máximo) lo lee el proveedor de su memoria (`criteriosDe`, `costumbresDe` pasan al paquete de personas) y entra al motor como parámetro al validar (`aplicarDecisionDelGerente(…, criterios)`). La demora hasta que el gerente mira algo nuevo ya no depende de su disciplina: es un rango fijo de media hora a dos horas.

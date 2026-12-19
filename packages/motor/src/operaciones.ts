@@ -16,7 +16,7 @@
  */
 import { verificarAceptacion } from './errores.js';
 import { type Manejador, type NuevoEvento, type Salida, agendar } from './agenda.js';
-import { PARTE_POR_DEFECTO_HORAS, REVISION_DE_NAVE_MS, esGerenteDeOperaciones, gerenteDe } from './gerencia.js';
+import { type Criterios, PARTE_POR_DEFECTO_HORAS, REVISION_DE_NAVE_MS, esGerenteDeOperaciones, gerenteDe } from './gerencia.js';
 import type { DatosMundo, Nucleo, Pedido, Persona } from './nucleo.js';
 import { DECISION_DE_NAVE, REGRESO_DE_NAVE, REGRESO_MS, REVISION_DE_PEDIDO, PedidoInvalido, aceptarPedido, origenDe, pedidosDe } from './pedidos.js';
 import { sitioDeActivo } from './rutas.js';
@@ -97,7 +97,7 @@ export interface ResultadoDeDecision {
  * a ese gerente, y (si acepta) tiene que haber con qué cumplirlo. Si algo no cierra, no cambia nada salvo volver a
  * agendar la revisión del pedido. (La IA propone; el motor dispone.)
  */
-export function aplicarDecisionDelGerente(nucleo: Nucleo, pedidoId: string, personaId: string, d: DecisionDelGerente, ahoraMs: number): ResultadoDeDecision {
+export function aplicarDecisionDelGerente(nucleo: Nucleo, pedidoId: string, personaId: string, d: DecisionDelGerente, ahoraMs: number, criterios: Criterios = {}): ResultadoDeDecision {
   const pedido = pedidosDe(nucleo.mundo)[pedidoId];
   const gerente = nucleo.mundo.personas[personaId];
   const rechazar = (motivo: string): ResultadoDeDecision => {
@@ -121,7 +121,7 @@ export function aplicarDecisionDelGerente(nucleo: Nucleo, pedidoId: string, pers
     const pedidos = r.nucleo.mundo.pedidos ?? {};
     const conDecisor: DatosMundo = { ...r.nucleo.mundo, pedidos: { ...pedidos, [pedidoId]: { ...pedidos[pedidoId]!, decididoPor: gerente.id } } };
     return {
-      nucleo: { ...r.nucleo, mundo: verificarAceptacion(conDecisor, gerente.id, pedido, ahoraMs) }, // red de seguridad: no se saltó una instrucción del dueño
+      nucleo: { ...r.nucleo, mundo: verificarAceptacion(conDecisor, gerente.id, pedido, ahoraMs, criterios) }, // red de seguridad: no se saltó una instrucción del dueño
       aplicada: true,
       salidas: [{ tipo: 'resolvio-un-miembro', datos: { empresaId: pedido.empresaId, ...quien(gerente), que: 'acepto-pedido', pedidoId, activoId: con.activoId, prioridad: 'informativo' } }],
     };
