@@ -141,4 +141,18 @@ describe.skipIf(!HAY_CLAVE)('prompts contra Gemini real', () => {
     expect(aplicadas).toBe(1);
     console.log('PARTE:', JSON.stringify(repo.mundos.get(mundoDe(UID))!.anexos));
   });
+
+  it('informe: Marina cuenta lo que vio del candidato con sus palabras y sin nombrar defectos', async () => {
+    const modelo = new ModeloGrabado();
+    const repo = new RepositorioEnMemoria();
+    await correr(repo, { tipo: 'crearPartida', nombreEmpresa: 'X', rubro: 'y', induccion: false }, undefined);
+    await correr(repo, { tipo: 'publicarAviso', puesto: 'Piloto' }, undefined);
+    await correr(repo, { tipo: 'abrirSesion' }, undefined, T0 + 48 * 3_600_000);
+    const candidato = Object.values(nucleoDe(repo).mundo.personas).find((p) => p.candidatura)!;
+    const r = await ejecutarComando(UID, pedido({ tipo: 'pedirInforme', candidatoId: candidato.id }), { reloj: { ahora: () => new Date(T0 + 49 * 3_600_000) }, repositorio: repo, huella: huellaSha256, modelo, cuota: new CuotaEnMemoria(), entrevistaDe: async () => 'Habló mucho de sí mismo y casi nada del equipo.' });
+    console.log(modelo.informe());
+    expect(r).toMatchObject({ tipo: 'informe' });
+    expect(modelo.llamadas.filter((l) => l.error)).toEqual([]);
+    expect((r as { texto: string }).texto).not.toMatch(/vanidoso|temerario|rencoroso|desorganizado|impuntual|mentiroso/i);
+  });
 });

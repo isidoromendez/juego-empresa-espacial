@@ -36,6 +36,8 @@ export interface Dependencias {
   cuota?: CuotaIA;
   cuotaDiariaIA?: number;
   cuotaDiariaIAPorMiembro?: number;
+  /** Lo que se vio de un candidato en la entrevista (lo aporta el proveedor de personas); sin esto, nada especial. */
+  entrevistaDe?: (mundoId: string, personaId: string) => Promise<string | null>;
   /** Para el push de prueba del diagnóstico; sin esto el comando no manda nada. */
   avisos?: { registro: RegistroDeAvisos; notificador: Notificador };
 }
@@ -253,7 +255,8 @@ export async function ejecutarComando(uid: string | undefined, datos: unknown, d
       const nucleoLeido = migrar(leido.nucleo.guardado);
       let hechos: HechosDelInforme;
       try {
-        hechos = hechosDelInforme(nucleoLeido, EMPRESA_DEL_JUGADOR, cmd.candidatoId, RRHH_DEL_JUGADOR.id);
+        const entrevista = await deps.entrevistaDe?.(mundoId, cmd.candidatoId).catch(() => null);
+        hechos = hechosDelInforme(nucleoLeido, EMPRESA_DEL_JUGADOR, cmd.candidatoId, RRHH_DEL_JUGADOR.id, entrevista ?? null);
       } catch (e) {
         throw new ErrorDeComando('pedido-invalido', (e as Error).message);
       }

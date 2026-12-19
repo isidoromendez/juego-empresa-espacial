@@ -9,6 +9,7 @@ import { RegistroFirestore } from '../juego/adaptadores/firestore/registroFirest
 import { RepositorioConProveedor } from './repositorioConProveedor.js';
 import { RepositorioDePersonasFirestore } from '../personas/adaptadores/firestore/repositorioFirestore.js';
 import { RepositorioFirestore } from '../juego/adaptadores/firestore/repositorioFirestore.js';
+import { comoSeMostroEnLaEntrevista } from '@light-delay/personas';
 import { huellaSha256 } from '../juego/adaptadores/huella/sha256.js';
 import { relojDelSistema } from '../juego/adaptadores/reloj/relojDelSistema.js';
 
@@ -20,13 +21,18 @@ export const comando = onCall(
   { region: 'us-central1', secrets: [GEMINI_API_KEY], enforceAppCheck: true, memory: '512MiB', timeoutSeconds: 30, concurrency: 80, minInstances: 0 },
   async (peticion) => {
     const db = baseDeDatos();
+    const personas = new RepositorioDePersonasFirestore(db);
     try {
       return await ejecutarComando(peticion.auth?.uid, peticion.data, {
         reloj: relojDelSistema,
-        repositorio: new RepositorioConProveedor(new RepositorioFirestore(db), new RepositorioDePersonasFirestore(db), () => relojDelSistema.ahora().getTime()),
+        repositorio: new RepositorioConProveedor(new RepositorioFirestore(db), personas, () => relojDelSistema.ahora().getTime()),
         huella: huellaSha256,
         cuota: new CuotaFirestore(db),
         avisos: { registro: new RegistroFirestore(db), notificador: new NotificadorFcm() },
+        entrevistaDe: async (mundoId, personaId) => {
+          const f = await personas.leer(mundoId, personaId);
+          return f ? comoSeMostroEnLaEntrevista(f.defectos) : null;
+        },
         modelo: new ModeloGemini(() => GEMINI_API_KEY.value()),
       });
     } catch (e) {

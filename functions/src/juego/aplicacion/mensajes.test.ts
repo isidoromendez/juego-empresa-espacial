@@ -266,7 +266,7 @@ describe('informe de RRHH', () => {
     expect(r.texto).toBe('Me cayó bien; llegó puntual y claro.');
     const p = modelo.pedidos[0]!;
     expect(p.tarea).toBe('informe');
-    expect(p.usuario + p.sistema).not.toMatch(/cautela|ambición|empatía|disciplina|temerario|rencoroso|desorganizado|vanidoso|mentiroso|impuntual/i);
+    expect(p.usuario + p.sistema).not.toMatch(/temerario|rencoroso|desorganizado|vanidoso|mentiroso|impuntual/i); // los defectos no se nombran; la descripción de RRHH es de ella, no del candidato
     expect(JSON.stringify(repo.mundos.get(mundoDe('u1'))!.anexos)).toContain('uso-ia');
   });
 
