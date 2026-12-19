@@ -464,3 +464,19 @@ Lo **decidido por Isidoro** (voz, 18/12/2026):
 - **Partes escritos por IA** y **segunda familia de posturas:** hay que hacerlos (issues en GitHub).
 - **Balance de la economía:** sigue en pausa.
 - **Pendientes de ahora en más:** viven como issues en GitHub (las ideas siguen en `docs/ideas.md`).
+
+## Arquitectura de miembros y entorno (19/12/2026)
+
+Detalle y diagramas en [arquitectura-miembros-y-modelos.md](arquitectura-miembros-y-modelos.md). Lo **decidido por Isidoro**:
+- **Dos módulos separados en el mismo repo**, con el contrato como única frontera. Si se despliegan por separado se decide más adelante.
+- **Vocabulario:** *mundo* es solo el documento de cada jugador; *entorno* es el modelo del reloj, la física, el calendario y los canales.
+- **El módulo de miembros es un proveedor de personas:** crea, evoluciona y termina personas y las entrega a otros servicios. Todas las personas viven ahí. Todas funcionan igual; cualquier pieza nueva es genérica y vale para todas. Las operaciones del contrato son un ejemplo, no una lista cerrada.
+- **Las reglas fijas de comportamiento desaparecen** (no se mudan): pasan a ser datos de la persona. `informe.ts` deja de existir: RRHH es un miembro más.
+- **Ficha:** puesto y sueldo son de la empresa; personalidad, memoria e historial, del proveedor; la ubicación, del entorno.
+- **Topes duros de seguridad hardcodeados, todos juntos en un solo lugar.**
+- **Arquitectura hexagonal en las dos partes.**
+- **Poda resuelta de punta a punta** y **seguridad básica contra prompt injection** en el proveedor, con una iteración específica más adelante.
+- **Autorización:** mergear PRs de código y desplegar a producción con el CI en verde; las decisiones ya tomadas son de quien implementa; se avisa solo de una gran decisión o algo grande que falte.
+
+**(propuesta)** de Claude, todavía sin implementar: el orden de las etapas, sus criterios de listo, el corte del estado y la especificación (secciones 15 a 22 del documento).
+

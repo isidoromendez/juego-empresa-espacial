@@ -562,6 +562,8 @@ Esta sección junta lo necesario para construir sin volver a preguntar. Lo decid
 - **El módulo de miembros es un proveedor de personas** (sección 18): un servicio que crea, evoluciona y termina personas y las provee con sus características a otros servicios. Hoy es un módulo del mismo repo y su único cliente es el juego, pero queda listo para separarse. Todas las personas viven ahí y en ningún otro lado.
 - **Todas las personas funcionan mecánicamente igual,** con la misma arquitectura. Cualquier pieza nueva que haga falta para resolver algo tiene que ser genérica y pasar a ser parte de todas las personas.
 - **Arquitectura hexagonal en las dos partes** (sección 19): tanto en el módulo del juego (entorno, empresa, activos y mundos) como en el proveedor de personas, para poder separarlas después sin reescribir.
+- **La ubicación de una persona es del entorno** (22.2): es un hecho físico que el entorno necesita para la demora de la luz.
+- **Autorización para implementar (19/12/2026):** Isidoro autorizó expresamente mergear PRs de código y desplegar a producción **con el CI en verde**, y que las decisiones ya tomadas en este documento son de quien implementa. Se avisa solo si aparece una **gran decisión** o algo grande que faltó. Termina la etapa de investigación.
 - **Los topes duros de seguridad se quedan hardcodeados,** todos juntos en un solo lugar fácil de encontrar (propuesta del lugar: `packages/modelo`, archivo `topes.ts`). Ahí van, por ejemplo, el tope de gasto, el máximo de un pago fijable y los límites de tamaño de la memoria y el historial.
 
 ### 17.2 Qué se queda y qué desaparece (propuesta)
@@ -767,7 +769,7 @@ Esta sección cierra los huecos que quedaban para poder construir sin preguntar.
 | Puesto, sueldo y empresa | Empresa | Ya decidido. |
 | Candidatura (aviso, sueldo pedido) | Empresa (contratación) | Es un hecho del aviso, no de la persona. |
 | Informe de un candidato | Empresa, dentro de la candidatura | Lo escribe Marina con una función del catálogo y la empresa lo guarda. |
-| Ubicación | Entorno | Es un hecho físico: el entorno la necesita para la demora de la luz. Al proveedor le llega como dato en cada despertar. |
+| Ubicación | Entorno (decidido por Isidoro, 19/12/2026) | Es un hecho físico: el entorno la necesita para la demora de la luz. Al proveedor le llega como dato en cada despertar. |
 
 ### 22.3 Persistencia del proveedor
 
@@ -810,4 +812,4 @@ El contrato con la PWA no cambia. `proyecciones.ts` pasa a la capa de aplicació
 ### 22.8 Lo que no puedo verificar desde acá
 
 - **Secretos y permisos.** No puedo ver los secretos de GitHub ni los roles de la cuenta de servicio. El circuito contra Gemini real necesita `GEMINI_API_KEY` en GitHub, y publicar funciones nuevas podría necesitar roles que la cuenta no tenga. Lo sabría en el primer PR de código, cuando corra el CI. Si falta algo, es lo único que me frena y te aviso.
-- **Autorización de merge de código.** Hoy puedo mergear PRs de documentación. Mergear código a `main` publica en producción. Para avanzar hasta el deploy sin pedirte validación necesito tu orden explícita de empezar la implementación y tu autorización de mergear PRs de código con CI en verde.
+- **Autorización de merge de código:** **dada por Isidoro (19/12/2026)**, ver 17.1.
