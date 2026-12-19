@@ -15,6 +15,22 @@ service cloud.firestore {
       match /contados/{id} { allow read, write: if false; }
     }
 
+    // proveedorPersonas/{m}: el proveedor de personas (personalidad, memoria, historial, registro de despertares)
+    // y respaldos/{m}: copias lógicas previas a las migraciones. Solo los lee y escribe el servidor (Admin SDK).
+    // Sin comodines recursivos: cada nivel se nombra.
+    match /proveedorPersonas/{m} {
+      allow read, write: if false;
+      match /personas/{p} {
+        allow read, write: if false;
+        match /registro/{r} { allow read, write: if false; }
+      }
+      match /idempotencia/{k} { allow read, write: if false; }
+    }
+    match /respaldos/{m} {
+      allow read, write: if false;
+      match /copias/{t} { allow read, write: if false; }
+    }
+
     match /usuarios/{uid} {
       allow read: if request.auth != null && request.auth.uid == uid;
 
