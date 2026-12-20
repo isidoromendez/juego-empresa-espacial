@@ -186,6 +186,14 @@ describe('enviarMensaje con IA', () => {
       expect(ultimo).toContain('Tomás, ¿lo viste?');
     });
 
+    it('no hay cascadas: si una respuesta nombra a otro miembro, a ese otro no se lo despierta', async () => {
+      const repo = await conPartida();
+      const despertador = new DespertadorFalso(() => ({ texto: 'Tomás, Lucía, RRHH: miren esto, por favor.' }));
+      await alCanal(repo, 'Lucía, ¿podés revisar la nave?', despertador);
+      expect(despertador.entradas).toHaveLength(1); // solo Lucía, la que fue nombrada por el jefe
+      expect(respuestas(repo)).toHaveLength(1);
+    });
+
     it('un canal de empresa ajena se rechaza', async () => {
       const repo = await conPartida();
       await expect(ejecutarComando('u1', pedido({ tipo: 'enviarMensaje', canalId: 'ce-e-selene', texto: 'hola' }), deps(repo))).rejects.toBeTruthy();

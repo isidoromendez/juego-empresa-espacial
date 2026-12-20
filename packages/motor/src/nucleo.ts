@@ -48,6 +48,10 @@ export interface Empresa {
   readonly finanzas: Finanzas;
 }
 
+/** De qué cambios del entorno se le puede avisar a un miembro (sus suscripciones: `suscripciones.ts`). */
+export const TEMAS_DE_ENTORNO = ['pedidos', 'naves', 'su-nave', 'gente', 'clima-espacial'] as const;
+export type TemaDeEntorno = (typeof TEMAS_DE_ENTORNO)[number];
+
 export interface Persona {
   readonly id: string;
   readonly nombre: string;
@@ -57,6 +61,8 @@ export interface Persona {
   readonly ubicacion: Ubicacion;
   /** Cómo es el trato con el dueño, en palabras. Lo trae el proveedor al leer; el motor solo lo muestra. */
   readonly trato?: readonly string[];
+  /** A qué cambios del entorno se le avisa (su memoria; lo trae el proveedor al leer). Sin esto vale la base de su puesto. */
+  readonly suscripciones?: readonly TemaDeEntorno[];
   /** Canal de la empresa: hasta qué instante (ms) leyó lo que le llegó. Al despertarse ve lo que llegó después. */
   readonly leidoCanalMs?: number;
   /** Solo en los candidatos: a qué aviso respondieron y cuánto piden por mes. */
