@@ -92,3 +92,17 @@ export const MAX_CASOS_EN_BANDEJA = 300;
 
 /** Cuántos despertares de gerente se hacen por mundo y por pasada del segundo plano (el resto espera a la próxima). */
 export const MAX_DESPERTARES_DE_GERENTE_POR_PASADA = 3;
+
+/** (propuesta, bandeja de eventos, sección 23) El registro de eventos se guarda 7 días (decidido por Isidoro, 20/12/2026). */
+export const GUARDAR_EVENTOS_DIAS = 7;
+/** (propuesta) Cuántos intereses puede tener vigentes un miembro a la vez. */
+export const MAX_INTERESES_POR_MIEMBRO = 20;
+/** (propuesta) Largo máximo del texto de un evento y de un interés (en sus palabras). */
+export const MAX_LARGO_DE_EVENTO = 300;
+export const MAX_LARGO_DE_INTERES = 300;
+/** (propuesta) Un interés propio vence a los 90 días como máximo, aunque el miembro no lo baje. */
+export const MAX_VIGENCIA_DE_INTERES_DIAS = 90;
+/** (propuesta) Cuántos intereses se le preguntan al clasificador en una sola llamada. */
+export const MAX_INTERESES_POR_CLASIFICACION = 50;
+/** (propuesta) Cuántos eventos clasifica el router por mundo y por pasada del segundo plano (el resto espera a la próxima). */
+export const MAX_EVENTOS_A_CLASIFICAR_POR_PASADA = 100;

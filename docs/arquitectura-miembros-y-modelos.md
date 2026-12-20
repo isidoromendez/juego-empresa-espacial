@@ -881,7 +881,7 @@ Estado: nada implementado. Pendiente de afinar con Isidoro.
 
 Un PR por etapa, con tests y, cuando cambia un prompt o su esquema, los dos circuitos (tests y `probar-prompts`). Cada etapa deja el juego andando; nada se rompe a mitad de camino.
 
-1. **Contrato y puerto.** Tipos de evento, interés y decisión; topes en `topes.ts`; el puerto `ClasificadorDeEventos` y un adaptador falso para los tests. Sin cambiar el comportamiento.
+1. **Contrato y puerto (hecha, 20/12).** Tipos de evento, interés y decisión; topes en `topes.ts`; el puerto `ClasificadorDeEventos` y un adaptador falso para los tests. Sin cambiar el comportamiento.
 2. **Registro de eventos.** La bandeja general: el motor y la aplicación registran los hechos del mundo con tipo, entidad, estado y texto corto. Se guardan 7 días (decidido por Isidoro, 20/12: "con 7 días estamos bien por ahora").
 3. **Intereses como dato del miembro.** Alta, baja y vencimiento; versión del conjunto de intereses (invalida el caché). Se guardan con la memoria del miembro.
 4. **Router y bandeja del miembro.** Filtros exactos, clasificador con caché por tipo de evento y versión, copia a la bandeja del miembro con el motivo, y registro de cada decisión. Adaptador de Gemini Decision 2 (clave de AI Studio) y adaptador de Gemini común como respaldo.
