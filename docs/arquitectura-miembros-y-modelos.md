@@ -874,7 +874,6 @@ Estado: nada implementado. Pendiente de afinar con Isidoro.
 - Los eventos de reloj (llegadas, vencimientos) entran a la misma bandeja como cualquier otro, en vez de un camino aparte.
 - Si el interés propio sigue activo después de que le llega el evento: propuesta, queda activo hasta que el miembro lo baja o vence (la dinámica es suya).
 - Umbral de partida: 0,8, sujeto a calibración.
-- Qué parte del registro de eventos se guarda y por cuánto tiempo (costo y tamaño del mundo).
 
 **Decidido por Isidoro (20/12):** el dueño no le habla al entorno ni configura intereses desde afuera. Los intereses los define siempre el propio miembro: los de área vienen con el rol, y los demás se los anota él, incluso después de que el dueño le pida algo por chat (igual que hoy guarda criterios y costumbres). La decisión de anotarse o no es suya.
 
@@ -883,7 +882,7 @@ Estado: nada implementado. Pendiente de afinar con Isidoro.
 Un PR por etapa, con tests y, cuando cambia un prompt o su esquema, los dos circuitos (tests y `probar-prompts`). Cada etapa deja el juego andando; nada se rompe a mitad de camino.
 
 1. **Contrato y puerto.** Tipos de evento, interés y decisión; topes en `topes.ts`; el puerto `ClasificadorDeEventos` y un adaptador falso para los tests. Sin cambiar el comportamiento.
-2. **Registro de eventos.** La bandeja general: el motor y la aplicación registran los hechos del mundo con tipo, entidad, estado y texto corto. Incluye cuánto se guarda y por cuánto tiempo (decisión pendiente de Isidoro).
+2. **Registro de eventos.** La bandeja general: el motor y la aplicación registran los hechos del mundo con tipo, entidad, estado y texto corto. Se guardan 7 días (decidido por Isidoro, 20/12: "con 7 días estamos bien por ahora").
 3. **Intereses como dato del miembro.** Alta, baja y vencimiento; versión del conjunto de intereses (invalida el caché). Se guardan con la memoria del miembro.
 4. **Router y bandeja del miembro.** Filtros exactos, clasificador con caché por tipo de evento y versión, copia a la bandeja del miembro con el motivo, y registro de cada decisión. Adaptador de Gemini Decision 2 (clave de AI Studio) y adaptador de Gemini común como respaldo.
 5. **Despertar por bandeja.** El miembro se despierta cuando le llega algo, ve lo que le llegó con el motivo y puede anotarse o bajarse un interés (el despertador por hora pasa a ser un interés más). Cambia el contrato del proveedor y el prompt: dos circuitos.
