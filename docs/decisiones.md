@@ -575,4 +575,4 @@ Decidido por Isidoro (19/12/2026): que les toque por mención está bien, pero a
 - Al despertarse ve los mensajes que ya le llegaron (la luz tarda según dónde está quien escribió y dónde está él), después de lo último que leyó, incluidas las respuestas de sus compañeros, sin los propios. Después queda al día.
 - Cada mensaje se cuenta con su hora (hora de Buenos Aires), y se le dice cuándo escribió el jefe el mensaje y cuándo le llegó a él. El horario también está en la charla privada.
 - (Propuesta mía) Tope de 30 mensajes sin leer por despertar (`MAX_MENSAJES_SIN_LEER_POR_DESPERTAR`, en los topes): si hay más, ve los últimos 30.
-- (Propuesta mía) Si se lo despierta y la IA falla, igual se lo da por leído hasta ese mensaje.
+- Decidido por Isidoro (19/12/2026): si se lo despierta y la IA falla (o no hay cupo), no leyó: lo no leído le sigue esperando para la próxima vez. Si se despierta y elige no escribir, sí leyó.

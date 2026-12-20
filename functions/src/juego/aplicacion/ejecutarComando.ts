@@ -146,7 +146,7 @@ interface RespuestaDeCharla {
 }
 
 /** Despierta a la persona (fuera de toda transacción) para que conteste. Sin despertador, sin cupo, con falla o sin mensaje, devuelve `null` y la persona no contesta. */
-async function respuestaDeCharla(deps: Dependencias, uid: string, personaId: string, canalId: string, texto: string, idempotencia: string, opciones: { readonly claveDelProveedor?: string; readonly enCanalDeEmpresa?: boolean } = {}): Promise<RespuestaDeCharla | null> {
+async function respuestaDeCharla(deps: Dependencias, uid: string, personaId: string, canalId: string, texto: string, idempotencia: string, opciones: { readonly claveDelProveedor?: string; readonly enCanalDeEmpresa?: boolean; readonly alLeer?: () => void } = {}): Promise<RespuestaDeCharla | null> {
   if (!deps.despertador) return null;
   try {
     const previo = await deps.repositorio.transaccion(mundoDe(uid), async (tx) => ({
@@ -186,6 +186,7 @@ async function respuestaDeCharla(deps: Dependencias, uid: string, personaId: str
       instruccionesDelJuego: INSTRUCCIONES_DE_CHARLA,
     };
     const r = await conCupo(deps, uid, personaId, () => deps.despertador!.despertar(entrada));
+    if (r) opciones.alLeer?.(); // la persona se despertó de verdad (aunque elija no escribir): leyó lo que le llegó
     const mensaje = r?.mensaje?.texto;
     if (!r || !mensaje) return null;
     const g = r.accion?.funcion === FUNCION_GASTAR ? r.accion.argumentos : undefined;
@@ -210,12 +211,14 @@ async function enviarAlCanalDeEmpresa(deps: Dependencias, uid: string, empresaId
   const tocan = previo.comando ? [] : aQuienLeToca(leido, empresaId, texto, MAX_RESPONDEDORES_POR_MENSAJE_DE_CANAL);
   const habitos = new Map<string, number | undefined>();
   const contestaciones = new Map<string, RespuestaDeCharla | null>();
+  /** Quiénes se despertaron de verdad: si la IA falló o no hubo cupo, no leyeron nada y lo no leído les sigue esperando. */
+  const leyeron = new Set<string>();
   await Promise.all(
     Object.values(leido.mundo.personas)
       .filter((p) => p.empresaId === empresaId && !p.candidatura)
       .map(async (p) => {
         habitos.set(p.id, (await deps.costumbresDe?.(mundoId, p.id, ms).catch(() => undefined))?.tiempoDeRespuestaS);
-        if (tocan.includes(p.id)) contestaciones.set(p.id, await respuestaDeCharla(deps, uid, p.id, canalId, texto, idempotencia, { claveDelProveedor: `${idempotencia}-${p.id}`, enCanalDeEmpresa: true }));
+        if (tocan.includes(p.id)) contestaciones.set(p.id, await respuestaDeCharla(deps, uid, p.id, canalId, texto, idempotencia, { claveDelProveedor: `${idempotencia}-${p.id}`, enCanalDeEmpresa: true, alLeer: () => leyeron.add(p.id) }));
       }),
   );
   try {
@@ -235,7 +238,7 @@ async function enviarAlCanalDeEmpresa(deps: Dependencias, uid: string, empresaId
         }
         // Mi mensaje llega a cada uno a su hora; la confirmación completa es cuando volvió la del último.
         // Los que se despertaron leyeron todo lo que les había llegado hasta que les llegó este mensaje.
-        if (deps.despertador) nucleo = marcarLeidoCanal(nucleo, new Map(tocan.map((id) => [id, planes.get(id)?.rxMs] as const).filter((x): x is [string, number] => x[1] !== undefined)));
+        nucleo = marcarLeidoCanal(nucleo, new Map(tocan.filter((id) => leyeron.has(id)).map((id) => [id, planes.get(id)?.rxMs] as const).filter((x): x is [string, number] => x[1] !== undefined)));
         const demoraMs = Math.max(...[...planes.values()].map((p) => p.demoraMs));
         const rxMs = Math.max(...[...planes.values()].map((p) => p.rxMs));
         const ackMs = Math.max(...[...planes.values()].map((p) => p.ackMs));

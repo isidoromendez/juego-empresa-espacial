@@ -169,6 +169,23 @@ describe('enviarMensaje con IA', () => {
       expect(paraTomas).toContain('Lucía Pereyra: Anotado.'); // también ve lo que contestaron los compañeros
     });
 
+    it('si la IA falla al despertarlo, no leyó: lo no leído le sigue esperando', async () => {
+      const repo = await conPartida();
+      let falla = true;
+      const despertador = new DespertadorFalso(() => {
+        if (falla) throw new Error('caído');
+        return { texto: 'Listo.' };
+      });
+      const mandar = (texto: string, ms: number) => ejecutarComando('u1', pedido({ tipo: 'enviarMensaje', canalId: 'ce-e-jugador', texto }), { ...deps(repo, despertador), reloj: { ahora: () => new Date(ms) } });
+      await mandar('Aviso general para todos', T0);
+      await mandar('Tomás, ¿lo viste?', T0 + 10 * 60_000); // falla: no leyó
+      falla = false;
+      await mandar('Tomás, ahora sí', T0 + 20 * 60_000);
+      const ultimo = despertador.novedades[despertador.novedades.length - 1]!;
+      expect(ultimo).toContain('Aviso general para todos');
+      expect(ultimo).toContain('Tomás, ¿lo viste?');
+    });
+
     it('un canal de empresa ajena se rechaza', async () => {
       const repo = await conPartida();
       await expect(ejecutarComando('u1', pedido({ tipo: 'enviarMensaje', canalId: 'ce-e-selene', texto: 'hola' }), deps(repo))).rejects.toBeTruthy();
