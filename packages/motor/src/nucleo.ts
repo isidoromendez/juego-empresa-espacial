@@ -180,6 +180,8 @@ export interface DespertadorPendiente {
   readonly desdeMs: number;
   /** Cuándo les llegó la hora. */
   readonly hastaMs: number;
+  /** Lo que el miembro se anotó al pedir que lo despertaran (con sus palabras), para acordarse de qué había prometido. */
+  readonly nota?: string;
 }
 
 /** Reloj, azar, contador de eventos, agenda y datos del mundo. */

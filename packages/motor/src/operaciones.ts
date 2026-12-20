@@ -214,10 +214,10 @@ export function eventoDeParteInicial(nucleo: Nucleo, empresaId: string): NuevoEv
 
 /** A la hora del parte el motor no escribe nada: deja anotado que el miembro tiene que ser despertado. */
 export const manejadorParteDelMiembro: Manejador<DatosMundo> = ({ mundo, evento, azar }) => {
-  const { empresaId, personaId, desdeMs } = evento.datos as { empresaId: string; personaId: string; desdeMs: number };
+  const { empresaId, personaId, desdeMs, nota } = evento.datos as { empresaId: string; personaId: string; desdeMs: number; nota?: string };
   const g = mundo.personas[personaId];
   if (!g || g.empresaId !== empresaId || !esGerenteDeOperaciones(g) || !mundo.empresas[empresaId]) return { mundo, azar }; // si cambió el gerente, `asegurarAgenda` agenda el del nuevo
-  return { mundo: { ...mundo, despertadores: { ...(mundo.despertadores ?? {}), [personaId]: { empresaId, desdeMs, hastaMs: evento.en } } }, azar };
+  return { mundo: { ...mundo, despertadores: { ...(mundo.despertadores ?? {}), [personaId]: { empresaId, desdeMs, hastaMs: evento.en, ...(nota ? { nota } : {}) } } }, azar };
 };
 
 export interface DespertadorDeMiembro {
@@ -225,6 +225,7 @@ export interface DespertadorDeMiembro {
   readonly empresaId: string;
   readonly desdeMs: number;
   readonly hastaMs: number;
+  readonly nota?: string;
 }
 
 /** Los miembros a los que les llegó la hora de mandar su parte y todavía no lo escribieron. */
@@ -254,6 +255,8 @@ export interface ParteEscrito {
   readonly texto?: string;
   /** Cuándo pide que lo vuelvan a despertar (ms). */
   readonly proximoEnMs?: number;
+  /** Hizo algo más al despertarse (por ejemplo aceptó un pedido): el despertador se da por atendido aunque no escriba. */
+  readonly hizoAlgo?: boolean;
 }
 
 /**
@@ -264,7 +267,7 @@ export function aplicarParteDelMiembro(nucleo: Nucleo, personaId: string, parte:
   const pendiente = nucleo.mundo.despertadores?.[personaId];
   const persona = nucleo.mundo.personas[personaId];
   if (!pendiente || !persona || persona.empresaId !== pendiente.empresaId) return { nucleo, salidas: [], aplicada: false, motivo: 'Ese miembro no tenía un parte pendiente.' };
-  if (!parte.texto && parte.proximoEnMs === undefined) return { nucleo, salidas: [], aplicada: false, motivo: 'No escribió el parte ni pidió cuándo volver.' };
+  if (!parte.texto && parte.proximoEnMs === undefined && !parte.hizoAlgo) return { nucleo, salidas: [], aplicada: false, motivo: 'No escribió el parte ni pidió cuándo volver.' };
   const { [personaId]: _hecho, ...resto } = nucleo.mundo.despertadores ?? {};
   void _hecho;
   const mundo: DatosMundo = { ...nucleo.mundo, despertadores: resto };
@@ -276,4 +279,24 @@ export function aplicarParteDelMiembro(nucleo: Nucleo, personaId: string, parte:
     aplicada: true,
     salidas: parte.texto ? [{ tipo: 'parte-de-miembro', datos: { empresaId: pendiente.empresaId, ...quien(persona), desdeMs: pendiente.desdeMs, hastaMs: pendiente.hastaMs, texto: parte.texto, prioridad: 'informativo' } }] : [],
   };
+}
+
+/**
+ * El miembro despertado por su propio despertador propone aceptar un pedido abierto. El motor valida: tiene que ser quien
+ * atiende los pedidos, el pedido tiene que seguir abierto y vigente y tiene que haber con qué cumplirlo. Los pedidos no
+ * se le ofrecen a nadie: él se acordó (se puso el despertador) y los mira cuando le toca.
+ */
+export function aceptarPedidoDespierto(nucleo: Nucleo, pedidoId: string, personaId: string, ahoraMs: number, criterios: Criterios = {}): ResultadoDeDecision {
+  const pedido = pedidosDe(nucleo.mundo)[pedidoId];
+  if (!pedido || pedido.estado !== 'abierto' || pedido.venceMs <= ahoraMs) return { nucleo, salidas: [], aplicada: false, motivo: 'El pedido ya no está abierto.' };
+  if (quienAtiende(nucleo.mundo, pedido.empresaId, 'pedidos')?.id !== personaId) return { nucleo, salidas: [], aplicada: false, motivo: 'Ese miembro no atiende los pedidos.' };
+  const marcado: Nucleo = { ...nucleo, mundo: { ...nucleo.mundo, pedidos: { ...pedidosDe(nucleo.mundo), [pedidoId]: { ...pedido, esperandoA: personaId } } } };
+  return aplicarDecisionDelGerente(marcado, pedidoId, personaId, { decision: 'aceptar' }, ahoraMs, criterios);
+}
+
+/** Los pedidos abiertos y vigentes que hoy se podrían cumplir (nave y piloto libres): lo que el miembro despertado puede mirar. */
+export function pedidosCumplibles(nucleo: Nucleo, empresaId: string, ahoraMs: number): readonly Pedido[] {
+  return Object.values(pedidosDe(nucleo.mundo))
+    .filter((p) => p.empresaId === empresaId && p.estado === 'abierto' && p.venceMs > ahoraMs && conQueCumplirlo(nucleo.mundo, p) !== null)
+    .sort((a, b) => a.id.localeCompare(b.id));
 }

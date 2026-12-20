@@ -1,5 +1,5 @@
 import { PedidoComando, type PlantillaDeRubro, type RespuestaComando, mundoDe } from '@light-delay/modelo';
-import { AvisoInvalido, DecisionInvalida, normalizarEcosistema, type Ecosistema, decidir, EMPRESA_DEL_JUGADOR, PedidoInvalido, PersonalInvalido, aceptarPedido, contratar, descartarCandidato, despedir, type HechosDelInforme, type Json, RRHH_DEL_JUGADOR, guardarInforme, hechosDelInforme, informeBase, publicarAviso, aplicarPropuestas, crearPartida, migrar, personaDeCanal, planificarMensaje, aQuienLeToca, empresaDeCanal, noLeidosDelCanal, marcarLeidoCanal, llegadaEntre, planificarContestacion, demoraSenialSegundos, UBICACION_DEL_JUGADOR, type MensajeDelEquipo } from '@light-delay/motor';
+import { AvisoInvalido, type Nucleo, agendarDespertadorPropio, DecisionInvalida, normalizarEcosistema, type Ecosistema, decidir, EMPRESA_DEL_JUGADOR, PedidoInvalido, PersonalInvalido, aceptarPedido, contratar, descartarCandidato, despedir, type HechosDelInforme, type Json, RRHH_DEL_JUGADOR, guardarInforme, hechosDelInforme, informeBase, publicarAviso, aplicarPropuestas, crearPartida, migrar, personaDeCanal, planificarMensaje, aQuienLeToca, empresaDeCanal, noLeidosDelCanal, marcarLeidoCanal, llegadaEntre, planificarContestacion, demoraSenialSegundos, UBICACION_DEL_JUGADOR, type MensajeDelEquipo } from '@light-delay/motor';
 import { MAX_DESPERTADOS_POR_MENSAJE_DE_CANAL, MAX_MENSAJES_SIN_LEER_POR_DESPERTAR, MAX_RESPONDEDORES_POR_MENSAJE_DE_CANAL, MAX_RONDAS_ENTRE_MIEMBROS_POR_MENSAJE_DE_CANAL } from '@light-delay/contrato';
 import type { AvisoPush, Notificador, RegistroDeAvisos } from '../puertos/avisos.js';
 import type { Huella } from '../puertos/huella.js';
@@ -145,6 +145,8 @@ export async function conCupo<T>(deps: Pick<Dependencias, 'reloj' | 'cuota' | 'c
 interface RespuestaDeCharla {
   readonly texto: string;
   readonly gasto?: { readonly monto: number; readonly concepto: string };
+  /** Cuándo pidió que lo despierten (se lo acepta o rechaza el calendario). */
+  readonly despertarEnMs?: number;
 }
 
 /** Cuando el mensaje que despierta a la persona no es del jefe sino de un compañero que la nombró. */
@@ -159,6 +161,16 @@ interface DesdeUnCompanero {
 }
 
 /** Despierta a la persona (fuera de toda transacción) para que conteste. Sin despertador, sin cupo, con falla o sin mensaje, devuelve `null` y la persona no contesta. */
+/**
+ * Si el miembro pidió que lo despierten más tarde (se puso un reloj), el calendario decide si lo acepta (a futuro, dentro del
+ * adelanto máximo, con lugar y separado de los otros). Lo que dijo queda anotado en el despertador para que se acuerde de qué prometió.
+ */
+function conDespertadorPropio(nucleo: Nucleo, personaId: string, enMs: number | undefined, texto: string, ahoraMs: number): Nucleo {
+  const persona = nucleo.mundo.personas[personaId];
+  if (enMs === undefined || !persona?.empresaId) return nucleo;
+  return agendarDespertadorPropio(nucleo, personaId, persona.empresaId, enMs, ahoraMs, ahoraMs, texto).nucleo;
+}
+
 async function respuestaDeCharla(deps: Dependencias, uid: string, personaId: string, canalId: string, texto: string, idempotencia: string, opciones: { readonly claveDelProveedor?: string; readonly enCanalDeEmpresa?: boolean; readonly alLeer?: () => void; readonly desde?: DesdeUnCompanero } = {}): Promise<RespuestaDeCharla | null> {
   if (!deps.despertador) return null;
   try {
@@ -209,7 +221,7 @@ async function respuestaDeCharla(deps: Dependencias, uid: string, personaId: str
     if (!r || !mensaje) return null;
     const g = r.accion?.funcion === FUNCION_GASTAR ? r.accion.argumentos : undefined;
     const monto = g ? Number(g['monto']) : NaN;
-    return { texto: mensaje, ...(g && Number.isFinite(monto) ? { gasto: { monto, concepto: String(g['concepto'] ?? 'gasto').slice(0, 80) } } : {}) };
+    return { texto: mensaje, ...(r.pideDespertarEnMs !== undefined ? { despertarEnMs: r.pideDespertarEnMs } : {}), ...(g && Number.isFinite(monto) ? { gasto: { monto, concepto: String(g['concepto'] ?? 'gasto').slice(0, 80) } } : {}) };
   } catch {
     return null;
   }
@@ -241,7 +253,7 @@ async function enviarAlCanalDeEmpresa(deps: Dependencias, uid: string, empresaId
     planes.set(m.id, p.plan);
   }
 
-  interface Contestacion { readonly personaId: string; readonly nombre: string; readonly texto: string; readonly gasto?: { monto: number; concepto: string }; readonly recibidoMs: number; readonly envioMs: number; readonly llegadaAlJefeMs: number; readonly demoraAlJefeMs: number }
+  interface Contestacion { readonly personaId: string; readonly nombre: string; readonly texto: string; readonly gasto?: { monto: number; concepto: string }; readonly despertarEnMs?: number; readonly recibidoMs: number; readonly envioMs: number; readonly llegadaAlJefeMs: number; readonly demoraAlJefeMs: number }
   const contestaciones: Contestacion[] = [];
   const despertados = new Set<string>();
   /** Quiénes leyeron de verdad (hasta cuándo): si la IA falló o no hubo cupo, no leyeron nada y lo no leído les sigue esperando. */
@@ -267,7 +279,7 @@ async function enviarAlCanalDeEmpresa(deps: Dependencias, uid: string, empresaId
       const p0 = planes.get(t.id)!;
       const envioMs = plan ? plan.envioMs : p0.respuesta.envioMs;
       const llegadaAlJefeMs = plan ? plan.llegadaAlJefeMs : p0.respuesta.llegadaMs;
-      contestaciones.push({ personaId: t.id, nombre: m.nombre, texto: r.texto, ...(r.gasto ? { gasto: r.gasto } : {}), recibidoMs: t.recibidoMs, envioMs, llegadaAlJefeMs, demoraAlJefeMs: llegadaAlJefeMs - envioMs });
+      contestaciones.push({ personaId: t.id, nombre: m.nombre, texto: r.texto, ...(r.gasto ? { gasto: r.gasto } : {}), ...(r.despertarEnMs !== undefined ? { despertarEnMs: r.despertarEnMs } : {}), recibidoMs: t.recibidoMs, envioMs, llegadaAlJefeMs, demoraAlJefeMs: llegadaAlJefeMs - envioMs });
       enLaTanda.push({ deId: t.id, deNombre: m.nombre, texto: r.texto, txMs: envioMs });
       if (ronda < MAX_RONDAS_ENTRE_MIEMBROS_POR_MENSAJE_DE_CANAL) {
         for (const otro of aQuienLeToca(leido, empresaId, r.texto, MAX_RESPONDEDORES_POR_MENSAJE_DE_CANAL)) {
@@ -299,6 +311,7 @@ async function enviarAlCanalDeEmpresa(deps: Dependencias, uid: string, empresaId
         for (const c of contestaciones) {
           const validadas = c.gasto ? aplicarPropuestas(nucleo, c.personaId, [{ tipo: 'gastar', monto: c.gasto.monto, concepto: c.gasto.concepto }]) : null;
           if (validadas) nucleo = validadas.nucleo;
+          nucleo = conDespertadorPropio(nucleo, c.personaId, c.despertarEnMs, c.texto, ms);
           anexos.push({ datos: { tipo: 'uso-ia', enMs: ms, personaId: c.personaId, aplicadas: aJson(validadas?.aplicadas ?? []), rechazadas: aJson(validadas?.rechazadas ?? []) } });
           anexos.push({ ruta: `${ruta}/${idempotencia}-r-${c.personaId}`, datos: { de: 'persona', deId: c.personaId, deNombre: c.nombre, texto: c.texto, txMs: c.envioMs, rxMs: c.llegadaAlJefeMs, ackMs: c.llegadaAlJefeMs, demoraMs: c.demoraAlJefeMs, visibleDesde: c.llegadaAlJefeMs }, marcasDeTiempo: marcas });
           salida.push(itemParaAvisar('mensaje-de-persona', { canalId, nombre: c.nombre, texto: recortar(c.texto) }, ms, ms, c.llegadaAlJefeMs));
@@ -421,7 +434,7 @@ export async function ejecutarComando(uid: string | undefined, datos: unknown, d
             const suyo = texto === null ? null : { de: 'persona', texto, txMs: p.plan.respuesta.envioMs, rxMs: p.plan.respuesta.llegadaMs, ackMs: p.plan.respuesta.llegadaMs, demoraMs: base.demoraMs, visibleDesde: p.plan.respuesta.llegadaMs };
             const respuesta: RespuestaComando = { tipo: 'mensaje-enviado', mensajeId: idempotencia, demoraMs: p.plan.demoraMs, txMs: p.plan.txMs, rxMs: p.plan.rxMs, ackMs: p.plan.ackMs };
             return {
-              nucleo: validadas ? validadas.nucleo : { ...n, azar: p.azar },
+              nucleo: conDespertadorPropio(validadas ? validadas.nucleo : { ...n, azar: p.azar }, personaId, ia?.despertarEnMs, texto ?? '', ms),
               respuesta,
               anexos: [
                 ...(ia ? [{ datos: { tipo: 'uso-ia', enMs: ms, personaId, aplicadas: aJson(validadas?.aplicadas ?? []), rechazadas: aJson(validadas?.rechazadas ?? []) } }] : []),

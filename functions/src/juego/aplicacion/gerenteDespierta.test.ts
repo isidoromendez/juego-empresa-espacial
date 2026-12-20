@@ -145,4 +145,28 @@ describe('el gerente decide despertado', () => {
     expect(await correr(repo, d)).toBe(0);
     expect(((repo.mundos.get(mundoDe(UID))!.guardado as NucleoGuardado).nucleo.mundo.despertadores ?? {})[G]).toBeDefined();
   });
+  it('se acuerda por su cuenta: el despertador que se puso lo trae con su nota, ve los pedidos abiertos y puede aceptar uno sin que nadie se lo ofrezca', async () => {
+    const repo = await mundoConPedidoEsperando();
+    const g = repo.mundos.get(mundoDe(UID))!.guardado as NucleoGuardado;
+    const pedidos = g.nucleo.mundo.pedidos as Record<string, { esperandoA?: string }>;
+    delete pedidos['ped-x']!.esperandoA; // nadie se lo ofrece: está abierto y nada más
+    (g.nucleo.mundo as { despertadores?: unknown }).despertadores = { [G]: { empresaId: 'e-jugador', desdeMs: T0 - 3_600_000, hastaMs: T0, nota: 'Cuando aterrice la nave acepto lo de Selene.' } };
+    const { d, entradas } = despertador(() => ({ accion: { funcion: 'aceptar-pedido', argumentos: { pedidoId: 'ped-x' } } }));
+    expect(await correr(repo, d)).toBe(1);
+    expect(entradas[0]).toMatchObject({ personaId: G, motivo: { tipo: 'despertador' } });
+    expect(entradas[0]!.novedades[0]!.texto).toContain('Cuando aterrice la nave acepto lo de Selene.');
+    expect(entradas[0]!.novedades[0]!.texto).toContain('ped-x');
+    expect(entradas[0]!.catalogo[0]).toMatchObject({ nombre: 'aceptar-pedido', estado: 'disponible' });
+    expect(pedidoDe(repo)).toMatchObject({ estado: 'en-curso', decididoPor: G });
+    expect(((repo.mundos.get(mundoDe(UID))!.guardado as NucleoGuardado).nucleo.mundo.despertadores ?? {})[G]).toBeUndefined();
+  });
+
+  it('no acepta un pedido que no existe: el despertador sigue pendiente', async () => {
+    const repo = await mundoConPedidoEsperando();
+    const g = repo.mundos.get(mundoDe(UID))!.guardado as NucleoGuardado;
+    (g.nucleo.mundo as { despertadores?: unknown }).despertadores = { [G]: { empresaId: 'e-jugador', desdeMs: T0 - 3_600_000, hastaMs: T0 } };
+    const { d } = despertador(() => ({ accion: { funcion: 'aceptar-pedido', argumentos: { pedidoId: 'ped-inventado' } } }));
+    await correr(repo, d);
+    expect(((repo.mundos.get(mundoDe(UID))!.guardado as NucleoGuardado).nucleo.mundo.despertadores ?? {})[G]).toBeDefined();
+  });
 });
