@@ -591,3 +591,7 @@ Decidido por Isidoro (20/12/2026): las respuestas no despiertan a nadie, salvo q
 - Quien nombra solo se pone a sí mismo en la lista de los que ya se despertaron: nadie se despierta dos veces por el mismo mensaje del jefe.
 - (Propuesta mía) Topes en `packages/contrato/src/topes.ts`: hasta 2 rondas de "fulano le contesta a mengano" después de la del jefe, y hasta 6 despertados en total por mensaje. Además siguen valiendo los límites por persona y por hora del proveedor.
 - Arreglo de paso: lo no leído que se le cuenta a la persona se cortaba mal y podía pasarse del límite de una novedad del contrato; ahora se queda con lo más reciente y entra siempre (hay un test).
+
+## El proveedor reintenta una vez si la salida del modelo no pasa el esquema
+
+Pedido por Isidoro (20/12/2026, "sí"): si Gemini escribe mal una clave y la respuesta no pasa el esquema, la persona quedaba callada sin que nadie lo notara. Ahora el proveedor se la vuelve a pedir una vez (al despertar y al reflexionar). Si el reintento también sale mal, se da por perdida y queda registrado (`salida-invalida`; si hubo reintento, también `reintento-por-salida-invalida`). (Propuesta mía) El tope es 1 reintento (`MAX_REINTENTOS_POR_SALIDA_INVALIDA`, en los topes): cada reintento es otra llamada a la IA.

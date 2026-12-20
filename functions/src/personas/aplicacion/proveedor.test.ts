@@ -118,6 +118,20 @@ describe('proveedor de personas', () => {
     expect(repo.registros.get(`m-a/${personaId}`)![0]!.descartes).toContain('salida-invalida');
   });
 
+  it('si la primera salida no pasa el esquema (una clave mal escrita), se la pide una vez más y se queda con la buena', async () => {
+    const { proveedor, personaId, repo } = await conPersona([{ mensaje: { para: 'jefe', text: 'clave mal escrita' } }, { mensaje: { para: 'jefe', texto: 'Ahora sí.' } }]);
+    const s = await proveedor.despertar(despertar(personaId));
+    expect(s.mensaje?.texto).toBe('Ahora sí.');
+    expect(repo.registros.get(`m-a/${personaId}`)![0]!.descartes).toEqual(['reintento-por-salida-invalida']);
+  });
+
+  it('si el reintento también sale inválido, se da por perdida (no se insiste más)', async () => {
+    const { proveedor, personaId, repo } = await conPersona(['mal', 'mal otra vez', { mensaje: { para: 'jefe', texto: 'tarde' } }]);
+    const s = await proveedor.despertar(despertar(personaId));
+    expect(s.mensaje).toBeUndefined();
+    expect(repo.registros.get(`m-a/${personaId}`)![0]!.descartes).toEqual(['reintento-por-salida-invalida', 'salida-invalida']);
+  });
+
   it('limita los despertares por hora', async () => {
     const { proveedor, personaId } = await conPersona();
     for (let i = 0; i < MAX_DESPERTARES_POR_PERSONA_POR_HORA; i++) await proveedor.despertar(despertar(personaId));
