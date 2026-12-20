@@ -1,3 +1,4 @@
+import { EntradaDeDespertar } from '@light-delay/contrato';
 import { crearPartida, publicarAviso } from '@light-delay/motor';
 import { describe, expect, it } from 'vitest';
 import { catalogoDeCharla, INSTRUCCIONES_DE_CHARLA, novedadesDeCharla } from './charla.js';
@@ -46,5 +47,12 @@ describe('el catálogo de la charla', () => {
   it('gastar está disponible solo para quien tiene autoridad sobre la plata', () => {
     expect(catalogoDeCharla('Piloto')[0]!.estado).toBe('no-disponible');
     expect(catalogoDeCharla('Piloto')[0]!.motivoNoDisponible).toBeTruthy();
+  });
+});
+
+describe('las instrucciones de la charla', () => {
+  it('entran en el contrato del proveedor (si se pasan del límite, la persona nunca contesta)', () => {
+    const entrada = { identidad: { clienteId: 'light-delay', mundoId: 'm1' }, personaId: 'p1', duenoId: 'e1', idempotencia: 'charla-12345678', ahoraMs: 1, motivo: { tipo: 'mensaje-del-dueno', origen: 'dueno' }, novedades: [{ origen: 'dueno', texto: 'hola' }], rol: 'Piloto', catalogo: [], instruccionesDelJuego: INSTRUCCIONES_DE_CHARLA };
+    expect(EntradaDeDespertar.safeParse(entrada).success).toBe(true);
   });
 });
