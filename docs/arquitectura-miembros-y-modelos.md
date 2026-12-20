@@ -854,3 +854,25 @@ Estado: nada implementado. Pendiente de afinar con Isidoro.
 - **Caché dinámico del clasificador.** La decisión se guarda por tipo de evento y versión del conjunto de intereses; cualquier alta, baja o vencimiento de una suscripción sube la versión e invalida lo guardado. Además un vencimiento corto como red. Lo específico de una entidad va por filtro exacto, que no pasa por el caché. Se registra cada decisión (evento, a quién, si salió del caché) para poder revisar después por qué alguien no se enteró.
 - **Falsos positivos y negativos:** no se diseñan de antemano; se miran con el registro cuando esté andando.
 - **Pendiente de sacar cuando exista esto:** la lista fija de nombres de evento de la agenda (`NOMBRE_DE_EVENTO` en `charla.ts`) y que el despertador propio solo lo atienda el gerente de operaciones.
+
+### 23.6 Diseño detallado (propuesta, 20/12/2026; clasificador: Gemini Decision 2)
+
+**Prueba del 20/12 (hecha, descartable).** Decision 2 anda con la clave de AI Studio que ya tenemos (no hace falta Vertex): unos 160 a 180 ms por llamada con 4 preguntas, unos 340 tokens de entrada y 0 de salida, a 0,10 USD por millón de entrada (precio de fuentes secundarias). El interés temporal ("cuando la nave quede libre") salió casi perfecto: 0,99 con el evento correcto y 0,05 o menos con los otros. Los intereses de área anduvieron bien, con tres respuestas discutibles que apuntan a descripciones de área demasiado cortas, no al modelo. Pendiente: calibrar umbral y redacción del área con eventos reales.
+
+**Qué se reemplaza.** Hoy los temas son una lista cerrada (`TEMAS_DE_ENTORNO`) y la base por puesto es una tabla de expresiones regulares (`BASE_POR_PUESTO` en `suscripciones.ts`). Es justo el cableado que hay que sacar: un rubro nuevo o un puesto nuevo exige tocar código.
+
+**Piezas.**
+1. **Evento.** Todo cambio del mundo se registra con un tipo, una entidad (nave, pedido, persona…), un estado y un texto corto en castellano. El motor ya genera estos hechos; la bandeja general es su registro ordenado.
+2. **Interés.** Dato del miembro, con tres campos: un texto en sus palabras, un filtro exacto opcional (tipo, entidad, estado) y un vencimiento. Hay dos clases: de área (permanente, nace con el rol y lo genera el juego al crear el puesto) y propios (los pide el miembro en el chat o al despertarse, y los baja él mismo cuando los resuelve).
+3. **Router.** Por cada evento nuevo: (a) filtros exactos de todos los intereses; (b) para el resto, una sola llamada a Decision 2 con el evento como entrada compartida y una pregunta por interés vigente; (c) lo que pasa el umbral se copia a la bandeja del miembro con el motivo. El resultado se guarda en un caché por tipo de evento y versión del conjunto de intereses.
+4. **Bandeja del miembro.** Lista de eventos con marcador de hasta dónde leyó. El miembro se despierta cuando le llega algo (con los topes de siempre) y ve lo que le llegó junto con el motivo, igual que con el canal de la empresa.
+5. **Puerto.** `ClasificadorDeEventos`: recibe un evento y una lista de intereses y devuelve probabilidades. Primer adaptador: Decision 2. Segundo, para comparar y de respaldo: Gemini común con salida estructurada.
+
+**Qué dejaría de ser código.** El miembro se acuerda de lo que prometió: el interés propio con su nota reemplaza al despertador-por-hora especial; la hora pasa a ser un caso más (un evento de reloj). La excepción de la agenda con `NOMBRE_DE_EVENTO` desaparece.
+
+**Decisiones que dejo para Isidoro (propuestas mías, sin confirmar).**
+- Los eventos de reloj (llegadas, vencimientos) entran a la misma bandeja como cualquier otro, en vez de un camino aparte.
+- Si el interés propio sigue activo después de que le llega el evento: propuesta, queda activo hasta que el miembro lo baja o vence (la dinámica es suya).
+- Umbral de partida: 0,8, sujeto a calibración.
+- Qué parte del registro de eventos se guarda y por cuánto tiempo (costo y tamaño del mundo).
+- Si un interés de área puede pedirlo también el dueño por chat ("que Marina escuche todo lo de sueldos"), con el mismo mecanismo.
