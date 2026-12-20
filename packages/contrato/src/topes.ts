@@ -25,6 +25,8 @@ export const MAX_DESPERTADORES_PENDIENTES_POR_MIEMBRO = 3;
 export const MIN_SEPARACION_DE_DESPERTADORES_MS = 10 * 60_000;
 /** A cuántos miembros, como máximo, se despierta por un mensaje en el canal de la empresa. */
 export const MAX_RESPONDEDORES_POR_MENSAJE_DE_CANAL = 3;
+/** Cuántos mensajes sin leer del canal de la empresa ve un miembro al despertarse (los últimos). */
+export const MAX_MENSAJES_SIN_LEER_POR_DESPERTAR = 30;
 /** Largo máximo de los argumentos de una acción propuesta, ya convertidos a texto. */
 export const MAX_LARGO_DE_ARGUMENTOS = 2000;
 /** Cantidad máxima de hechos claros (acierto, error, dudoso) que entran al historial de una persona en una sola llamada. */

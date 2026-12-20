@@ -148,6 +148,27 @@ describe('enviarMensaje con IA', () => {
       expect((d as { visibleDesde: number }).visibleDesde).toBeGreaterThanOrEqual(T0);
     });
 
+    it('al despertarse ven lo que no leyeron del chat, con la hora de cada mensaje, y no lo repiten', async () => {
+      const repo = await conPartida();
+      const despertador = new DespertadorFalso(() => ({ texto: 'Anotado.' }));
+      const tarde = (min: number) => T0 + min * 60_000;
+      const mandar = (texto: string, ms: number) => ejecutarComando('u1', pedido({ tipo: 'enviarMensaje', canalId: 'ce-e-jugador', texto }), { ...deps(repo, despertador), reloj: { ahora: () => new Date(ms) } });
+      await mandar('Buen día equipo, hoy revisamos el presupuesto', tarde(0)); // a nadie en particular
+      await mandar('Lucía, preparate para el vuelo', tarde(10)); // le toca a Lucía
+      await mandar('Tomás, ¿cómo vamos con eso?', tarde(20)); // le toca a Tomás: tiene que ver lo anterior
+      const paraTomas = despertador.novedades[1]!;
+      expect(paraTomas).toContain('LO QUE TODAVÍA NO HABÍAS LEÍDO');
+      expect(paraTomas).toContain('Buen día equipo, hoy revisamos el presupuesto');
+      expect(paraTomas).toContain('Lucía, preparate para el vuelo');
+      expect(paraTomas).toMatch(/\[\d\d\/\d\d \d\d:\d\d\] Jefe: Buen día equipo/);
+      expect(paraTomas).toContain('HORARIOS');
+      await mandar('Tomás, una más', tarde(30));
+      const segundaVez = despertador.novedades[2]!;
+      expect(segundaVez).not.toContain('Buen día equipo, hoy revisamos el presupuesto'); // ya lo había leído
+      expect(segundaVez).not.toContain('Lucía, preparate para el vuelo');
+      expect(paraTomas).toContain('Lucía Pereyra: Anotado.'); // también ve lo que contestaron los compañeros
+    });
+
     it('un canal de empresa ajena se rechaza', async () => {
       const repo = await conPartida();
       await expect(ejecutarComando('u1', pedido({ tipo: 'enviarMensaje', canalId: 'ce-e-selene', texto: 'hola' }), deps(repo))).rejects.toBeTruthy();

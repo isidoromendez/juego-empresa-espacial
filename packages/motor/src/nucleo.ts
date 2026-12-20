@@ -57,6 +57,8 @@ export interface Persona {
   readonly ubicacion: Ubicacion;
   /** Cómo es el trato con el dueño, en palabras. Lo trae el proveedor al leer; el motor solo lo muestra. */
   readonly trato?: readonly string[];
+  /** Canal de la empresa: hasta qué instante (ms) leyó lo que le llegó. Al despertarse ve lo que llegó después. */
+  readonly leidoCanalMs?: number;
   /** Solo en los candidatos: a qué aviso respondieron y cuánto piden por mes. */
   readonly candidatura?: { readonly avisoId: string; readonly empresaId: string; readonly sueldoPedido: number; readonly informe?: string };
 }
