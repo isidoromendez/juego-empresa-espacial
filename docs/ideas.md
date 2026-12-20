@@ -1,29 +1,56 @@
 # Ideas para próximas versiones
 
-Lista viva. Isidoro tira las ideas de a una y Claude las organiza acá, para decidir en cada versión cuáles se implementan. **Todo lo de este documento es idea o propuesta: nada está decidido** hasta que Isidoro lo confirme (las decisiones van en [decisiones.md](decisiones.md)).
+Lista viva. Isidoro tira las ideas de a una y Claude las organiza acá, para decidir en cada versión cuáles se implementan. **Todo lo de este documento es idea o propuesta: nada está decidido** hasta que Isidoro lo confirme (las decisiones van en [decisiones.md](decisiones.md); los pendientes de trabajo, como issues en GitHub). Última limpieza y recategorización: 20/12/2026.
 
-Cómo se anota cada idea: **Qué es**, **Por qué**, **Cómo encaja** (con la arquitectura aprobada), **Costo o riesgo** y **Estado** (`idea`, `evaluada`, `elegida para vX`, `descartada`).
+Cómo se anota cada idea: **Qué es**, **Por qué**, **Cómo encaja** (con la arquitectura aprobada), **Costo o riesgo** y **Estado**.
 
-## Índice
+**Estados:** `idea` (sin evaluar a fondo), `propuesta` (tiene diseño propuesto, falta la confirmación), `en marcha` (parte ya está hecha; se dice cuál), `elegida para vX` y `descartada`. Los números de las ideas son fijos: otros documentos enlazan por número y título, así que no se renumeran ni se cambian los títulos.
+
+## Índice por categoría
+
+### El equipo y los agentes (el eje central del juego)
 
 | # | Idea | Fecha | Estado |
 |---|---|---|---|
-| 1 | [Versión para la tele (Android TV)](#1-versión-para-la-tele-android-tv) | 13/12/2026 | idea |
+| 14 | [Capacidades: los miembros actúan sobre la empresa (migración de arquitectura)](#14-capacidades-los-miembros-actúan-sobre-la-empresa-migración-de-arquitectura) | 18/12/2026 | en marcha (etapas 1 a 7 hechas; falta la 8) |
+| 8 | [Canales de comunicación entre los miembros del equipo](#8-canales-de-comunicación-entre-los-miembros-del-equipo) | 13/12/2026 | en marcha (canal de la empresa hecho; faltan los canales entre miembros) |
+| 7 | [Lineamientos del dueño para la empresa](#7-lineamientos-del-dueño-para-la-empresa) | 13/12/2026 | propuesta básica para el MVP |
 | 2 | [Onboarding guiado por un miembro del equipo](#2-onboarding-guiado-por-un-miembro-del-equipo) | 13/12/2026 | idea |
+| 15 | [Rostro para los miembros del equipo](#15-rostro-para-los-miembros-del-equipo) | 18/12/2026 | idea |
+
+### El mundo y la economía (ciencia dura)
+
+| # | Idea | Fecha | Estado |
+|---|---|---|---|
+| 16 | [Fases del vuelo con física real (combustible, ventana, quemados y crucero)](#16-fases-del-vuelo-con-física-real-combustible-ventana-quemados-y-crucero) | 18/12/2026 | idea |
+| 13 | [Qué tiene que traer la economía para que haya errores claros y consecuencias](#13-qué-tiene-que-traer-la-economía-para-que-haya-errores-claros-y-consecuencias) | 18/12/2026 | idea (en pausa) |
+| 9 | [Clima espacial real (NOAA SWPC)](#9-clima-espacial-real-noaa-swpc) | 16/12/2026 | idea |
+| 11 | [Cambiar el día de pago de los sueldos](#11-cambiar-el-día-de-pago-de-los-sueldos) | 18/12/2026 | idea |
+
+### Cuenta, costos y herramientas
+
+| # | Idea | Fecha | Estado |
+|---|---|---|---|
 | 3 | [Traer tu propia clave de IA (proveedor y modelo a elección)](#3-traer-tu-propia-clave-de-ia-proveedor-y-modelo-a-elección) | 13/12/2026 | idea |
 | 4 | [Varias empresas por cuenta (grupo de empresas)](#4-varias-empresas-por-cuenta-grupo-de-empresas) | 13/12/2026 | idea |
+| 10 | [Aplicación de administración separada (consolas de prueba y observación)](#10-aplicación-de-administración-separada-consolas-de-prueba-y-observación) | 18/12/2026 | idea (alcance del MVP decidido) |
+
+### Cómo se juega y cómo se muestra el juego
+
+| # | Idea | Fecha | Estado |
+|---|---|---|---|
+| 12 | [Mensajes de audio del jugador en los canales](#12-mensajes-de-audio-del-jugador-en-los-canales) | 18/12/2026 | idea |
+| 1 | [Versión para la tele (Android TV)](#1-versión-para-la-tele-android-tv) | 13/12/2026 | idea |
 | 5 | [Página web del juego](#5-página-web-del-juego) | 13/12/2026 | idea |
 | 6 | [Wiki del juego (física real)](#6-wiki-del-juego-física-real) | 13/12/2026 | idea |
-| 7 | [Lineamientos del dueño para la empresa](#7-lineamientos-del-dueño-para-la-empresa) | 13/12/2026 | propuesta básica para el MVP |
-| 8 | [Canales de comunicación entre los miembros del equipo](#8-canales-de-comunicación-entre-los-miembros-del-equipo) | 13/12/2026 | idea |
-| 9 | [Clima espacial real (NOAA SWPC)](#9-clima-espacial-real-noaa-swpc) | 16/12/2026 | idea |
-| 10 | [Aplicación de administración separada (consolas de prueba y observación)](#10-aplicación-de-administración-separada-consolas-de-prueba-y-observación) | 18/12/2026 | idea |
-| 11 | [Cambiar el día de pago de los sueldos](#11-cambiar-el-día-de-pago-de-los-sueldos) | 18/12/2026 | idea |
-| 12 | [Mensajes de audio del jugador en los canales](#12-mensajes-de-audio-del-jugador-en-los-canales) | 18/12/2026 | idea |
-| 13 | [Qué tiene que traer la economía para que haya errores claros y consecuencias](#13-qué-tiene-que-traer-la-economía-para-que-haya-errores-claros-y-consecuencias) | 18/12/2026 | idea |
-| 14 | [Capacidades: los miembros actúan sobre la empresa (migración de arquitectura)](#14-capacidades-los-miembros-actúan-sobre-la-empresa-migración-de-arquitectura) | 18/12/2026 | idea |
-| 15 | [Rostro para los miembros del equipo](#15-rostro-para-los-miembros-del-equipo) | 18/12/2026 | idea |
-| 16 | [Fases del vuelo con física real (combustible, ventana, quemados y crucero)](#16-fases-del-vuelo-con-física-real-combustible-ventana-quemados-y-crucero) | 18/12/2026 | idea |
+
+### Cómo se relacionan (para decidir el orden)
+
+- **La 14 es la base** de casi todo lo del equipo: la 7 (lineamientos), la 2 (onboarding por RRHH), la 13 (consecuencias) y la 16 (fases) se apoyan en que los miembros tengan funciones.
+- **La 9 y la 16** alimentan la **6** (la wiki explica la física) y a los miembros suscriptos a "su nave" y "clima espacial" (ver 14).
+- **La 3 y la 4** se combinan: una clave propia de IA sirve para todas las empresas de la cuenta.
+- **La 5 y la 6** van juntas (la wiki puede vivir en la web); la **1** comparte la mecánica de las dos con la consola de misión.
+- **La 10** es la forma de probar y observar todo lo demás antes de que llegue a los jugadores.
 
 ## 1. Versión para la tele (Android TV)
 
@@ -107,7 +134,9 @@ Cómo se anota cada idea: **Qué es**, **Por qué**, **Cómo encaja** (con la ar
 - **Cuidado con el costo de IA:** cada mensaje entre agentes consume modelo, y un grupo de N personas multiplica. Propuesta a evaluar, para respetar "si no se lee, no se gasta IA": **el motor decide con reglas quién contesta** (por puesto y tema: RRHH responde lo de personal, el de operaciones lo de las naves; los demás solo "leen") y los canales sin el dueño se simulan fuera de cámara; el texto se redacta con IA recién cuando el dueño abre el canal o pide un resumen. Los efectos (ánimo, relaciones, alguna iniciativa) los calcula el motor.
 - **A resolver:** (1) Privacidad entre miembros: el diseño actual dice que el dueño puede leer las conversaciones entre agentes. En un canal creado "sin el jefe", ¿puede leerlo igual, o solo ver un resumen, o nada? Es una decisión de diseño de fondo (confianza y clima de la empresa). (2) Quién crea un canal y cuándo: reglas del motor según la situación y la personalidad (por ejemplo, dos personas con un problema en común), con tope de 2 o 3 por empresa y qué pasa al llegar al tope. (3) Demora de señal: cada integrante recibe el mensaje según su distancia; en un grupo con gente en la Tierra, la Luna y Marte, cada uno lo ve en un momento distinto y las respuestas se cruzan. (4) Qué se muestra del estado de lectura y del ACK en un grupo (¿quién lo leyó?, ¿quién contestó?) sin saturar la pantalla. (5) Avisos push: un grupo genera mucho ruido; hay que agruparlos y respetar el tope diario ([arquitectura-backend.md](arquitectura-backend.md), sección 10). (6) Si el grupo puede sumar al dueño cuando se complica algo (escalar). (7) Qué contribuye al juego: que las conversaciones cambien cosas (alguien se queja del trato, se coordina un rescate) y no sean solo decoración.
 - **Costo o riesgo:** medio a alto: toca el modelo de canales y mensajes, la política de avisos y el reparto de IA, y es donde más se puede disparar el costo si no se simula con reglas.
-- **Estado:** idea. Isidoro (18/12/2026): la primera parte, el **canal de la empresa** con todos los miembros y el dueño (además de los canales privados del jugador con cada miembro), pasa a ser requisito de la arquitectura de la [idea 14](#14-capacidades-los-miembros-actúan-sobre-la-empresa-migración-de-arquitectura) (ver [arquitectura-miembros-y-modelos.md](arquitectura-miembros-y-modelos.md)). La segunda parte, los canales entre miembros, sigue como idea.
+- **Estado:** en marcha. Isidoro (18/12/2026): la primera parte, el **canal de la empresa** con todos los miembros y el dueño (además de los canales privados del jugador con cada miembro), pasa a ser requisito de la arquitectura de la [idea 14](#14-capacidades-los-miembros-actúan-sobre-la-empresa-migración-de-arquitectura) (ver [arquitectura-miembros-y-modelos.md](arquitectura-miembros-y-modelos.md)).
+  - **Hecho (19 y 20/12/2026):** el canal de la empresa (`ce-<empresa>`), con la demora de la luz por miembro. Les toca a los que se nombran, cada uno decide si contesta; al despertarse leen lo que no habían leído, con horarios; una respuesta dirigida a un compañero lo despierta (así se comunican entre ellos), con topes de rondas y de despertados. Detalle y números propuestos en [decisiones.md](decisiones.md) ("Etapas 5 y 6").
+  - **Sigue como idea:** los canales que los miembros crean entre ellos, con o sin el dueño, y la privacidad de esos canales (punto 1 de "A resolver").
 
 ## 9. Clima espacial real (NOAA SWPC)
 
@@ -120,7 +149,7 @@ Cómo se anota cada idea: **Qué es**, **Por qué**, **Cómo encaja** (con la ar
 - **Conexiones con otras ideas:** wiki (idea 6): una página explica las escalas R, S y G; la página web (idea 5): un recuadro "clima espacial de hoy" en tiempo real que no depende del multijugador; la tele (idea 1): un panel de monitoreo.
 - **A resolver:** (1) Frecuencia: los eventos fuertes son raros y dependen del ciclo solar; si el juego dependiera solo de los reales, no habría tormentas casi nunca. Propuesta: el clima real **modula** las probabilidades del sorteo en vez de reemplazarlo. (2) Sin castigo fuerte: la ausencia del jugador no se debe penalizar de más, y una tormenta real no tiene que destruir la empresa de alguien que no estaba. (3) Qué mapea a qué (tabla en `packages/contenido`, con el criterio de física real y simplificaciones explícitas). (4) Aviso previo: las tormentas geomagnéticas por eyecciones de masa coronal tienen pronóstico de uno a tres días, lo que calza con un control de tráfico que avisa con anticipación. (5) Términos de uso y crédito: en la portada no encontré condiciones explícitas y remite a un aviso legal de NOAA; hay que leerlo antes de publicar y citar la fuente en el juego. (6) Dos nombres de servidor aparecen en las búsquedas (`services.swpc.noaa.gov` y un espejo `swpc.woc.noaa.gov`): confirmar cuál es el oficial y estable. (7) Otros datos reales para más adelante (satélites, lanzamientos), con el mismo adaptador.
 - **Costo o riesgo:** bajo en dinero (una consulta cada pocos minutos, unos KB); medio en diseño, por mapear fenómenos a reglas sin romper el equilibrio ni la economía del 03/12. Riesgo de dependencia de un servicio externo.
-- **Estado:** idea. No toca el MVP; el sorteo actual de la tormenta solar sigue como está.
+- **Estado:** idea. No toca el MVP; el sorteo actual de la tormenta solar sigue como está. Ya existe el tema de aviso `clima-espacial` en las suscripciones por puesto (el piloto está suscripto de base), todavía sin nada que lo genere: esta idea sería su primera fuente.
 
 ## 10. Aplicación de administración separada (consolas de prueba y observación)
 
@@ -176,9 +205,9 @@ Cómo se anota cada idea: **Qué es**, **Por qué**, **Cómo encaja** (con la ar
 - **Decidido por Isidoro (18/12/2026):** (1) los miembros actúan sobre la empresa y esto escala a todos los mundos y organizaciones; (2) las capacidades las trae el **puesto** y el **dueño puede dar más hablando**; (3) si nadie tiene la capacidad que hace falta, la necesidad le llega al dueño **como una decisión**. Detalle en [decisiones.md](decisiones.md), "Capacidades".
 - **Propuesta de Claude (a confirmar):** un catálogo de capacidades de la empresa (lo definen el rubro y la plantilla, más unas básicas para todos); la IA propone la acción y el motor la valida y la ejecuta; es el mismo camino que usa el botón del dueño; el resultado se anota en el historial a quien decidió. Orden posible: base del catálogo y permisos, migrar "aceptar pedido", aviso urgente de falta de piloto o nave, "publicar aviso" por RRHH con candidatos que salgan del aviso, y dar capacidades hablando.
 - **A resolver:** si el dueño puede quitar una capacidad; qué pasa con una capacidad cuando el miembro se va; si quien la tiene contrata solo o consulta (depende de cada miembro); cómo se migran los comandos del dueño actuales ([comando.ts](../packages/modelo/src/comando.ts)) sin romper la app; cómo se limitan costo y cantidad de acciones de IA.
-- **Costo o riesgo:** alto. Es una migración compleja que toca el motor, las funciones, el contrato con la app y las pruebas de prompts. Isidoro pidió **no implementarla todavía**.
+- **Costo o riesgo:** alto. Es una migración compleja que toca el motor, las funciones, el contrato con la app y las pruebas de prompts. Se hizo por etapas, cada una con su PR (ver [plan-de-implementacion.md](plan-de-implementacion.md) y [decisiones.md](decisiones.md)).
 - **Desarrollo (18/12/2026):** Isidoro considera que esta es la idea central y que es un cambio de arquitectura: separar un **servicio de miembros** (donde viven con su memoria, su historial y sus tres capas de decisión) de los **modelos** que se operan (empresa, activos como una nave, y el mundo con su calendario, su física y sus canales), que exponen funciones. El diseño, con diagramas de bloque y de secuencia, está en [arquitectura-miembros-y-modelos.md](arquitectura-miembros-y-modelos.md). Isidoro (19/12/2026) decidió empezar por **dos módulos separados en el mismo repo**, no por dos despliegues; si se despliegan aparte se decide más adelante.
-- **Estado:** idea, en investigación: no se implementa todavía. Se prioriza en otro chat junto con el resto de las ideas.
+- **Estado:** en marcha. Con la autorización de Isidoro (19/12/2026) se implementaron las etapas 1 a 7 de [arquitectura-miembros-y-modelos.md](arquitectura-miembros-y-modelos.md): contrato y topes, proveedor de personas (los miembros viven ahí, con su memoria, su historial y su reflexión), charla, hechos y altas por el proveedor, calendario único y despertadores propios, canal de la empresa, suscripciones por puesto y poda. **Falta la etapa 8** (decidir si el proveedor se despliega aparte): queda parada hasta nuevo aviso de Isidoro (20/12/2026). Sigue abierto de la propuesta original: dar capacidades hablando y que RRHH publique avisos (ver "A resolver").
 
 ## 15. Rostro para los miembros del equipo
 
