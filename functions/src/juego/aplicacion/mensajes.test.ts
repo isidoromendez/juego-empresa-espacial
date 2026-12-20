@@ -186,12 +186,27 @@ describe('enviarMensaje con IA', () => {
       expect(ultimo).toContain('Tomás, ¿lo viste?');
     });
 
-    it('no hay cascadas: si una respuesta nombra a otro miembro, a ese otro no se lo despierta', async () => {
+    it('si una respuesta nombra a un compañero, a ese compañero también le toca, cuando le llega la señal', async () => {
       const repo = await conPartida();
-      const despertador = new DespertadorFalso(() => ({ texto: 'Tomás, Lucía, RRHH: miren esto, por favor.' }));
-      await alCanal(repo, 'Lucía, ¿podés revisar la nave?', despertador);
-      expect(despertador.entradas).toHaveLength(1); // solo Lucía, la que fue nombrada por el jefe
-      expect(respuestas(repo)).toHaveLength(1);
+      const despertador = new DespertadorFalso((e) => ({ texto: e.personaId === 'p-piloto' ? 'Tomás, ¿podés ver esto de la nave?' : 'Listo, me ocupo.' }));
+      await alCanal(repo, 'Lucía, revisá la nave', despertador);
+      expect(despertador.entradas.map((e) => e.personaId)).toEqual(['p-piloto', 'p-orbital']);
+      expect(despertador.entradas[1]!.motivo).toMatchObject({ tipo: 'mensaje-de-canal', origen: 'tercero' });
+      expect(despertador.novedades[1]).toContain('TU COMPAÑERO Lucía Pereyra ESCRIBIÓ EN EL CANAL: Tomás, ¿podés ver esto de la nave?');
+      const rs = respuestas(repo).map(([, d]) => d as { deNombre: string; txMs: number; visibleDesde: number });
+      expect(rs).toHaveLength(2);
+      const lucia = rs.find((r) => r.deNombre === 'Lucía Pereyra')!;
+      const tomas = rs.find((r) => r.deNombre === 'Tomás Aguirre')!;
+      expect(tomas.txMs).toBeGreaterThan(lucia.txMs); // contesta después de que le llegó lo de Lucía
+    });
+
+    it('hay topes: cada uno se despierta una sola vez por mensaje, y hay un máximo de rondas y de despertados', async () => {
+      const repo = await conPartida();
+      const despertador = new DespertadorFalso(() => ({ texto: 'Tomás, Lucía, Marina, Valeria, Orbital: miren esto, por favor.' }));
+      await alCanal(repo, 'Tomás, Lucía, RRHH, operaciones: reunión', despertador);
+      const ids = despertador.entradas.map((e) => e.personaId);
+      expect(new Set(ids).size).toBe(ids.length);
+      expect(ids.length).toBeLessThanOrEqual(6);
     });
 
     it('un canal de empresa ajena se rechaza', async () => {

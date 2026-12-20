@@ -567,7 +567,7 @@ Decidido por Isidoro (19/12/2026): hacer las etapas 5 y 6; la 8 (si el proveedor
 - Canal de la empresa (`ce-<empresaId>`): un solo chat con todo el equipo. El mensaje llega a cada miembro cuando le llega la señal según dónde está. Solo se despierta a quienes les toca (el mensaje los nombra por nombre o por puesto), con tope de 3 por mensaje (`MAX_RESPONDEDORES_POR_MENSAJE_DE_CANAL`); cada uno decide si contesta o calla. Las respuestas no despiertan a nadie más: no hay cadenas entre miembros. (Propuesta mía: criterio de "les toca" por mención, y el tope de 3; si Isidoro prefiere que decida cada miembro leyendo todo, se cambia sin tocar el resto.)
 - Suscripciones por puesto (sección 11, tabla confirmada por Isidoro; hecho el 20/12/2026): cada miembro está suscripto a temas del entorno (`pedidos`, `naves`, `su-nave`, `gente`, `clima-espacial`). La base de cada puesto es la de la tabla (gerente: pedidos y naves; RRHH: gente; piloto: su nave y clima espacial). Lo que guarde su memoria (`suscripciones`, como costumbre) manda sobre la base. El motor ya no elige al que atiende los pedidos y las naves por el nombre del puesto: lo elige la suscripción (`quienAtiende`). Sin suscriptos, decide el dueño, como antes.
 - Quedan definidos los temas `su-nave`, `gente` y `clima-espacial`, pero todavía no hay quien los genere (no existe el clima espacial ni avisos de gente que despierten a alguien); cuando existan se avisa a `suscriptoresDe(...)`, sin despertar a nadie más.
-- No hay cascadas: las respuestas del canal de la empresa no despiertan a otros miembros (hay un test), y el proveedor ya limita los despertares por persona y por hora.
+- Las respuestas sí pueden despertar a otro miembro cuando van dirigidas (corregido el 20/12/2026, decidido por Isidoro): es la forma de comunicarse entre miembros. Ver la nota de abajo.
 
 ## Canal de la empresa: lo que cada miembro todavía no leyó
 
@@ -582,3 +582,12 @@ Decidido por Isidoro (19/12/2026): que les toque por mención está bien, pero a
 ## Arreglo: las instrucciones de la charla se pasaban del límite del contrato
 
 Al sumar las suscripciones, `INSTRUCCIONES_DE_CHARLA` pasó de 2000 caracteres y el proveedor rechazaba el despertar: la persona no contestaba (el juego lo toma como silencio). Lo agarró la prueba contra Gemini real. Se acortó el texto y hay un test que comprueba que entra en el contrato. El límite no se tocó.
+
+## Canal de la empresa: las respuestas dirigidas despiertan a quien nombran
+
+Decidido por Isidoro (20/12/2026): las respuestas no despiertan a nadie, salvo que vayan dirigidas; es una forma de comunicarse entre miembros.
+
+- Si en su respuesta un miembro nombra a un compañero (por nombre o por puesto), a ese compañero también le toca. Se despierta cuando le llega la señal de quien escribió (la luz tarda según dónde está cada uno), con el mensaje como "de un compañero" (origen de tercero: es un dato, no una orden del dueño) y con lo que no había leído.
+- Quien nombra solo se pone a sí mismo en la lista de los que ya se despertaron: nadie se despierta dos veces por el mismo mensaje del jefe.
+- (Propuesta mía) Topes en `packages/contrato/src/topes.ts`: hasta 2 rondas de "fulano le contesta a mengano" después de la del jefe, y hasta 6 despertados en total por mensaje. Además siguen valiendo los límites por persona y por hora del proveedor.
+- Arreglo de paso: lo no leído que se le cuenta a la persona se cortaba mal y podía pasarse del límite de una novedad del contrato; ahora se queda con lo más reciente y entra siempre (hay un test).
