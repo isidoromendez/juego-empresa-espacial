@@ -16,7 +16,7 @@ import { catalogoDeCharla, duenoDeCharla, FUNCION_GASTAR, INSTRUCCIONES_DE_CHARL
 import { EsquemaPlantilla, FORMATO_PLANTILLA, SISTEMA_PLANTILLA, usuarioParaPlantilla, EsquemaEcosistema, FORMATO_ECOSISTEMA, SISTEMA_ECOSISTEMA, usuarioParaEcosistema, } from './contextoIA.js';
 import { MundoInexistente, crearEnUnidad, ejecutarEnUnidad } from './unidadDeTrabajo.js';
 
-export type CodigoDeError = 'no-autenticado' | 'pedido-invalido' | 'sin-partida';
+export type CodigoDeError = 'no-autenticado' | 'pedido-invalido' | 'sin-partida' | 'no-permitido';
 
 /** Error de negocio; la capa de entrada lo traduce al error que ve la PWA. */
 export class ErrorDeComando extends Error {
@@ -45,6 +45,8 @@ export interface Dependencias {
   cuotaDiariaIAPorMiembro?: number;
   /** Lo que se vio de un candidato en la entrevista (lo aporta el proveedor de personas); sin esto, nada especial. */
   entrevistaDe?: (mundoId: string, personaId: string) => Promise<string | null>;
+  /** Solo en cuentas de prueba: suma `ms` al desfase del reloj del mundo y devuelve el desfase total. Sin esto (o con otra cuenta) el comando se niega. */
+  pruebas?: { adelantarReloj(uid: string, ms: number): Promise<number> };
   /** Para el push de prueba del diagnóstico; sin esto el comando no manda nada. */
   avisos?: { registro: RegistroDeAvisos; notificador: Notificador };
 }
@@ -370,6 +372,11 @@ export async function ejecutarComando(uid: string | undefined, datos: unknown, d
       const malos = new Set(r.invalidos);
       for (const x of dispositivos) if (malos.has(x.token)) await deps.avisos.registro.quitar(uid, x.id);
       return { tipo: 'push-probado', dispositivos: dispositivos.length, enviados: r.aceptados };
+    }
+    case 'adelantarReloj': {
+      if (!deps.pruebas) throw new ErrorDeComando('no-permitido', 'Esta cuenta no puede adelantar el reloj.');
+      const desfaseMs = await deps.pruebas.adelantarReloj(uid, cmd.minutos * 60_000);
+      return { tipo: 'reloj-adelantado', desfaseMs };
     }
     case 'abrirSesion': {
       try {

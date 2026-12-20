@@ -51,6 +51,9 @@ service cloud.firestore {
       // Dispositivos con push (PR 7.2): la PWA registra y quita los suyos. El token es un texto largo
       // que le da FCM; `avisosDia` (el tope diario) queda cerrado: solo lo toca el servidor.
       // Gasto de IA por día (PR 8.4): lo escribe el servidor; cada persona lee el suyo.
+      // Reloj adelantado de las cuentas de prueba (lo escribe solo el servidor): la PWA lo lee para mostrar la hora del mundo.
+      match /prueba/{doc} { allow read: if request.auth != null && request.auth.uid == uid; }
+
       match /usoIA/{dia} { allow read: if request.auth != null && request.auth.uid == uid; }
 
       match /dispositivos/{id} {
@@ -77,6 +80,14 @@ service cloud.firestore {
     function esMiembro(m) {
       return request.auth != null
         && request.auth.uid in get(/databases/$(database)/documents/mundos/$(m)).data.miembros;
+    }
+
+    // La hora del mundo de quien lee: la real, más el desfase si es una cuenta de prueba con el reloj adelantado
+    // (`usuarios/{uid}/prueba/reloj`, que escribe solo el servidor).
+    function horaDelMundo() {
+      return exists(/databases/$(database)/documents/usuarios/$(request.auth.uid)/prueba/reloj)
+        ? request.time + duration.value(get(/databases/$(database)/documents/usuarios/$(request.auth.uid)/prueba/reloj).data.desfaseMs, 'ms')
+        : request.time;
     }
 
     function esDueno(m, e) {
@@ -112,7 +123,7 @@ service cloud.firestore {
 
         // Los mensajes solo se ven cuando les llegó la señal (la demora de la luz).
         match /canales/{c}/mensajes/{id} {
-          allow read: if esDueno(m, e) && resource.data.visibleDesde <= request.time;
+          allow read: if esDueno(m, e) && resource.data.visibleDesde <= horaDelMundo();
         }
 
         // Las notas del dueño sobre una persona: las escribe él mismo, con campos validados.

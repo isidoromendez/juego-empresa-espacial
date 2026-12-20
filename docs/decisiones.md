@@ -595,3 +595,13 @@ Decidido por Isidoro (20/12/2026): las respuestas no despiertan a nadie, salvo q
 ## El proveedor reintenta una vez si la salida del modelo no pasa el esquema
 
 Pedido por Isidoro (20/12/2026, "sí"): si Gemini escribe mal una clave y la respuesta no pasa el esquema, la persona quedaba callada sin que nadie lo notara. Ahora el proveedor se la vuelve a pedir una vez (al despertar y al reflexionar). Si el reintento también sale mal, se da por perdida y queda registrado (`salida-invalida`; si hubo reintento, también `reintento-por-salida-invalida`). (Propuesta mía) El tope es 1 reintento (`MAX_REINTENTOS_POR_SALIDA_INVALIDA`, en los topes): cada reintento es otra llamada a la IA.
+
+## Reloj adelantable en el mundo de prueba
+
+Pedido por Isidoro (20/12/2026): poder adelantar el tiempo del mundo de prueba para probar viajes y esperas sin esperar horas.
+
+- **(propuesta mía) Cómo:** un desfase de reloj por cuenta de prueba, guardado en `usuarios/{uid}/prueba/reloj` (lo escribe solo el servidor). El comando `adelantarReloj` (en minutos, de 1 a 10 días) suma al desfase y corre ya la pasada del segundo plano de ese mundo con la hora nueva, así se ven los efectos (la nave llega, los miembros reaccionan) sin esperar los 10 minutos del programador.
+- **Solo cuentas de prueba:** la lista está en `functions/src/entrada/relojDePrueba.ts` (hoy la cuenta de prueba de Claude). Cualquier otra cuenta recibe "permiso denegado", y aunque existiera el documento, su desfase se ignora.
+- **Todo corre con la hora del mundo:** el comando, el segundo plano (el programador avanza aparte los mundos con desfase, con su hora), las reglas de Firestore (un mensaje es visible cuando le llegó la señal en la hora del mundo de quien lee) y la PWA (cuentas regresivas, mensajes y fecha, con un único `ahoraDelMundo()`).
+- **Cómo se usa:** abrir la app con `?reloj=1#diagnostico` y tocar +1 hora, +6 horas, +1 día o +3 días. No se puede volver atrás: para empezar de cero se crea otro mundo (o se borra el desfase en la consola).
+- **Cuidado:** adelantar el reloj hace que despierten los miembros y se gaste IA, igual que si hubiera pasado el tiempo.
