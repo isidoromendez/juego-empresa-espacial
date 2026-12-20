@@ -14,6 +14,13 @@ jobs:
       - uses: google-github-actions/auth@v2
         with:
           credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_LIGHT_DELAY }}
-      - uses: google-github-actions/setup-gcloud@v2
-      - name: Llamar a gemini-decision-2
+      - id: secretos
+        uses: google-github-actions/get-secretmanager-secrets@v2
+        with:
+          secrets: |-
+            clave:light-delay/GEMINI_API_KEY
+      - run: pip install -U google-genai
+      - name: Llamar a gemini-decision-2 (AI Studio)
+        env:
+          GEMINI_API_KEY: ${{ steps.secretos.outputs.clave }}
         run: python3 tools/prueba-decision2.py
