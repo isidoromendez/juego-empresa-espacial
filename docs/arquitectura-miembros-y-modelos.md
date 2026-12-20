@@ -814,3 +814,79 @@ El contrato con la PWA no cambia. `proyecciones.ts` pasa a la capa de aplicació
 
 - **Secretos y permisos.** No puedo ver los secretos de GitHub ni los roles de la cuenta de servicio. El circuito contra Gemini real necesita `GEMINI_API_KEY` en GitHub, y publicar funciones nuevas podría necesitar roles que la cuenta no tenga. Lo sabría en el primer PR de código, cuando corra el CI. Si falta algo, es lo único que me frena y te aviso.
 - **Autorización de merge de código:** **dada por Isidoro (19/12/2026)**, ver 17.1.
+
+## 23. Bandeja de eventos y suscripciones (propuesta, 20/12/2026; en borrador, sin pushear)
+
+**Problema (Isidoro, 20/12).** Hoy hay tres mecanismos parecidos y hechos a mano: la mención en el canal, las suscripciones por tema (`pedidos`, `naves`, `gente`…) y el despertador propio, que además tuvo que ganar una excepción para que Tomás se entere de las llegadas de naves. Cada evento nuevo que a alguien le importa pide un cable nuevo. Los eventos que cada miembro necesita escuchar no se pueden prever. Es lo contrario de buscar un patrón único. Regla de trabajo de Isidoro: evitar excepciones; si hay que hacer una, se consulta.
+
+### 23.1 Idea (propuesta)
+
+- **Una bandeja general.** Todo lo que pasa en el mundo (llegada de nave, pedido nuevo, vencimiento, mensaje en el canal, candidato, etc.) cae como evento en un solo lugar, con tipo y contexto. Implementada dentro del juego (documentos del mundo), no infraestructura aparte.
+- **Una bandeja por miembro, con marcador de hasta dónde leyó** (igual que el canal de la empresa). Un miembro sin suscripciones no gasta nada.
+- **La suscripción es dato del miembro, no código**, como su memoria: "avisame de las llegadas de naves", "avisame una sola vez cuando X". Puede ser permanente, de una sola vez o con vencimiento. Un miembro o evento nuevo no requiere tocar código.
+- **El despertador propio y las suscripciones pasan a ser lo mismo**: "despertame a esta hora" y "despertame cuando pase esto" son dos formas de suscripción.
+
+### 23.2 Enrutamiento en capas (propuesta)
+
+1. Reglas baratas: tipo de evento contra las suscripciones de cada miembro. Resuelve casi todo, sin IA.
+2. Si un evento no matchea con nadie y parece importante, un clasificador de IA rápido y barato lo mira y **propone** a quién le podría interesar.
+3. Lo propuesto le llega al miembro, que decide si se suscribe (la IA propone, el miembro y el motor disponen). Si se suscribe, queda guardado y no se vuelve a preguntar.
+
+Riesgo a evitar: que el clasificador decida a quién le toca cada cosa sería una regla fija escondida en un modelo. Por eso solo propone.
+
+### 23.3 Sobre el clasificador (por verificar)
+
+Gemini Decision 2 (Decisions API, modelo especializado en clasificar y puntuar, lanzado el 15/12/2026, en Preview). Cifras que vi en una fuente secundaria, sin confirmar en la documentación oficial: latencia de unos 120 a 170 ms y 0,10 USD por millón de tokens de entrada. Dudas: Preview no es base estable para algo central; hoy el proveedor llama a Gemini por Genkit y hay que ver si esta API entra por el mismo puerto. Mientras tanto el clasificador va detrás de un puerto propio, con un modelo común como reemplazo.
+
+### 23.4 Preguntas abiertas
+
+- ¿La bandeja general guarda todos los eventos o solo los que alguien escucha? (costo y tamaño del mundo)
+- ¿Cómo se expresa una suscripción: por tipo de evento, por entidad (esta nave), o por texto libre que el miembro escribe?
+- ¿Qué pasa con las suscripciones por tema que ya existen (`suscripciones` de la costumbre)? Migrarlas al mismo modelo.
+- Topes de seguridad (por miembro y por día) para que una suscripción no despierte sin límite.
+
+Estado: nada implementado. Pendiente de afinar con Isidoro.
+
+### 23.5 Ajustes tras la charla del 20/12 (propuesta; Isidoro: "cablear cero")
+
+- **Dos clases de mensajes.** Los de su área (permanentes) y los que el propio miembro pide (temporales, con alta y baja que maneja él como persona, más un vencimiento de seguridad). El área de cada miembro es un texto que lo acompaña, generado al crear el rol, no código por puesto.
+- **Dos caminos de suscripción.** Filtro exacto sobre campos genéricos del evento (tipo, entidad, estado), sin costo, y clasificador semántico para intereses en texto libre.
+- **Caché dinámico del clasificador.** La decisión se guarda por tipo de evento y versión del conjunto de intereses; cualquier alta, baja o vencimiento de una suscripción sube la versión e invalida lo guardado. Además un vencimiento corto como red. Lo específico de una entidad va por filtro exacto, que no pasa por el caché. Se registra cada decisión (evento, a quién, si salió del caché) para poder revisar después por qué alguien no se enteró.
+- **Falsos positivos y negativos:** no se diseñan de antemano; se miran con el registro cuando esté andando.
+- **Pendiente de sacar cuando exista esto:** la lista fija de nombres de evento de la agenda (`NOMBRE_DE_EVENTO` en `charla.ts`) y que el despertador propio solo lo atienda el gerente de operaciones.
+
+### 23.6 Diseño detallado (propuesta, 20/12/2026; clasificador: Gemini Decision 2)
+
+**Prueba del 20/12 (hecha, descartable).** Decision 2 anda con la clave de AI Studio que ya tenemos (no hace falta Vertex): unos 160 a 180 ms por llamada con 4 preguntas, unos 340 tokens de entrada y 0 de salida, a 0,10 USD por millón de entrada (precio de fuentes secundarias). El interés temporal ("cuando la nave quede libre") salió casi perfecto: 0,99 con el evento correcto y 0,05 o menos con los otros. Los intereses de área anduvieron bien, con tres respuestas discutibles que apuntan a descripciones de área demasiado cortas, no al modelo. Pendiente: calibrar umbral y redacción del área con eventos reales.
+
+**Qué se reemplaza.** Hoy los temas son una lista cerrada (`TEMAS_DE_ENTORNO`) y la base por puesto es una tabla de expresiones regulares (`BASE_POR_PUESTO` en `suscripciones.ts`). Es justo el cableado que hay que sacar: un rubro nuevo o un puesto nuevo exige tocar código.
+
+**Piezas.**
+1. **Evento.** Todo cambio del mundo se registra con un tipo, una entidad (nave, pedido, persona…), un estado y un texto corto en castellano. El motor ya genera estos hechos; la bandeja general es su registro ordenado.
+2. **Interés.** Dato del miembro, con tres campos: un texto en sus palabras, un filtro exacto opcional (tipo, entidad, estado) y un vencimiento. Hay dos clases: de área (permanente, nace con el rol y lo genera el juego al crear el puesto) y propios (los pide el miembro en el chat o al despertarse, y los baja él mismo cuando los resuelve).
+3. **Router.** Por cada evento nuevo: (a) filtros exactos de todos los intereses; (b) para el resto, una sola llamada a Decision 2 con el evento como entrada compartida y una pregunta por interés vigente; (c) lo que pasa el umbral se copia a la bandeja del miembro con el motivo. El resultado se guarda en un caché por tipo de evento y versión del conjunto de intereses.
+4. **Bandeja del miembro.** Lista de eventos con marcador de hasta dónde leyó. El miembro se despierta cuando le llega algo (con los topes de siempre) y ve lo que le llegó junto con el motivo, igual que con el canal de la empresa.
+5. **Puerto.** `ClasificadorDeEventos`: recibe un evento y una lista de intereses y devuelve probabilidades. Primer adaptador: Decision 2. Segundo, para comparar y de respaldo: Gemini común con salida estructurada.
+
+**Qué dejaría de ser código.** El miembro se acuerda de lo que prometió: el interés propio con su nota reemplaza al despertador-por-hora especial; la hora pasa a ser un caso más (un evento de reloj). La excepción de la agenda con `NOMBRE_DE_EVENTO` desaparece.
+
+**Decisiones que dejo para Isidoro (propuestas mías, sin confirmar).**
+- Los eventos de reloj (llegadas, vencimientos) entran a la misma bandeja como cualquier otro, en vez de un camino aparte.
+- Si el interés propio sigue activo después de que le llega el evento: propuesta, queda activo hasta que el miembro lo baja o vence (la dinámica es suya).
+- Umbral de partida: 0,8, sujeto a calibración.
+
+**Decidido por Isidoro (20/12):** el dueño no le habla al entorno ni configura intereses desde afuera. Los intereses los define siempre el propio miembro: los de área vienen con el rol, y los demás se los anota él, incluso después de que el dueño le pida algo por chat (igual que hoy guarda criterios y costumbres). La decisión de anotarse o no es suya.
+
+### 23.7 Plan por etapas (propuesta, 20/12/2026)
+
+Un PR por etapa, con tests y, cuando cambia un prompt o su esquema, los dos circuitos (tests y `probar-prompts`). Cada etapa deja el juego andando; nada se rompe a mitad de camino.
+
+1. **Contrato y puerto.** Tipos de evento, interés y decisión; topes en `topes.ts`; el puerto `ClasificadorDeEventos` y un adaptador falso para los tests. Sin cambiar el comportamiento.
+2. **Registro de eventos.** La bandeja general: el motor y la aplicación registran los hechos del mundo con tipo, entidad, estado y texto corto. Se guardan 7 días (decidido por Isidoro, 20/12: "con 7 días estamos bien por ahora").
+3. **Intereses como dato del miembro.** Alta, baja y vencimiento; versión del conjunto de intereses (invalida el caché). Se guardan con la memoria del miembro.
+4. **Router y bandeja del miembro.** Filtros exactos, clasificador con caché por tipo de evento y versión, copia a la bandeja del miembro con el motivo, y registro de cada decisión. Adaptador de Gemini Decision 2 (clave de AI Studio) y adaptador de Gemini común como respaldo.
+5. **Despertar por bandeja.** El miembro se despierta cuando le llega algo, ve lo que le llegó con el motivo y puede anotarse o bajarse un interés (el despertador por hora pasa a ser un interés más). Cambia el contrato del proveedor y el prompt: dos circuitos.
+6. **Reemplazar lo cableado.** Los temas de entorno y la base por puesto se reemplazan por intereses de área que el juego genera al crear el rol; los eventos de reloj entran a la bandeja; se elimina la lista fija de nombres de evento de la agenda y el camino especial del gerente.
+7. **Calibración.** Umbral y redacción de las áreas con eventos reales, comparación de Decision 2 contra el modelo común y revisión del registro de decisiones.
+
+La etapa 8 de los miembros (si el proveedor se despliega por separado) sigue en pausa.
