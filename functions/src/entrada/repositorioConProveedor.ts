@@ -81,7 +81,7 @@ export class RepositorioConProveedor implements RepositorioMundo, ConsultaMundos
       const relacion = actual.empresaId ? f.relaciones[actual.empresaId] : undefined;
       // Sus suscripciones son parte de su memoria: si no dijo nada, el motor usa la base de su puesto.
       const dichas = costumbresDe(f.memoria, this.ahora()).suscripciones;
-      const { suscripciones: _anteriores, ...sinSuscripciones } = actual;
+      const sinSuscripciones = Object.fromEntries(Object.entries(actual).filter(([k]) => k !== 'suscripciones')) as unknown as Persona;
       personas[id] = { ...sinSuscripciones, nombre: f.nombre, trato: relacion ? [...describirRelacion(relacion)] : [], ...(dichas ? { suscripciones: dichas.filter(esTemaDeEntorno) } : {}) };
     }
     const resto = Object.fromEntries(Object.entries(mundo).filter(([k]) => k !== 'hechosPendientes' && k !== 'altasPendientes'));

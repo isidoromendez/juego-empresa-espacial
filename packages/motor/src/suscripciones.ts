@@ -4,10 +4,8 @@
  * puesto; si el dueño o él mismo la cambian, vale lo que quedó guardado. El motor no decide quién atiende un tema por el
  * nombre del puesto: lo decide la suscripción. Funciones puras.
  */
-import type { DatosMundo, Persona } from './nucleo.js';
+import { TEMAS_DE_ENTORNO, type DatosMundo, type Persona, type TemaDeEntorno } from './nucleo.js';
 
-export const TEMAS_DE_ENTORNO = ['pedidos', 'naves', 'su-nave', 'gente', 'clima-espacial'] as const;
-export type TemaDeEntorno = (typeof TEMAS_DE_ENTORNO)[number];
 export const esTemaDeEntorno = (t: unknown): t is TemaDeEntorno => (TEMAS_DE_ENTORNO as readonly unknown[]).includes(t);
 
 /** La suscripción de partida de cada puesto, la de la tabla de la sección 11 (decidida por Isidoro). Un puesto que no figura no se suscribe a nada. */

@@ -6,7 +6,6 @@
  *
  * Lo que crece sin límite (mensajes, bitácora, movimientos) no va acá.
  */
-import type { TemaDeEntorno } from './suscripciones.js';
 import { type Estado, estadoInicial } from './agenda.js';
 import type { Finanzas } from './economia.js';
 import { finanzasIniciales } from './economia.js';
@@ -48,6 +47,10 @@ export interface Empresa {
   readonly duenoUid: string | null;
   readonly finanzas: Finanzas;
 }
+
+/** De qué cambios del entorno se le puede avisar a un miembro (sus suscripciones: `suscripciones.ts`). */
+export const TEMAS_DE_ENTORNO = ['pedidos', 'naves', 'su-nave', 'gente', 'clima-espacial'] as const;
+export type TemaDeEntorno = (typeof TEMAS_DE_ENTORNO)[number];
 
 export interface Persona {
   readonly id: string;
