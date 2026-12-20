@@ -44,6 +44,16 @@ Cómo se anota cada idea: **Qué es**, **Por qué**, **Cómo encaja** (con la ar
 | 5 | [Página web del juego](#5-página-web-del-juego) | 13/12/2026 | idea |
 | 6 | [Wiki del juego (física real)](#6-wiki-del-juego-física-real) | 13/12/2026 | idea |
 
+### Orden propuesto para implementarlas (propuesta de Claude, 20/12/2026; Isidoro dijo "sí, ok")
+
+Es una propuesta de orden, no una decisión sobre cada idea: cada una se confirma cuando le toque.
+
+1. **Lo barato que ya tiene la base hecha:** idea 7 (lineamientos), idea 2 (onboarding por RRHH) y lo que falta de la 14 (que RRHH publique avisos; dar capacidades hablando). La etapa 8 sigue parada.
+2. **El corazón del juego:** idea 16 (fases del vuelo), idea 13 (economía y consecuencias, hoy en pausa por pedido de Isidoro) e idea 9 (clima espacial).
+3. **Antes de abrir el juego a otra gente:** idea 10 (app de administración, se puede subir si hace falta observar a los miembros), idea 15 (rostros, con avatares por piezas), ideas 5 y 6 (web y wiki; la wiki después de la 16 y generada desde los datos del motor) e idea 8, segunda parte (canales entre miembros, por el riesgo de costo y privacidad).
+4. **Solo si el juego se abre:** idea 12 (audio) e ideas 3 y 4 (clave propia y varias empresas).
+5. **Las más flojas:** idea 11 (día de pago: mejor como una función más de quien lleva las cuentas, dentro de la 14) e idea 1 (tele, un lujo para cuando lo demás ande). La 4 hoy es prematura por el costo de IA y el sandbox.
+
 ### Cómo se relacionan (para decidir el orden)
 
 - **La 14 es la base** de casi todo lo del equipo: la 7 (lineamientos), la 2 (onboarding por RRHH), la 13 (consecuencias) y la 16 (fases) se apoyan en que los miembros tengan funciones.
