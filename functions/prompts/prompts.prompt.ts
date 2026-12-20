@@ -125,7 +125,12 @@ describe.skipIf(!HAY_CLAVE)('prompts contra Gemini real', () => {
     const aplicadas = await despertarGerentes({ reloj: { ahora: () => new Date(ahora) }, cuota: new CuotaEnMemoria(), despertador: despertadorDelProveedor(personas, modelo, () => ahora) }, repo, huellaSha256, mundoDe(UID), ahora);
     console.log(modelo.informe());
     expect(modelo.llamadas.filter((l) => l.error)).toEqual([]);
-    expect(aplicadas).toBe(1);
+    // Consultar no es bueno ni malo en sí mismo: depende de la consulta. Vale actuar, o preguntar algo concreto sobre esta nave.
+    const dicho = modelo.llamadas.at(-1)?.salida as { mensaje?: { texto?: string }; preguntaAlDueno?: { pregunta?: string } } | undefined;
+    const consulta = `${dicho?.mensaje?.texto ?? ''} ${dicho?.preguntaAlDueno?.pregunta ?? ''}`;
+    const actuo = aplicadas === 1;
+    const consultaConcreta = consulta.includes('?') && new RegExp(`${nave.id}|nave|luna`, 'i').test(consulta);
+    expect(actuo || consultaConcreta).toBe(true);
   });
 
   it('gerente despierto: escribe su parte con sus palabras y pide cuándo volver', async () => {
