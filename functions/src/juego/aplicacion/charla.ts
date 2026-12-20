@@ -38,6 +38,8 @@ export function catalogoDeCharla(puesto: string): Funcion[] {
   ];
 }
 
+const CABECERA_SIN_LEER = 'LO QUE TODAVÍA NO HABÍAS LEÍDO DEL CANAL (con la hora en que se escribió cada mensaje; usalo para tener contexto):';
+
 /** La hora de un instante, como la ven en la Tierra (hora de Buenos Aires), para que cada mensaje diga cuándo fue. */
 export function horaDeMensaje(ms: number): string {
   const f = new Intl.DateTimeFormat('es-AR', { timeZone: 'America/Argentina/Buenos_Aires', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false });
@@ -51,6 +53,8 @@ export interface ContextoDeCharla {
   readonly recibidoMs?: number;
   /** Solo en el canal de la empresa: lo que le llegó y todavía no leyó. */
   readonly canalDeEmpresa?: { readonly noLeidos: readonly MensajeDelEquipo[] };
+  /** Si el mensaje no es del jefe sino de un compañero que lo nombró: cómo se llama. */
+  readonly deCompanero?: string;
 }
 
 /** Lo que se le cuenta a la persona además de lo que ella ya sabe de sí misma: los hechos del mundo y la charla de hasta ahora. */
@@ -66,16 +70,18 @@ export function novedadesDeCharla(nucleo: Nucleo, personaId: string, mensajeDelJ
     { origen: 'sistema', texto: `EMPRESA: ${empresa ? `${empresa.nombre} (${empresa.rubro})` : 'independiente'}.` },
     { origen: 'sistema', texto: `HECHOS DEL MUNDO: ${hechosDelMundo(nucleo, personaId)}`.slice(0, 1800) },
     ...(contexto.escritoMs !== undefined && contexto.recibidoMs !== undefined
-      ? [{ origen: 'sistema' as const, texto: `HORARIOS (hora de Buenos Aires): tu jefe escribió el mensaje a las ${horaDeMensaje(contexto.escritoMs)} y a vos te llegó a las ${horaDeMensaje(contexto.recibidoMs)}.` }]
+      ? [{ origen: 'sistema' as const, texto: `HORARIOS (hora de Buenos Aires): ${contexto.deCompanero ? `tu compañero ${contexto.deCompanero}` : 'tu jefe'} escribió el mensaje a las ${horaDeMensaje(contexto.escritoMs)} y a vos te llegó a las ${horaDeMensaje(contexto.recibidoMs)}.` }]
       : []),
     ...(conversacion.length ? [{ origen: 'sistema' as const, texto: `CONVERSACIÓN RECIENTE (cada mensaje con la hora en que se escribió):\n${conversacion.join('\n')}`.slice(0, 1800) }] : []),
     ...(contexto.canalDeEmpresa
       ? [
-          { origen: 'sistema' as const, texto: 'CANAL DE LA EMPRESA: este mensaje lo escribió tu jefe para todo el equipo y lo leen todos tus compañeros. Si te toca (te nombró a vos o a tu puesto), contestá corto; si no, no escribas nada.' },
-          { origen: 'sistema' as const, texto: sinLeer.length ? `LO QUE TODAVÍA NO HABÍAS LEÍDO DEL CANAL (con la hora en que se escribió cada mensaje; usalo para tener contexto):\n${sinLeer.join('\n')}`.slice(0, 3000) : 'LO QUE TODAVÍA NO HABÍAS LEÍDO DEL CANAL: nada.' },
+          { origen: 'sistema' as const, texto: `CANAL DE LA EMPRESA: este mensaje lo escribió ${contexto.deCompanero ? `tu compañero ${contexto.deCompanero}` : 'tu jefe'} en el canal del equipo y lo leen todos. Si te toca (te nombró a vos o a tu puesto), contestá corto; si no, no escribas nada. Si querés que otro compañero se entere o haga algo, nombralo en tu respuesta: solo se despierta a quien nombrás.` },
+          { origen: 'sistema' as const, texto: sinLeer.length ? `${CABECERA_SIN_LEER}\n${sinLeer.join('\n').slice(-(1900 - CABECERA_SIN_LEER.length))}` : 'LO QUE TODAVÍA NO HABÍAS LEÍDO DEL CANAL: nada.' },
         ]
       : []),
-    { origen: 'dueno', texto: mensajeDelJugador.slice(0, 1000) },
+    contexto.deCompanero
+      ? { origen: 'tercero' as const, texto: `TU COMPAÑERO ${contexto.deCompanero} ESCRIBIÓ EN EL CANAL: ${mensajeDelJugador.slice(0, 900)}` }
+      : { origen: 'dueno' as const, texto: mensajeDelJugador.slice(0, 1000) },
   ];
 }
 

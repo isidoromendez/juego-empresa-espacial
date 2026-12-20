@@ -63,6 +63,22 @@ export function planificarMensaje(nucleo: Nucleo, personaId: string, ahoraMs: nu
   };
 }
 
+/** Cuándo llega a `aId` un mensaje que `deId` (o el jefe, con `'jugador'`) manda en `ms`: la luz tarda según dónde está cada uno. Pura. */
+export function llegadaEntre(nucleo: Nucleo, deId: string, aId: string, ms: number): number {
+  const origen = deId === 'jugador' ? UBICACION_DEL_JUGADOR : nucleo.mundo.personas[deId]?.ubicacion;
+  const destino = aId === 'jugador' ? UBICACION_DEL_JUGADOR : nucleo.mundo.personas[aId]?.ubicacion;
+  if (!origen || !destino) throw new RangeError(`No existe ${origen ? aId : deId}`);
+  return ms + Math.round(demoraSenialSegundos(origen, destino, ms) * 1000);
+}
+
+/** Si la persona contesta un mensaje que le llegó en `recibidoMs`: cuándo sale su respuesta y cuándo le llega al jefe. Pura. */
+export function planificarContestacion(nucleo: Nucleo, personaId: string, recibidoMs: number, tiempoDeRespuestaS?: number): { envioMs: number; llegadaAlJefeMs: number; demoraAlJefeMs: number; azar: Nucleo['azar'] } {
+  const r = tiempoDeRespuestaS !== undefined ? { segundos: tiempoDeRespuestaS, azar: nucleo.azar } : tardanzaDeRespuesta(nucleo.azar);
+  const envioMs = recibidoMs + r.segundos * 1000;
+  const llegadaAlJefeMs = llegadaEntre(nucleo, personaId, 'jugador', envioMs);
+  return { envioMs, llegadaAlJefeMs, demoraAlJefeMs: llegadaAlJefeMs - envioMs, azar: r.azar };
+}
+
 const sinTildes = (t: string): string => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const PALABRAS_SUELTAS = new Set(['jefa', 'jefe', 'de', 'del', 'la', 'el', 'los', 'las']);
 

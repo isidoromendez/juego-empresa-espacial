@@ -1,6 +1,6 @@
 import { PedidoComando, type PlantillaDeRubro, type RespuestaComando, mundoDe } from '@light-delay/modelo';
-import { AvisoInvalido, DecisionInvalida, normalizarEcosistema, type Ecosistema, decidir, EMPRESA_DEL_JUGADOR, PedidoInvalido, PersonalInvalido, aceptarPedido, contratar, descartarCandidato, despedir, type HechosDelInforme, type Json, RRHH_DEL_JUGADOR, guardarInforme, hechosDelInforme, informeBase, publicarAviso, aplicarPropuestas, crearPartida, migrar, personaDeCanal, planificarMensaje, aQuienLeToca, empresaDeCanal, noLeidosDelCanal, marcarLeidoCanal, demoraSenialSegundos, UBICACION_DEL_JUGADOR, type MensajeDelEquipo } from '@light-delay/motor';
-import { MAX_MENSAJES_SIN_LEER_POR_DESPERTAR, MAX_RESPONDEDORES_POR_MENSAJE_DE_CANAL } from '@light-delay/contrato';
+import { AvisoInvalido, DecisionInvalida, normalizarEcosistema, type Ecosistema, decidir, EMPRESA_DEL_JUGADOR, PedidoInvalido, PersonalInvalido, aceptarPedido, contratar, descartarCandidato, despedir, type HechosDelInforme, type Json, RRHH_DEL_JUGADOR, guardarInforme, hechosDelInforme, informeBase, publicarAviso, aplicarPropuestas, crearPartida, migrar, personaDeCanal, planificarMensaje, aQuienLeToca, empresaDeCanal, noLeidosDelCanal, marcarLeidoCanal, llegadaEntre, planificarContestacion, demoraSenialSegundos, UBICACION_DEL_JUGADOR, type MensajeDelEquipo } from '@light-delay/motor';
+import { MAX_DESPERTADOS_POR_MENSAJE_DE_CANAL, MAX_MENSAJES_SIN_LEER_POR_DESPERTAR, MAX_RESPONDEDORES_POR_MENSAJE_DE_CANAL, MAX_RONDAS_ENTRE_MIEMBROS_POR_MENSAJE_DE_CANAL } from '@light-delay/contrato';
 import type { AvisoPush, Notificador, RegistroDeAvisos } from '../puertos/avisos.js';
 import type { Huella } from '../puertos/huella.js';
 import type { Despertador } from '../puertos/despertador.js';
@@ -145,8 +145,19 @@ interface RespuestaDeCharla {
   readonly gasto?: { readonly monto: number; readonly concepto: string };
 }
 
+/** Cuando el mensaje que despierta a la persona no es del jefe sino de un compañero que la nombró. */
+interface DesdeUnCompanero {
+  readonly deId: string;
+  readonly deNombre: string;
+  readonly escritoMs: number;
+  /** Cuándo le llegó a ella (la luz tarda según dónde está cada uno). */
+  readonly recibidoMs: number;
+  /** Lo que se escribió en esta misma tanda y todavía no está guardado en el canal. */
+  readonly enLaTanda: readonly MensajeDelEquipo[];
+}
+
 /** Despierta a la persona (fuera de toda transacción) para que conteste. Sin despertador, sin cupo, con falla o sin mensaje, devuelve `null` y la persona no contesta. */
-async function respuestaDeCharla(deps: Dependencias, uid: string, personaId: string, canalId: string, texto: string, idempotencia: string, opciones: { readonly claveDelProveedor?: string; readonly enCanalDeEmpresa?: boolean; readonly alLeer?: () => void } = {}): Promise<RespuestaDeCharla | null> {
+async function respuestaDeCharla(deps: Dependencias, uid: string, personaId: string, canalId: string, texto: string, idempotencia: string, opciones: { readonly claveDelProveedor?: string; readonly enCanalDeEmpresa?: boolean; readonly alLeer?: () => void; readonly desde?: DesdeUnCompanero } = {}): Promise<RespuestaDeCharla | null> {
   if (!deps.despertador) return null;
   try {
     const previo = await deps.repositorio.transaccion(mundoDe(uid), async (tx) => ({
@@ -158,8 +169,10 @@ async function respuestaDeCharla(deps: Dependencias, uid: string, personaId: str
     const nucleo = migrar(previo.nucleo.guardado);
     const persona = nucleo.mundo.personas[personaId];
     if (!persona) return null;
-    const ahoraMs = deps.reloj.ahora().getTime();
-    const recibidoMs = ahoraMs + Math.round(demoraSenialSegundos(UBICACION_DEL_JUGADOR, persona.ubicacion, ahoraMs) * 1000);
+    const desde = opciones.desde;
+    const ahoraMs = desde ? desde.recibidoMs : deps.reloj.ahora().getTime();
+    const escritoMs = desde ? desde.escritoMs : ahoraMs;
+    const recibidoMs = desde ? desde.recibidoMs : ahoraMs + Math.round(demoraSenialSegundos(UBICACION_DEL_JUGADOR, persona.ubicacion, ahoraMs) * 1000);
     const delEquipo: MensajeDelEquipo[] = opciones.enCanalDeEmpresa
       ? previo.recientes.flatMap((m) => {
           if (m.txMs === undefined) return [];
@@ -167,10 +180,13 @@ async function respuestaDeCharla(deps: Dependencias, uid: string, personaId: str
           return m.deId && m.deNombre ? [{ deId: m.deId, deNombre: m.deNombre, texto: m.texto, txMs: m.txMs }] : [];
         })
       : [];
+    // Lo escrito en esta misma tanda cuenta como del canal; el mensaje que la despierta no se repite como "sin leer".
+    const delCanal = [...delEquipo, ...(desde?.enLaTanda ?? [])].filter((m) => !(desde && m.deId === desde.deId && m.txMs === desde.escritoMs && m.texto === texto));
     const contexto = {
-      escritoMs: ahoraMs,
+      escritoMs,
       recibidoMs,
-      ...(opciones.enCanalDeEmpresa ? { canalDeEmpresa: { noLeidos: noLeidosDelCanal(nucleo, personaId, delEquipo, recibidoMs, MAX_MENSAJES_SIN_LEER_POR_DESPERTAR) } } : {}),
+      ...(desde ? { deCompanero: desde.deNombre } : {}),
+      ...(opciones.enCanalDeEmpresa ? { canalDeEmpresa: { noLeidos: noLeidosDelCanal(nucleo, personaId, delCanal, recibidoMs, MAX_MENSAJES_SIN_LEER_POR_DESPERTAR) } } : {}),
     };
     const entrada = {
       identidad: { clienteId: 'light-delay', mundoId: mundoDe(uid) },
@@ -178,7 +194,7 @@ async function respuestaDeCharla(deps: Dependencias, uid: string, personaId: str
       duenoId: duenoDeCharla,
       idempotencia: `charla-${opciones.claveDelProveedor ?? idempotencia}`.slice(0, 64),
       ahoraMs,
-      motivo: { tipo: 'mensaje-del-dueno' as const, origen: 'dueno' as const },
+      motivo: desde ? { tipo: 'mensaje-de-canal' as const, origen: 'tercero' as const } : { tipo: 'mensaje-del-dueno' as const, origen: 'dueno' as const },
       novedades: novedadesDeCharla(nucleo, personaId, texto, previo.recientes, contexto),
       rol: persona.puesto,
       catalogo: catalogoDeCharla(persona.puesto),
@@ -199,8 +215,9 @@ async function respuestaDeCharla(deps: Dependencias, uid: string, personaId: str
 
 /**
  * Un mensaje del dueño en el canal de la empresa: lo leen todos los miembros, cada uno cuando le llega la señal (según dónde
- * está). Solo se despierta a quienes les toca (los nombra o nombra su puesto), con un tope, y cada uno decide si contesta.
- * Las respuestas no despiertan a nadie más: no hay cadenas entre miembros.
+ * está). Se despierta a quienes les toca (los nombra o nombra su puesto) y cada uno decide si contesta. Si en su respuesta
+ * nombra a un compañero, a ese compañero también le toca (así se comunican entre ellos), cuando le llega la señal de quien
+ * escribió. Hay topes: rondas entre miembros, despertados por mensaje, y cada uno se despierta una sola vez por mensaje.
  */
 async function enviarAlCanalDeEmpresa(deps: Dependencias, uid: string, empresaId: string, canalId: string, texto: string, idempotencia: string, ms: number): Promise<RespuestaComando> {
   if (empresaId !== EMPRESA_DEL_JUGADOR) throw new ErrorDeComando('pedido-invalido', 'Ese canal no existe.');
@@ -208,37 +225,68 @@ async function enviarAlCanalDeEmpresa(deps: Dependencias, uid: string, empresaId
   const previo = await deps.repositorio.transaccion(mundoId, async (tx) => ({ comando: await tx.leerComando(idempotencia), nucleo: await tx.leerNucleo() }));
   if (!previo.nucleo) throw new ErrorDeComando('sin-partida', 'Todavía no creaste tu empresa.');
   const leido = migrar(previo.nucleo.guardado);
-  const tocan = previo.comando ? [] : aQuienLeToca(leido, empresaId, texto, MAX_RESPONDEDORES_POR_MENSAJE_DE_CANAL);
+  const miembros = Object.values(leido.mundo.personas).filter((p) => p.empresaId === empresaId && !p.candidatura);
+  if (miembros.length === 0) throw new ErrorDeComando('pedido-invalido', 'Ese canal no existe.');
+
+  // Cuándo le llega mi mensaje a cada uno y, si contesta, cuándo sale su respuesta (su hábito, o un tiempo sorteado).
   const habitos = new Map<string, number | undefined>();
-  const contestaciones = new Map<string, RespuestaDeCharla | null>();
-  /** Quiénes se despertaron de verdad: si la IA falló o no hubo cupo, no leyeron nada y lo no leído les sigue esperando. */
-  const leyeron = new Set<string>();
-  await Promise.all(
-    Object.values(leido.mundo.personas)
-      .filter((p) => p.empresaId === empresaId && !p.candidatura)
-      .map(async (p) => {
-        habitos.set(p.id, (await deps.costumbresDe?.(mundoId, p.id, ms).catch(() => undefined))?.tiempoDeRespuestaS);
-        if (tocan.includes(p.id)) contestaciones.set(p.id, await respuestaDeCharla(deps, uid, p.id, canalId, texto, idempotencia, { claveDelProveedor: `${idempotencia}-${p.id}`, enCanalDeEmpresa: true, alLeer: () => leyeron.add(p.id) }));
-      }),
-  );
+  await Promise.all(miembros.map(async (p) => habitos.set(p.id, (await deps.costumbresDe?.(mundoId, p.id, ms).catch(() => undefined))?.tiempoDeRespuestaS)));
+  let sorteo = leido;
+  const planes = new Map<string, ReturnType<typeof planificarMensaje>['plan']>();
+  for (const m of miembros) {
+    const p = planificarMensaje(sorteo, m.id, ms, habitos.get(m.id));
+    sorteo = { ...sorteo, azar: p.azar };
+    planes.set(m.id, p.plan);
+  }
+
+  interface Contestacion { readonly personaId: string; readonly nombre: string; readonly texto: string; readonly gasto?: { monto: number; concepto: string }; readonly recibidoMs: number; readonly envioMs: number; readonly llegadaAlJefeMs: number; readonly demoraAlJefeMs: number }
+  const contestaciones: Contestacion[] = [];
+  const despertados = new Set<string>();
+  /** Quiénes leyeron de verdad (hasta cuándo): si la IA falló o no hubo cupo, no leyeron nada y lo no leído les sigue esperando. */
+  const leyeron = new Map<string, number>();
+  const enLaTanda: MensajeDelEquipo[] = [];
+  type Turno = { readonly id: string; readonly recibidoMs: number; readonly desde?: DesdeUnCompanero; readonly texto: string };
+  let turnos: Turno[] = previo.comando ? [] : aQuienLeToca(leido, empresaId, texto, MAX_RESPONDEDORES_POR_MENSAJE_DE_CANAL).map((id) => ({ id, recibidoMs: planes.get(id)!.rxMs, texto }));
+  for (let ronda = 0; turnos.length > 0 && ronda <= MAX_RONDAS_ENTRE_MIEMBROS_POR_MENSAJE_DE_CANAL; ronda++) {
+    turnos = turnos.slice(0, MAX_DESPERTADOS_POR_MENSAJE_DE_CANAL - despertados.size);
+    for (const t of turnos) despertados.add(t.id);
+    const tanda = [...enLaTanda];
+    const resultados = await Promise.all(
+      turnos.map((t) => respuestaDeCharla(deps, uid, t.id, canalId, t.texto, idempotencia, { claveDelProveedor: `${idempotencia}-${t.id}`, enCanalDeEmpresa: true, alLeer: () => leyeron.set(t.id, t.recibidoMs), ...(t.desde ? { desde: { ...t.desde, enLaTanda: tanda } } : {}) })),
+    );
+    const siguientes: Turno[] = [];
+    turnos.forEach((t, i) => {
+      const r = resultados[i];
+      if (!r) return;
+      const m = leido.mundo.personas[t.id]!;
+      // La primera ronda sale con la hora ya planificada; las siguientes, desde cuando le llegó el mensaje del compañero.
+      const plan = t.desde ? planificarContestacion(sorteo, t.id, t.recibidoMs, habitos.get(t.id)) : undefined;
+      if (plan) sorteo = { ...sorteo, azar: plan.azar };
+      const p0 = planes.get(t.id)!;
+      const envioMs = plan ? plan.envioMs : p0.respuesta.envioMs;
+      const llegadaAlJefeMs = plan ? plan.llegadaAlJefeMs : p0.respuesta.llegadaMs;
+      contestaciones.push({ personaId: t.id, nombre: m.nombre, texto: r.texto, ...(r.gasto ? { gasto: r.gasto } : {}), recibidoMs: t.recibidoMs, envioMs, llegadaAlJefeMs, demoraAlJefeMs: llegadaAlJefeMs - envioMs });
+      enLaTanda.push({ deId: t.id, deNombre: m.nombre, texto: r.texto, txMs: envioMs });
+      if (ronda < MAX_RONDAS_ENTRE_MIEMBROS_POR_MENSAJE_DE_CANAL) {
+        for (const otro of aQuienLeToca(leido, empresaId, r.texto, MAX_RESPONDEDORES_POR_MENSAJE_DE_CANAL)) {
+          if (otro === t.id || despertados.has(otro) || siguientes.some((s) => s.id === otro)) continue;
+          siguientes.push({ id: otro, recibidoMs: llegadaEntre(sorteo, t.id, otro, envioMs), texto: r.texto, desde: { deId: t.id, deNombre: m.nombre, escritoMs: envioMs, recibidoMs: llegadaEntre(sorteo, t.id, otro, envioMs), enLaTanda: [] } });
+        }
+      }
+    });
+    turnos = siguientes;
+  }
+
   try {
     const r = await ejecutarEnUnidad(deps.repositorio, deps.huella, {
       mundoId,
       idempotencia,
       ahoraMs: ms,
       operacion: (n) => {
-        const miembros = Object.values(n.mundo.personas).filter((p) => p.empresaId === empresaId && !p.candidatura);
-        if (miembros.length === 0) throw new ErrorDeComando('pedido-invalido', 'Ese canal no existe.');
-        let nucleo = n;
-        const planes = new Map<string, ReturnType<typeof planificarMensaje>['plan']>();
-        for (const m of miembros) {
-          const p = planificarMensaje(nucleo, m.id, ms, habitos.get(m.id));
-          nucleo = { ...nucleo, azar: p.azar };
-          planes.set(m.id, p.plan);
-        }
+        let nucleo = { ...n, azar: sorteo.azar };
+        // Los que se despertaron leyeron todo lo que les había llegado hasta que les llegó el mensaje que los despertó.
+        nucleo = marcarLeidoCanal(nucleo, leyeron);
         // Mi mensaje llega a cada uno a su hora; la confirmación completa es cuando volvió la del último.
-        // Los que se despertaron leyeron todo lo que les había llegado hasta que les llegó este mensaje.
-        nucleo = marcarLeidoCanal(nucleo, new Map(tocan.filter((id) => leyeron.has(id)).map((id) => [id, planes.get(id)?.rxMs] as const).filter((x): x is [string, number] => x[1] !== undefined)));
         const demoraMs = Math.max(...[...planes.values()].map((p) => p.demoraMs));
         const rxMs = Math.max(...[...planes.values()].map((p) => p.rxMs));
         const ackMs = Math.max(...[...planes.values()].map((p) => p.ackMs));
@@ -246,15 +294,12 @@ async function enviarAlCanalDeEmpresa(deps: Dependencias, uid: string, empresaId
         const marcas = ['visibleDesde'];
         const anexos: Anexo[] = [{ ruta: `${ruta}/${idempotencia}`, datos: { de: 'jugador', texto, txMs: ms, rxMs, ackMs, demoraMs, visibleDesde: ms }, marcasDeTiempo: marcas }];
         const salida: ReturnType<typeof itemParaAvisar>[] = [];
-        for (const m of miembros) {
-          const c = contestaciones.get(m.id);
-          const plan = planes.get(m.id)!;
-          if (!c) continue;
-          const validadas = c.gasto ? aplicarPropuestas(nucleo, m.id, [{ tipo: 'gastar', monto: c.gasto.monto, concepto: c.gasto.concepto }]) : null;
+        for (const c of contestaciones) {
+          const validadas = c.gasto ? aplicarPropuestas(nucleo, c.personaId, [{ tipo: 'gastar', monto: c.gasto.monto, concepto: c.gasto.concepto }]) : null;
           if (validadas) nucleo = validadas.nucleo;
-          anexos.push({ datos: { tipo: 'uso-ia', enMs: ms, personaId: m.id, aplicadas: aJson(validadas?.aplicadas ?? []), rechazadas: aJson(validadas?.rechazadas ?? []) } });
-          anexos.push({ ruta: `${ruta}/${idempotencia}-r-${m.id}`, datos: { de: 'persona', deId: m.id, deNombre: m.nombre, texto: c.texto, txMs: plan.respuesta.envioMs, rxMs: plan.respuesta.llegadaMs, ackMs: plan.respuesta.llegadaMs, demoraMs: plan.demoraMs, visibleDesde: plan.respuesta.llegadaMs }, marcasDeTiempo: marcas });
-          salida.push(itemParaAvisar('mensaje-de-persona', { canalId, nombre: m.nombre, texto: recortar(c.texto) }, ms, ms, plan.respuesta.llegadaMs));
+          anexos.push({ datos: { tipo: 'uso-ia', enMs: ms, personaId: c.personaId, aplicadas: aJson(validadas?.aplicadas ?? []), rechazadas: aJson(validadas?.rechazadas ?? []) } });
+          anexos.push({ ruta: `${ruta}/${idempotencia}-r-${c.personaId}`, datos: { de: 'persona', deId: c.personaId, deNombre: c.nombre, texto: c.texto, txMs: c.envioMs, rxMs: c.llegadaAlJefeMs, ackMs: c.llegadaAlJefeMs, demoraMs: c.demoraAlJefeMs, visibleDesde: c.llegadaAlJefeMs }, marcasDeTiempo: marcas });
+          salida.push(itemParaAvisar('mensaje-de-persona', { canalId, nombre: c.nombre, texto: recortar(c.texto) }, ms, ms, c.llegadaAlJefeMs));
         }
         const respuesta: RespuestaComando = { tipo: 'mensaje-enviado', mensajeId: idempotencia, demoraMs, txMs: ms, rxMs, ackMs };
         return { nucleo, respuesta, anexos, salida };

@@ -25,6 +25,10 @@ export const MAX_DESPERTADORES_PENDIENTES_POR_MIEMBRO = 3;
 export const MIN_SEPARACION_DE_DESPERTADORES_MS = 10 * 60_000;
 /** A cuántos miembros, como máximo, se despierta por un mensaje en el canal de la empresa. */
 export const MAX_RESPONDEDORES_POR_MENSAJE_DE_CANAL = 3;
+/** Cuántas rondas de "fulano le contesta a mengano" siguen a un mensaje del jefe en el canal de la empresa (sin contar la del jefe). */
+export const MAX_RONDAS_ENTRE_MIEMBROS_POR_MENSAJE_DE_CANAL = 2;
+/** Cuántos miembros se despiertan, en total, por un mensaje del jefe en el canal de la empresa (contando las rondas entre ellos). */
+export const MAX_DESPERTADOS_POR_MENSAJE_DE_CANAL = 6;
 /** Cuántos mensajes sin leer del canal de la empresa ve un miembro al despertarse (los últimos). */
 export const MAX_MENSAJES_SIN_LEER_POR_DESPERTAR = 30;
 /** Largo máximo de los argumentos de una acción propuesta, ya convertidos a texto. */

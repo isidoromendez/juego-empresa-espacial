@@ -50,6 +50,16 @@ describe('el catálogo de la charla', () => {
   });
 });
 
+describe('lo no leído del canal', () => {
+  it('con muchos mensajes largos igual entra en el límite de una novedad del contrato', () => {
+    const nucleo = n();
+    const largos = Array.from({ length: 30 }, (_, i) => ({ deId: 'jugador', deNombre: 'Jefe', texto: 'x'.repeat(400), txMs: i * 1000 }));
+    const novedades = novedadesDeCharla(nucleo, 'p-orbital', 'hola', [], { canalDeEmpresa: { noLeidos: largos } });
+    const entrada = { identidad: { clienteId: 'light-delay', mundoId: 'm1' }, personaId: 'p-orbital', duenoId: 'e1', idempotencia: 'charla-12345678', ahoraMs: 1, motivo: { tipo: 'mensaje-de-canal', origen: 'tercero' }, novedades, rol: 'Gerente', catalogo: [] };
+    expect(EntradaDeDespertar.safeParse(entrada).success).toBe(true);
+  });
+});
+
 describe('las instrucciones de la charla', () => {
   it('entran en el contrato del proveedor (si se pasan del límite, la persona nunca contesta)', () => {
     const entrada = { identidad: { clienteId: 'light-delay', mundoId: 'm1' }, personaId: 'p1', duenoId: 'e1', idempotencia: 'charla-12345678', ahoraMs: 1, motivo: { tipo: 'mensaje-del-dueno', origen: 'dueno' }, novedades: [{ origen: 'dueno', texto: 'hola' }], rol: 'Piloto', catalogo: [], instruccionesDelJuego: INSTRUCCIONES_DE_CHARLA };
