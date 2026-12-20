@@ -1,7 +1,7 @@
 import { EMPRESA_DEL_JUGADOR, PlantillaDeRubro, mundoDe } from '@light-delay/modelo';
 import { collection, doc, onSnapshot } from 'firebase/firestore';
 import { useEffect, useState } from 'react';
-import { ahoraDelMundo } from './relojDelMundo.js';
+import { ahoraDelMundo, useDesfaseDelMundo } from './relojDelMundo.js';
 import { ejecutar } from './api.js';
 import { db } from './firebase.js';
 import { type Lugar, MAPA, NOMBRE_DE_LUGAR, type TrayectoriaVista, mesesDeCajaVista, posicionEnMapa, progresoDelViaje, textoCreditos, textoMeses } from './mapa.js';
@@ -421,6 +421,8 @@ export function Panel({ uid }: { uid: string }) {
   const [finanzas, setFinanzas] = useState<Finanzas | null>(null);
   const [naves, setNaves] = useState<Nave[]>([]);
   const [ahora, setAhora] = useState(ahoraDelMundo());
+  const desfaseDelMundo = useDesfaseDelMundo();
+  useEffect(() => setAhora(ahoraDelMundo()), [desfaseDelMundo]);
   const [naveAbierta, setNaveAbierta] = useState<string | null>(null);
 
   useEffect(() => {

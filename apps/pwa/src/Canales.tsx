@@ -1,7 +1,7 @@
 import { EMPRESA_DEL_JUGADOR, mundoDe } from '@light-delay/modelo';
 import { collection, doc, getDocs, onSnapshot, orderBy, query, Timestamp, where } from 'firebase/firestore';
 import { useEffect, useRef, useState } from 'react';
-import { ahoraDelMundo } from './relojDelMundo.js';
+import { ahoraDelMundo, useDesfaseDelMundo } from './relojDelMundo.js';
 import { ejecutar } from './api.js';
 import { type MensajeVista, esperandoRespuesta, estadoDeMensaje, respuestaMinimaMs, segundosParaAck, textoDuracion, unirMensajes } from './canal.js';
 import { db } from './firebase.js';
@@ -76,6 +76,8 @@ const hora = (ms: number) => new Date(ms).toLocaleTimeString('es-AR', { hour12: 
 function Conversacion({ uid, canal, volver }: { uid: string; canal: Canal; volver: () => void }) {
   const [mensajes, setMensajes] = useState<MensajeVista[]>([]);
   const [ahora, setAhora] = useState(ahoraDelMundo());
+  const desfaseDelMundo = useDesfaseDelMundo();
+  useEffect(() => setAhora(ahoraDelMundo()), [desfaseDelMundo]);
   const [texto, setTexto] = useState('');
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -208,6 +210,8 @@ function CanalDeNave({ canal, volver }: { canal: Canal; volver: () => void }) {
 function CanalDeTelemetria({ uid, canal, activoId, volver }: { uid: string; canal: Canal; activoId: string; volver: () => void }) {
   const [nave, setNave] = useState<{ matricula: string; lugar: Lugar; trayectoria: TrayectoriaDeNave | null } | null>(null);
   const [ahora, setAhora] = useState(ahoraDelMundo());
+  const desfaseDelMundo = useDesfaseDelMundo();
+  useEffect(() => setAhora(ahoraDelMundo()), [desfaseDelMundo]);
 
   useEffect(() => {
     const baja = onSnapshot(doc(db, `mundos/${mundoDe(uid)}/empresas/${EMPRESA_DEL_JUGADOR}/activos/${activoId}`), (d) =>
