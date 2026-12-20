@@ -5,7 +5,7 @@
  * lleva con el dueño y qué recuerda lo sabe el proveedor; el motor valida lo que la persona propone.
  */
 import type { EntradaDeDespertar, Funcion } from '@light-delay/contrato';
-import { AUTORIDAD_DE_GASTO, EMPRESA_DEL_JUGADOR, type HechosDelInforme, type MensajeDelEquipo, type Nucleo } from '@light-delay/motor';
+import { AUTORIDAD_DE_GASTO, EMPRESA_DEL_JUGADOR, calendarioVisible, type HechosDelInforme, type MensajeDelEquipo, type Nucleo } from '@light-delay/motor';
 import { hechosDelMundo } from './contextoIA.js';
 
 export const FUNCION_GASTAR = 'gastar';
@@ -68,6 +68,7 @@ export function novedadesDeCharla(nucleo: Nucleo, personaId: string, mensajeDelJ
   const sinLeer = (contexto.canalDeEmpresa?.noLeidos ?? []).map((m) => `${cuando(m.txMs)}${m.deId === 'jugador' ? 'Jefe' : m.deNombre}: ${m.texto}`);
   return [
     { origen: 'sistema', texto: `EMPRESA: ${empresa ? `${empresa.nombre} (${empresa.rubro})` : 'independiente'}.` },
+    ...(empresa && p?.empresaId ? [{ origen: 'sistema' as const, texto: agendaParaElMiembro(nucleo, p.empresaId, nucleo.avanzadoHasta).slice(0, 900) }] : []),
     { origen: 'sistema', texto: `HECHOS DEL MUNDO: ${hechosDelMundo(nucleo, personaId)}`.slice(0, 1800) },
     ...(contexto.escritoMs !== undefined && contexto.recibidoMs !== undefined
       ? [{ origen: 'sistema' as const, texto: `HORARIOS (hora de Buenos Aires): ${contexto.deCompanero ? `tu compañero ${contexto.deCompanero}` : 'tu jefe'} escribió el mensaje a las ${horaDeMensaje(contexto.escritoMs)} y a vos te llegó a las ${horaDeMensaje(contexto.recibidoMs)}.` }]
@@ -83,6 +84,25 @@ export function novedadesDeCharla(nucleo: Nucleo, personaId: string, mensajeDelJ
       ? { origen: 'tercero' as const, texto: `TU COMPAÑERO ${contexto.deCompanero} ESCRIBIÓ EN EL CANAL: ${mensajeDelJugador.slice(0, 900)}` }
       : { origen: 'dueno' as const, texto: mensajeDelJugador.slice(0, 1000) },
   ];
+}
+
+const NOMBRE_DE_EVENTO: Readonly<Record<string, string>> = {
+  'llegada-de-pedido': 'una nave llega a destino con un pedido',
+  'regreso-de-nave': 'una nave vuelve a la Tierra',
+  'decision-de-nave': 'hay que decidir qué hace una nave en la Luna',
+  'pedido-vence': 'vence un pedido',
+};
+
+/**
+ * Lo que está por pasar en la empresa, con la hora exacta, para que el miembro pueda ponerse un despertador (por ejemplo
+ * "cuando llegue la nave"). Los pedidos no se le ofrecen a nadie: se acuerda él, o no se acuerda.
+ */
+export function agendaParaElMiembro(nucleo: Nucleo, empresaId: string, ahoraMs: number): string {
+  const proximos = calendarioVisible(nucleo, empresaId)
+    .filter((e) => e.en > ahoraMs && NOMBRE_DE_EVENTO[e.tipo] !== undefined)
+    .slice(0, 6)
+    .map((e) => `${NOMBRE_DE_EVENTO[e.tipo]} a las ${horaDeMensaje(e.en)} (pideDespertarEnMs: ${e.en})`);
+  return `AGENDA DE LA EMPRESA (hora de Buenos Aires): ${proximos.length ? proximos.join('; ') : 'no hay nada agendado'}. Si prometés hacer algo más tarde (por ejemplo cuando llegue una nave), pedí que te despierten con "pideDespertarEnMs" (el número exacto de la agenda, o la hora que elijas) y escribí en tu mensaje qué vas a hacer: es tu forma de acordarte. Nadie más te lo va a recordar.`;
 }
 
 export const duenoDeCharla = EMPRESA_DEL_JUGADOR;

@@ -7,7 +7,7 @@
  */
 import { MAX_DESPERTARES_DE_GERENTE_POR_PASADA, type Funcion, type SalidaDeDespertar } from '@light-delay/contrato';
 import { uidDeMundo } from '@light-delay/modelo';
-import { type Criterios, type DecisionDeNave, type DecisionDelGerente, type Nucleo, aplicarDecisionDeNave, aplicarDecisionDelGerente, aplicarParteDelMiembro, conQueCumplirElPedido, despertadoresPendientes, hechosParaElParte, migrar, navesEsperandoAlGerente, origenDe, pedidosEsperandoAlGerente } from '@light-delay/motor';
+import { type Criterios, type DecisionDeNave, type DecisionDelGerente, type Nucleo, aplicarDecisionDeNave, aplicarDecisionDelGerente, aceptarPedidoDespierto, aplicarParteDelMiembro, conQueCumplirElPedido, pedidosCumplibles, despertadoresPendientes, hechosParaElParte, migrar, navesEsperandoAlGerente, origenDe, pedidosEsperandoAlGerente } from '@light-delay/motor';
 import type { Despertador } from '../puertos/despertador.js';
 import type { Huella } from '../puertos/huella.js';
 import type { RepositorioMundo } from '../puertos/repositorioMundo.js';
@@ -63,8 +63,13 @@ function textoDeLaNave(nucleo: Nucleo, activoId: string, desdeMs: number | undef
   return `La nave ${n?.matricula ?? activoId} (${activoId}) terminó de descargar en la Luna${horas === null ? '' : ` hace ${horas} horas`} y no tiene carga para traer de vuelta. Podés dejarla esperando una carga o mandarla vacía a la Tierra. Si no estás segura de qué conviene, preguntale a tu jefe o jefa.`;
 }
 
-function textoDelParte(nucleo: Nucleo, empresaId: string, desdeMs: number, hastaMs: number): string {
-  return `Te toca mandarle tu parte a tu jefe o jefa. ${hechosParaElParte(nucleo, empresaId, desdeMs, hastaMs)} Escribí el parte con tus palabras, del largo y con el detalle que te parezca (si no hay nada que contar, podés decirlo corto), y pedí que te despierten cuando quieras mandar el próximo.`;
+function textoDelParte(nucleo: Nucleo, empresaId: string, desdeMs: number, hastaMs: number, nota: string | undefined, ahoraMs: number): string {
+  const cumplibles = pedidosCumplibles(nucleo, empresaId, ahoraMs);
+  const pedidos = cumplibles.length
+    ? ` Pedidos abiertos que hoy se podrían cumplir (si te parece, aceptá uno con "aceptar-pedido"): ${cumplibles.slice(0, 5).map((p) => `${p.id} (${p.carga} de ${p.cliente}, ${p.kg} kg, a ${p.destino}, paga ${p.pago} créditos)`).join('; ')}.`
+    : '';
+  const recordatorio = nota ? ` Pediste que te despertaran para esto. Te anotaste: "${nota}".` : '';
+  return `Te toca mandarle tu parte a tu jefe o jefa.${recordatorio} ${hechosParaElParte(nucleo, empresaId, desdeMs, hastaMs)}${pedidos} Escribí el parte con tus palabras, del largo y con el detalle que te parezca (si no hay nada que contar, podés decirlo corto), y pedí que te despierten cuando quieras mandar el próximo.`;
 }
 
 interface Trabajo {
@@ -119,18 +124,24 @@ export async function despertarGerentes(deps: DepsDeGerente, repo: RepositorioMu
         },
       });
     }
-    for (const { personaId, empresaId, desdeMs, hastaMs } of despertadoresPendientes(nucleo)) {
+    for (const { personaId, empresaId, desdeMs, hastaMs, nota } of despertadoresPendientes(nucleo)) {
       trabajos.push({
         clave: `parte-${personaId}-${hastaMs}`.slice(0, 64),
         personaId,
         duenoId: empresaId,
-        texto: textoDelParte(nucleo, empresaId, desdeMs, hastaMs),
-        catalogo: [],
+        texto: textoDelParte(nucleo, empresaId, desdeMs, hastaMs, nota, ahoraMs),
+        catalogo: pedidosCumplibles(nucleo, empresaId, ahoraMs).length > 0 ? catalogoDelPedido(true) : [],
         motivo: 'despertador',
-        aplicar: (s) => {
+        aplicar: (s, criterios) => {
           const texto = s.mensaje?.texto;
-          if (!texto && s.pideDespertarEnMs === undefined) return null; // no escribió nada: sigue pendiente
-          return (n) => aplicarParteDelMiembro(n, personaId, { ...(texto ? { texto } : {}), ...(s.pideDespertarEnMs !== undefined ? { proximoEnMs: s.pideDespertarEnMs } : {}) }, ahoraMs);
+          const pedidoId = s.accion?.funcion === FUNCION_ACEPTAR_PEDIDO ? String(s.accion.argumentos['pedidoId'] ?? '') : '';
+          if (!texto && s.pideDespertarEnMs === undefined && !pedidoId) return null; // no hizo nada: sigue pendiente
+          return (n) => {
+            const acepto = pedidoId ? aceptarPedidoDespierto(n, pedidoId, personaId, ahoraMs, criterios) : null;
+            const base = acepto?.aplicada ? acepto.nucleo : n;
+            const parte = aplicarParteDelMiembro(base, personaId, { ...(texto ? { texto } : {}), ...(s.pideDespertarEnMs !== undefined ? { proximoEnMs: s.pideDespertarEnMs } : {}), ...(acepto?.aplicada ? { hizoAlgo: true } : {}) }, ahoraMs);
+            return { ...parte, salidas: [...(acepto?.aplicada ? acepto.salidas : []), ...parte.salidas] };
+          };
         },
       });
     }

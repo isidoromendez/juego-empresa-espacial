@@ -54,7 +54,7 @@ export interface ResultadoDeDespertador {
  * El miembro pide que lo despierten en `enMs`. El calendario lo acepta solo si es a futuro, dentro del adelanto máximo, con
  * lugar (tope de pendientes) y separado de los otros despertadores suyos. Si no, no se agenda y el calendario dice por qué.
  */
-export function agendarDespertadorPropio(nucleo: Nucleo, personaId: string, empresaId: string, enMs: number, ahoraMs: number, desdeMs: number = ahoraMs): ResultadoDeDespertador {
+export function agendarDespertadorPropio(nucleo: Nucleo, personaId: string, empresaId: string, enMs: number, ahoraMs: number, desdeMs: number = ahoraMs, nota?: string): ResultadoDeDespertador {
   const rechazo = (motivo: string): ResultadoDeDespertador => ({ nucleo, agendado: false, motivo });
   if (!nucleo.mundo.personas[personaId]) return rechazo('Esa persona no existe.');
   if (!Number.isFinite(enMs) || enMs <= ahoraMs) return rechazo('El despertador tiene que ser a futuro.');
@@ -62,5 +62,5 @@ export function agendarDespertadorPropio(nucleo: Nucleo, personaId: string, empr
   const propios = despertadoresDe(nucleo, personaId);
   if (propios.length >= MAX_DESPERTADORES_PENDIENTES_POR_MIEMBRO) return rechazo('Ya tiene demasiados despertadores pendientes.');
   if (propios.some((e) => Math.abs(e.en - enMs) < MIN_SEPARACION_DE_DESPERTADORES_MS)) return rechazo('Ya tiene un despertador muy cerca de ese momento.');
-  return { nucleo: agendar(nucleo, [{ en: enMs, tipo: PARTE_DEL_MIEMBRO, datos: { empresaId, personaId, desdeMs } }]), agendado: true };
+  return { nucleo: agendar(nucleo, [{ en: enMs, tipo: PARTE_DEL_MIEMBRO, datos: { empresaId, personaId, desdeMs, ...(nota ? { nota: nota.slice(0, 300) } : {}) } }]), agendado: true };
 }

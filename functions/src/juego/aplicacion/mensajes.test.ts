@@ -169,6 +169,21 @@ describe('enviarMensaje con IA', () => {
       expect(paraTomas).toContain('Lucía Pereyra: Anotado.'); // también ve lo que contestaron los compañeros
     });
 
+    it('si promete algo para más tarde y pide que lo despierten, el calendario le agenda el despertador con lo que dijo; si pide uno en el pasado, no', async () => {
+      const repo = await conPartida();
+      const cuando = T0 + 5 * 3_600_000;
+      const d1 = new DespertadorFalso(() => ({ texto: 'Cuando aterrice la nave acepto lo de los equipos.', pideDespertarEnMs: cuando }));
+      await ejecutarComando('u1', pedido({ tipo: 'enviarMensaje', canalId: 'c-p-orbital', texto: 'Tomás, tomá el pedido cuando llegue la nave' }), deps(repo, d1));
+      const agenda = (repo.mundos.get(mundoDe('u1'))!.guardado as { nucleo: { agenda: { en: number; tipo: string; datos?: { nota?: string } }[] } }).nucleo.agenda;
+      const suyo = agenda.find((e) => e.tipo === 'parte-del-miembro' && e.en === cuando);
+      expect(suyo?.datos?.nota).toContain('Cuando aterrice la nave');
+      const repo2 = await conPartida();
+      const d2 = new DespertadorFalso(() => ({ texto: 'Ya.', pideDespertarEnMs: T0 - 1000 }));
+      await ejecutarComando('u1', pedido({ tipo: 'enviarMensaje', canalId: 'c-p-orbital', texto: 'Hola' }), deps(repo2, d2));
+      const agenda2 = (repo2.mundos.get(mundoDe('u1'))!.guardado as { nucleo: { agenda: { en: number; tipo: string }[] } }).nucleo.agenda;
+      expect(agenda2.some((e) => e.en === T0 - 1000)).toBe(false);
+    });
+
     it('si la IA falla al despertarlo, no leyó: lo no leído le sigue esperando', async () => {
       const repo = await conPartida();
       let falla = true;

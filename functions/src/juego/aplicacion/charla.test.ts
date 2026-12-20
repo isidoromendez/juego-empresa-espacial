@@ -41,6 +41,16 @@ describe('lo que se le cuenta a la persona en la charla', () => {
     expect(texto(n(), 'p-piloto')).toBe(texto(n(), 'p-piloto'));
     expect(texto(n(), 'p-piloto')).not.toBe(texto(n(), 'p-selene'));
   });
+  it('le cuenta lo que está por pasar con la hora exacta y que puede ponerse un despertador, para acordarse él', () => {
+    const base = n();
+    const nave = Object.keys(base.mundo.activos)[0]!;
+    const conViaje = { ...base, agenda: [...base.agenda, { id: 'ev-x', orden: 999, en: base.avanzadoHasta + 3_600_000, tipo: 'regreso-de-nave', datos: { activoId: nave } }] } as typeof base;
+    const t = texto(conViaje, 'p-orbital');
+    expect(t).toContain('AGENDA DE LA EMPRESA');
+    expect(t).toContain('una nave vuelve a la Tierra');
+    expect(t).toContain(`pideDespertarEnMs: ${base.avanzadoHasta + 3_600_000}`);
+    expect(t).toContain('Nadie más te lo va a recordar');
+  });
 });
 
 describe('el catálogo de la charla', () => {

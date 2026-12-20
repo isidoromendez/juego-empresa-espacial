@@ -72,6 +72,26 @@ describe.skipIf(!HAY_CLAVE)('prompts contra Gemini real', () => {
     expect(respuesta).toBeDefined();
   });
 
+  it('chat: si Tomás promete algo para cuando llegue la nave, se pone el despertador a la hora de la agenda', async () => {
+    const modelo = new ModeloGrabado();
+    const repo = new RepositorioEnMemoria();
+    await correr(repo, { tipo: 'crearPartida', nombreEmpresa: 'X', rubro: 'y', induccion: false }, undefined);
+    const llegada = T0 + 6 * 3_600_000;
+    const guardado = repo.mundos.get(mundoDe(UID))!.guardado as NucleoGuardado;
+    const nave = Object.keys(guardado.nucleo.mundo.activos)[0]!;
+    (guardado.nucleo as { agenda: unknown }).agenda = [...guardado.nucleo.agenda, { id: 'ev-llegada', orden: 9999, en: llegada, tipo: 'regreso-de-nave', datos: { activoId: nave } }];
+    const personas = new RepositorioDePersonasEnMemoria();
+    await fichaDeTomas(personas, repo);
+    const ahora = T0 + 1000;
+    const despertador = despertadorDelProveedor(personas, modelo, () => ahora);
+    await ejecutarComando(UID, pedido({ tipo: 'enviarMensaje', canalId: `c-${G}`, texto: 'Tomás, cuando la nave vuelva a la Tierra aceptá el pedido de equipos de perforación y avisale al piloto.' }), { reloj: { ahora: () => new Date(ahora) }, repositorio: repo, huella: huellaSha256, despertador, cuota: new CuotaEnMemoria() } as never);
+    console.log(modelo.informe());
+    expect(modelo.llamadas.filter((l) => l.error)).toEqual([]);
+    const suyos = nucleoDe(repo).agenda.filter((e) => e.tipo === 'parte-del-miembro' && (e.datos as { personaId?: string }).personaId === G);
+    console.log('DESPERTADORES DE TOMÁS:', JSON.stringify(suyos));
+    expect(suyos.some((e) => e.en >= llegada - 60_000 && e.en <= llegada + 6 * 3_600_000)).toBe(true);
+  });
+
   it('reflexión semanal: Tomás reflexiona por el proveedor y lo que concluye pasa el dominio', async () => {
     const modelo = new ModeloGrabado();
     const repo = new RepositorioEnMemoria();

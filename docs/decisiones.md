@@ -605,3 +605,11 @@ Pedido por Isidoro (20/12/2026): poder adelantar el tiempo del mundo de prueba p
 - **Todo corre con la hora del mundo:** el comando, el segundo plano (el programador avanza aparte los mundos con desfase, con su hora), las reglas de Firestore (un mensaje es visible cuando le llegó la señal en la hora del mundo de quien lee) y la PWA (cuentas regresivas, mensajes y fecha, con un único `ahoraDelMundo()`).
 - **Cómo se usa:** abrir la app con `?reloj=1#diagnostico` y tocar +1 hora, +6 horas, +1 día o +3 días. No se puede volver atrás: para empezar de cero se crea otro mundo (o se borra el desfase en la consola).
 - **Cuidado:** adelantar el reloj hace que despierten los miembros y se gaste IA, igual que si hubiera pasado el tiempo.
+
+## Los miembros se acuerdan solos (20/12/2026)
+
+Idea de Isidoro, a partir de una prueba: los pedidos y las naves son inertes, no se re-ofrecen a nadie. Si Tomás promete "cuando llegue la nave acepto el pedido", tiene que ponerse él un despertador. Hecho así (propuesta de implementación mía):
+
+- En el chat, Tomás ve una AGENDA de su empresa con la hora exacta de lo que está por pasar y puede pedir que lo despierten (`pideDespertarEnMs`). El calendario decide si lo acepta (a futuro, con tope y separación) y el despertador guarda lo que dijo, para acordarse de qué prometió.
+- Al despertarse por su despertador, ve esa nota y los pedidos abiertos que hoy se podrían cumplir, y puede aceptar uno con los límites de siempre. Si no se despierta o decide otra cosa, nadie lo corre.
+- Por ahora solo funciona para el gerente de operaciones (el único miembro cuyo despertador atiende el motor).
