@@ -578,3 +578,7 @@ Decidido por Isidoro (19/12/2026): que les toque por mención está bien, pero a
 - Cada mensaje se cuenta con su hora (hora de Buenos Aires), y se le dice cuándo escribió el jefe el mensaje y cuándo le llegó a él. El horario también está en la charla privada.
 - (Propuesta mía) Tope de 30 mensajes sin leer por despertar (`MAX_MENSAJES_SIN_LEER_POR_DESPERTAR`, en los topes): si hay más, ve los últimos 30.
 - Decidido por Isidoro (19/12/2026): si se lo despierta y la IA falla (o no hay cupo), no leyó: lo no leído le sigue esperando para la próxima vez. Si se despierta y elige no escribir, sí leyó.
+
+## Arreglo: las instrucciones de la charla se pasaban del límite del contrato
+
+Al sumar las suscripciones, `INSTRUCCIONES_DE_CHARLA` pasó de 2000 caracteres y el proveedor rechazaba el despertar: la persona no contestaba (el juego lo toma como silencio). Lo agarró la prueba contra Gemini real. Se acortó el texto y hay un test que comprueba que entra en el contrato. El límite no se tocó.
