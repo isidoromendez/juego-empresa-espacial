@@ -875,4 +875,5 @@ Estado: nada implementado. Pendiente de afinar con Isidoro.
 - Si el interés propio sigue activo después de que le llega el evento: propuesta, queda activo hasta que el miembro lo baja o vence (la dinámica es suya).
 - Umbral de partida: 0,8, sujeto a calibración.
 - Qué parte del registro de eventos se guarda y por cuánto tiempo (costo y tamaño del mundo).
-- Si un interés de área puede pedirlo también el dueño por chat ("que Marina escuche todo lo de sueldos"), con el mismo mecanismo.
+
+**Decidido por Isidoro (20/12):** el dueño no le habla al entorno ni configura intereses desde afuera. Los intereses los define siempre el propio miembro: los de área vienen con el rol, y los demás se los anota él, incluso después de que el dueño le pida algo por chat (igual que hoy guarda criterios y costumbres). La decisión de anotarse o no es suya.
