@@ -814,3 +814,35 @@ El contrato con la PWA no cambia. `proyecciones.ts` pasa a la capa de aplicació
 
 - **Secretos y permisos.** No puedo ver los secretos de GitHub ni los roles de la cuenta de servicio. El circuito contra Gemini real necesita `GEMINI_API_KEY` en GitHub, y publicar funciones nuevas podría necesitar roles que la cuenta no tenga. Lo sabría en el primer PR de código, cuando corra el CI. Si falta algo, es lo único que me frena y te aviso.
 - **Autorización de merge de código:** **dada por Isidoro (19/12/2026)**, ver 17.1.
+
+## 23. Bandeja de eventos y suscripciones (propuesta, 20/12/2026; en borrador, sin pushear)
+
+**Problema (Isidoro, 20/12).** Hoy hay tres mecanismos parecidos y hechos a mano: la mención en el canal, las suscripciones por tema (`pedidos`, `naves`, `gente`…) y el despertador propio, que además tuvo que ganar una excepción para que Tomás se entere de las llegadas de naves. Cada evento nuevo que a alguien le importa pide un cable nuevo. Los eventos que cada miembro necesita escuchar no se pueden prever. Es lo contrario de buscar un patrón único. Regla de trabajo de Isidoro: evitar excepciones; si hay que hacer una, se consulta.
+
+### 23.1 Idea (propuesta)
+
+- **Una bandeja general.** Todo lo que pasa en el mundo (llegada de nave, pedido nuevo, vencimiento, mensaje en el canal, candidato, etc.) cae como evento en un solo lugar, con tipo y contexto. Implementada dentro del juego (documentos del mundo), no infraestructura aparte.
+- **Una bandeja por miembro, con marcador de hasta dónde leyó** (igual que el canal de la empresa). Un miembro sin suscripciones no gasta nada.
+- **La suscripción es dato del miembro, no código**, como su memoria: "avisame de las llegadas de naves", "avisame una sola vez cuando X". Puede ser permanente, de una sola vez o con vencimiento. Un miembro o evento nuevo no requiere tocar código.
+- **El despertador propio y las suscripciones pasan a ser lo mismo**: "despertame a esta hora" y "despertame cuando pase esto" son dos formas de suscripción.
+
+### 23.2 Enrutamiento en capas (propuesta)
+
+1. Reglas baratas: tipo de evento contra las suscripciones de cada miembro. Resuelve casi todo, sin IA.
+2. Si un evento no matchea con nadie y parece importante, un clasificador de IA rápido y barato lo mira y **propone** a quién le podría interesar.
+3. Lo propuesto le llega al miembro, que decide si se suscribe (la IA propone, el miembro y el motor disponen). Si se suscribe, queda guardado y no se vuelve a preguntar.
+
+Riesgo a evitar: que el clasificador decida a quién le toca cada cosa sería una regla fija escondida en un modelo. Por eso solo propone.
+
+### 23.3 Sobre el clasificador (por verificar)
+
+Gemini Decision 2 (Decisions API, modelo especializado en clasificar y puntuar, lanzado el 15/12/2026, en Preview). Cifras que vi en una fuente secundaria, sin confirmar en la documentación oficial: latencia de unos 120 a 170 ms y 0,10 USD por millón de tokens de entrada. Dudas: Preview no es base estable para algo central; hoy el proveedor llama a Gemini por Genkit y hay que ver si esta API entra por el mismo puerto. Mientras tanto el clasificador va detrás de un puerto propio, con un modelo común como reemplazo.
+
+### 23.4 Preguntas abiertas
+
+- ¿La bandeja general guarda todos los eventos o solo los que alguien escucha? (costo y tamaño del mundo)
+- ¿Cómo se expresa una suscripción: por tipo de evento, por entidad (esta nave), o por texto libre que el miembro escribe?
+- ¿Qué pasa con las suscripciones por tema que ya existen (`suscripciones` de la costumbre)? Migrarlas al mismo modelo.
+- Topes de seguridad (por miembro y por día) para que una suscripción no despierte sin límite.
+
+Estado: nada implementado. Pendiente de afinar con Isidoro.
