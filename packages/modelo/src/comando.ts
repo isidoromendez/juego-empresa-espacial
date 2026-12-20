@@ -27,6 +27,8 @@ export const Comando = z.discriminatedUnion('tipo', [
   z.object({ tipo: z.literal('descartarCandidato'), candidatoId: z.string().min(1).max(100) }),
   /** Diagnóstico: manda un push completo de prueba a los dispositivos de la persona; el código lo identifica. */
   z.object({ tipo: z.literal('probarPush'), codigo: z.string().regex(/^[A-Z0-9]{3,8}$/) }),
+  /** Solo cuentas de prueba: adelanta el reloj del mundo (para probar viajes y esperas sin esperar). El servidor lo niega al resto. */
+  z.object({ tipo: z.literal('adelantarReloj'), minutos: z.number().int().min(1).max(60 * 24 * 10) }),
   /** Despide a alguien del equipo (se le paga un mes de indemnización). */
   z.object({ tipo: z.literal('despedir'), personaId: z.string().min(1).max(100) }),
   /** Crea el mundo del jugador con su empresa. El rubro es libre (la logística es solo un ejemplo). */
@@ -56,6 +58,7 @@ export const RespuestaComando = z.discriminatedUnion('tipo', [
   z.object({ tipo: z.literal('pedido-aceptado'), pedidoId: z.string().min(1), llegadaMs: z.number() }),
   z.object({ tipo: z.literal('contratado'), personaId: z.string().min(1), sueldo: z.number().min(0) }),
   z.object({ tipo: z.literal('candidato-descartado'), personaId: z.string().min(1) }),
+  z.object({ tipo: z.literal('reloj-adelantado'), desfaseMs: z.number().int().min(0) }),
   z.object({ tipo: z.literal('push-probado'), dispositivos: z.number().int().min(0), enviados: z.number().int().min(0) }),
   z.object({ tipo: z.literal('despedido'), personaId: z.string().min(1), indemnizacion: z.number().min(0) }),
   z.object({ tipo: z.literal('informe'), candidatoId: z.string().min(1), texto: z.string().min(1) }),

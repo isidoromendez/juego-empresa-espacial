@@ -1,6 +1,7 @@
 import { EMPRESA_DEL_JUGADOR, mundoDe } from '@light-delay/modelo';
 import { collection, doc, getDocs, onSnapshot, orderBy, query, Timestamp, where } from 'firebase/firestore';
 import { useEffect, useRef, useState } from 'react';
+import { ahoraDelMundo } from './relojDelMundo.js';
 import { ejecutar } from './api.js';
 import { type MensajeVista, esperandoRespuesta, estadoDeMensaje, respuestaMinimaMs, segundosParaAck, textoDuracion, unirMensajes } from './canal.js';
 import { db } from './firebase.js';
@@ -74,7 +75,7 @@ const hora = (ms: number) => new Date(ms).toLocaleTimeString('es-AR', { hour12: 
 
 function Conversacion({ uid, canal, volver }: { uid: string; canal: Canal; volver: () => void }) {
   const [mensajes, setMensajes] = useState<MensajeVista[]>([]);
-  const [ahora, setAhora] = useState(Date.now());
+  const [ahora, setAhora] = useState(ahoraDelMundo());
   const [texto, setTexto] = useState('');
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -85,7 +86,7 @@ function Conversacion({ uid, canal, volver }: { uid: string; canal: Canal; volve
     let vivo = true;
     // Los mensajes que todavía no "llegaron" no se pueden leer: se pregunta cada tanto por los nuevos.
     async function buscar() {
-      const hasta = Date.now() - MARGEN_MS;
+      const hasta = ahoraDelMundo() - MARGEN_MS;
       try {
         const q = await getDocs(
           query(
@@ -115,7 +116,7 @@ function Conversacion({ uid, canal, volver }: { uid: string; canal: Canal; volve
     }
     void buscar();
     const buscador = setInterval(() => void buscar(), CADA_MS);
-    const reloj = setInterval(() => setAhora(Date.now()), 500);
+    const reloj = setInterval(() => setAhora(ahoraDelMundo()), 500);
     return () => {
       vivo = false;
       clearInterval(buscador);
@@ -206,13 +207,13 @@ function CanalDeNave({ canal, volver }: { canal: Canal; volver: () => void }) {
 /** Telemetría "en vivo": se calcula en el celular a partir de la trayectoria y la hora; no se guarda nada por segundo. */
 function CanalDeTelemetria({ uid, canal, activoId, volver }: { uid: string; canal: Canal; activoId: string; volver: () => void }) {
   const [nave, setNave] = useState<{ matricula: string; lugar: Lugar; trayectoria: TrayectoriaDeNave | null } | null>(null);
-  const [ahora, setAhora] = useState(Date.now());
+  const [ahora, setAhora] = useState(ahoraDelMundo());
 
   useEffect(() => {
     const baja = onSnapshot(doc(db, `mundos/${mundoDe(uid)}/empresas/${EMPRESA_DEL_JUGADOR}/activos/${activoId}`), (d) =>
       setNave(d.exists() ? { matricula: String(d.get('matricula')), lugar: d.get('lugar') as Lugar, trayectoria: (d.get('trayectoria') as TrayectoriaDeNave | null) ?? null } : null),
     );
-    const reloj = setInterval(() => setAhora(Date.now()), 1000);
+    const reloj = setInterval(() => setAhora(ahoraDelMundo()), 1000);
     return () => {
       baja();
       clearInterval(reloj);

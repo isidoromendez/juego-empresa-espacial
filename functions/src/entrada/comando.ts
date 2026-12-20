@@ -12,7 +12,9 @@ import { RepositorioFirestore } from '../juego/adaptadores/firestore/repositorio
 import { comoSeMostroEnLaEntrevista, costumbresDe } from '@light-delay/personas';
 import { despertadorDelProveedor, proveedorDePersonas } from './despertadorDelProveedor.js';
 import { huellaSha256 } from '../juego/adaptadores/huella/sha256.js';
-import { relojDelSistema } from '../juego/adaptadores/reloj/relojDelSistema.js';
+import { RelojConDesfase, esCuentaDePrueba, guardarDesfase, leerDesfase } from './relojDePrueba.js';
+import { correrPasada } from './pasada.js';
+import { mundoDe } from '@light-delay/modelo';
 
 const GEMINI_API_KEY = defineSecret('GEMINI_API_KEY');
 
@@ -24,10 +26,24 @@ export const comando = onCall(
     const db = baseDeDatos();
     const personas = new RepositorioDePersonasFirestore(db);
     const modelo = new ModeloGemini(() => GEMINI_API_KEY.value());
+    const uid = peticion.auth?.uid;
+    // Las cuentas de prueba pueden tener el reloj de su mundo adelantado; el resto usa la hora real.
+    const reloj = new RelojConDesfase(uid ? await leerDesfase(db, uid) : 0);
+    const ahora = () => reloj.ahora().getTime();
     try {
-      return await ejecutarComando(peticion.auth?.uid, peticion.data, {
-        reloj: relojDelSistema,
-        repositorio: new RepositorioConProveedor(new RepositorioFirestore(db), personas, () => relojDelSistema.ahora().getTime(), proveedorDePersonas(personas, modelo, () => relojDelSistema.ahora().getTime())),
+      return await ejecutarComando(uid, peticion.data, {
+        reloj,
+        pruebas: {
+          adelantarReloj: async (quien, ms) => {
+            if (!esCuentaDePrueba(quien)) throw new ErrorDeComando('no-permitido', 'Esta cuenta no puede adelantar el reloj.');
+            reloj.sumar(ms);
+            await guardarDesfase(db, quien, reloj.desfase);
+            // El segundo plano de este mundo corre ya con la hora nueva, así se ven los efectos sin esperar la pasada de cada 10 minutos.
+            await correrPasada(db, modelo, reloj, mundoDe(quien)).catch(() => undefined);
+            return reloj.desfase;
+          },
+        },
+        repositorio: new RepositorioConProveedor(new RepositorioFirestore(db), personas, ahora, proveedorDePersonas(personas, modelo, ahora)),
         huella: huellaSha256,
         cuota: new CuotaFirestore(db),
         avisos: { registro: new RegistroFirestore(db), notificador: new NotificadorFcm() },
@@ -37,11 +53,11 @@ export const comando = onCall(
         },
         costumbresDe: (mundoId, personaId, ahoraMs) => personas.leer(mundoId, personaId).then((f) => (f ? costumbresDe(f.memoria, ahoraMs) : {})),
         modelo,
-        despertador: despertadorDelProveedor(personas, modelo, () => relojDelSistema.ahora().getTime()),
+        despertador: despertadorDelProveedor(personas, modelo, ahora),
       });
     } catch (e) {
       if (e instanceof ErrorDeComando) {
-        const codigo = { 'no-autenticado': 'unauthenticated', 'pedido-invalido': 'invalid-argument', 'sin-partida': 'failed-precondition' } as const;
+        const codigo = { 'no-autenticado': 'unauthenticated', 'pedido-invalido': 'invalid-argument', 'sin-partida': 'failed-precondition', 'no-permitido': 'permission-denied' } as const;
         throw new HttpsError(codigo[e.codigo], e.message);
       }
       throw e;

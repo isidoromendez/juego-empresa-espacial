@@ -38,6 +38,27 @@ describe('ejecutarComando', () => {
   });
 });
 
+describe('adelantarReloj (solo cuentas de prueba)', () => {
+  const adelantar = { tipo: 'adelantarReloj', minutos: 90 };
+
+  it('sin la dependencia de pruebas se niega', async () => {
+    expect(await codigoDeError(ejecutarComando('u1', pedido(adelantar), deps()))).toBe('no-permitido');
+  });
+
+  it('con la dependencia suma el desfase y lo devuelve', async () => {
+    const pedidos: number[] = [];
+    const r = await ejecutarComando('u1', pedido(adelantar), { ...deps(), pruebas: { adelantarReloj: async (_uid, ms) => (pedidos.push(ms), ms) } });
+    expect(r).toEqual({ tipo: 'reloj-adelantado', desfaseMs: 90 * 60_000 });
+    expect(pedidos).toEqual([90 * 60_000]);
+  });
+
+  it('rechaza minutos fuera de rango', async () => {
+    for (const minutos of [0, -5, 1.5, 60 * 24 * 11]) {
+      expect(await codigoDeError(ejecutarComando('u1', pedido({ tipo: 'adelantarReloj', minutos }), { ...deps(), pruebas: { adelantarReloj: async () => 0 } }))).toBe('pedido-invalido');
+    }
+  });
+});
+
 describe('crearPartida', () => {
   it('crea el mundo completo, solo legible por su dueño, con proyecciones válidas', async () => {
     const repo = new RepositorioEnMemoria();

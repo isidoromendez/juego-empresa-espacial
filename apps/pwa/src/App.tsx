@@ -12,6 +12,7 @@ import { Partida } from './Partida.js';
 import { Hoy } from './Hoy.js';
 import { PESTANAS, pestanaDeLaDireccion, type PestanaId } from './pestanas.js';
 import { usePonerAlDia } from './ponerAlDia.js';
+import { useRelojDelMundo } from './relojDelMundo.js';
 import { salir, useSesion } from './sesion.js';
 import { useNombreDeEmpresa } from './useNombreDeEmpresa.js';
 
@@ -47,6 +48,7 @@ function Consola({ uid }: { uid: string }) {
     setAjustes(null);
     setActivaPestana(p);
   };
+  useRelojDelMundo(uid);
   usePonerAlDia();
   const enLinea = useEnLinea();
   const nombreDeEmpresa = useNombreDeEmpresa(uid);

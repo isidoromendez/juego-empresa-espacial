@@ -1,0 +1,46 @@
+import { criteriosDe } from '@light-delay/personas';
+import type { Firestore } from 'firebase-admin/firestore';
+import type { ModeloIA } from '../juego/puertos/modeloIA.js';
+import { BandejaDeCasosFirestore } from '../juego/adaptadores/firestore/bandejaDeCasosFirestore.js';
+import { CuotaFirestore } from '../juego/adaptadores/firestore/cuotaFirestore.js';
+import { RepositorioFirestore } from '../juego/adaptadores/firestore/repositorioFirestore.js';
+import { huellaSha256 } from '../juego/adaptadores/huella/sha256.js';
+import { type ResumenDePasada, pasadaDelMotor } from '../juego/aplicacion/motorProgramado.js';
+import type { Reloj } from '../juego/puertos/reloj.js';
+import { RepositorioDePersonasFirestore } from '../personas/adaptadores/firestore/repositorioFirestore.js';
+import { despertadorDelProveedor, proveedorDePersonas, reflexionadorDelProveedor } from './despertadorDelProveedor.js';
+import { RepositorioConProveedor } from './repositorioConProveedor.js';
+
+/**
+ * Una pasada del segundo plano con el reloj dado. Con `soloMundo` solo avanza ese mundo (lo usan las cuentas de prueba
+ * con el reloj adelantado, que tienen otra hora que el resto).
+ */
+export async function correrPasada(db: Firestore, modelo: ModeloIA, reloj: Reloj, soloMundo?: string): Promise<ResumenDePasada> {
+  const ahora = () => reloj.ahora().getTime();
+  const personas = new RepositorioDePersonasFirestore(db);
+  const cuota = new CuotaFirestore(db);
+  const base = new RepositorioConProveedor(new RepositorioFirestore(db), personas, ahora, proveedorDePersonas(personas, modelo, ahora));
+  const repo = soloMundo === undefined ? base : soloEse(base, soloMundo);
+  return pasadaDelMotor(
+    repo,
+    huellaSha256,
+    ahora(),
+    undefined,
+    undefined,
+    { reloj, cuota, bandeja: new BandejaDeCasosFirestore(db, huellaSha256), reflexionador: reflexionadorDelProveedor(personas, modelo, ahora) },
+    { reloj, cuota, despertador: despertadorDelProveedor(personas, modelo, ahora), criteriosDe: (mundoId, personaId, ahoraMs) => personas.leer(mundoId, personaId).then((f) => (f ? criteriosDe(f.memoria, ahoraMs) : {})) },
+  );
+}
+
+/** El mismo repositorio, pero la búsqueda de mundos pendientes solo devuelve el indicado. */
+function soloEse(repo: RepositorioConProveedor, mundoId: string): RepositorioConProveedor {
+  return new Proxy(repo, {
+    get(objetivo, propiedad) {
+      if (propiedad === 'mundosConEventosVencidos') {
+        return async (ahoraMs: number) => (await objetivo.mundosConEventosVencidos(ahoraMs)).filter((m) => m.mundoId === mundoId);
+      }
+      const v: unknown = Reflect.get(objetivo, propiedad, objetivo);
+      return typeof v === 'function' ? (v as (...a: unknown[]) => unknown).bind(objetivo) : v;
+    },
+  });
+}

@@ -1,6 +1,7 @@
 import { EMPRESA_DEL_JUGADOR, mundoDe, textoFechaJuego } from '@light-delay/modelo';
 import { collection, doc, limit, onSnapshot, orderBy, query } from 'firebase/firestore';
 import { useEffect, useState } from 'react';
+import { ahoraDelMundo } from './relojDelMundo.js';
 import { RecordatorioDeAvisos } from './Avisos.js';
 import { db } from './firebase.js';
 import { mesesDeCajaVista, textoCreditos, textoMeses } from './mapa.js';
@@ -41,7 +42,7 @@ function PrimerosPasos({ uid, irA }: { uid: string; irA: (p: PestanaId) => void 
         collection(db, `${base}/trabajos`),
         (q) =>
           cambiar({
-            pedidosAbiertos: q.docs.filter((d) => d.get('estado') === 'abierto' && Number(d.get('venceMs')) > Date.now()).length,
+            pedidosAbiertos: q.docs.filter((d) => d.get('estado') === 'abierto' && Number(d.get('venceMs')) > ahoraDelMundo()).length,
             yaSalioUnEnvio: q.docs.some((d) => d.get('estado') === 'en-curso' || d.get('estado') === 'entregado'),
           }),
         () => undefined,
@@ -109,7 +110,7 @@ function NovedadesDelEquipo({ uid, ahora }: { uid: string; ahora: number }) {
 /** Hoy (PR 7.1): el parte de la jornada y las decisiones por urgencia; lo demás está a un toque. */
 export function Hoy({ uid, irA, abrirAjustes }: { uid: string; irA: (p: PestanaId) => void; abrirAjustes: () => void }) {
   const [parte, setParte] = useState<Parte>({ caja: null, gastoMensual: 0, enViaje: 0, pedidosAbiertos: 0 });
-  const [ahora, setAhora] = useState(Date.now());
+  const [ahora, setAhora] = useState(ahoraDelMundo());
 
   useEffect(() => {
     const base = `mundos/${mundoDe(uid)}/empresas/${EMPRESA_DEL_JUGADOR}`;
@@ -119,11 +120,11 @@ export function Hoy({ uid, irA, abrirAjustes }: { uid: string; irA: (p: PestanaI
       onSnapshot(collection(db, `${base}/activos`), (q) => cambiar({ enViaje: q.docs.filter((d) => d.get('estado') === 'en-viaje').length }), () => undefined),
       onSnapshot(
         collection(db, `${base}/trabajos`),
-        (q) => cambiar({ pedidosAbiertos: q.docs.filter((d) => d.get('estado') === 'abierto' && Number(d.get('venceMs')) > Date.now()).length }),
+        (q) => cambiar({ pedidosAbiertos: q.docs.filter((d) => d.get('estado') === 'abierto' && Number(d.get('venceMs')) > ahoraDelMundo()).length }),
         () => undefined,
       ),
     ];
-    const reloj = setInterval(() => setAhora(Date.now()), 30_000);
+    const reloj = setInterval(() => setAhora(ahoraDelMundo()), 30_000);
     return () => {
       bajas.forEach((b) => b());
       clearInterval(reloj);

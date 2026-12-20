@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { ahoraDelMundo } from './relojDelMundo.js';
 import { ejecutar } from './api.js';
 import { tocaAbrir } from './apertura.js';
 
@@ -11,8 +12,8 @@ export function usePonerAlDia(): void {
   useEffect(() => {
     let ultima: number | null = null;
     const abrir = () => {
-      if (!tocaAbrir(ultima, Date.now())) return;
-      ultima = Date.now();
+      if (!tocaAbrir(ultima, ahoraDelMundo())) return;
+      ultima = ahoraDelMundo();
       void ejecutar({ tipo: 'abrirSesion' }).catch(() => undefined);
     };
     abrir();
