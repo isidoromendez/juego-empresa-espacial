@@ -1,6 +1,6 @@
 import { PedidoComando, type PlantillaDeRubro, type RespuestaComando, mundoDe } from '@light-delay/modelo';
-import { AvisoInvalido, DecisionInvalida, normalizarEcosistema, type Ecosistema, decidir, EMPRESA_DEL_JUGADOR, PedidoInvalido, PersonalInvalido, aceptarPedido, contratar, descartarCandidato, despedir, type HechosDelInforme, type Json, RRHH_DEL_JUGADOR, guardarInforme, hechosDelInforme, informeBase, publicarAviso, aplicarPropuestas, crearPartida, migrar, personaDeCanal, planificarMensaje, aQuienLeToca, empresaDeCanal } from '@light-delay/motor';
-import { MAX_RESPONDEDORES_POR_MENSAJE_DE_CANAL } from '@light-delay/contrato';
+import { AvisoInvalido, DecisionInvalida, normalizarEcosistema, type Ecosistema, decidir, EMPRESA_DEL_JUGADOR, PedidoInvalido, PersonalInvalido, aceptarPedido, contratar, descartarCandidato, despedir, type HechosDelInforme, type Json, RRHH_DEL_JUGADOR, guardarInforme, hechosDelInforme, informeBase, publicarAviso, aplicarPropuestas, crearPartida, migrar, personaDeCanal, planificarMensaje, aQuienLeToca, empresaDeCanal, noLeidosDelCanal, marcarLeidoCanal, demoraSenialSegundos, UBICACION_DEL_JUGADOR, type MensajeDelEquipo } from '@light-delay/motor';
+import { MAX_MENSAJES_SIN_LEER_POR_DESPERTAR, MAX_RESPONDEDORES_POR_MENSAJE_DE_CANAL } from '@light-delay/contrato';
 import type { AvisoPush, Notificador, RegistroDeAvisos } from '../puertos/avisos.js';
 import type { Huella } from '../puertos/huella.js';
 import type { Despertador } from '../puertos/despertador.js';
@@ -152,20 +152,34 @@ async function respuestaDeCharla(deps: Dependencias, uid: string, personaId: str
     const previo = await deps.repositorio.transaccion(mundoDe(uid), async (tx) => ({
       comando: await tx.leerComando(idempotencia),
       nucleo: await tx.leerNucleo(),
-      recientes: await tx.leerMensajesRecientes(`empresas/${EMPRESA_DEL_JUGADOR}/canales/${canalId}/mensajes`, 8),
+      recientes: await tx.leerMensajesRecientes(`empresas/${EMPRESA_DEL_JUGADOR}/canales/${canalId}/mensajes`, opciones.enCanalDeEmpresa ? 3 * MAX_MENSAJES_SIN_LEER_POR_DESPERTAR : 8),
     }));
     if (previo.comando || !previo.nucleo) return null; // ya procesado (no se gasta IA) o sin mundo
     const nucleo = migrar(previo.nucleo.guardado);
     const persona = nucleo.mundo.personas[personaId];
     if (!persona) return null;
+    const ahoraMs = deps.reloj.ahora().getTime();
+    const recibidoMs = ahoraMs + Math.round(demoraSenialSegundos(UBICACION_DEL_JUGADOR, persona.ubicacion, ahoraMs) * 1000);
+    const delEquipo: MensajeDelEquipo[] = opciones.enCanalDeEmpresa
+      ? previo.recientes.flatMap((m) => {
+          if (m.txMs === undefined) return [];
+          if (m.de === 'jugador') return [{ deId: 'jugador', deNombre: 'Jefe', texto: m.texto, txMs: m.txMs }];
+          return m.deId && m.deNombre ? [{ deId: m.deId, deNombre: m.deNombre, texto: m.texto, txMs: m.txMs }] : [];
+        })
+      : [];
+    const contexto = {
+      escritoMs: ahoraMs,
+      recibidoMs,
+      ...(opciones.enCanalDeEmpresa ? { canalDeEmpresa: { noLeidos: noLeidosDelCanal(nucleo, personaId, delEquipo, recibidoMs, MAX_MENSAJES_SIN_LEER_POR_DESPERTAR) } } : {}),
+    };
     const entrada = {
       identidad: { clienteId: 'light-delay', mundoId: mundoDe(uid) },
       personaId,
       duenoId: duenoDeCharla,
       idempotencia: `charla-${opciones.claveDelProveedor ?? idempotencia}`.slice(0, 64),
-      ahoraMs: deps.reloj.ahora().getTime(),
+      ahoraMs,
       motivo: { tipo: 'mensaje-del-dueno' as const, origen: 'dueno' as const },
-      novedades: novedadesDeCharla(nucleo, personaId, texto, previo.recientes, opciones.enCanalDeEmpresa ?? false),
+      novedades: novedadesDeCharla(nucleo, personaId, texto, previo.recientes, contexto),
       rol: persona.puesto,
       catalogo: catalogoDeCharla(persona.puesto),
       memoriaPermitida: { criterio: [...MEMORIA_PERMITIDA.criterio], costumbre: [...MEMORIA_PERMITIDA.costumbre] },
@@ -220,6 +234,8 @@ async function enviarAlCanalDeEmpresa(deps: Dependencias, uid: string, empresaId
           planes.set(m.id, p.plan);
         }
         // Mi mensaje llega a cada uno a su hora; la confirmación completa es cuando volvió la del último.
+        // Los que se despertaron leyeron todo lo que les había llegado hasta que les llegó este mensaje.
+        if (deps.despertador) nucleo = marcarLeidoCanal(nucleo, new Map(tocan.map((id) => [id, planes.get(id)?.rxMs] as const).filter((x): x is [string, number] => x[1] !== undefined)));
         const demoraMs = Math.max(...[...planes.values()].map((p) => p.demoraMs));
         const rxMs = Math.max(...[...planes.values()].map((p) => p.rxMs));
         const ackMs = Math.max(...[...planes.values()].map((p) => p.ackMs));
@@ -234,7 +250,7 @@ async function enviarAlCanalDeEmpresa(deps: Dependencias, uid: string, empresaId
           const validadas = c.gasto ? aplicarPropuestas(nucleo, m.id, [{ tipo: 'gastar', monto: c.gasto.monto, concepto: c.gasto.concepto }]) : null;
           if (validadas) nucleo = validadas.nucleo;
           anexos.push({ datos: { tipo: 'uso-ia', enMs: ms, personaId: m.id, aplicadas: aJson(validadas?.aplicadas ?? []), rechazadas: aJson(validadas?.rechazadas ?? []) } });
-          anexos.push({ ruta: `${ruta}/${idempotencia}-r-${m.id}`, datos: { de: 'persona', deNombre: m.nombre, texto: c.texto, txMs: plan.respuesta.envioMs, rxMs: plan.respuesta.llegadaMs, ackMs: plan.respuesta.llegadaMs, demoraMs: plan.demoraMs, visibleDesde: plan.respuesta.llegadaMs }, marcasDeTiempo: marcas });
+          anexos.push({ ruta: `${ruta}/${idempotencia}-r-${m.id}`, datos: { de: 'persona', deId: m.id, deNombre: m.nombre, texto: c.texto, txMs: plan.respuesta.envioMs, rxMs: plan.respuesta.llegadaMs, ackMs: plan.respuesta.llegadaMs, demoraMs: plan.demoraMs, visibleDesde: plan.respuesta.llegadaMs }, marcasDeTiempo: marcas });
           salida.push(itemParaAvisar('mensaje-de-persona', { canalId, nombre: m.nombre, texto: recortar(c.texto) }, ms, ms, plan.respuesta.llegadaMs));
         }
         const respuesta: RespuestaComando = { tipo: 'mensaje-enviado', mensajeId: idempotencia, demoraMs, txMs: ms, rxMs, ackMs };

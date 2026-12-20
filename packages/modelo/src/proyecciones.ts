@@ -113,6 +113,8 @@ export const MensajeDeCanal = z.strictObject({
   de: z.enum(['jugador', 'persona']),
   /** En el canal de la empresa: quién escribió (cuando es una persona). */
   deNombre: z.string().min(1).max(80).optional(),
+  /** En el canal de la empresa: el id de quien escribió. */
+  deId: z.string().min(1).max(80).optional(),
   texto: z.string().min(1).max(1000),
   /** Cuándo salió, en ms reales. */
   txMs: z.number(),

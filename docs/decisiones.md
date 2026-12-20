@@ -566,3 +566,13 @@ Decidido por Isidoro (19/12/2026): hacer las etapas 5 y 6; la 8 (si el proveedor
 - Cuánto tarda cada persona en contestar es un hábito suyo (`tiempoDeRespuestaS`, entre 5 s y 1 h) que la persona misma guarda como costumbre; si no lo tiene, se usa el tiempo de base. No hay una tabla fija por puesto.
 - Canal de la empresa (`ce-<empresaId>`): un solo chat con todo el equipo. El mensaje llega a cada miembro cuando le llega la señal según dónde está. Solo se despierta a quienes les toca (el mensaje los nombra por nombre o por puesto), con tope de 3 por mensaje (`MAX_RESPONDEDORES_POR_MENSAJE_DE_CANAL`); cada uno decide si contesta o calla. Las respuestas no despiertan a nadie más: no hay cadenas entre miembros. (Propuesta mía: criterio de "les toca" por mención, y el tope de 3; si Isidoro prefiere que decida cada miembro leyendo todo, se cambia sin tocar el resto.)
 - Falta, y queda como propuesta: suscripciones por puesto a avisos del entorno (sección 11 del documento).
+
+## Canal de la empresa: lo que cada miembro todavía no leyó
+
+Decidido por Isidoro (19/12/2026): que les toque por mención está bien, pero al despertarse tienen que mirar lo que hay sin leer en el chat para mantener el contexto; y cada mensaje lleva su horario.
+
+- Cada miembro guarda hasta cuándo leyó el canal (`leidoCanalMs`, en su persona del núcleo). Mientras nadie lo nombra, no lee ni gasta IA.
+- Al despertarse ve los mensajes que ya le llegaron (la luz tarda según dónde está quien escribió y dónde está él), después de lo último que leyó, incluidas las respuestas de sus compañeros, sin los propios. Después queda al día.
+- Cada mensaje se cuenta con su hora (hora de Buenos Aires), y se le dice cuándo escribió el jefe el mensaje y cuándo le llegó a él. El horario también está en la charla privada.
+- (Propuesta mía) Tope de 30 mensajes sin leer por despertar (`MAX_MENSAJES_SIN_LEER_POR_DESPERTAR`, en los topes): si hay más, ve los últimos 30.
+- (Propuesta mía) Si se lo despierta y la IA falla, igual se lo da por leído hasta ese mensaje.

@@ -81,3 +81,43 @@ export function aQuienLeToca(nucleo: Nucleo, empresaId: string, texto: string, t
     .sort()
     .slice(0, tope);
 }
+
+/** Un mensaje guardado en el canal de la empresa, con quién lo escribió y cuándo salió. */
+export interface MensajeDelEquipo {
+  /** `'jugador'` o el id de la persona que lo escribió. */
+  readonly deId: string;
+  readonly deNombre: string;
+  readonly texto: string;
+  readonly txMs: number;
+}
+
+/**
+ * Lo que una persona del canal de la empresa todavía no leyó: los mensajes que ya le llegaron (la luz tarda según dónde está
+ * quien lo escribió y dónde está ella) después de la última vez que leyó y hasta `hastaMs`. Si hay más que `tope`, los últimos.
+ * Pura. Sus propios mensajes no se cuentan.
+ */
+export function noLeidosDelCanal(nucleo: Nucleo, personaId: string, mensajes: readonly MensajeDelEquipo[], hastaMs: number, tope: number): readonly MensajeDelEquipo[] {
+  const yo = nucleo.mundo.personas[personaId];
+  if (!yo) return [];
+  const desdeMs = yo.leidoCanalMs ?? -Infinity;
+  return mensajes
+    .filter((m) => m.deId !== personaId)
+    .filter((m) => {
+      const origen = m.deId === 'jugador' ? UBICACION_DEL_JUGADOR : nucleo.mundo.personas[m.deId]?.ubicacion;
+      if (!origen) return false;
+      const llegaMs = m.txMs + Math.round(demoraSenialSegundos(origen, yo.ubicacion, m.txMs) * 1000);
+      return llegaMs > desdeMs && llegaMs <= hastaMs;
+    })
+    .sort((a, b) => a.txMs - b.txMs)
+    .slice(-tope);
+}
+
+/** Anota hasta cuándo leyó cada persona del canal de la empresa. Pura. */
+export function marcarLeidoCanal(nucleo: Nucleo, hastaMs: ReadonlyMap<string, number>): Nucleo {
+  const personas = { ...nucleo.mundo.personas };
+  for (const [id, ms] of hastaMs) {
+    const p = personas[id];
+    if (p) personas[id] = { ...p, leidoCanalMs: ms };
+  }
+  return { ...nucleo, mundo: { ...nucleo.mundo, personas } };
+}

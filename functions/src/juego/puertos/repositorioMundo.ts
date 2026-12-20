@@ -50,6 +50,10 @@ export interface CambiosDelMundo {
 export interface MensajeGuardado {
   readonly de: 'jugador' | 'persona';
   readonly texto: string;
+  /** Cuándo salió (ms), y en el canal de la empresa quién lo escribió. */
+  readonly txMs?: number;
+  readonly deId?: string;
+  readonly deNombre?: string;
 }
 
 export interface TransaccionMundo {

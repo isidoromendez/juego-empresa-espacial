@@ -5,7 +5,7 @@
  * lleva con el dueño y qué recuerda lo sabe el proveedor; el motor valida lo que la persona propone.
  */
 import type { EntradaDeDespertar, Funcion } from '@light-delay/contrato';
-import { AUTORIDAD_DE_GASTO, EMPRESA_DEL_JUGADOR, type HechosDelInforme, type Nucleo } from '@light-delay/motor';
+import { AUTORIDAD_DE_GASTO, EMPRESA_DEL_JUGADOR, type HechosDelInforme, type MensajeDelEquipo, type Nucleo } from '@light-delay/motor';
 import { hechosDelMundo } from './contextoIA.js';
 
 export const FUNCION_GASTAR = 'gastar';
@@ -38,16 +38,43 @@ export function catalogoDeCharla(puesto: string): Funcion[] {
   ];
 }
 
+/** La hora de un instante, como la ven en la Tierra (hora de Buenos Aires), para que cada mensaje diga cuándo fue. */
+export function horaDeMensaje(ms: number): string {
+  const f = new Intl.DateTimeFormat('es-AR', { timeZone: 'America/Argentina/Buenos_Aires', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false });
+  return f.format(new Date(ms)).replace(',', '');
+}
+
+/** Con qué contexto de tiempo y de canal se despierta a la persona. */
+export interface ContextoDeCharla {
+  /** Cuándo escribió el jefe el mensaje y cuándo le llegó a esta persona (ms). */
+  readonly escritoMs?: number;
+  readonly recibidoMs?: number;
+  /** Solo en el canal de la empresa: lo que le llegó y todavía no leyó. */
+  readonly canalDeEmpresa?: { readonly noLeidos: readonly MensajeDelEquipo[] };
+}
+
 /** Lo que se le cuenta a la persona además de lo que ella ya sabe de sí misma: los hechos del mundo y la charla de hasta ahora. */
-export function novedadesDeCharla(nucleo: Nucleo, personaId: string, mensajeDelJugador: string, recientes: readonly { readonly de: 'jugador' | 'persona'; readonly texto: string }[], enCanalDeEmpresa = false): EntradaDeDespertar['novedades'] {
+export function novedadesDeCharla(nucleo: Nucleo, personaId: string, mensajeDelJugador: string, recientes: readonly { readonly de: 'jugador' | 'persona'; readonly texto: string; readonly txMs?: number }[], contexto: ContextoDeCharla = {}): EntradaDeDespertar['novedades'] {
   const p = nucleo.mundo.personas[personaId];
   const empresa = p?.empresaId ? nucleo.mundo.empresas[p.empresaId] : undefined;
-  const conversacion = recientes.slice(-8).map((m) => `${m.de === 'jugador' ? 'Jefe' : (p?.nombre ?? 'Vos')}: ${m.texto}`);
+  const cuando = (ms: number | undefined): string => (ms === undefined ? '' : `[${horaDeMensaje(ms)}] `);
+  const conversacion = contexto.canalDeEmpresa
+    ? []
+    : recientes.slice(-8).map((m) => `${cuando(m.txMs)}${m.de === 'jugador' ? 'Jefe' : (p?.nombre ?? 'Vos')}: ${m.texto}`);
+  const sinLeer = (contexto.canalDeEmpresa?.noLeidos ?? []).map((m) => `${cuando(m.txMs)}${m.deId === 'jugador' ? 'Jefe' : m.deNombre}: ${m.texto}`);
   return [
     { origen: 'sistema', texto: `EMPRESA: ${empresa ? `${empresa.nombre} (${empresa.rubro})` : 'independiente'}.` },
     { origen: 'sistema', texto: `HECHOS DEL MUNDO: ${hechosDelMundo(nucleo, personaId)}`.slice(0, 1800) },
-    ...(conversacion.length ? [{ origen: 'sistema' as const, texto: `CONVERSACIÓN RECIENTE:\n${conversacion.join('\n')}`.slice(0, 1800) }] : []),
-    ...(enCanalDeEmpresa ? [{ origen: 'sistema' as const, texto: 'CANAL DE LA EMPRESA: este mensaje lo escribió tu jefe para todo el equipo y lo leen todos tus compañeros. Si te toca (te nombró a vos o a tu puesto), contestá corto; si no, no escribas nada.' }] : []),
+    ...(contexto.escritoMs !== undefined && contexto.recibidoMs !== undefined
+      ? [{ origen: 'sistema' as const, texto: `HORARIOS (hora de Buenos Aires): tu jefe escribió el mensaje a las ${horaDeMensaje(contexto.escritoMs)} y a vos te llegó a las ${horaDeMensaje(contexto.recibidoMs)}.` }]
+      : []),
+    ...(conversacion.length ? [{ origen: 'sistema' as const, texto: `CONVERSACIÓN RECIENTE (cada mensaje con la hora en que se escribió):\n${conversacion.join('\n')}`.slice(0, 1800) }] : []),
+    ...(contexto.canalDeEmpresa
+      ? [
+          { origen: 'sistema' as const, texto: 'CANAL DE LA EMPRESA: este mensaje lo escribió tu jefe para todo el equipo y lo leen todos tus compañeros. Si te toca (te nombró a vos o a tu puesto), contestá corto; si no, no escribas nada.' },
+          { origen: 'sistema' as const, texto: sinLeer.length ? `LO QUE TODAVÍA NO HABÍAS LEÍDO DEL CANAL (con la hora en que se escribió cada mensaje; usalo para tener contexto):\n${sinLeer.join('\n')}`.slice(0, 3000) : 'LO QUE TODAVÍA NO HABÍAS LEÍDO DEL CANAL: nada.' },
+        ]
+      : []),
     { origen: 'dueno', texto: mensajeDelJugador.slice(0, 1000) },
   ];
 }

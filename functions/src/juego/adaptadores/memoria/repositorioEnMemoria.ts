@@ -77,10 +77,10 @@ export class RepositorioEnMemoria implements RepositorioMundo, ConsultaMundos {
         leerMensajesRecientes: async (ruta, limite) =>
           [...(m?.documentos ?? [])]
             .filter(([r]) => r.startsWith(`${ruta}/`))
-            .map(([, d]) => d as { de: 'jugador' | 'persona'; texto: string; visibleDesde: number })
+            .map(([, d]) => d as { de: 'jugador' | 'persona'; texto: string; visibleDesde: number; txMs?: number; deId?: string; deNombre?: string })
             .sort((a, b) => a.visibleDesde - b.visibleDesde)
             .slice(-limite)
-            .map(({ de, texto }) => ({ de, texto })),
+            .map(({ de, texto, txMs, deId, deNombre }) => ({ de, texto, ...(txMs !== undefined ? { txMs } : {}), ...(deId ? { deId } : {}), ...(deNombre ? { deNombre } : {}) })),
         leerComando: async (id) => m?.comandos.get(id),
         leerNucleo: async () => (m ? { guardado: structuredClone(m.guardado), huellas: { ...m.huellas } } : undefined),
         guardar: async (cambios) => {
