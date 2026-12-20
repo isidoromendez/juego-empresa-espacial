@@ -21,7 +21,8 @@ import { type Movimiento, cobrar } from './economia.js';
 import { NOMBRE_DEL_SITIO, type Sitio } from './lugares.js';
 import type { Activo, DatosMundo, Nucleo, Pedido } from './nucleo.js';
 import { sortearEventoDeViaje } from './eventosDeViaje.js';
-import { demoraDeRevisionMs, gerenteDe } from './gerencia.js';
+import { demoraDeRevisionMs } from './gerencia.js';
+import { quienAtiende } from './suscripciones.js';
 import { registrarHecho } from './resultados.js';
 import { rutaEntre, sitioDeActivo, UBICACION_DEL_SITIO } from './rutas.js';
 import { ubicacionEnTrayectoria } from './trayectoria.js';
@@ -171,7 +172,7 @@ export const manejadorPedidoNuevo: Manejador<DatosMundo> = ({ mundo, evento, aza
     estado: 'abierto',
   };
   // Si la empresa tiene gerente de operaciones, es él quien mira el pedido (cuando llega a verlo).
-  const gerente = gerenteDe(mundo, empresaId);
+  const gerente = quienAtiende(mundo, empresaId, 'pedidos');
   const demora = gerente ? demoraDeRevisionMs(kg.azar) : undefined;
   const revision: NuevoEvento[] = demora ? [{ en: evento.en + demora.valor, tipo: REVISION_DE_PEDIDO, datos: { pedidoId: id } }] : [];
   return {

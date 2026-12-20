@@ -6,6 +6,7 @@
  *
  * Lo que crece sin límite (mensajes, bitácora, movimientos) no va acá.
  */
+import type { TemaDeEntorno } from './suscripciones.js';
 import { type Estado, estadoInicial } from './agenda.js';
 import type { Finanzas } from './economia.js';
 import { finanzasIniciales } from './economia.js';
@@ -57,6 +58,8 @@ export interface Persona {
   readonly ubicacion: Ubicacion;
   /** Cómo es el trato con el dueño, en palabras. Lo trae el proveedor al leer; el motor solo lo muestra. */
   readonly trato?: readonly string[];
+  /** A qué cambios del entorno se le avisa (su memoria; lo trae el proveedor al leer). Sin esto vale la base de su puesto. */
+  readonly suscripciones?: readonly TemaDeEntorno[];
   /** Canal de la empresa: hasta qué instante (ms) leyó lo que le llegó. Al despertarse ve lo que llegó después. */
   readonly leidoCanalMs?: number;
   /** Solo en los candidatos: a qué aviso respondieron y cuánto piden por mes. */

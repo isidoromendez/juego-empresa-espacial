@@ -17,6 +17,7 @@
 import { PARTE_DEL_MIEMBRO, agendarDespertadorPropio } from './calendario.js';
 import { verificarAceptacion } from './errores.js';
 import { type Manejador, type NuevoEvento, type Salida, agendar } from './agenda.js';
+import { quienAtiende } from './suscripciones.js';
 import { type Criterios, PARTE_POR_DEFECTO_HORAS, REVISION_DE_NAVE_MS, esGerenteDeOperaciones, gerenteDe } from './gerencia.js';
 import type { DatosMundo, Nucleo, Pedido, Persona } from './nucleo.js';
 import { DECISION_DE_NAVE, REGRESO_DE_NAVE, REGRESO_MS, REVISION_DE_PEDIDO, PedidoInvalido, aceptarPedido, origenDe, pedidosDe } from './pedidos.js';
@@ -50,7 +51,7 @@ export const manejadorRevisionDePedido: Manejador<DatosMundo> = ({ mundo, evento
   const { pedidoId } = evento.datos as { pedidoId: string };
   const pedido = pedidosDe(mundo)[pedidoId];
   if (!pedido || pedido.estado !== 'abierto' || pedido.venceMs <= evento.en) return { mundo, azar };
-  const gerente = gerenteDe(mundo, pedido.empresaId);
+  const gerente = quienAtiende(mundo, pedido.empresaId, 'pedidos');
   if (!gerente || mundo.fase === 'induccion') return { mundo, azar }; // sin gerente decide el dueño; en la primera sesión, también
   const con = conQueCumplirlo(mundo, pedido);
   if (!con) {
@@ -136,7 +137,7 @@ export const manejadorDecisionDeNave: Manejador<DatosMundo> = ({ mundo, evento, 
   const { activoId, desdeMs } = evento.datos as { activoId: string; desdeMs: number };
   const nave = mundo.activos[activoId];
   if (!nave || nave.estado !== 'en-luna') return { mundo, azar }; // ya salió con una carga o ya volvió
-  const gerente = gerenteDe(mundo, nave.empresaId);
+  const gerente = quienAtiende(mundo, nave.empresaId, 'naves');
   if (!gerente) {
     // (provisorio) sin gerente nadie decide: vuelve apenas descarga
     return { mundo, azar, nuevos: [{ en: evento.en + REGRESO_MS, tipo: REGRESO_DE_NAVE, datos: { activoId, decididoEn: evento.en } }] };

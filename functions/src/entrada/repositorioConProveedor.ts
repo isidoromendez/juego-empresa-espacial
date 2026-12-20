@@ -10,8 +10,8 @@
  */
 import { createHash } from 'node:crypto';
 import { MAX_HECHOS_POR_EVOLUCION, type HechoClaro } from '@light-delay/contrato';
-import type { AltaPendiente, HechoPendiente, Persona } from '@light-delay/motor';
-import { describirRelacion } from '@light-delay/personas';
+import { esTemaDeEntorno, type AltaPendiente, type HechoPendiente, type Persona } from '@light-delay/motor';
+import { costumbresDe, describirRelacion } from '@light-delay/personas';
 import type { CambiosDelMundo, ConsultaMundos, MundoPendiente, RepositorioMundo, TransaccionMundo } from '../juego/puertos/repositorioMundo.js';
 import type { RepositorioDePersonas } from '../personas/puertos/repositorioDePersonas.js';
 
@@ -79,7 +79,10 @@ export class RepositorioConProveedor implements RepositorioMundo, ConsultaMundos
       if (!f) continue;
       const actual = personas[id]!;
       const relacion = actual.empresaId ? f.relaciones[actual.empresaId] : undefined;
-      personas[id] = { ...actual, nombre: f.nombre, trato: relacion ? [...describirRelacion(relacion)] : [] };
+      // Sus suscripciones son parte de su memoria: si no dijo nada, el motor usa la base de su puesto.
+      const dichas = costumbresDe(f.memoria, this.ahora()).suscripciones;
+      const { suscripciones: _anteriores, ...sinSuscripciones } = actual;
+      personas[id] = { ...sinSuscripciones, nombre: f.nombre, trato: relacion ? [...describirRelacion(relacion)] : [], ...(dichas ? { suscripciones: dichas.filter(esTemaDeEntorno) } : {}) };
     }
     const resto = Object.fromEntries(Object.entries(mundo).filter(([k]) => k !== 'hechosPendientes' && k !== 'altasPendientes'));
     return { ...g, nucleo: { ...g.nucleo, mundo: { ...resto, ...(hechosSinLlevar.length ? { hechosPendientes: hechosSinLlevar } : {}), ...(altasSinLlevar.length ? { altasPendientes: altasSinLlevar } : {}), personas } } };

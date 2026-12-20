@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { crearNucleoVacio, guardable, type Persona } from '@light-delay/motor';
+import { agregarDato } from '@light-delay/personas';
 import { RepositorioEnMemoria } from '../juego/adaptadores/memoria/repositorioEnMemoria.js';
 import { RepositorioDePersonasEnMemoria } from '../personas/adaptadores/memoria/repositorioEnMemoria.js';
 import { ProveedorDePersonas } from '../personas/aplicacion/proveedor.js';
@@ -62,6 +63,16 @@ describe('repositorio con proveedor de personas', () => {
     const p = (await mundoVisto(repo)).personas['p-1']!;
     expect(p.trato?.length).toBeGreaterThan(0);
     expect(JSON.stringify(p)).not.toMatch(/rasgos|defectos|confianza|lealtad|roces/);
+  });
+
+  it('al leer, el juego ve las suscripciones que la persona guardó en su memoria; los temas que no conoce se descartan', async () => {
+    const { repo, prov } = armar();
+    await guardarConMundo(repo, { altasPendientes: [{ personaId: 'p-1', nombre: 'Marina', trataCon: 'e1' }] });
+    expect((await mundoVisto(repo)).personas['p-1']).not.toHaveProperty('suscripciones'); // sin nada guardado vale la base del puesto
+    const f = (await prov.leer('m1', 'p-1'))!;
+    const memoria = agregarDato(f.memoria, { id: 'costumbre-suscripciones', clase: 'costumbre', texto: 'Quiero que me avisen de gente y de pedidos', estructura: { suscripciones: 'gente, pedidos, inventado' }, origen: 'dueno-en-chat', desdeMs: 1 }, 5);
+    await prov.guardar('m1', { ...f, memoria });
+    expect((await mundoVisto(repo)).personas['p-1']).toMatchObject({ suscripciones: ['gente', 'pedidos'] });
   });
 
   it('los hechos que deja el motor pasan al historial del proveedor y se sacan del mundo; si la persona no existe todavía, esperan', async () => {
