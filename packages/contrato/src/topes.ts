@@ -24,6 +24,8 @@ export const MAX_DESPERTADORES_PENDIENTES_POR_MIEMBRO = 3;
 /** Separación mínima entre dos despertadores del mismo miembro. */
 export const MIN_SEPARACION_DE_DESPERTADORES_MS = 10 * 60_000;
 /** A cuántos miembros, como máximo, se despierta por un mensaje en el canal de la empresa. */
+/** Cuántas veces más se le pide al modelo si su respuesta no pasa el esquema (una clave mal escrita, por ejemplo), antes de dar la salida por perdida. */
+export const MAX_REINTENTOS_POR_SALIDA_INVALIDA = 1;
 export const MAX_RESPONDEDORES_POR_MENSAJE_DE_CANAL = 3;
 /** Cuántas rondas de "fulano le contesta a mengano" siguen a un mensaje del jefe en el canal de la empresa (sin contar la del jefe). */
 export const MAX_RONDAS_ENTRE_MIEMBROS_POR_MENSAJE_DE_CANAL = 2;

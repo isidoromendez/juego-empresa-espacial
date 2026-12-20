@@ -25,6 +25,7 @@ import {
   GUARDAR_REGISTRO_DE_DESPERTARES_DIAS,
   HORA_MS,
   MAX_DESPERTARES_POR_PERSONA_POR_HORA,
+  MAX_REINTENTOS_POR_SALIDA_INVALIDA,
   PreguntaAlDueno,
   SalidaDeDespertar,
   type EntradaDeCrear as TEntradaDeCrear,
@@ -267,6 +268,17 @@ export class ProveedorDePersonas {
     });
   }
 
+  /** Le pide la salida al modelo y, si no pasa el esquema (una clave mal escrita), se la vuelve a pedir hasta el tope de reintentos. */
+  private async generarValida<T>(generar: () => Promise<unknown>, validar: (bruta: unknown) => z.ZodSafeParseResult<T>): Promise<{ p: z.ZodSafeParseResult<T>; reintentos: number }> {
+    let p = validar(await generar());
+    let reintentos = 0;
+    while (!p.success && reintentos < MAX_REINTENTOS_POR_SALIDA_INVALIDA) {
+      reintentos++;
+      p = validar(await generar());
+    }
+    return { p, reintentos };
+  }
+
   async despertar(entrada: unknown): Promise<SalidaDeDespertar> {
     const e = EntradaDeDespertar.parse(entrada);
     const id = e.identidad;
@@ -289,9 +301,8 @@ export class ProveedorDePersonas {
       });
 
       // Un fallo del modelo no se cachea: la próxima llamada con la misma clave vuelve a intentar.
-      const bruta = await this.d.modelo.generar({ sistema: instruccionesDelSistema(), usuario: contexto, limiteTokensSalida: LIMITE_TOKENS_DE_SALIDA });
-      const p = SalidaDelModelo.safeParse(bruta);
-      const descartes: readonly string[] = p.success ? [] : ['salida-invalida'];
+      const { p, reintentos } = await this.generarValida(() => this.d.modelo.generar({ sistema: instruccionesDelSistema(), usuario: contexto, limiteTokensSalida: LIMITE_TOKENS_DE_SALIDA }), (b) => SalidaDelModelo.safeParse(b));
+      const descartes: readonly string[] = [...(reintentos > 0 ? ['reintento-por-salida-invalida'] : []), ...(p.success ? [] : ['salida-invalida'])];
       const salidaModelo: z.infer<typeof SalidaDelModelo> = p.success ? p.data : {};
 
       const limpia = depurarSalida(salidaModelo, { catalogo: e.catalogo, motivo: e.motivo, ahoraMs: e.ahoraMs, secretos: f.defectos, memoriaPermitida: e.memoriaPermitida });
@@ -346,8 +357,7 @@ export class ProveedorDePersonas {
       const f = await this.fichaActiva(e.identidad, e.personaId);
       if (!reflexionDebida(f, e.ahoraMs)) return { hecha: false, aplicadas: 0, rechazadas: 0, casos: [] };
       const hastaMs = hastaDeReflexion(f);
-      const bruta = await this.d.modelo.generar({ sistema: sistemaDeReflexion(), usuario: usuarioDeReflexion(f, e.duenoId, e.ahoraMs), limiteTokensSalida: 400, formato: FORMATO_DE_REFLEXION });
-      const p = SalidaDeLaReflexion.safeParse(bruta);
+      const { p } = await this.generarValida(() => this.d.modelo.generar({ sistema: sistemaDeReflexion(), usuario: usuarioDeReflexion(f, e.duenoId, e.ahoraMs), limiteTokensSalida: 400, formato: FORMATO_DE_REFLEXION }), (b) => SalidaDeLaReflexion.safeParse(b));
       const propuestas: readonly PropuestaDeReflexion[] = p.success ? p.data.propuestas : [];
       const r = aplicarReflexion(f, e.duenoId, propuestas, hastaMs, e.ahoraMs);
       await this.d.repo.guardar(e.identidad.mundoId, r.ficha);
