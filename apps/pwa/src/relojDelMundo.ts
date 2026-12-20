@@ -1,5 +1,5 @@
 import { doc, onSnapshot } from 'firebase/firestore';
-import { useEffect } from 'react';
+import { useEffect, useSyncExternalStore } from 'react';
 import { db } from './firebase.js';
 
 /**
@@ -10,9 +10,25 @@ let desfaseMs = 0;
 
 export const ahoraDelMundo = (): number => Date.now() + desfaseMs;
 
+const oyentes = new Set<() => void>();
+
 export const fijarDesfaseDelMundo = (ms: number): void => {
-  desfaseMs = Number.isFinite(ms) && ms > 0 ? Math.trunc(ms) : 0;
+  const nuevo = Number.isFinite(ms) && ms > 0 ? Math.trunc(ms) : 0;
+  if (nuevo === desfaseMs) return;
+  desfaseMs = nuevo;
+  for (const o of oyentes) o();
 };
+
+/** El desfase actual, para que las pantallas con reloj propio se actualicen apenas cambia. */
+export function useDesfaseDelMundo(): number {
+  return useSyncExternalStore(
+    (avisar) => {
+      oyentes.add(avisar);
+      return () => oyentes.delete(avisar);
+    },
+    () => desfaseMs,
+  );
+}
 
 /** Mantiene el desfase al día mientras la app está abierta. Sin documento (la gran mayoría) o sin permiso, es 0. */
 export function useRelojDelMundo(uid: string): void {

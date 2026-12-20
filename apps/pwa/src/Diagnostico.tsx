@@ -6,7 +6,6 @@ import { type UsoDelDia, resumir, textoDeCosto, usoDeDocumento } from './costoIA
 import { enLinea } from './conexion.js';
 import { textoDeError } from './errores.js';
 import { db } from './firebase.js';
-import { ahoraDelMundo } from './relojDelMundo.js';
 
 /** Pantalla de prueba de conexión con el servidor. Se abre con `#diagnostico` en la dirección. */
 /** Gasto de IA de los últimos 7 días (cada persona ve el suyo). El cupo diario es de 100 llamadas. */
@@ -117,7 +116,7 @@ function AdelantarReloj() {
     try {
       const r = await ejecutar({ tipo: 'adelantarReloj', minutos });
       if (r.tipo !== 'reloj-adelantado') throw new Error('Respuesta inesperada');
-      setEstado(`Listo: el mundo va ${(r.desfaseMs / 3_600_000).toFixed(1)} h adelantado. Hora del mundo: ${new Date(ahoraDelMundo()).toLocaleString('es-AR')}.`);
+      setEstado(`Listo: el mundo va ${(r.desfaseMs / 3_600_000).toFixed(1)} h adelantado. Hora del mundo: ${new Date(Date.now() + r.desfaseMs).toLocaleString('es-AR')}.`);
     } catch (e) {
       setEstado(textoDeError(e, enLinea(), 'No se pudo adelantar el reloj (solo las cuentas de prueba pueden).'));
     } finally {

@@ -1,7 +1,7 @@
 import { EMPRESA_DEL_JUGADOR, mundoDe, textoFechaJuego } from '@light-delay/modelo';
 import { collection, doc, limit, onSnapshot, orderBy, query } from 'firebase/firestore';
 import { useEffect, useState } from 'react';
-import { ahoraDelMundo } from './relojDelMundo.js';
+import { ahoraDelMundo, useDesfaseDelMundo } from './relojDelMundo.js';
 import { RecordatorioDeAvisos } from './Avisos.js';
 import { db } from './firebase.js';
 import { mesesDeCajaVista, textoCreditos, textoMeses } from './mapa.js';
@@ -111,6 +111,8 @@ function NovedadesDelEquipo({ uid, ahora }: { uid: string; ahora: number }) {
 export function Hoy({ uid, irA, abrirAjustes }: { uid: string; irA: (p: PestanaId) => void; abrirAjustes: () => void }) {
   const [parte, setParte] = useState<Parte>({ caja: null, gastoMensual: 0, enViaje: 0, pedidosAbiertos: 0 });
   const [ahora, setAhora] = useState(ahoraDelMundo());
+  const desfaseDelMundo = useDesfaseDelMundo();
+  useEffect(() => setAhora(ahoraDelMundo()), [desfaseDelMundo]);
 
   useEffect(() => {
     const base = `mundos/${mundoDe(uid)}/empresas/${EMPRESA_DEL_JUGADOR}`;
