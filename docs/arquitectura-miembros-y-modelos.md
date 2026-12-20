@@ -846,3 +846,11 @@ Gemini Decision 2 (Decisions API, modelo especializado en clasificar y puntuar, 
 - Topes de seguridad (por miembro y por día) para que una suscripción no despierte sin límite.
 
 Estado: nada implementado. Pendiente de afinar con Isidoro.
+
+### 23.5 Ajustes tras la charla del 20/12 (propuesta; Isidoro: "cablear cero")
+
+- **Dos clases de mensajes.** Los de su área (permanentes) y los que el propio miembro pide (temporales, con alta y baja que maneja él como persona, más un vencimiento de seguridad). El área de cada miembro es un texto que lo acompaña, generado al crear el rol, no código por puesto.
+- **Dos caminos de suscripción.** Filtro exacto sobre campos genéricos del evento (tipo, entidad, estado), sin costo, y clasificador semántico para intereses en texto libre.
+- **Caché dinámico del clasificador.** La decisión se guarda por tipo de evento y versión del conjunto de intereses; cualquier alta, baja o vencimiento de una suscripción sube la versión e invalida lo guardado. Además un vencimiento corto como red. Lo específico de una entidad va por filtro exacto, que no pasa por el caché. Se registra cada decisión (evento, a quién, si salió del caché) para poder revisar después por qué alguien no se enteró.
+- **Falsos positivos y negativos:** no se diseñan de antemano; se miran con el registro cuando esté andando.
+- **Pendiente de sacar cuando exista esto:** la lista fija de nombres de evento de la agenda (`NOMBRE_DE_EVENTO` en `charla.ts`) y que el despertador propio solo lo atienda el gerente de operaciones.
