@@ -877,3 +877,17 @@ Estado: nada implementado. Pendiente de afinar con Isidoro.
 - Qué parte del registro de eventos se guarda y por cuánto tiempo (costo y tamaño del mundo).
 
 **Decidido por Isidoro (20/12):** el dueño no le habla al entorno ni configura intereses desde afuera. Los intereses los define siempre el propio miembro: los de área vienen con el rol, y los demás se los anota él, incluso después de que el dueño le pida algo por chat (igual que hoy guarda criterios y costumbres). La decisión de anotarse o no es suya.
+
+### 23.7 Plan por etapas (propuesta, 20/12/2026)
+
+Un PR por etapa, con tests y, cuando cambia un prompt o su esquema, los dos circuitos (tests y `probar-prompts`). Cada etapa deja el juego andando; nada se rompe a mitad de camino.
+
+1. **Contrato y puerto.** Tipos de evento, interés y decisión; topes en `topes.ts`; el puerto `ClasificadorDeEventos` y un adaptador falso para los tests. Sin cambiar el comportamiento.
+2. **Registro de eventos.** La bandeja general: el motor y la aplicación registran los hechos del mundo con tipo, entidad, estado y texto corto. Incluye cuánto se guarda y por cuánto tiempo (decisión pendiente de Isidoro).
+3. **Intereses como dato del miembro.** Alta, baja y vencimiento; versión del conjunto de intereses (invalida el caché). Se guardan con la memoria del miembro.
+4. **Router y bandeja del miembro.** Filtros exactos, clasificador con caché por tipo de evento y versión, copia a la bandeja del miembro con el motivo, y registro de cada decisión. Adaptador de Gemini Decision 2 (clave de AI Studio) y adaptador de Gemini común como respaldo.
+5. **Despertar por bandeja.** El miembro se despierta cuando le llega algo, ve lo que le llegó con el motivo y puede anotarse o bajarse un interés (el despertador por hora pasa a ser un interés más). Cambia el contrato del proveedor y el prompt: dos circuitos.
+6. **Reemplazar lo cableado.** Los temas de entorno y la base por puesto se reemplazan por intereses de área que el juego genera al crear el rol; los eventos de reloj entran a la bandeja; se elimina la lista fija de nombres de evento de la agenda y el camino especial del gerente.
+7. **Calibración.** Umbral y redacción de las áreas con eventos reales, comparación de Decision 2 contra el modelo común y revisión del registro de decisiones.
+
+La etapa 8 de los miembros (si el proveedor se despliega por separado) sigue en pausa.
