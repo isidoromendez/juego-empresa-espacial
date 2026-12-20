@@ -1,0 +1,19 @@
+# Prueba descartable de Gemini Decision 2 (Decisions API, Vertex AI). Corre solo al pushear la rama prueba-decision2.
+name: prueba-decision2
+on:
+  push:
+    branches: [prueba-decision2]
+jobs:
+  decision2:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_LIGHT_DELAY }}
+      - uses: google-github-actions/setup-gcloud@v2
+      - name: Llamar a gemini-decision-2
+        run: python3 tools/prueba-decision2.py
