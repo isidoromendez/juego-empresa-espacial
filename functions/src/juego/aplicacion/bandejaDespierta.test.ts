@@ -73,6 +73,8 @@ describe('el miembro se despierta por lo que le llegó a su bandeja', () => {
     const anexos = JSON.stringify(repo.mundos.get(M)!.anexos);
     expect(anexos).toContain('¿Lo tomo o lo dejo pasar?');
     expect(anexos).toContain('consulta-de-miembro');
+    // Lo que dice un miembro por su bandeja no se registra como evento: no vuelve a despertar a nadie.
+    expect([...repo.mundos.get(M)!.documentos.keys()].filter((r) => r.startsWith('eventos/') && r.includes('miembro'))).toEqual([]);
   });
 
   it('si el despertar falla, las entradas siguen sin ver y la cuota se devuelve', async () => {

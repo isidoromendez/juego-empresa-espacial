@@ -14,7 +14,6 @@ import type { BandejaDeEventos } from '../puertos/bandejaDeEventos.js';
 import type { Huella } from '../puertos/huella.js';
 import type { RepositorioMundo } from '../puertos/repositorioMundo.js';
 import { CONFIGURACION_POR_DEFECTO } from './configuracion.js';
-import { anexosDeEventos } from './eventos.js';
 import type { DepsDeGerente } from './gerenteDespierta.js';
 import { anexoDeNovedad } from './novedades.js';
 import { ejecutarEnUnidad } from './unidadDeTrabajo.js';
@@ -92,8 +91,8 @@ export async function despertarPorBandeja(deps: DepsDeGerente, repo: Repositorio
                 const a = anexoDeNovedad(s, ahoraMs, i, r.nucleo);
                 return a ? [a] : [];
               });
-              const eventos = anexosDeEventos(r.salidas, ahoraMs, r.nucleo);
-              return { nucleo: r.nucleo, respuesta: { aplicada: r.aplicada }, anexos: [...anexos, ...eventos], ...(eventos.length ? { eventosNuevos: true } : {}) };
+              // A propósito no se registra como evento: lo que un miembro dice por lo que le llegó a su bandeja no vuelve a la bandeja de nadie (evita cascadas de despertares).
+              return { nucleo: r.nucleo, respuesta: { aplicada: r.aplicada }, anexos };
             },
           });
         }
