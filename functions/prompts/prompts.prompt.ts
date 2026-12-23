@@ -15,6 +15,8 @@ import { ejecutarComando } from '../src/juego/aplicacion/ejecutarComando.js';
 import { leerMundo } from '../src/juego/aplicacion/lecturaDelMiembro.js';
 import { despertadorDelProveedor, proveedorDePersonas, reflexionadorDelProveedor } from '../src/entrada/despertadorDelProveedor.js';
 import { despertarGerentes } from '../src/juego/aplicacion/gerenteDespierta.js';
+import { ClasificadorDecision2 } from '../src/juego/adaptadores/ia/clasificadorDecision2.js';
+import { interesDeArea } from '@light-delay/motor';
 import { despertarPorBandeja } from '../src/juego/aplicacion/bandejaDespierta.js';
 import { BandejaDeEventosEnMemoria } from '../src/juego/adaptadores/memoria/bandejaDeEventosEnMemoria.js';
 import { RepositorioDePersonasEnMemoria } from '../src/personas/adaptadores/memoria/repositorioEnMemoria.js';
@@ -195,6 +197,27 @@ describe.skipIf(!HAY_CLAVE)('prompts contra Gemini real', () => {
     expect(modelo.llamadas.filter((l) => l.error)).toEqual([]);
     expect(hechos).toBe(1);
     expect(interesesDe((await personas.leer(mundoDe(UID), G))!.memoria, ahora).some((i) => i.id === 'i-area')).toBe(true); // los de área no se bajan
+  });
+
+  it('clasificador: Decision 2 puntúa el interés de área de cada puesto contra eventos distintos', async () => {
+    const clave = process.env['GEMINI_API_KEY'] ?? '';
+    const c = new ClasificadorDecision2(() => clave);
+    const intereses = [
+      { id: 'c0', personaId: 'p-a', clase: 'area' as const, texto: interesDeArea('Gerente de operaciones', 'Astilleros del Plata'), desdeMs: 0 },
+      { id: 'c1', personaId: 'p-b', clase: 'area' as const, texto: interesDeArea('RRHH', 'Astilleros del Plata'), desdeMs: 0 },
+      { id: 'c2', personaId: 'p-c', clase: 'area' as const, texto: interesDeArea('Piloto', 'Astilleros del Plata'), desdeMs: 0 },
+    ];
+    const eventos = [
+      { id: 'e1', empresaId: 'e-jugador', enMs: T0, tipo: 'pedido-nuevo', texto: 'Entró un pedido nuevo de Selene: repuestos para la base lunar.' },
+      { id: 'e2', empresaId: 'e-jugador', enMs: T0, tipo: 'candidato-nuevo', texto: 'Llegó un candidato nuevo para el puesto de piloto.' },
+      { id: 'e3', empresaId: 'e-jugador', enMs: T0, tipo: 'regreso-de-nave', texto: 'Regreso de nave: LN-CG-0001.' },
+      { id: 'e4', empresaId: 'e-jugador', enMs: T0, tipo: 'pago-sueldos', texto: 'Pago sueldos.' },
+    ];
+    for (const evento of eventos) {
+      const r = await c.clasificar({ evento, intereses });
+      console.log(`PUNTAJES ${evento.tipo}:`, JSON.stringify(r.puntajes));
+      expect(Object.keys(r.puntajes).sort()).toEqual(['c0', 'c1', 'c2']);
+    }
   });
 
   it('informe: Marina cuenta lo que vio del candidato con sus palabras y sin nombrar defectos', async () => {

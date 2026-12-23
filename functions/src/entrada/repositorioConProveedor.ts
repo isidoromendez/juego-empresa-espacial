@@ -114,6 +114,7 @@ export class RepositorioConProveedor implements RepositorioMundo, ConsultaMundos
           ...(a.rasgos ? { rasgos: a.rasgos } : {}),
           ...(a.defectos ? { defectos: [...a.defectos] } : {}),
           ...(a.trataCon ? { trataCon: a.trataCon } : {}),
+          ...(a.area ? { areas: [a.area] } : {}),
           ahoraMs: this.ahora(),
         });
       } catch {

@@ -215,6 +215,24 @@ describe('proveedor de personas', () => {
   });
 
   describe('alta de personas del mundo', () => {
+    it('el alta puede traer lo que le importa por su puesto: queda como interés de área, y repetir el alta no lo duplica', async () => {
+      const t = armar();
+      const e = { identidad: A, personaId: 'p-nueva', nombre: 'Lía', areas: ['Todo lo que pasa en Astilleros y tenga que ver con mi puesto: Piloto.'], ahoraMs: 1_000_000 };
+      await t.proveedor.alta(e);
+      await t.proveedor.alta(e);
+      const ints = interesesDe((await t.repo.leer('m-a', 'p-nueva'))!.memoria, 1_000_000);
+      expect(ints).toEqual([expect.objectContaining({ id: 'i-area-0', clase: 'area', texto: e.areas[0] })]);
+    });
+
+    it('a alguien que ya existía (un candidato contratado) se le da el interés de área una sola vez', async () => {
+      const t = armar();
+      await t.proveedor.alta({ identidad: A, personaId: 'p-cand', nombre: 'Rey', ahoraMs: 1_000_000 });
+      expect(interesesDe((await t.repo.leer('m-a', 'p-cand'))!.memoria, 1_000_000)).toEqual([]);
+      await t.proveedor.alta({ identidad: A, personaId: 'p-cand', nombre: 'Rey', areas: ['Lo de mi puesto.'], trataCon: 'e-jugador', ahoraMs: 1_000_000 });
+      await t.proveedor.alta({ identidad: A, personaId: 'p-cand', nombre: 'Rey', areas: ['Otra cosa.'], ahoraMs: 1_000_000 });
+      expect(interesesDe((await t.repo.leer('m-a', 'p-cand'))!.memoria, 1_000_000).map((i) => i.texto)).toEqual(['Lo de mi puesto.']);
+    });
+
     const alta = (extra: Record<string, unknown> = {}) => ({ identidad: A, personaId: 'p-x', nombre: 'Hana', ahoraMs: 1_000_000, ...extra });
 
     it('crea la ficha sorteando rasgos y defectos, igual siempre para la misma persona, y no la repite', async () => {
