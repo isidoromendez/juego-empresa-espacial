@@ -97,6 +97,18 @@ export const MAX_DESPERTARES_DE_GERENTE_POR_PASADA = 3;
 export const GUARDAR_EVENTOS_DIAS = 7;
 /** (propuesta) Cuántos eventos se registran como máximo en una sola pasada del avance (el resto se descarta; el mundo sigue igual). */
 export const MAX_EVENTOS_REGISTRADOS_POR_PASADA = 200;
+/** (propuesta, a calibrar en la etapa 7) Desde qué puntaje del clasificador un evento le importa a un interés. */
+export const UMBRAL_DE_CLASIFICACION = 0.8;
+/** (propuesta) Cuánto vale lo que se guardó de una clasificación por tipo de evento, como red por si algo no la invalidó: 6 horas. */
+export const GUARDAR_CACHE_DE_CLASIFICACION_MS = 6 * HORA_MS;
+/** (propuesta) Si el clasificador falla, un evento se reintenta en las pasadas siguientes hasta esta edad; pasada, se da por enrutado y la falla queda en el registro: 1 hora. */
+export const MAX_ESPERA_DE_ENRUTAMIENTO_MS = HORA_MS;
+/** (propuesta) Cuántas entradas nuevas puede recibir un miembro en su bandeja por pasada del enrutador (el resto se descarta y queda anotado). */
+export const MAX_ENTRADAS_POR_MIEMBRO_POR_PASADA = 20;
+/** (propuesta) Cuántos intereses se anotan en una misma entrada de bandeja (los que calzaron con ese evento). */
+export const MAX_INTERESES_EN_UNA_ENTRADA = 5;
+/** (propuesta) Cuántos puntajes se guardan como máximo en el registro de una decisión. */
+export const MAX_PUNTAJES_EN_EL_REGISTRO = 100;
 /** (propuesta) Cuántos intereses puede tener vigentes un miembro a la vez. */
 export const MAX_INTERESES_POR_MIEMBRO = 20;
 /** (propuesta) Largo máximo del texto de un evento y de un interés (en sus palabras). */
