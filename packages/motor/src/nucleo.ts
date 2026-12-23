@@ -11,7 +11,7 @@ import type { Finanzas } from './economia.js';
 import { finanzasIniciales } from './economia.js';
 import type { Ubicacion } from './espacio.js';
 import type { Sitio } from './lugares.js';
-import { MAX_ALTAS_PENDIENTES } from '@light-delay/contrato';
+import { type Interes, MAX_ALTAS_PENDIENTES } from '@light-delay/contrato';
 import type { Trayectoria } from './trayectoria.js';
 
 export const VERSION_NUCLEO = 5;
@@ -63,6 +63,10 @@ export interface Persona {
   readonly trato?: readonly string[];
   /** A qué cambios del entorno se le avisa (su memoria; lo trae el proveedor al leer). Sin esto vale la base de su puesto. */
   readonly suscripciones?: readonly TemaDeEntorno[];
+  /** Lo que le importa que le avisen en la bandeja de eventos (su memoria; lo trae el proveedor al leer, solo los vigentes). Ausente = ninguno. */
+  readonly intereses?: readonly Interes[];
+  /** Versión del conjunto de intereses vigentes: cambia con cualquier alta, baja o vencimiento (invalida el caché del clasificador). Ausente = sin intereses. */
+  readonly versionDeIntereses?: string;
   /** Canal de la empresa: hasta qué instante (ms) leyó lo que le llegó. Al despertarse ve lo que llegó después. */
   readonly leidoCanalMs?: number;
   /** Solo en los candidatos: a qué aviso respondieron y cuánto piden por mes. */

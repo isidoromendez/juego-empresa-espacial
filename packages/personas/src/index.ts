@@ -2,6 +2,7 @@
 export * from './casos.js';
 export * from './criterios.js';
 export * from './historial.js';
+export * from './intereses.js';
 export * from './memoria.js';
 export * from './posturas.js';
 export * from './personas.js';
