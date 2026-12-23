@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { crearNucleoVacio, guardable, type Persona } from '@light-delay/motor';
-import { agregarDato } from '@light-delay/personas';
+import { agregarDato, altaDeInteres, bajaDeInteres } from '@light-delay/personas';
 import { RepositorioEnMemoria } from '../juego/adaptadores/memoria/repositorioEnMemoria.js';
 import { RepositorioDePersonasEnMemoria } from '../personas/adaptadores/memoria/repositorioEnMemoria.js';
 import { ProveedorDePersonas } from '../personas/aplicacion/proveedor.js';
@@ -73,6 +73,27 @@ describe('repositorio con proveedor de personas', () => {
     const memoria = agregarDato(f.memoria, { id: 'costumbre-suscripciones', clase: 'costumbre', texto: 'Quiero que me avisen de gente y de pedidos', estructura: { suscripciones: 'gente, pedidos, inventado' }, origen: 'dueno-en-chat', desdeMs: 1 }, 5);
     await prov.guardar('m1', { ...f, memoria });
     expect((await mundoVisto(repo)).personas['p-1']).toMatchObject({ suscripciones: ['gente', 'pedidos'] });
+  });
+
+  it('al leer, el juego ve los intereses vigentes de la persona con la versión del conjunto, y los vencidos o dados de baja desaparecen', async () => {
+    const { repo, prov } = armar();
+    await guardarConMundo(repo, { altasPendientes: [{ personaId: 'p-1', nombre: 'Marina', trataCon: 'e1' }] });
+    const sin = (await mundoVisto(repo)).personas['p-1']!;
+    expect(sin).not.toHaveProperty('intereses');
+    expect(sin).not.toHaveProperty('versionDeIntereses');
+    const f = (await prov.leer('m1', 'p-1'))!; // el reloj del test está en 5 ms
+    const conUno = altaDeInteres(f.memoria, { id: 'i-1', clase: 'propio', texto: 'Avisame cuando la nave quede libre.', venceMs: 86_400_000 }, 2);
+    await prov.guardar('m1', { ...f, memoria: conUno });
+    const p1 = (await mundoVisto(repo)).personas['p-1']!;
+    expect(p1.intereses?.map((i) => i.id)).toEqual(['i-1']);
+    const v1 = p1.versionDeIntereses!;
+    const conDos = altaDeInteres(conUno, { id: 'i-2', clase: 'area', texto: 'Lo de mi área.' }, 3);
+    await prov.guardar('m1', { ...f, memoria: conDos });
+    const p2 = (await mundoVisto(repo)).personas['p-1']!;
+    expect(p2.intereses).toHaveLength(2);
+    expect(p2.versionDeIntereses).not.toBe(v1); // un alta cambia la versión
+    await prov.guardar('m1', { ...f, memoria: bajaDeInteres(conDos, 'i-1') });
+    expect((await mundoVisto(repo)).personas['p-1']!.intereses?.map((i) => i.id)).toEqual(['i-2']);
   });
 
   it('los hechos que deja el motor pasan al historial del proveedor y se sacan del mundo; si la persona no existe todavía, esperan', async () => {

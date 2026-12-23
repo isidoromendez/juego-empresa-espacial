@@ -4,14 +4,15 @@
  * - Las personas se crean en el proveedor: el motor deja pedidos de alta (`altasPendientes`) y hechos (`hechosPendientes`)
  *   en el mundo, y esta pieza los lleva y los saca: al leer (por si quedaron de antes) y después de confirmar. Cada envío
  *   es idempotente. Lo que no se pudo llevar sigue esperando en el mundo.
- * - Al leer el núcleo, de cada persona solo se trae lo que el juego muestra: su nombre y cómo es el trato con su empresa,
- *   en palabras. Rasgos, defectos, relaciones, memoria e historial son del proveedor y el juego no los ve.
+ * - Al leer el núcleo, de cada persona solo se trae lo que el juego muestra: su nombre, cómo es el trato con su empresa,
+ *   en palabras, y de su memoria lo que el juego necesita para avisarle (sus suscripciones y sus intereses vigentes, con la
+ *   versión del conjunto). Rasgos, defectos, relaciones, el resto de la memoria y el historial son del proveedor y el juego no los ve.
  * Limitación conocida: lo que pasa al proveedor ocurre después de confirmar la transacción, no dentro de ella.
  */
 import { createHash } from 'node:crypto';
 import { MAX_HECHOS_POR_EVOLUCION, type HechoClaro } from '@light-delay/contrato';
 import { esTemaDeEntorno, type AltaPendiente, type HechoPendiente, type Persona } from '@light-delay/motor';
-import { costumbresDe, describirRelacion } from '@light-delay/personas';
+import { costumbresDe, describirRelacion, interesesDe, versionDeIntereses } from '@light-delay/personas';
 import type { CambiosDelMundo, ConsultaMundos, MundoPendiente, RepositorioMundo, TransaccionMundo } from '../juego/puertos/repositorioMundo.js';
 import type { RepositorioDePersonas } from '../personas/puertos/repositorioDePersonas.js';
 
@@ -81,8 +82,15 @@ export class RepositorioConProveedor implements RepositorioMundo, ConsultaMundos
       const relacion = actual.empresaId ? f.relaciones[actual.empresaId] : undefined;
       // Sus suscripciones son parte de su memoria: si no dijo nada, el motor usa la base de su puesto.
       const dichas = costumbresDe(f.memoria, this.ahora()).suscripciones;
-      const sinSuscripciones = Object.fromEntries(Object.entries(actual).filter(([k]) => k !== 'suscripciones')) as unknown as Persona;
-      personas[id] = { ...sinSuscripciones, nombre: f.nombre, trato: relacion ? [...describirRelacion(relacion)] : [], ...(dichas ? { suscripciones: dichas.filter(esTemaDeEntorno) } : {}) };
+      const intereses = interesesDe(f.memoria, this.ahora());
+      const sinLoTraido = Object.fromEntries(Object.entries(actual).filter(([k]) => k !== 'suscripciones' && k !== 'intereses' && k !== 'versionDeIntereses')) as unknown as Persona;
+      personas[id] = {
+        ...sinLoTraido,
+        nombre: f.nombre,
+        trato: relacion ? [...describirRelacion(relacion)] : [],
+        ...(dichas ? { suscripciones: dichas.filter(esTemaDeEntorno) } : {}),
+        ...(intereses.length ? { intereses, versionDeIntereses: versionDeIntereses(intereses) } : {}),
+      };
     }
     const resto = Object.fromEntries(Object.entries(mundo).filter(([k]) => k !== 'hechosPendientes' && k !== 'altasPendientes'));
     return { ...g, nucleo: { ...g.nucleo, mundo: { ...resto, ...(hechosSinLlevar.length ? { hechosPendientes: hechosSinLlevar } : {}), ...(altasSinLlevar.length ? { altasPendientes: altasSinLlevar } : {}), personas } } };

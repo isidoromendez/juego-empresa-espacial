@@ -3,7 +3,7 @@
  * el objeto de configuración persistente donde se guardan, como datos, lo que el dueño le fue diciendo
  * y lo que el miembro fue concluyendo. Nada es fijo: todo se puede agregar, corregir o vencer.
  *
- * Tres clases de dato:
+ * Cinco clases de dato (la quinta, `interes`, es de la bandeja de eventos: ver `intereses.ts`; arriba, las tres primeras y la costumbre):
  * - `criterio`: algo que el dueño dijo y el miembro aplica ("los pedidos chicos aceptalos vos").
  * - `recuerdo`: algo que el motor no puede aplicar como condición ("fijate con este cliente, me falló
  *   una vez"). La IA lo sopesa una vez y deja una `postura` que dura hasta que pase algo nuevo.
@@ -16,7 +16,7 @@
  */
 import { MAX_DATOS_POR_MIEMBRO, MAX_LARGO_DEL_TEXTO, MAX_CLAVES_DE_ESTRUCTURA } from '@light-delay/contrato';
 export { MAX_DATOS_POR_MIEMBRO, MAX_LARGO_DEL_TEXTO, MAX_CLAVES_DE_ESTRUCTURA };
-export type ClaseDeDato = 'criterio' | 'recuerdo' | 'postura' | 'costumbre';
+export type ClaseDeDato = 'criterio' | 'recuerdo' | 'postura' | 'costumbre' | 'interes';
 
 /** De dónde salió el dato (para resolver choques: lo último que dijo el dueño manda). */
 export type OrigenDeDato = 'dueno-en-chat' | 'lineamiento' | 'miembro' | 'por-defecto';
@@ -77,7 +77,7 @@ function validar(d: DatoDeMemoria): void {
 /**
  * Agrega un dato. Si ya hay uno con ese id, lo reemplaza (así se corrige). Si la memoria está llena,
  * primero se descartan los vencidos y después el dato más viejo que no sea un criterio (los criterios
- * son lo que dijo el dueño: se pierden al final). Si todo son criterios, se descarta el más viejo.
+ * son lo que dijo el dueño, y los intereses de área vienen con el rol: se pierden al final). Si todo son criterios, se descarta el más viejo.
  */
 export function agregarDato(m: MemoriaDeMiembro, dato: DatoDeMemoria, ahoraMs: number): MemoriaDeMiembro {
   validar(dato);
@@ -85,7 +85,7 @@ export function agregarDato(m: MemoriaDeMiembro, dato: DatoDeMemoria, ahoraMs: n
   if (datos.length > MAX_DATOS_POR_MIEMBRO) datos = datos.filter((d) => d.id === dato.id || d.venceMs === undefined || ahoraMs < d.venceMs);
   while (datos.length > MAX_DATOS_POR_MIEMBRO) {
     const candidatos = datos.filter((d) => d.id !== dato.id);
-    const sinCriterios = candidatos.filter((d) => d.clase !== 'criterio');
+    const sinCriterios = candidatos.filter((d) => d.clase !== 'criterio' && !(d.clase === 'interes' && d.estructura?.['clase'] === 'area')); // lo que dijo el dueño y lo que viene con el rol no se pierde antes que lo demás
     const [fuera] = [...(sinCriterios.length ? sinCriterios : candidatos)].sort((a, b) => a.desdeMs - b.desdeMs);
     datos = datos.filter((d) => d !== fuera);
   }
