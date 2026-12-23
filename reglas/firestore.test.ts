@@ -26,6 +26,7 @@ beforeEach(async () => {
     await setDoc(doc(db, `${base}/nucleo/actual`), { version: 1 });
     await setDoc(doc(db, `${base}/comandos/c1`), { respuesta: {} });
     await setDoc(doc(db, `${base}/salida/s1`), { estado: 'pendiente' });
+    await setDoc(doc(db, `${base}/eventos/ev1`), { tipo: 'pedido-nuevo', empresaId: 'e1', enMs: 1 });
     await setDoc(doc(db, `${base}/personasPrivado/p1`), { rasgos: { cautela: 0.5 } });
     await setDoc(doc(db, `${base}/lugares/luna`), { nombre: 'Luna' });
     await setDoc(doc(db, `${base}/mercado/x`), { precio: 1 });
@@ -43,9 +44,9 @@ beforeEach(async () => {
 const como = (uid: string | null) => (uid ? env.authenticatedContext(uid).firestore() : env.unauthenticatedContext().firestore());
 
 describe('mundos', () => {
-  it('la app nunca lee el núcleo, los comandos, la salida ni lo privado de las personas', async () => {
+  it('la app nunca lee el núcleo, los comandos, la salida, los eventos ni lo privado de las personas', async () => {
     const db = como('ana');
-    for (const ruta of ['nucleo/actual', 'comandos/c1', 'salida/s1', 'personasPrivado/p1']) {
+    for (const ruta of ['nucleo/actual', 'comandos/c1', 'salida/s1', 'eventos/ev1', 'personasPrivado/p1']) {
       await assertFails(getDoc(doc(db, `mundos/m1/${ruta}`)));
     }
   });

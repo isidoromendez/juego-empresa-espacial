@@ -13,6 +13,7 @@ import type { Huella } from '../puertos/huella.js';
 import type { RepositorioMundo } from '../puertos/repositorioMundo.js';
 import type { Dependencias } from './ejecutarComando.js';
 import { CONFIGURACION_POR_DEFECTO } from './configuracion.js';
+import { anexosDeEventos } from './eventos.js';
 import { anexoDeNovedad } from './novedades.js';
 import { ejecutarEnUnidad } from './unidadDeTrabajo.js';
 
@@ -185,7 +186,7 @@ export async function despertarGerentes(deps: DepsDeGerente, repo: RepositorioMu
               const a = anexoDeNovedad(s, ahoraMs, i, r.nucleo);
               return a ? [a] : [];
             });
-            return { nucleo: r.nucleo, respuesta: { aplicada: r.aplicada, ...(r.motivo ? { motivo: r.motivo } : {}) }, anexos };
+            return { nucleo: r.nucleo, respuesta: { aplicada: r.aplicada, ...(r.motivo ? { motivo: r.motivo } : {}) }, anexos: [...anexos, ...anexosDeEventos(r.salidas, ahoraMs, r.nucleo)] };
           },
         });
         aplicadas++;

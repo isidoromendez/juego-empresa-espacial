@@ -5,6 +5,7 @@
  */
 import { DIAS_PARA_RESUMIR, EMPRESA_DEL_JUGADOR, type Json, type Nucleo, avanzarMundo, avanzarResumido, personaDeCanal } from '@light-delay/motor';
 import { TIPOS_QUE_AVISAN, itemParaAvisar, recortar } from './avisos.js';
+import { anexosDeEventos } from './eventos.js';
 import { anexoDeNovedad } from './novedades.js';
 import { type ConfiguracionDelMotor, CONFIGURACION_POR_DEFECTO, MS_POR_DIA } from './configuracion.js';
 import type { Huella } from '../puertos/huella.js';
@@ -46,6 +47,7 @@ export function operacionDeAvance(ahoraMs: number): (n: Nucleo) => ResultadoOper
         if (s.tipo !== 'caja-baja' && s.tipo !== 'decision-nueva') anexos.push({ datos: item });
       } else anexos.push({ datos: item });
     }
+    anexos.push(...anexosDeEventos(r.salidas, hasta, r.nucleo)); // el registro de la bandeja de eventos (7 días)
     return { nucleo: r.nucleo, respuesta: { procesados: r.procesados, resumido }, anexos, salida };
   };
 }
