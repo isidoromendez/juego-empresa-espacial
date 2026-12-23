@@ -95,6 +95,8 @@ export const MAX_DESPERTARES_DE_GERENTE_POR_PASADA = 3;
 
 /** (propuesta, bandeja de eventos, sección 23) El registro de eventos se guarda 7 días (decidido por Isidoro, 20/12/2026). */
 export const GUARDAR_EVENTOS_DIAS = 7;
+/** (propuesta) Cuántos eventos se registran como máximo en una sola pasada del avance (el resto se descarta; el mundo sigue igual). */
+export const MAX_EVENTOS_REGISTRADOS_POR_PASADA = 200;
 /** (propuesta) Cuántos intereses puede tener vigentes un miembro a la vez. */
 export const MAX_INTERESES_POR_MIEMBRO = 20;
 /** (propuesta) Largo máximo del texto de un evento y de un interés (en sus palabras). */

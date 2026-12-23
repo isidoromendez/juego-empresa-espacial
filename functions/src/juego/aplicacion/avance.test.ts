@@ -42,6 +42,15 @@ describe('abrirSesion', () => {
     expect(repo.mundos.get(mundoDe('u1'))!.anexos.length).toBeGreaterThan(0);
   });
 
+  it('lo que pasa al avanzar queda registrado como eventos en el mundo, con la hora hasta la que se avanzó', async () => {
+    const repo = new RepositorioEnMemoria();
+    await run(repo, T0, crear);
+    for (let d = 1; d <= 6; d++) await run(repo, T0 + d * DIA, { tipo: 'abrirSesion' });
+    const eventos = [...repo.mundos.get(mundoDe('u1'))!.documentos.entries()].filter(([ruta]) => ruta.startsWith('eventos/'));
+    expect(eventos.length).toBeGreaterThan(0);
+    for (const [, e] of eventos) expect(e).toMatchObject({ empresaId: 'e-jugador', tipo: expect.any(String), texto: expect.any(String), enMs: expect.any(Number) });
+  });
+
   it('una ausencia corta no se resume y no mueve nada si no pasó ningún evento', async () => {
     const repo = new RepositorioEnMemoria();
     await run(repo, T0, crear);
