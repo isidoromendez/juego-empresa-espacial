@@ -47,7 +47,7 @@ describe('lo que se le cuenta a la persona en la charla', () => {
     const conViaje = { ...base, agenda: [...base.agenda, { id: 'ev-x', orden: 999, en: base.avanzadoHasta + 3_600_000, tipo: 'regreso-de-nave', datos: { activoId: nave } }] } as typeof base;
     const t = texto(conViaje, 'p-orbital');
     expect(t).toContain('AGENDA DE LA EMPRESA');
-    expect(t).toContain('una nave vuelve a la Tierra');
+    expect(t).toContain('Regreso de nave a las');
     expect(t).toContain(`pideDespertarEnMs: ${base.avanzadoHasta + 3_600_000}`);
     expect(t).toContain('Nadie más te lo va a recordar');
   });

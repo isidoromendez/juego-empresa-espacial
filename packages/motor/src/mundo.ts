@@ -3,7 +3,7 @@
  * mensual de sueldos y alquileres de cada empresa con dueño. Cada evento lleva
  * el `empresaId` en `datos`. Todo puro: el instante hasta el cual avanzar entra por parámetro.
  */
-import { type Manejadores, type NuevoEvento, type Salida, agendar, avanzar, proximoEvento } from './agenda.js';
+import { type EventoAgendado, type Manejadores, type NuevoEvento, type Salida, agendar, avanzar, proximoEvento } from './agenda.js';
 import {
   PAGO_ALQUILERES,
   PAGO_SUELDOS,
@@ -91,12 +91,14 @@ export interface ResultadoAvanceMundo {
   readonly nucleo: Nucleo;
   readonly procesados: number;
   readonly salidas: readonly Salida[];
+  /** Los eventos de la agenda que se procesaron, tal como estaban agendados (el reloj del mundo). Un avance resumido no los detalla. */
+  readonly eventosProcesados?: readonly EventoAgendado[];
 }
 
 /** Avance normal: procesa cada evento y devuelve todas sus salidas. */
 export function avanzarMundo(nucleo: Nucleo, hastaMs: number): ResultadoAvanceMundo {
   const r = avanzar(asegurarAgenda(nucleo), hastaMs, MANEJADORES_DEL_MUNDO);
-  return { nucleo: r.estado, procesados: r.procesados.length, salidas: r.salidas };
+  return { nucleo: r.estado, procesados: r.procesados.length, salidas: r.salidas, eventosProcesados: r.procesados.map((p) => p.evento) };
 }
 
 /** A partir de cuántos días sin procesar el avance se resume en un solo parte. */

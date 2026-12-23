@@ -12,7 +12,7 @@
  *   id en lo que tenga el mundo. Una salida nueva que quiera un texto mejor lo trae en `datos.texto`.
  */
 import { Evento, MAX_EVENTOS_REGISTRADOS_POR_PASADA, MAX_LARGO_DE_EVENTO } from '@light-delay/contrato';
-import type { Json, Nucleo } from '@light-delay/motor';
+import { type EventoAgendado, type Json, type Nucleo, duenoDelEvento } from '@light-delay/motor';
 import type { Anexo } from '../puertos/repositorioMundo.js';
 
 type Datos = Readonly<Record<string, unknown>>;
@@ -49,13 +49,13 @@ function nombreDe(nucleo: Nucleo, id: string): string | undefined {
   return undefined;
 }
 
-const legible = (tipo: string): string => {
+export const legible = (tipo: string): string => {
   const t = tipo.replace(/-/g, ' ');
   return t.charAt(0).toUpperCase() + t.slice(1);
 };
 
 /** Los eventos que dejan estas salidas, en orden. Las que no se pueden describir (sin empresa, o que no pasan el contrato) se saltean. */
-export function eventosDeSalidas(salidas: readonly { readonly tipo: string; readonly datos?: unknown }[], enMs: number, nucleo: Nucleo): readonly Evento[] {
+export function eventosDeSalidas(salidas: readonly { readonly tipo: string; readonly datos?: unknown }[], enMs: number, nucleo: Nucleo, marca = ''): readonly Evento[] {
   const eventos: Evento[] = [];
   salidas.forEach((s, i) => {
     const d = (typeof s.datos === 'object' && s.datos !== null && !Array.isArray(s.datos) ? s.datos : {}) as Datos;
@@ -65,7 +65,7 @@ export function eventosDeSalidas(salidas: readonly { readonly tipo: string; read
     const nombre = entidad ? nombreDe(nucleo, entidad.id) : undefined;
     const texto = (esTexto(d['texto']) ? d['texto'] : `${legible(s.tipo)}${nombre ? `: ${nombre}` : ''}`).slice(0, MAX_LARGO_DE_EVENTO);
     const r = Evento.safeParse({
-      id: `${enMs}-${String(i).padStart(3, '0')}-${s.tipo}`,
+      id: `${enMs}-${marca}${String(i).padStart(3, '0')}-${s.tipo}`.slice(0, 64),
       empresaId: d['empresaId'],
       enMs,
       tipo: s.tipo,
@@ -74,6 +74,24 @@ export function eventosDeSalidas(salidas: readonly { readonly tipo: string; read
       texto,
     });
     if (r.success) eventos.push(r.data);
+  });
+  return eventos.slice(0, MAX_EVENTOS_REGISTRADOS_POR_PASADA);
+}
+
+/**
+ * El reloj del mundo también es un hecho: que llegue una nave, que venza un pedido o que toque pagar sueldos le puede
+ * importar a alguien. Cada evento de la agenda que se procesó queda registrado a la hora en que estaba agendado, con la
+ * empresa dueña (la del evento o la de su activo) y lo que traiga en sus datos; el mismo registro de todo lo demás. Los
+ * que no son de una empresa (los despertadores de un miembro y los del entorno) no se registran.
+ */
+export function eventosDeReloj(procesados: readonly EventoAgendado[], nucleo: Nucleo): readonly Evento[] {
+  const eventos: Evento[] = [];
+  procesados.forEach((e, i) => {
+    const dueno = duenoDelEvento(nucleo, e);
+    const empresaId = dueno.tipo === 'empresa' ? dueno.id : dueno.tipo === 'activo' ? nucleo.mundo.activos[dueno.id]?.empresaId : undefined;
+    if (!empresaId) return;
+    const datos = typeof e.datos === 'object' && e.datos !== null && !Array.isArray(e.datos) ? (e.datos as Datos) : {};
+    eventos.push(...eventosDeSalidas([{ tipo: e.tipo, datos: { ...datos, empresaId } }], e.en, nucleo, `r${String(i).padStart(2, '0')}-`));
   });
   return eventos.slice(0, MAX_EVENTOS_REGISTRADOS_POR_PASADA);
 }
