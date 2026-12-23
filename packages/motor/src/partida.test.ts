@@ -77,6 +77,15 @@ describe('las personas las crea el proveedor', () => {
     expect(altas.filter((a) => a.rasgos).map((a) => a.personaId)).toEqual(['p-rrhh']);
   });
 
+  it('los miembros de la empresa del jugador nacen con lo que les importa por su puesto; los de otras empresas, no', () => {
+    const n = crearPartida({ semilla: 3, ahoraMs: Date.parse('2026-12-12T00:00:00Z'), duenoUid: 'u', nombreEmpresa: 'X', rubro: 'y' });
+    const altas = n.mundo.altasPendientes ?? [];
+    const delJugador = altas.filter((a) => n.mundo.personas[a.personaId]?.empresaId === 'e-jugador');
+    expect(delJugador.length).toBeGreaterThan(0);
+    for (const a of delJugador) expect(a.area).toContain(n.mundo.personas[a.personaId]!.puesto);
+    for (const a of altas.filter((x) => n.mundo.personas[x.personaId]?.empresaId !== 'e-jugador')) expect(a.area).toBeUndefined();
+  });
+
   it('la migración 4 → 5 saca rasgos, defectos, relaciones, memorias e historiales y los deja como altas pendientes', () => {
     const viejo = { version: 4, nucleo: { mundo: { personas: { 'p-x': { id: 'p-x', nombre: 'X', rasgos: { cautela: 0.1, ambicion: 0.2, empatia: 0.3, disciplina: 0.4 }, defectos: ['impuntual'], relaciones: { 'e-jugador': { confianza: 0.1, lealtad: 0.3, roces: 0 } } } }, memorias: { 'p-x': {} }, historiales: { 'p-x': {} } }, agenda: [] } };
     const r = migrar(viejo);

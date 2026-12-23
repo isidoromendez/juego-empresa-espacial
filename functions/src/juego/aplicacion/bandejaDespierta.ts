@@ -22,7 +22,7 @@ const CLIENTE = 'light-delay';
 
 export const INSTRUCCIONES_DE_BANDEJA = [
   'Te despertaron porque te llegó algo de lo que te importa que te avisen. Cada novedad dice qué pasó y por qué te llegó.',
-  'No estás obligado a hacer nada: si no hace falta nada, no contestes nada. Si te parece, podés decirle algo a tu jefe o jefa con "mensaje" (para el jefe: su id es el de la empresa), o preguntarle con "preguntaAlDueno" si no sabés qué conviene.',
+  'No estás obligado a hacer nada: si no hace falta nada, o si ya te lo avisaron por otro lado o ya lo estás resolviendo, no contestes nada. Si te parece, podés decirle algo a tu jefe o jefa con "mensaje" (para el jefe: su id es el de la empresa), o preguntarle con "preguntaAlDueno" si no sabés qué conviene.',
   'Podés ajustar lo que te importa que te avisen: "anotarInteres" para que te avisen de algo que estás esperando (con "venceEnDias" si es por un tiempo) y "bajarInteres" con el id para dejar de esperar algo que ya pasó. Solo se pueden bajar los "propio".',
 ].join('\n');
 

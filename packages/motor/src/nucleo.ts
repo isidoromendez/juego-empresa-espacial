@@ -28,6 +28,8 @@ export interface AltaPendiente {
   readonly defectos?: readonly string[] | undefined;
   /** Con qué empresa empieza a tratar. */
   readonly trataCon?: string | undefined;
+  /** Lo que le importa por su puesto, en palabras: el proveedor lo guarda como interés de área (permanente) en la bandeja de eventos. */
+  readonly area?: string | undefined;
 }
 
 /** Un hecho claro de lo que le pasó a un miembro: acierto, error o dudoso (lo que dependió de la suerte). El historial es del proveedor. */

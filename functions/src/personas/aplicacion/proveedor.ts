@@ -133,6 +133,19 @@ export function aplanarEstructura(v: unknown): unknown {
 
 const LIMITE_TOKENS_DE_SALIDA = 700;
 
+/** Da de alta los intereses de área que trae el puesto. Si alguno no cumple los topes, se ignora: el alta no se frena por eso. */
+function conAreas(memoria: MemoriaDeMiembro, areas: readonly string[] | undefined, ahoraMs: number): MemoriaDeMiembro {
+  let m = memoria;
+  (areas ?? []).forEach((texto, i) => {
+    try {
+      m = altaDeInteres(m, { id: `i-area-${i}`, clase: 'area', texto }, ahoraMs);
+    } catch (err) {
+      if (!(err instanceof MemoriaInvalida)) throw err;
+    }
+  });
+  return m;
+}
+
 export interface DependenciasDelProveedor {
   readonly repo: RepositorioDePersonas;
   readonly modelo: ModeloDeLenguaje;
@@ -247,12 +260,16 @@ export class ProveedorDePersonas {
         rasgos,
         defectos: defectos ?? [],
         relaciones: e.trataCon ? { [e.trataCon]: RELACION_INICIAL } : {},
-        memoria: memoriaVacia(e.personaId),
+        memoria: conAreas(memoriaVacia(e.personaId), e.areas, e.ahoraMs),
         historial: historialVacio(e.personaId),
       });
       return;
     }
-    if (e.trataCon && !(e.trataCon in previa.relaciones)) await this.d.repo.guardar(e.identidad.mundoId, { ...previa, relaciones: { ...previa.relaciones, [e.trataCon]: RELACION_INICIAL } });
+    let ficha = previa;
+    if (e.trataCon && !(e.trataCon in ficha.relaciones)) ficha = { ...ficha, relaciones: { ...ficha.relaciones, [e.trataCon]: RELACION_INICIAL } };
+    // Una persona que ya existía (un candidato al que contrataron) recibe lo que le importa por su puesto, una sola vez.
+    if (e.areas?.length && !interesesDe(ficha.memoria, e.ahoraMs).some((i) => i.clase === 'area')) ficha = { ...ficha, memoria: conAreas(ficha.memoria, e.areas, e.ahoraMs) };
+    if (ficha !== previa) await this.d.repo.guardar(e.identidad.mundoId, ficha);
   }
 
   async importar(entrada: unknown): Promise<void> {

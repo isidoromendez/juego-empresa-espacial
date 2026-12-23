@@ -82,6 +82,13 @@ describe('contratar y despedir', () => {
     expect(rutas.some((x) => x.includes('/candidaturas/'))).toBe(false);
   });
 
+  it('al contratar, el alta lleva lo que le importa por su puesto', () => {
+    const { n, ids } = lista();
+    const r = contratar(n, EMPRESA_DEL_JUGADOR, ids[0]!);
+    const alta = r.nucleo.mundo.altasPendientes!.filter((a) => a.personaId === ids[0]).at(-1)!;
+    expect(alta.area).toContain('Piloto');
+  });
+
   it('no se puede contratar a alguien que no es candidato', () => {
     const { n } = lista();
     expect(() => contratar(n, EMPRESA_DEL_JUGADOR, 'p-piloto')).toThrow(PersonalInvalido);

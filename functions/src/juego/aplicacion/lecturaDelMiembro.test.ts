@@ -76,7 +76,7 @@ describe('reflexión periódica con IA, por el proveedor', () => {
   it('una respuesta que no cumple el esquema no guarda nada, pero cierra la reflexión', async () => {
     const c = await mundoConHechos(new ModeloFalso(() => ({ propuestas: [{ tipo: 'regalar-plata' }] })));
     expect(await leer(c, deps(c))).toBe(1);
-    expect((await ficha(c)).memoria.datos).toEqual([]);
+    expect((await ficha(c)).memoria.datos.filter((d) => d.clase !== 'interes')).toEqual([]); // (lo único que tiene es el interés de área de su puesto)
   });
 
   it('una propuesta que el dominio rechaza igual cierra la reflexión, sin guardar nada', async () => {

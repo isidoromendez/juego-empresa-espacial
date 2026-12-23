@@ -113,6 +113,8 @@ export const EntradaDeAlta = z.object({
   defectos: z.array(z.string().max(40)).max(6).optional(),
   /** Con qué dueño o empresa empieza a tratar (relación inicial). */
   trataCon: Id.optional(),
+  /** Lo que le importa por su puesto, en palabras: se guarda como interés de área (permanente) en la bandeja de eventos. */
+  areas: z.array(z.string().trim().min(1).max(300)).max(3).optional(),
   ahoraMs: InstanteMs,
 });
 export type EntradaDeAlta = z.infer<typeof EntradaDeAlta>;
