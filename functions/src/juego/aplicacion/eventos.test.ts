@@ -1,7 +1,8 @@
 import { Evento, MAX_EVENTOS_REGISTRADOS_POR_PASADA, MAX_LARGO_DE_EVENTO } from '@light-delay/contrato';
 import { crearPartida } from '@light-delay/motor';
 import { describe, expect, it } from 'vitest';
-import { anexoDeEvento, anexosDeEventos, eventosDeSalidas } from './eventos.js';
+import { anexoDeEvento, anexosDeEventos, eventosDeReloj, eventosDeSalidas } from './eventos.js';
+import type { EventoAgendado } from '@light-delay/motor';
 
 const T0 = Date.parse('2026-12-23T12:00:00Z');
 const base = crearPartida({ semilla: 1, ahoraMs: T0, duenoUid: 'u1', nombreEmpresa: 'X', rubro: 'y' });
@@ -75,5 +76,31 @@ describe('el registro de eventos', () => {
     expect(a!.ruta).toMatch(/^eventos\/\d+-000-pedido-nuevo$/);
     expect(a!.datos).toMatchObject({ enMs: T0, empresaId: 'e-jugador', tipo: 'pedido-nuevo' });
     expect(anexoDeEvento(eventosDeSalidas([{ tipo: 'caja-baja', datos: { empresaId: 'e-jugador' } }], T0, nucleo)[0]!).ruta).toContain('caja-baja');
+  });
+
+  describe('el reloj del mundo', () => {
+    const agendado = (tipo: string, en: number, datos: unknown): EventoAgendado => ({ id: `ev-${tipo}`, orden: 1, en, tipo, datos }) as EventoAgendado;
+
+    it('lo que pasó en la agenda se registra a la hora agendada, con la empresa de su activo y sin conocer el tipo', () => {
+      const [e] = eventosDeReloj([agendado('regreso-de-nave', T0 - 5000, { activoId: nave.id })], nucleo);
+      expect(e).toMatchObject({ tipo: 'regreso-de-nave', empresaId: nave.empresaId, enMs: T0 - 5000, entidad: { tipo: 'activo', id: nave.id } });
+      expect(e!.texto).toContain('Regreso de nave');
+      expect(Evento.safeParse(e).success).toBe(true);
+    });
+
+    it('un pedido da la empresa del pedido, y un tipo nuevo se registra igual', () => {
+      const [e] = eventosDeReloj([agendado('cometa-pasa', T0, { pedidoId: 'ped-1' })], nucleo);
+      expect(e).toMatchObject({ tipo: 'cometa-pasa', empresaId: 'e-jugador', entidad: { tipo: 'pedido', id: 'ped-1' } });
+    });
+
+    it('los despertadores de un miembro y lo que no es de una empresa no se registran', () => {
+      expect(eventosDeReloj([agendado('parte-del-miembro', T0, { personaId: 'p-orbital', empresaId: 'e-jugador' }), agendado('clima', T0, {})], nucleo)).toEqual([]);
+    });
+
+    it('los ids no chocan con los de las salidas del mismo instante ni entre sí', () => {
+      const delReloj = eventosDeReloj([agendado('pago-sueldos', T0, { empresaId: 'e-jugador' }), agendado('pago-sueldos', T0, { empresaId: 'e-jugador' })], nucleo);
+      const salidas = eventosDeSalidas([{ tipo: 'pago-sueldos', datos: { empresaId: 'e-jugador' } }], T0, nucleo);
+      expect(new Set([...delReloj, ...salidas].map((e) => e.id)).size).toBe(3);
+    });
   });
 });

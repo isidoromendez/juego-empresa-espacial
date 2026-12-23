@@ -51,6 +51,17 @@ describe('abrirSesion', () => {
     for (const [, e] of eventos) expect(e).toMatchObject({ empresaId: 'e-jugador', tipo: expect.any(String), texto: expect.any(String), enMs: expect.any(Number) });
   });
 
+  it('lo que pasó en el reloj del mundo (por ejemplo, los pagos agendados) también queda como evento, a la hora agendada', async () => {
+    const repo = new RepositorioEnMemoria();
+    await run(repo, T0, crear);
+    await run(repo, T0 + 5 * DIA, { tipo: 'abrirSesion' });
+    const eventos = [...repo.mundos.get(mundoDe('u1'))!.documentos.entries()].filter(([ruta]) => ruta.startsWith('eventos/')).map(([, e]) => e as { tipo: string; enMs: number; id: string });
+    const delReloj = eventos.filter((e) => /-r\d\d-/.test(e.id));
+    expect(delReloj.length).toBeGreaterThan(0);
+    expect(delReloj.every((e) => e.enMs <= T0 + 5 * DIA)).toBe(true);
+    expect(new Set(eventos.map((e) => e.id)).size).toBe(eventos.length);
+  });
+
   it('una ausencia corta no se resume y no mueve nada si no pasó ningún evento', async () => {
     const repo = new RepositorioEnMemoria();
     await run(repo, T0, crear);
