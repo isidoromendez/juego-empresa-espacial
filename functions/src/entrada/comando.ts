@@ -13,6 +13,7 @@ import { comoSeMostroEnLaEntrevista, costumbresDe } from '@light-delay/personas'
 import { despertadorDelProveedor, proveedorDePersonas } from './despertadorDelProveedor.js';
 import { huellaSha256 } from '../juego/adaptadores/huella/sha256.js';
 import { RelojConDesfase, esCuentaDePrueba, guardarDesfase, leerDesfase } from './relojDePrueba.js';
+import { clasificadorDeEventos } from './clasificador.js';
 import { correrPasada } from './pasada.js';
 import { mundoDe } from '@light-delay/modelo';
 
@@ -39,7 +40,7 @@ export const comando = onCall(
             reloj.sumar(ms);
             await guardarDesfase(db, quien, reloj.desfase);
             // El segundo plano de este mundo corre ya con la hora nueva, así se ven los efectos sin esperar la pasada de cada 10 minutos.
-            await correrPasada(db, modelo, reloj, mundoDe(quien)).catch(() => undefined);
+            await correrPasada(db, modelo, reloj, mundoDe(quien), clasificadorDeEventos(() => GEMINI_API_KEY.value(), modelo)).catch(() => undefined);
             return reloj.desfase;
           },
         },

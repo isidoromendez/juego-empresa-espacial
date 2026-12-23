@@ -18,6 +18,11 @@ import type { CambiosDelMundo, ConsultaMundos, MundoPendiente, RepositorioMundo,
 export class RepositorioFirestore implements RepositorioMundo, ConsultaMundos {
   constructor(private readonly db: Firestore) {}
 
+  async mundosConEventosSinEnrutar(): Promise<readonly string[]> {
+    const q = await this.db.collection('mundos').where('eventosSinEnrutar', '==', true).get();
+    return q.docs.map((d) => d.id);
+  }
+
   /** Un solo campo en la consulta (no hace falta índice compuesto); el resto se filtra en código. */
   async mundosConEventosVencidos(ahoraMs: number): Promise<readonly MundoPendiente[]> {
     const q = await this.db.collection('mundos').where('proximoEventoMs', '<=', ahoraMs).get();

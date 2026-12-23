@@ -1,7 +1,10 @@
+import { Evento } from '@light-delay/contrato';
 import { VERSION_API, mundoDe, nuevaIdempotencia } from '@light-delay/modelo';
-import type { NucleoGuardado } from '@light-delay/motor';
+import type { NucleoGuardado, Persona } from '@light-delay/motor';
 import { describe, expect, it } from 'vitest';
 import { huellaSha256 } from '../adaptadores/huella/sha256.js';
+import { ClasificadorFalso } from '../adaptadores/ia/clasificadorFalso.js';
+import { BandejaDeEventosEnMemoria } from '../adaptadores/memoria/bandejaDeEventosEnMemoria.js';
 import { RepositorioEnMemoria } from '../adaptadores/memoria/repositorioEnMemoria.js';
 import { MS_POR_DIA } from './configuracion.js';
 import { ejecutarComando } from './ejecutarComando.js';
@@ -44,5 +47,68 @@ describe('pasadaDelMotor', () => {
     const r = await pasadaDelMotor(repo, huellaSha256, T0 + 35 * MS_POR_DIA, LARGA, 1);
     expect(r.candidatos).toBe(2);
     expect(r.avanzados).toBe(1);
+  });
+});
+
+describe('pasadaDelMotor y la bandeja de eventos', () => {
+  const trasladarEventos = (repo: RepositorioEnMemoria, bandeja: BandejaDeEventosEnMemoria, mundoId: string) => {
+    // La bandeja en memoria es aparte del repositorio: se le pasan los eventos que el avance dejó registrados.
+    for (const [ruta, d] of repo.mundos.get(mundoId)!.documentos) if (ruta.startsWith('eventos/')) bandeja.registrar(mundoId, Evento.parse(d));
+  };
+
+  async function mundoConInteres() {
+    const repo = new RepositorioEnMemoria();
+    await crear(repo, 'u1');
+    const mundoId = mundoDe('u1');
+    const mundo = (repo.mundos.get(mundoId)!.guardado as NucleoGuardado).nucleo.mundo as unknown as { personas: Record<string, Persona> };
+    const [gerenteId] = Object.keys(mundo.personas);
+    // Le interesan los pagos de sueldos, de texto libre: pasa por el clasificador.
+    mundo.personas[gerenteId!] = { ...mundo.personas[gerenteId!]!, intereses: [{ id: 'i1', personaId: gerenteId!, clase: 'area', texto: 'Todo lo que tenga que ver con la plata de la empresa.', desdeMs: T0 }], versionDeIntereses: 'v1' };
+    return { repo, mundoId, gerenteId: gerenteId! };
+  }
+
+  it('lo que pasó al avanzar llega a la bandeja del miembro al que le interesa, y lo que no, no', async () => {
+    const { repo, mundoId, gerenteId } = await mundoConInteres();
+    const bandeja = new BandejaDeEventosEnMemoria();
+    // Primero se avanza solo, sin router: los eventos quedan registrados y el mundo, marcado.
+    await pasadaDelMotor(repo, huellaSha256, T0 + 6 * MS_POR_DIA, LARGA);
+    expect(repo.mundos.get(mundoId)!.meta.eventosSinEnrutar).toBe(true);
+    trasladarEventos(repo, bandeja, mundoId);
+    const tipos = [...new Set((await bandeja.eventosSinEnrutar(mundoId, 1000)).map((e) => e.tipo))];
+    const elQueImporta = tipos[0]!;
+    const clasificador = new ClasificadorFalso((e) => (e.tipo === elQueImporta ? 0.95 : 0.1));
+    // Después, una pasada con router (sin nada vencido en la agenda) igual mira el mundo marcado.
+    const r = await pasadaDelMotor(repo, huellaSha256, T0 + 6 * MS_POR_DIA, LARGA, undefined, undefined, undefined, { clasificador, cache: bandeja, huella: huellaSha256, bandeja });
+    expect(r.candidatos).toBe(0);
+    expect(r.entradas).toBeGreaterThan(0);
+    const llegadas = await bandeja.entradasDe(mundoId, gerenteId, 0, 100);
+    expect(llegadas.length).toBe(r.entradas);
+    expect(llegadas.every((e) => e.tipo === elQueImporta)).toBe(true);
+  });
+
+  it('el router se corre en la misma pasada que avanza el mundo', async () => {
+    const { repo, mundoId, gerenteId } = await mundoConInteres();
+    const bandeja = new BandejaDeEventosEnMemoria();
+    const registrar = new Proxy(bandeja, { get: (o, p) => (p === 'eventosSinEnrutar' ? async (m: string, l: number) => (trasladarEventos(repo, o, m), o.eventosSinEnrutar(m, l)) : Reflect.get(o, p, o) as unknown) });
+    const clasificador = new ClasificadorFalso(() => 1);
+    const r = await pasadaDelMotor(repo, huellaSha256, T0 + 6 * MS_POR_DIA, LARGA, undefined, undefined, undefined, { clasificador, cache: bandeja, huella: huellaSha256, bandeja: registrar });
+    expect(r.avanzados).toBe(1);
+    expect(r.entradas).toBeGreaterThan(0);
+    expect((await bandeja.entradasDe(mundoId, gerenteId, 0, 100)).length).toBe(r.entradas);
+  });
+
+  it('si el router falla, el mundo igual queda avanzado y no se cuenta como fallido', async () => {
+    const { repo } = await mundoConInteres();
+    const rota = { eventosSinEnrutar: async () => { throw new Error('se cayó'); }, entregar: async () => undefined, entradasDe: async () => [] };
+    const r = await pasadaDelMotor(repo, huellaSha256, T0 + 6 * MS_POR_DIA, LARGA, undefined, undefined, undefined, { clasificador: new ClasificadorFalso(), cache: new BandejaDeEventosEnMemoria(), huella: huellaSha256, bandeja: rota });
+    expect(r.avanzados).toBe(1);
+    expect(r.fallidos).toEqual([]);
+    expect(r.entradas).toBe(0);
+  });
+
+  it('sin router, los eventos solo quedan registrados', async () => {
+    const { repo } = await mundoConInteres();
+    const r = await pasadaDelMotor(repo, huellaSha256, T0 + 6 * MS_POR_DIA, LARGA);
+    expect(r.entradas).toBe(0);
   });
 });

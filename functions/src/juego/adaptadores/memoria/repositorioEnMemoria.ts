@@ -19,7 +19,7 @@ interface MundoEnMemoria {
   documentos: Map<string, unknown>;
   salida: unknown[];
   miembros: string[];
-  meta: { proximoEventoMs?: number | null; ultimaAperturaMs?: number; avisosEnCola?: boolean };
+  meta: { proximoEventoMs?: number | null; ultimaAperturaMs?: number; avisosEnCola?: boolean; eventosSinEnrutar?: boolean };
 }
 
 /**
@@ -47,6 +47,10 @@ export class RepositorioEnMemoria implements RepositorioMundo, ConsultaMundos {
       miembros: [],
       meta: {},
     });
+  }
+
+  async mundosConEventosSinEnrutar(): Promise<readonly string[]> {
+    return [...this.mundos.entries()].filter(([, m]) => m.meta.eventosSinEnrutar === true).map(([id]) => id);
   }
 
   async mundosConEventosVencidos(ahoraMs: number): Promise<readonly MundoPendiente[]> {

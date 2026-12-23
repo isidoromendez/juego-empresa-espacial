@@ -8,6 +8,7 @@ import { baseDeDatos } from '../juego/adaptadores/firestore/baseDeDatos.js';
 import { NotificadorFcm } from '../juego/adaptadores/firestore/notificadorFcm.js';
 import { RegistroFirestore } from '../juego/adaptadores/firestore/registroFirestore.js';
 import { relojDelSistema } from '../juego/adaptadores/reloj/relojDelSistema.js';
+import { clasificadorDeEventos } from './clasificador.js';
 import { correrPasada } from './pasada.js';
 import { RelojConDesfase, cuentasConDesfase } from './relojDePrueba.js';
 
@@ -19,11 +20,12 @@ export const motorProgramado = onSchedule(
   async () => {
     const db = baseDeDatos();
     const modelo = new ModeloGemini(() => GEMINI_API_KEY.value());
-    const r = await correrPasada(db, modelo, relojDelSistema);
+    const clasificador = clasificadorDeEventos(() => GEMINI_API_KEY.value(), modelo);
+    const r = await correrPasada(db, modelo, relojDelSistema, undefined, clasificador);
     console.log(JSON.stringify({ motorProgramado: r }));
     // Las cuentas de prueba con el reloj adelantado viven en otra hora: su mundo avanza aparte, con su desfase.
     for (const c of await cuentasConDesfase(db)) {
-      const p = await correrPasada(db, modelo, new RelojConDesfase(c.desfaseMs), mundoDe(c.uid));
+      const p = await correrPasada(db, modelo, new RelojConDesfase(c.desfaseMs), mundoDe(c.uid), clasificador);
       console.log(JSON.stringify({ motorProgramadoDePrueba: mundoDe(c.uid), ...p }));
     }
     const avisos = await barridoDeAvisos({ registro: new RegistroFirestore(db), notificador: new NotificadorFcm(), bandeja: new BandejaFirestore(db) }, relojDelSistema.ahora().getTime());

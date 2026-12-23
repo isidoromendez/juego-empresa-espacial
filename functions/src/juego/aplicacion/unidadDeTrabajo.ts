@@ -15,6 +15,8 @@ export interface ResultadoOperacion {
   readonly respuesta: Json;
   readonly anexos?: readonly Anexo[];
   readonly salida?: readonly Json[];
+  /** La operación dejó eventos nuevos en el registro: el router de la bandeja tiene que mirar este mundo. */
+  readonly eventosNuevos?: boolean;
 }
 
 export interface PedidoUnidad {
@@ -69,6 +71,7 @@ export async function ejecutarEnUnidad(
         proximoEventoMs: proximoEventoDelMundo(resultado.nucleo),
         ...(pedido.apertura ? { ultimaAperturaMs: pedido.ahoraMs } : {}),
         ...(resultado.salida?.length ? { avisosEnCola: true } : {}),
+        ...(resultado.eventosNuevos ? { eventosSinEnrutar: true } : {}),
       },
       huellas,
       escribir,

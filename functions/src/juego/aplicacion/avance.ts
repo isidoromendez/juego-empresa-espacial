@@ -47,8 +47,9 @@ export function operacionDeAvance(ahoraMs: number): (n: Nucleo) => ResultadoOper
         if (s.tipo !== 'caja-baja' && s.tipo !== 'decision-nueva') anexos.push({ datos: item });
       } else anexos.push({ datos: item });
     }
-    anexos.push(...anexosDeEventos(r.salidas, hasta, r.nucleo)); // el registro de la bandeja de eventos (7 días)
-    return { nucleo: r.nucleo, respuesta: { procesados: r.procesados, resumido }, anexos, salida };
+    const eventos = anexosDeEventos(r.salidas, hasta, r.nucleo); // el registro de la bandeja de eventos (7 días)
+    anexos.push(...eventos);
+    return { nucleo: r.nucleo, respuesta: { procesados: r.procesados, resumido }, anexos, salida, ...(eventos.length ? { eventosNuevos: true } : {}) };
   };
 }
 
