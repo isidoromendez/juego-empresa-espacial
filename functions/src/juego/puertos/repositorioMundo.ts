@@ -26,6 +26,8 @@ export interface MetaDelMundo {
   readonly ultimaAperturaMs?: number;
   /** Hay avisos esperando en la bandeja de salida: el barrido periódico tiene que mirar este mundo. */
   readonly avisosEnCola?: boolean;
+  /** Hay eventos registrados que el router de la bandeja todavía no miró: el segundo plano tiene que mirar este mundo. */
+  readonly eventosSinEnrutar?: boolean;
 }
 
 export interface CambiosDelMundo {
@@ -87,4 +89,6 @@ export interface MundoPendiente {
 /** Consulta para el avance en segundo plano: mundos con eventos vencidos. */
 export interface ConsultaMundos {
   mundosConEventosVencidos(ahoraMs: number): Promise<readonly MundoPendiente[]>;
+  /** Los mundos con eventos registrados que el router de la bandeja todavía no miró. */
+  mundosConEventosSinEnrutar(): Promise<readonly string[]>;
 }

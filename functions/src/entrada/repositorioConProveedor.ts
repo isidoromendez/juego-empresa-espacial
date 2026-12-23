@@ -42,6 +42,11 @@ export class RepositorioConProveedor implements RepositorioMundo, ConsultaMundos
     return this.base.mundosConEventosVencidos(ahoraMs);
   }
 
+  mundosConEventosSinEnrutar(): Promise<readonly string[]> {
+    if (!this.base.mundosConEventosSinEnrutar) throw new Error('El repositorio base no consulta mundos.');
+    return this.base.mundosConEventosSinEnrutar();
+  }
+
   async transaccion<T>(mundoId: string, fn: (tx: TransaccionMundo) => Promise<T>): Promise<T> {
     let final: Datos | undefined;
     const resultado = await this.base.transaccion(mundoId, async (tx) => {

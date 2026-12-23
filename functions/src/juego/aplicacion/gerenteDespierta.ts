@@ -186,7 +186,8 @@ export async function despertarGerentes(deps: DepsDeGerente, repo: RepositorioMu
               const a = anexoDeNovedad(s, ahoraMs, i, r.nucleo);
               return a ? [a] : [];
             });
-            return { nucleo: r.nucleo, respuesta: { aplicada: r.aplicada, ...(r.motivo ? { motivo: r.motivo } : {}) }, anexos: [...anexos, ...anexosDeEventos(r.salidas, ahoraMs, r.nucleo)] };
+            const eventos = anexosDeEventos(r.salidas, ahoraMs, r.nucleo);
+            return { nucleo: r.nucleo, respuesta: { aplicada: r.aplicada, ...(r.motivo ? { motivo: r.motivo } : {}) }, anexos: [...anexos, ...eventos], ...(eventos.length ? { eventosNuevos: true } : {}) };
           },
         });
         aplicadas++;

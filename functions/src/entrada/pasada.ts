@@ -1,6 +1,8 @@
 import { criteriosDe } from '@light-delay/personas';
 import type { Firestore } from 'firebase-admin/firestore';
+import type { ClasificadorDeEventos } from '../juego/puertos/clasificadorDeEventos.js';
 import type { ModeloIA } from '../juego/puertos/modeloIA.js';
+import { BandejaDeEventosFirestore } from '../juego/adaptadores/firestore/bandejaDeEventosFirestore.js';
 import { BandejaDeCasosFirestore } from '../juego/adaptadores/firestore/bandejaDeCasosFirestore.js';
 import { CuotaFirestore } from '../juego/adaptadores/firestore/cuotaFirestore.js';
 import { RepositorioFirestore } from '../juego/adaptadores/firestore/repositorioFirestore.js';
@@ -13,14 +15,15 @@ import { RepositorioConProveedor } from './repositorioConProveedor.js';
 
 /**
  * Una pasada del segundo plano con el reloj dado. Con `soloMundo` solo avanza ese mundo (lo usan las cuentas de prueba
- * con el reloj adelantado, que tienen otra hora que el resto).
+ * con el reloj adelantado, que tienen otra hora que el resto). Con un clasificador, los eventos nuevos pasan por el router de la bandeja.
  */
-export async function correrPasada(db: Firestore, modelo: ModeloIA, reloj: Reloj, soloMundo?: string): Promise<ResumenDePasada> {
+export async function correrPasada(db: Firestore, modelo: ModeloIA, reloj: Reloj, soloMundo?: string, clasificador?: ClasificadorDeEventos): Promise<ResumenDePasada> {
   const ahora = () => reloj.ahora().getTime();
   const personas = new RepositorioDePersonasFirestore(db);
   const cuota = new CuotaFirestore(db);
   const base = new RepositorioConProveedor(new RepositorioFirestore(db), personas, ahora, proveedorDePersonas(personas, modelo, ahora));
   const repo = soloMundo === undefined ? base : soloEse(base, soloMundo);
+  const bandejaDeEventos = new BandejaDeEventosFirestore(db);
   return pasadaDelMotor(
     repo,
     huellaSha256,
@@ -29,6 +32,7 @@ export async function correrPasada(db: Firestore, modelo: ModeloIA, reloj: Reloj
     undefined,
     { reloj, cuota, bandeja: new BandejaDeCasosFirestore(db, huellaSha256), reflexionador: reflexionadorDelProveedor(personas, modelo, ahora) },
     { reloj, cuota, despertador: despertadorDelProveedor(personas, modelo, ahora), criteriosDe: (mundoId, personaId, ahoraMs) => personas.leer(mundoId, personaId).then((f) => (f ? criteriosDe(f.memoria, ahoraMs) : {})) },
+    clasificador ? { clasificador, cache: bandejaDeEventos, huella: huellaSha256, bandeja: bandejaDeEventos } : undefined,
   );
 }
 
@@ -38,6 +42,9 @@ function soloEse(repo: RepositorioConProveedor, mundoId: string): RepositorioCon
     get(objetivo, propiedad) {
       if (propiedad === 'mundosConEventosVencidos') {
         return async (ahoraMs: number) => (await objetivo.mundosConEventosVencidos(ahoraMs)).filter((m) => m.mundoId === mundoId);
+      }
+      if (propiedad === 'mundosConEventosSinEnrutar') {
+        return async () => (await objetivo.mundosConEventosSinEnrutar()).filter((id) => id === mundoId);
       }
       const v: unknown = Reflect.get(objetivo, propiedad, objetivo);
       return typeof v === 'function' ? (v as (...a: unknown[]) => unknown).bind(objetivo) : v;

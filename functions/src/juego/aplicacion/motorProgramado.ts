@@ -8,7 +8,9 @@ import { TOPE_POR_PASADA } from '@light-delay/contrato';
 export { TOPE_POR_PASADA };
 import type { Huella } from '../puertos/huella.js';
 import type { ConsultaMundos, RepositorioMundo } from '../puertos/repositorioMundo.js';
+import type { BandejaDeEventos } from '../puertos/bandejaDeEventos.js';
 import { avanzarEnSegundoPlano, mundosParaAvanzar } from './avance.js';
+import { type DepsDeEnrutador, enrutarMundo } from './enrutador.js';
 import { type DepsDeGerente, despertarGerentes } from './gerenteDespierta.js';
 import { type DepsDeLectura, leerMundo } from './lecturaDelMiembro.js';
 import { type ConfiguracionDelMotor, CONFIGURACION_POR_DEFECTO } from './configuracion.js';
@@ -22,6 +24,8 @@ export interface ResumenDePasada {
   readonly lecturas: number;
   /** Decisiones de gerentes despertados que se aplicaron en esta pasada. */
   readonly decisiones: number;
+  /** Entradas que el router puso en las bandejas de los miembros en esta pasada. */
+  readonly entradas: number;
 }
 
 export async function pasadaDelMotor(
@@ -34,21 +38,35 @@ export async function pasadaDelMotor(
   lectura?: DepsDeLectura,
   /** Con esto, los gerentes con pedidos esperando se despiertan a decidir. Sin esto, esos pedidos quedan esperando. */
   gerentes?: DepsDeGerente,
+  /** Con esto, los eventos nuevos pasan por el router y llegan a las bandejas de los miembros. Sin esto, quedan registrados sin enrutar. */
+  enrutador?: DepsDeEnrutador & { readonly bandeja: BandejaDeEventos },
 ): Promise<ResumenDePasada> {
   const pendientes = await mundosParaAvanzar(repo, ahoraMs, config);
   const fallidos: string[] = [];
   let avanzados = 0;
   let lecturas = 0;
   let decisiones = 0;
+  let entradas = 0;
+  /** Una falla del router no cuenta como falla del mundo: el avance ya se hizo y los eventos esperan a la próxima pasada. */
+  const enrutar = async (mundoId: string): Promise<void> => {
+    if (enrutador) entradas += await enrutarMundo(enrutador, repo, mundoId, ahoraMs).catch(() => 0);
+  };
   for (const m of pendientes.slice(0, tope)) {
     try {
       await avanzarEnSegundoPlano(repo, huella, m.mundoId, m.proximoEventoMs, ahoraMs);
       avanzados++;
       if (lectura) lecturas += await leerMundo(lectura, repo, huella, m.mundoId, ahoraMs);
       if (gerentes) decisiones += await despertarGerentes(gerentes, repo, huella, m.mundoId, ahoraMs);
+      await enrutar(m.mundoId);
     } catch {
       fallidos.push(m.mundoId);
     }
   }
-  return { candidatos: pendientes.length, avanzados, fallidos, lecturas, decisiones };
+  if (enrutador) {
+    // Mundos con eventos sin enrutar que no tenían nada vencido en la agenda (por ejemplo, los que dejó una sesión abierta).
+    const vistos = new Set(pendientes.slice(0, tope).map((m) => m.mundoId));
+    const otros = await repo.mundosConEventosSinEnrutar().catch(() => [] as readonly string[]);
+    for (const id of otros.filter((x) => !vistos.has(x)).slice(0, tope)) await enrutar(id);
+  }
+  return { candidatos: pendientes.length, avanzados, fallidos, lecturas, decisiones, entradas };
 }

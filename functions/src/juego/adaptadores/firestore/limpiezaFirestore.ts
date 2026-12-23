@@ -5,7 +5,7 @@ const PAGINA = 400;
 const RONDAS_MAXIMAS = 25;
 
 /**
- * Borra lo viejo de `mundos/{m}/salida` (solo lo ya despachado, por `creadoEn`) de `mundos/{m}/anexos` (por `enMs`) de `mundos/{m}/comandos` (por `procesadoEn`) y de `mundos/{m}/eventos` (por `enMs`).
+ * Borra lo viejo de `mundos/{m}/salida` (solo lo ya despachado, por `creadoEn`) de `mundos/{m}/anexos` (por `enMs`) de `mundos/{m}/comandos` (por `procesadoEn`) y de la bandeja de eventos (`eventos`, `decisionesDeBandeja` y las entradas de cada miembro, por `enMs`).
  * Consulta por un solo campo para no necesitar índices compuestos; el filtro de `despachado` se hace acá.
  */
 export class LimpiezaFirestore implements Limpieza {
@@ -36,6 +36,8 @@ export class LimpiezaFirestore implements Limpieza {
       anexos += await this.borrarViejos(`mundos/${m.id}/anexos`, 'enMs', cortes.anexosMs);
       comandos += await this.borrarViejos(`mundos/${m.id}/comandos`, 'procesadoEn', cortes.comandosMs);
       eventos += await this.borrarViejos(`mundos/${m.id}/eventos`, 'enMs', cortes.eventosMs);
+      eventos += await this.borrarViejos(`mundos/${m.id}/decisionesDeBandeja`, 'enMs', cortes.eventosMs);
+      for (const b of await this.db.collection(`mundos/${m.id}/bandejas`).listDocuments()) eventos += await this.borrarViejos(`mundos/${m.id}/bandejas/${b.id}/entradas`, 'enMs', cortes.eventosMs);
     }
     return { salida, anexos, comandos, eventos };
   }

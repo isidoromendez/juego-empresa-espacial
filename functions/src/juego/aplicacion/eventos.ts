@@ -78,9 +78,9 @@ export function eventosDeSalidas(salidas: readonly { readonly tipo: string; read
   return eventos.slice(0, MAX_EVENTOS_REGISTRADOS_POR_PASADA);
 }
 
-/** El documento de un evento: va a `mundos/{m}/eventos/{id}`. Solo lo escribe el servidor y la app no lo lee. */
+/** El documento de un evento: va a `mundos/{m}/eventos/{id}`, con la marca `ruteado: false` hasta que lo mire el router. Solo lo escribe el servidor y la app no lo lee. */
 export function anexoDeEvento(e: Evento): Anexo {
-  return { ruta: `eventos/${e.id}`, datos: e as unknown as { readonly [k: string]: Json } };
+  return { ruta: `eventos/${e.id}`, datos: { ...(e as unknown as { readonly [k: string]: Json }), ruteado: false } };
 }
 
 /** Los anexos de todos los eventos de estas salidas, listos para sumar a los de la operación. */
