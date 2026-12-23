@@ -27,6 +27,7 @@ beforeEach(async () => {
     await setDoc(doc(db, `${base}/comandos/c1`), { respuesta: {} });
     await setDoc(doc(db, `${base}/salida/s1`), { estado: 'pendiente' });
     await setDoc(doc(db, `${base}/eventos/ev1`), { tipo: 'pedido-nuevo', empresaId: 'e1', enMs: 1 });
+    await setDoc(doc(db, `${base}/bandejas/ana`), { sinVer: true, ultimaEnMs: 1 });
     await setDoc(doc(db, `${base}/bandejas/ana/entradas/ev1`), { tipo: 'pedido-nuevo', enMs: 1 });
     await setDoc(doc(db, `${base}/decisionesDeBandeja/ev1`), { tipo: 'pedido-nuevo', enMs: 1 });
     await setDoc(doc(db, `${base}/cacheClasificador/t-pedido-nuevo`), { version: 'x', enMs: 1, calzan: [] });
@@ -49,7 +50,7 @@ const como = (uid: string | null) => (uid ? env.authenticatedContext(uid).firest
 describe('mundos', () => {
   it('la app nunca lee el núcleo, los comandos, la salida, los eventos ni lo privado de las personas', async () => {
     const db = como('ana');
-    for (const ruta of ['nucleo/actual', 'comandos/c1', 'salida/s1', 'eventos/ev1', 'bandejas/ana/entradas/ev1', 'decisionesDeBandeja/ev1', 'cacheClasificador/t-pedido-nuevo', 'personasPrivado/p1']) {
+    for (const ruta of ['nucleo/actual', 'comandos/c1', 'salida/s1', 'eventos/ev1', 'bandejas/ana', 'bandejas/ana/entradas/ev1', 'decisionesDeBandeja/ev1', 'cacheClasificador/t-pedido-nuevo', 'personasPrivado/p1']) {
       await assertFails(getDoc(doc(db, `mundos/m1/${ruta}`)));
     }
   });

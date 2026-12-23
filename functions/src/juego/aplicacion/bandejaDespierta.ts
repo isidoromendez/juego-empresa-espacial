@@ -1,0 +1,111 @@
+/**
+ * El miembro se despierta por lo que le llegó a su bandeja (docs/arquitectura-miembros-y-modelos.md, sección 23, etapa 5,
+ * propuesta). Se llama después de que el router puso entradas: por cada miembro con entradas sin ver, se lo despierta
+ * **fuera de toda transacción** con lo que le llegó y el motivo de cada cosa. Qué hace con eso es cosa suya (según su
+ * puesto, personalidad y relación con el dueño): no hacer nada, decirle algo al jefe, preguntarle, o ajustar lo que le
+ * importa que le avisen. Lo que dice se aplica con la unidad de trabajo; los intereses los aplica el proveedor.
+ * No hay regla de respaldo ni catálogo de acciones acá: lo que lleva a una acción del motor sigue por sus caminos (hasta la etapa 6).
+ * Nunca tira: una falla deja las entradas sin ver para la próxima pasada (hasta 6 horas).
+ */
+import { MAX_DESPERTARES_DE_BANDEJA_POR_PASADA, MAX_ENTRADAS_POR_DESPERTAR_DE_BANDEJA, MAX_ESPERA_DE_DESPERTAR_DE_BANDEJA_MS, type EntradaDeBandeja } from '@light-delay/contrato';
+import { uidDeMundo } from '@light-delay/modelo';
+import { aplicarMensajeDeMiembro, migrar } from '@light-delay/motor';
+import type { BandejaDeEventos } from '../puertos/bandejaDeEventos.js';
+import type { Huella } from '../puertos/huella.js';
+import type { RepositorioMundo } from '../puertos/repositorioMundo.js';
+import { CONFIGURACION_POR_DEFECTO } from './configuracion.js';
+import type { DepsDeGerente } from './gerenteDespierta.js';
+import { anexoDeNovedad } from './novedades.js';
+import { ejecutarEnUnidad } from './unidadDeTrabajo.js';
+
+const CLIENTE = 'light-delay';
+
+export const INSTRUCCIONES_DE_BANDEJA = [
+  'Te despertaron porque te llegó algo de lo que te importa que te avisen. Cada novedad dice qué pasó y por qué te llegó.',
+  'No estás obligado a hacer nada: si no hace falta nada, no contestes nada. Si te parece, podés decirle algo a tu jefe o jefa con "mensaje" (para el jefe: su id es el de la empresa), o preguntarle con "preguntaAlDueno" si no sabés qué conviene.',
+  'Podés ajustar lo que te importa que te avisen: "anotarInteres" para que te avisen de algo que estás esperando (con "venceEnDias" si es por un tiempo) y "bajarInteres" con el id para dejar de esperar algo que ya pasó. Solo se pueden bajar los "propio".',
+].join('\n');
+
+/** Lo que se le cuenta al miembro de cada entrada: qué pasó y por qué le importa. */
+export function textoDeEntrada(e: EntradaDeBandeja): string {
+  return `${e.texto} (te llegó porque te importa: "${e.motivo}")`;
+}
+
+/** Despierta a los miembros con entradas sin ver en la bandeja. Devuelve cuántos despertares se hicieron. */
+export async function despertarPorBandeja(deps: DepsDeGerente, repo: RepositorioMundo, bandeja: BandejaDeEventos, huella: Huella, mundoId: string, ahoraMs: number): Promise<number> {
+  const uid = uidDeMundo(mundoId);
+  if (!uid) return 0;
+  let hechos = 0;
+  try {
+    const miembros = await bandeja.miembrosConEntradasSinVer(mundoId, MAX_DESPERTARES_DE_BANDEJA_POR_PASADA);
+    if (miembros.length === 0) return 0;
+    const guardado = await repo.transaccion(mundoId, async (tx) => tx.leerNucleo());
+    if (!guardado) return 0;
+    const nucleo = migrar(guardado.guardado);
+    const piso = ahoraMs - MAX_ESPERA_DE_DESPERTAR_DE_BANDEJA_MS;
+    for (const personaId of miembros) {
+      const persona = nucleo.mundo.personas[personaId];
+      const entradas = await bandeja.entradasSinVer(mundoId, personaId, piso, MAX_ENTRADAS_POR_DESPERTAR_DE_BANDEJA);
+      if (entradas.length === 0 || !persona?.empresaId) {
+        // Nada que contar (todo era viejo) o la persona ya no está (o no es de ninguna empresa): se da por visto para no volver a mirarlo.
+        await bandeja.marcarVistas(mundoId, personaId, Math.max(piso, ...entradas.map((e) => e.enrutadaEnMs))).catch(() => undefined);
+        continue;
+      }
+      const hasta = Math.max(...entradas.map((e) => e.enrutadaEnMs));
+      const dia = deps.reloj.ahora().toISOString().slice(0, 10);
+      let porMiembro = false;
+      let global = false;
+      try {
+        if (deps.cuota) {
+          if (!(await deps.cuota.reservarDeMiembro(uid, dia, personaId, deps.cuotaDiariaIAPorMiembro ?? CONFIGURACION_POR_DEFECTO.cuotaDiariaIAPorMiembro))) continue;
+          porMiembro = true;
+          if (!(await deps.cuota.reservar(uid, dia, deps.cuotaDiariaIA ?? CONFIGURACION_POR_DEFECTO.cuotaDiariaIA))) {
+            await deps.cuota.devolverDeMiembro(uid, dia, personaId).catch(() => undefined);
+            continue;
+          }
+          global = true;
+        }
+        const clave = `bandeja-${personaId}-${hasta}`.slice(0, 64);
+        const salida = await deps.despertador.despertar({
+          identidad: { clienteId: CLIENTE, mundoId },
+          personaId,
+          duenoId: persona.empresaId,
+          idempotencia: clave,
+          ahoraMs,
+          motivo: { tipo: 'bandeja', origen: 'sistema' },
+          novedades: entradas.map((e) => ({ origen: 'sistema' as const, texto: textoDeEntrada(e) })),
+          rol: persona.puesto ?? 'miembro del equipo',
+          catalogo: [],
+          instruccionesDelJuego: INSTRUCCIONES_DE_BANDEJA,
+        });
+        const dijo = salida.preguntaAlDueno?.pregunta ?? salida.mensaje?.texto;
+        if (dijo) {
+          const esPregunta = salida.preguntaAlDueno !== undefined;
+          await ejecutarEnUnidad(repo, huella, {
+            mundoId,
+            idempotencia: clave,
+            ahoraMs,
+            operacion: (n) => {
+              const r = aplicarMensajeDeMiembro(n, personaId, { texto: dijo, esPregunta }, ahoraMs);
+              const anexos = r.salidas.flatMap((s, i) => {
+                const a = anexoDeNovedad(s, ahoraMs, i, r.nucleo);
+                return a ? [a] : [];
+              });
+              // A propósito no se registra como evento: lo que un miembro dice por lo que le llegó a su bandeja no vuelve a la bandeja de nadie (evita cascadas de despertares).
+              return { nucleo: r.nucleo, respuesta: { aplicada: r.aplicada }, anexos };
+            },
+          });
+        }
+        await bandeja.marcarVistas(mundoId, personaId, hasta);
+        hechos++;
+      } catch {
+        if (global) await deps.cuota?.devolver(uid, dia).catch(() => undefined);
+        if (porMiembro) await deps.cuota?.devolverDeMiembro(uid, dia, personaId).catch(() => undefined);
+        // Una falla no frena a los demás: las entradas siguen sin ver y se vuelve a intentar.
+      }
+    }
+  } catch {
+    // Una falla acá no frena el avance de los mundos.
+  }
+  return hechos;
+}

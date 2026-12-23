@@ -102,4 +102,30 @@ describe('seguridad del proveedor', () => {
       expect(r.descartes).toContain('relacion-sin-motivo');
     });
   });
+
+  describe('intereses en la bandeja', () => {
+    const deBandeja: Motivo = { tipo: 'bandeja', origen: 'sistema' };
+
+    it('el contexto le muestra lo que le importa con su id y su clase', () => {
+      const c = armarContexto({ rol: 'Gerente', nombre: 'Marina', personalidad: [], relacion: [], memoria: [], motivo: deBandeja, novedades: [], catalogo: [], ahoraMs: 1, intereses: [{ id: 'i-1', texto: 'los pedidos nuevos', clase: 'area' }, { id: 'i-2', texto: 'que llegue la nave 7', clase: 'propio' }] });
+      expect(c).toContain('- i-1 (area): los pedidos nuevos');
+      expect(c).toContain('- i-2 (propio): que llegue la nave 7');
+      expect(c).toContain('Por qué te despiertan: bandeja.');
+      expect(armarContexto({ rol: 'Gerente', nombre: 'Marina', personalidad: [], relacion: [], memoria: [], motivo: deBandeja, novedades: [], catalogo: [], ahoraMs: 1 })).not.toContain('te importa que te avisen');
+    });
+
+    it('anotar y bajar un interés se acepta en cualquier despertar (es asunto del miembro)', () => {
+      const r = depurarSalida({ anotarInteres: { texto: 'que llegue la nave 7', venceEnDias: 3 }, bajarInteres: { id: 'i-2' } }, ctx(deBandeja));
+      expect(r.anotarInteres).toEqual({ texto: 'que llegue la nave 7', venceEnDias: 3 });
+      expect(r.bajarInteres).toEqual({ id: 'i-2' });
+      expect(depurarSalida({ anotarInteres: { texto: 'x' } }, ctx(deTercero)).anotarInteres).toEqual({ texto: 'x' });
+    });
+
+    it('un interés que deja ver los defectos secretos se descarta, y un vencimiento inválido se ignora', () => {
+      const r = depurarSalida({ anotarInteres: { texto: 'porque soy mentiroso-leve' } }, ctx(deBandeja));
+      expect(r.anotarInteres).toBeUndefined();
+      expect(r.descartes).toContain('interes-con-secretos');
+      expect(depurarSalida({ anotarInteres: { texto: 'algo', venceEnDias: -5 } }, ctx(deBandeja)).anotarInteres).toEqual({ texto: 'algo' });
+    });
+  });
 });

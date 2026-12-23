@@ -9,6 +9,7 @@ export { TOPE_POR_PASADA };
 import type { Huella } from '../puertos/huella.js';
 import type { ConsultaMundos, RepositorioMundo } from '../puertos/repositorioMundo.js';
 import type { BandejaDeEventos } from '../puertos/bandejaDeEventos.js';
+import { despertarPorBandeja } from './bandejaDespierta.js';
 import { avanzarEnSegundoPlano, mundosParaAvanzar } from './avance.js';
 import { type DepsDeEnrutador, enrutarMundo } from './enrutador.js';
 import { type DepsDeGerente, despertarGerentes } from './gerenteDespierta.js';
@@ -26,6 +27,8 @@ export interface ResumenDePasada {
   readonly decisiones: number;
   /** Entradas que el router puso en las bandejas de los miembros en esta pasada. */
   readonly entradas: number;
+  /** Miembros despertados por lo que les llegó a su bandeja en esta pasada. */
+  readonly despertaresDeBandeja: number;
 }
 
 export async function pasadaDelMotor(
@@ -47,9 +50,13 @@ export async function pasadaDelMotor(
   let lecturas = 0;
   let decisiones = 0;
   let entradas = 0;
+  let despertares = 0;
   /** Una falla del router no cuenta como falla del mundo: el avance ya se hizo y los eventos esperan a la próxima pasada. */
   const enrutar = async (mundoId: string): Promise<void> => {
-    if (enrutador) entradas += await enrutarMundo(enrutador, repo, mundoId, ahoraMs).catch(() => 0);
+    if (!enrutador) return;
+    entradas += await enrutarMundo(enrutador, repo, mundoId, ahoraMs).catch(() => 0);
+    // Lo que les llegó a los miembros los despierta (si hay con qué despertarlos).
+    if (gerentes) despertares += await despertarPorBandeja(gerentes, repo, enrutador.bandeja, huella, mundoId, ahoraMs);
   };
   for (const m of pendientes.slice(0, tope)) {
     try {
@@ -68,5 +75,5 @@ export async function pasadaDelMotor(
     const otros = await repo.mundosConEventosSinEnrutar().catch(() => [] as readonly string[]);
     for (const id of otros.filter((x) => !vistos.has(x)).slice(0, tope)) await enrutar(id);
   }
-  return { candidatos: pendientes.length, avanzados, fallidos, lecturas, decisiones, entradas };
+  return { candidatos: pendientes.length, avanzados, fallidos, lecturas, decisiones, entradas, despertaresDeBandeja: despertares };
 }

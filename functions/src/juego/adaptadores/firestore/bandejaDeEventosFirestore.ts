@@ -34,6 +34,12 @@ export class BandejaDeEventosFirestore implements BandejaDeEventos, CacheDeClasi
       ...r.entradas.map((e) => ({ ruta: `mundos/${mundoId}/bandejas/${e.personaId}/entradas/${e.eventoId}`, datos: EntradaDeBandeja.parse(e) })),
       ...r.decisiones.map((d) => ({ ruta: `mundos/${mundoId}/decisionesDeBandeja/${d.eventoId}`, datos: DecisionDeBandeja.parse(d) })),
     ];
+    // Cada miembro con entradas nuevas queda marcado: es lo que mira el segundo plano para despertarlo.
+    const ultima = new Map<string, number>();
+    for (const e of r.entradas) ultima.set(e.personaId, Math.max(ultima.get(e.personaId) ?? 0, e.enrutadaEnMs));
+    for (const [personaId, enrutadaEnMs] of ultima) {
+      escrituras.push({ ruta: `mundos/${mundoId}/bandejas/${personaId}`, datos: { sinVer: true, ultimaEnMs: enrutadaEnMs } });
+    }
     for (let i = 0; i < escrituras.length; i += LOTE) {
       const lote = this.db.batch();
       for (const w of escrituras.slice(i, i + LOTE)) lote.set(this.db.doc(w.ruta), w.datos);
@@ -53,6 +59,34 @@ export class BandejaDeEventosFirestore implements BandejaDeEventos, CacheDeClasi
     return q.docs.flatMap((d) => {
       const e = EntradaDeBandeja.safeParse(d.data());
       return e.success ? [e.data] : [];
+    });
+  }
+
+  async miembrosConEntradasSinVer(mundoId: string, limite: number): Promise<readonly string[]> {
+    const q = await this.db.collection(`mundos/${mundoId}/bandejas`).where('sinVer', '==', true).limit(limite).get();
+    return q.docs.map((d) => d.id);
+  }
+
+  async entradasSinVer(mundoId: string, personaId: string, desdeMs: number, limite: number): Promise<readonly EntradaDeBandeja[]> {
+    const doc = await this.db.doc(`mundos/${mundoId}/bandejas/${personaId}`).get();
+    const visto = doc.get('vistoHastaMs') as unknown;
+    const desde = Math.max(desdeMs, typeof visto === 'number' ? visto : -1);
+    const q = await this.db.collection(`mundos/${mundoId}/bandejas/${personaId}/entradas`).where('enrutadaEnMs', '>', desde).orderBy('enrutadaEnMs').limit(limite).get();
+    return q.docs.flatMap((d) => {
+      const e = EntradaDeBandeja.safeParse(d.data());
+      return e.success ? [e.data] : [];
+    });
+  }
+
+  async marcarVistas(mundoId: string, personaId: string, hastaMs: number): Promise<void> {
+    const ref = this.db.doc(`mundos/${mundoId}/bandejas/${personaId}`);
+    await this.db.runTransaction(async (tx) => {
+      const d = await tx.get(ref);
+      const visto = d.get('vistoHastaMs') as unknown;
+      const ultima = d.get('ultimaEnMs') as unknown;
+      const hasta = Math.max(hastaMs, typeof visto === 'number' ? visto : -1);
+      // Si el router puso algo más nuevo mientras tanto, sigue habiendo entradas sin ver.
+      tx.set(ref, { vistoHastaMs: hasta, sinVer: typeof ultima === 'number' ? ultima > hasta : false }, { merge: true });
     });
   }
 

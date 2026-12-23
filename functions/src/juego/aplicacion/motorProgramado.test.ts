@@ -1,4 +1,4 @@
-import { Evento } from '@light-delay/contrato';
+import { type EntradaDeDespertar, Evento } from '@light-delay/contrato';
 import { VERSION_API, mundoDe, nuevaIdempotencia } from '@light-delay/modelo';
 import type { NucleoGuardado, Persona } from '@light-delay/motor';
 import { describe, expect, it } from 'vitest';
@@ -95,6 +95,22 @@ describe('pasadaDelMotor y la bandeja de eventos', () => {
     expect(r.avanzados).toBe(1);
     expect(r.entradas).toBeGreaterThan(0);
     expect((await bandeja.entradasDe(mundoId, gerenteId, 0, 100)).length).toBe(r.entradas);
+  });
+
+  it('lo que llegó a la bandeja de un miembro lo despierta en la misma pasada, con el motivo "bandeja"', async () => {
+    const { repo, gerenteId } = await mundoConInteres();
+    const bandeja = new BandejaDeEventosEnMemoria();
+    const registrar = new Proxy(bandeja, { get: (o, p) => (p === 'eventosSinEnrutar' ? async (m: string, l: number) => (trasladarEventos(repo, o, m), o.eventosSinEnrutar(m, l)) : Reflect.get(o, p, o) as unknown) });
+    const despertados: { personaId: string; motivo: string; novedades: string[] }[] = [];
+    const despertador = { despertar: async (e: EntradaDeDespertar) => (despertados.push({ personaId: e.personaId, motivo: e.motivo.tipo, novedades: e.novedades.map((n) => n.texto) }), { idempotencia: e.idempotencia }) };
+    const gerentes = { reloj: { ahora: () => new Date(T0 + 6 * MS_POR_DIA) }, despertador };
+    const r = await pasadaDelMotor(repo, huellaSha256, T0 + 6 * MS_POR_DIA, LARGA, undefined, undefined, gerentes, { clasificador: new ClasificadorFalso(() => 1), cache: bandeja, huella: huellaSha256, bandeja: registrar });
+    expect(r.entradas).toBeGreaterThan(0);
+    expect(r.despertaresDeBandeja).toBeGreaterThanOrEqual(1);
+    const mio = despertados.find((d) => d.personaId === gerenteId && d.motivo === 'bandeja');
+    expect(mio).toBeDefined();
+    expect(mio!.novedades.join('\n')).toContain('te llegó porque te importa');
+    expect(await bandeja.miembrosConEntradasSinVer(mundoDe('u1'), 10)).toEqual([]);
   });
 
   it('si el router falla, el mundo igual queda avanzado y no se cuenta como fallido', async () => {

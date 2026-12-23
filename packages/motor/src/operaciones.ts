@@ -282,6 +282,21 @@ export function aplicarParteDelMiembro(nucleo: Nucleo, personaId: string, parte:
 }
 
 /**
+ * Un miembro le dice algo a su jefe o jefa por su propia iniciativa (lo escribió al despertarse por algo de su bandeja):
+ * un comentario (`parte-de-miembro`, informativo) o una pregunta (`consulta-de-miembro`, que pide una decisión). El motor
+ * solo verifica que sea de esa empresa; el texto es de él.
+ */
+export function aplicarMensajeDeMiembro(nucleo: Nucleo, personaId: string, m: { readonly texto: string; readonly esPregunta: boolean }, ahoraMs: number): ResultadoDeDecision {
+  const persona = nucleo.mundo.personas[personaId];
+  const texto = m.texto.trim();
+  if (!persona || !texto) return { nucleo, salidas: [], aplicada: false, motivo: 'No hay quién ni qué decir.' };
+  const datos = { empresaId: persona.empresaId, ...quien(persona), texto };
+  return m.esPregunta
+    ? { nucleo, aplicada: true, salidas: [{ tipo: 'consulta-de-miembro', datos: { ...datos, motivo: 'libre', prioridad: 'decision' } }] }
+    : { nucleo, aplicada: true, salidas: [{ tipo: 'parte-de-miembro', datos: { ...datos, desdeMs: ahoraMs, hastaMs: ahoraMs, prioridad: 'informativo' } }] };
+}
+
+/**
  * El miembro despertado por su propio despertador propone aceptar un pedido abierto. El motor valida: tiene que ser quien
  * atiende los pedidos, el pedido tiene que seguir abierto y vigente y tiene que haber con qué cumplirlo. Los pedidos no
  * se le ofrecen a nadie: él se acordó (se puso el despertador) y los mira cuando le toca.

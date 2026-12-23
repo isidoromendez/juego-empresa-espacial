@@ -53,6 +53,8 @@ export interface ContextoDeDespertar {
   readonly catalogo: readonly Funcion[];
   readonly ahoraMs: number;
   readonly instruccionesDelJuego?: string | undefined;
+  /** Lo que le importa que le avisen, con el id para poder bajar los propios. */
+  readonly intereses?: readonly { readonly id: string; readonly texto: string; readonly clase: 'area' | 'propio' }[] | undefined;
 }
 
 export function armarContexto(c: ContextoDeDespertar): string {
@@ -67,12 +69,13 @@ export function armarContexto(c: ContextoDeDespertar): string {
     `Cómo sos: ${c.personalidad.join('; ')}.`,
     c.relacion.length ? `Tu relación con tu jefe o jefa: ${c.relacion.join('; ')}.` : '',
     c.memoria.length ? `Lo que recordás:\n${c.memoria.map((m) => `- ${neutralizar(m)}`).join('\n')}` : '',
+    c.intereses?.length ? `Lo que te importa que te avisen (los "propio" los podés bajar con su id):\n${c.intereses.map((i) => `- ${i.id} (${i.clase}): ${neutralizar(i.texto)}`).join('\n')}` : '',
     `Por qué te despiertan: ${c.motivo.tipo}.`,
     motivo,
     c.novedades.length ? `Novedades:\n${c.novedades.map(renderNovedad).join('\n')}` : '',
     c.instruccionesDelJuego ? `Reglas de este juego:\n${c.instruccionesDelJuego}` : '',
     `Funciones que podés proponer:\n${catalogo.join('\n') || '(ninguna)'}`,
-    'Respondé SOLO con un JSON: {"mensaje":{"para":"…","texto":"…"}?, "accion":{"funcion":"…","argumentos":{…}}?, "preguntaAlDueno":{"pregunta":"…"}?, "pideDespertarEnMs":número?, "guardarRecuerdo":{"texto":"…"}?, "guardarCriterio":{"texto":"…","estructura":{…}}?, "guardarCostumbre":{"texto":"…","estructura":{…}}?, "ajustarRelacion":{"confianza":número?,"lealtad":número?,"roces":número?}?}. Todo es opcional; una acción o una pregunta, no las dos.',
+    'Respondé SOLO con un JSON: {"mensaje":{"para":"…","texto":"…"}?, "accion":{"funcion":"…","argumentos":{…}}?, "preguntaAlDueno":{"pregunta":"…"}?, "pideDespertarEnMs":número?, "guardarRecuerdo":{"texto":"…"}?, "guardarCriterio":{"texto":"…","estructura":{…}}?, "guardarCostumbre":{"texto":"…","estructura":{…}}?, "ajustarRelacion":{"confianza":número?,"lealtad":número?,"roces":número?}?, "anotarInteres":{"texto":"…","venceEnDias":número?}?, "bajarInteres":{"id":"…"}?}. Todo es opcional; una acción o una pregunta, no las dos.',
   ]
     .filter((x) => x !== '')
     .join('\n\n');
@@ -87,6 +90,8 @@ export interface SalidaDelModelo {
   readonly guardarCriterio?: { readonly texto: string; readonly estructura: Readonly<Record<string, string | number | boolean>> } | undefined;
   readonly guardarCostumbre?: { readonly texto: string; readonly estructura: Readonly<Record<string, string | number | boolean>> } | undefined;
   readonly ajustarRelacion?: { readonly confianza?: number | undefined; readonly lealtad?: number | undefined; readonly roces?: number | undefined } | undefined;
+  readonly anotarInteres?: { readonly texto: string; readonly venceEnDias?: number | undefined } | undefined;
+  readonly bajarInteres?: { readonly id: string } | undefined;
 }
 
 export interface SalidaDepurada {
@@ -98,6 +103,8 @@ export interface SalidaDepurada {
   readonly criterio?: { readonly texto: string; readonly estructura: Readonly<Record<string, string | number | boolean>> };
   readonly costumbre?: { readonly texto: string; readonly estructura: Readonly<Record<string, string | number | boolean>> };
   readonly relacion?: { readonly confianza?: number; readonly lealtad?: number; readonly roces?: number };
+  readonly anotarInteres?: { readonly texto: string; readonly venceEnDias?: number };
+  readonly bajarInteres?: { readonly id: string };
   /** Lo que se descartó y por qué: va al registro de auditoría. */
   readonly descartes: readonly string[];
 }
@@ -180,7 +187,17 @@ export function depurarSalida(s: SalidaDelModelo, ctx: { readonly catalogo: read
     relacion = undefined;
   }
 
+  // Lo que le importa que le avisen es asunto suyo: se puede pedir en cualquier despertar. Los topes y el alta los pone el dominio de intereses.
+  let anotarInteres = s.anotarInteres;
+  if (anotarInteres && dejaVerSecretos(anotarInteres.texto, ctx.secretos)) {
+    descartes.push('interes-con-secretos');
+    anotarInteres = undefined;
+  }
+  if (anotarInteres?.venceEnDias !== undefined && !(Number.isFinite(anotarInteres.venceEnDias) && anotarInteres.venceEnDias > 0)) anotarInteres = { texto: anotarInteres.texto };
+
   return {
+    ...(anotarInteres ? { anotarInteres: { texto: anotarInteres.texto, ...(anotarInteres.venceEnDias !== undefined ? { venceEnDias: anotarInteres.venceEnDias } : {}) } } : {}),
+    ...(s.bajarInteres ? { bajarInteres: { id: s.bajarInteres.id } } : {}),
     ...(criterio ? { criterio } : {}),
     ...(costumbre ? { costumbre } : {}),
     ...(relacion ? { relacion: { ...(relacion.confianza !== undefined ? { confianza: relacion.confianza } : {}), ...(relacion.lealtad !== undefined ? { lealtad: relacion.lealtad } : {}), ...(relacion.roces !== undefined ? { roces: relacion.roces } : {}) } } : {}),
