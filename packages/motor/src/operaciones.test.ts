@@ -6,7 +6,7 @@ import type { Nucleo, Pedido } from './nucleo.js';
 import { crearPartida } from './partida.js';
 import { aceptarPedido, DESCARGA_MS, origenDe, PEDIDO_VENCE, pedidosDe, REVISION_DE_PEDIDO } from './pedidos.js';
 import { PARTE_DEL_MIEMBRO } from './calendario.js';
-import { aplicarParteDelMiembro, despertadoresPendientes, hechosParaElParte, aplicarDecisionDeNave, aplicarDecisionDelGerente, navesEsperandoAlGerente, pedidosEsperandoAlGerente } from './operaciones.js';
+import { aplicarMensajeDeMiembro, aplicarParteDelMiembro, despertadoresPendientes, hechosParaElParte, aplicarDecisionDeNave, aplicarDecisionDelGerente, navesEsperandoAlGerente, pedidosEsperandoAlGerente } from './operaciones.js';
 import { hechosDe } from './resultados.js';
 import type { HechoPendiente } from './nucleo.js';
 
@@ -291,5 +291,23 @@ describe('el parte del gerente', () => {
     const t = hechosParaElParte(n, 'e-jugador', T0, T0 + 25 * HORA);
     expect(t).toContain('1 pedidos entregados y 40000 créditos cobrados');
     expect(t).toContain('1 pedidos en viaje (Paneles de Selene)');
+  });
+});
+
+describe('un miembro le dice algo a su jefe por iniciativa propia', () => {
+  it('un comentario sale como parte informativo y una pregunta como consulta que pide decisión', () => {
+    const n = conGerente({});
+    const c = aplicarMensajeDeMiembro(n, GERENTE, { texto: ' Llegó un pedido grande. ', esPregunta: false }, T0);
+    expect(c.aplicada).toBe(true);
+    expect(c.salidas[0]).toMatchObject({ tipo: 'parte-de-miembro', datos: { empresaId: 'e-jugador', personaId: GERENTE, texto: 'Llegó un pedido grande.', prioridad: 'informativo' } });
+    const q = aplicarMensajeDeMiembro(n, GERENTE, { texto: '¿Lo tomo?', esPregunta: true }, T0);
+    expect(q.salidas[0]).toMatchObject({ tipo: 'consulta-de-miembro', datos: { empresaId: 'e-jugador', personaId: GERENTE, texto: '¿Lo tomo?', prioridad: 'decision' } });
+    expect(q.nucleo).toBe(n); // no toca el mundo: solo habla
+  });
+
+  it('sin texto o de alguien que no existe, no pasa nada', () => {
+    const n = conGerente({});
+    expect(aplicarMensajeDeMiembro(n, GERENTE, { texto: '   ', esPregunta: false }, T0).aplicada).toBe(false);
+    expect(aplicarMensajeDeMiembro(n, 'p-nadie', { texto: 'hola', esPregunta: false }, T0).aplicada).toBe(false);
   });
 });

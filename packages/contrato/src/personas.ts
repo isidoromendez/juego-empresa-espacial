@@ -24,7 +24,7 @@ export const ORIGENES = ['sistema', 'dueno', 'tercero'] as const;
 export const Origen = z.enum(ORIGENES);
 export type Origen = z.infer<typeof Origen>;
 
-export const MOTIVOS = ['mensaje-del-dueno', 'cambio-en-su-area', 'despertador', 'mensaje-de-canal', 'reflexion'] as const;
+export const MOTIVOS = ['mensaje-del-dueno', 'cambio-en-su-area', 'despertador', 'mensaje-de-canal', 'reflexion', 'bandeja'] as const;
 export const Motivo = z.object({ tipo: z.enum(MOTIVOS), origen: Origen, detalle: Texto.optional() });
 export type Motivo = z.infer<typeof Motivo>;
 

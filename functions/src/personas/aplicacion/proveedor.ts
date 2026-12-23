@@ -8,6 +8,7 @@ import { z } from 'zod';
 import {
   AccionPropuesta,
   DIA_MS,
+  MAX_LARGO_DE_INTERES,
   EntradaDeConsultar,
   EntradaDeCrear,
   EntradaDeDespertar,
@@ -41,6 +42,9 @@ import {
   MAX_LARGO_DEL_TEXTO,
   MemoriaInvalida,
   agregarDato,
+  altaDeInteres,
+  bajaDeInteres,
+  interesesDe,
   aplicarReflexion,
   ajustarRelacion,
   anotarHecho,
@@ -98,6 +102,8 @@ const SalidaDelModelo = z.object({
   guardarCriterio: z.object({ texto: z.string().min(1).max(300), estructura: z.record(z.string(), z.union([z.string().max(60), z.number(), z.boolean()])) }).optional(),
   guardarCostumbre: z.object({ texto: z.string().min(1).max(300), estructura: z.record(z.string(), z.union([z.string().max(60), z.number(), z.boolean()])) }).optional(),
   ajustarRelacion: z.object({ confianza: z.number().optional(), lealtad: z.number().optional(), roces: z.number().optional() }).optional(),
+  anotarInteres: z.object({ texto: z.string().min(1).max(MAX_LARGO_DE_INTERES), venceEnDias: z.number().optional() }).optional(),
+  bajarInteres: z.object({ id: z.string().min(1).max(64) }).optional(),
 });
 
 /** Lo que la persona puede proponer al reflexionar. Los valores los valida el dominio (`aplicarReflexion`). */
@@ -291,7 +297,8 @@ export class ProveedorDePersonas {
         nombre: f.nombre,
         personalidad: [...describirRasgos(f.rasgos), ...(f.descripcion ? [f.descripcion] : [])],
         relacion: describirRelacion(relacionCon(f, e.duenoId)),
-        memoria: vigentes(f.memoria, e.ahoraMs).map((x) => x.texto),
+        memoria: vigentes(f.memoria, e.ahoraMs).filter((x) => x.clase !== 'interes').map((x) => x.texto),
+        intereses: interesesDe(f.memoria, e.ahoraMs).map((i) => ({ id: i.id, texto: i.texto, clase: i.clase })),
         ubicacion: e.ubicacion,
         motivo: e.motivo,
         novedades: e.novedades,
@@ -321,6 +328,21 @@ export class ProveedorDePersonas {
       if (limpia.recuerdo) guardar({ id: `r-${e.idempotencia}`, clase: 'recuerdo', texto: limpia.recuerdo, origen: 'dueno-en-chat', desdeMs: e.ahoraMs });
       for (const [clase, x] of [['criterio', limpia.criterio], ['costumbre', limpia.costumbre]] as const) {
         if (x) guardar({ id: `${clase}-${Object.keys(x.estructura).sort().join('+')}`, clase, texto: x.texto.slice(0, MAX_LARGO_DEL_TEXTO), estructura: x.estructura, origen: 'dueno-en-chat', desdeMs: e.ahoraMs });
+      }
+      if (limpia.anotarInteres) {
+        try {
+          const dias = limpia.anotarInteres.venceEnDias;
+          ficha = { ...ficha, memoria: altaDeInteres(ficha.memoria, { id: `i-${e.idempotencia}`.slice(0, 64), clase: 'propio', texto: limpia.anotarInteres.texto, ...(dias !== undefined ? { venceMs: e.ahoraMs + Math.round(dias * DIA_MS) } : {}) }, e.ahoraMs) };
+        } catch (err) {
+          if (!(err instanceof MemoriaInvalida)) throw err;
+          descartesDeMemoria.push('interes-invalido');
+        }
+      }
+      if (limpia.bajarInteres) {
+        // Solo los propios: los de área vienen con el rol.
+        const baja = interesesDe(ficha.memoria, e.ahoraMs).find((i) => i.id === limpia.bajarInteres!.id);
+        if (baja?.clase === 'propio') ficha = { ...ficha, memoria: bajaDeInteres(ficha.memoria, baja.id) };
+        else descartesDeMemoria.push(baja ? 'baja-de-interes-de-area' : 'baja-de-interes-inexistente');
       }
       if (limpia.relacion) {
         const actual = relacionCon(ficha, e.duenoId);

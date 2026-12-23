@@ -31,4 +31,10 @@ export interface BandejaDeEventos {
   entregar(mundoId: string, resultado: ResultadoDeEnrutar): Promise<void>;
   /** Lo que le llegó a un miembro después de `desdeMs` (por el instante del evento), del más viejo al más nuevo. */
   entradasDe(mundoId: string, personaId: string, desdeMs: number, limite: number): Promise<readonly EntradaDeBandeja[]>;
+  /** Los miembros que tienen entradas que todavía no se les contaron. */
+  miembrosConEntradasSinVer(mundoId: string, limite: number): Promise<readonly string[]>;
+  /** Lo que le llegó al miembro y todavía no se le contó, del más viejo al más nuevo (por el instante en que el router se lo puso), sin mirar nada anterior a `desdeMs`. */
+  entradasSinVer(mundoId: string, personaId: string, desdeMs: number, limite: number): Promise<readonly EntradaDeBandeja[]>;
+  /** Da por contado todo lo que se le puso en la bandeja hasta `hastaMs` (por el instante en que el router se lo puso). Si llegó algo más nuevo, sigue habiendo entradas sin ver. */
+  marcarVistas(mundoId: string, personaId: string, hastaMs: number): Promise<void>;
 }

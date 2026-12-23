@@ -120,3 +120,9 @@ export const MAX_VIGENCIA_DE_INTERES_DIAS = 90;
 export const MAX_INTERESES_POR_CLASIFICACION = 50;
 /** (propuesta) Cuántos eventos clasifica el router por mundo y por pasada del segundo plano (el resto espera a la próxima). */
 export const MAX_EVENTOS_A_CLASIFICAR_POR_PASADA = 100;
+/** (propuesta) Cuántas entradas de su bandeja se le cuentan a un miembro en un despertar (el resto espera al próximo). */
+export const MAX_ENTRADAS_POR_DESPERTAR_DE_BANDEJA = 10;
+/** (propuesta) Cuántos miembros despierta el segundo plano por la bandeja, por mundo y por pasada. */
+export const MAX_DESPERTARES_DE_BANDEJA_POR_PASADA = 5;
+/** (propuesta) Si un miembro no pudo ser despertado en este lapso (cuota, fallas), lo que le llegó antes se da por perdido: 6 horas. */
+export const MAX_ESPERA_DE_DESPERTAR_DE_BANDEJA_MS = 6 * HORA_MS;

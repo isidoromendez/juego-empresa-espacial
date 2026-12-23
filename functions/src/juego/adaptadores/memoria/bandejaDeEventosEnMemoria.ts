@@ -40,6 +40,30 @@ export class BandejaDeEventosEnMemoria implements BandejaDeEventos, CacheDeClasi
       .slice(0, limite);
   }
 
+  private readonly vistas = new Map<string, number>();
+
+  private sinVer(mundoId: string, personaId: string, desdeMs: number): EntradaDeBandeja[] {
+    const visto = Math.max(desdeMs, this.vistas.get(`${mundoId}/${personaId}`) ?? -1);
+    return [...this.entradas.entries()]
+      .filter(([k, e]) => k.startsWith(`${mundoId}/${personaId}/`) && e.enrutadaEnMs > visto)
+      .map(([, e]) => e)
+      .sort((a, b) => a.enrutadaEnMs - b.enrutadaEnMs || a.eventoId.localeCompare(b.eventoId));
+  }
+
+  async miembrosConEntradasSinVer(mundoId: string, limite: number): Promise<readonly string[]> {
+    const ids = new Set([...this.entradas.keys()].filter((k) => k.startsWith(`${mundoId}/`)).map((k) => k.split('/')[1]!));
+    return [...ids].filter((p) => this.sinVer(mundoId, p, -1).length > 0).sort().slice(0, limite);
+  }
+
+  async entradasSinVer(mundoId: string, personaId: string, desdeMs: number, limite: number): Promise<readonly EntradaDeBandeja[]> {
+    return this.sinVer(mundoId, personaId, desdeMs).slice(0, limite);
+  }
+
+  async marcarVistas(mundoId: string, personaId: string, hastaMs: number): Promise<void> {
+    const k = `${mundoId}/${personaId}`;
+    this.vistas.set(k, Math.max(hastaMs, this.vistas.get(k) ?? -1));
+  }
+
   async leer(mundoId: string, tipo: string): Promise<EntradaDeCache | undefined> {
     return this.cache.get(`${mundoId}/${tipo}`);
   }

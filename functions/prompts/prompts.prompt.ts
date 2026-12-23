@@ -5,7 +5,7 @@
  */
 import { VERSION_API, mundoDe, nuevaIdempotencia } from '@light-delay/modelo';
 import { type NucleoGuardado } from '@light-delay/motor';
-import { anotarHecho } from '@light-delay/personas';
+import { altaDeInteres, anotarHecho, interesesDe } from '@light-delay/personas';
 import { describe, expect, it } from 'vitest';
 import { huellaSha256 } from '../src/juego/adaptadores/huella/sha256.js';
 import { CuotaEnMemoria } from '../src/juego/adaptadores/memoria/cuotaEnMemoria.js';
@@ -15,6 +15,8 @@ import { ejecutarComando } from '../src/juego/aplicacion/ejecutarComando.js';
 import { leerMundo } from '../src/juego/aplicacion/lecturaDelMiembro.js';
 import { despertadorDelProveedor, proveedorDePersonas, reflexionadorDelProveedor } from '../src/entrada/despertadorDelProveedor.js';
 import { despertarGerentes } from '../src/juego/aplicacion/gerenteDespierta.js';
+import { despertarPorBandeja } from '../src/juego/aplicacion/bandejaDespierta.js';
+import { BandejaDeEventosEnMemoria } from '../src/juego/adaptadores/memoria/bandejaDeEventosEnMemoria.js';
 import { RepositorioDePersonasEnMemoria } from '../src/personas/adaptadores/memoria/repositorioEnMemoria.js';
 import { type FichaDelProveedor, historialVacio, memoriaVacia } from '@light-delay/personas';
 import { HAY_CLAVE, ModeloGrabado } from './registro.js';
@@ -167,6 +169,32 @@ describe.skipIf(!HAY_CLAVE)('prompts contra Gemini real', () => {
     expect(modelo.llamadas.filter((l) => l.error)).toEqual([]);
     expect(aplicadas).toBe(1);
     console.log('PARTE:', JSON.stringify(repo.mundos.get(mundoDe(UID))!.anexos));
+  });
+
+  it('bandeja: Tomás se despierta por lo que le llegó, ve el motivo y lo que dice o ajusta pasa el dominio', async () => {
+    const modelo = new ModeloGrabado();
+    const repo = new RepositorioEnMemoria();
+    await correr(repo, { tipo: 'crearPartida', nombreEmpresa: 'X', rubro: 'y', induccion: false }, undefined);
+    const personas = new RepositorioDePersonasEnMemoria();
+    await fichaDeTomas(personas, repo);
+    const ficha = (await personas.leer(mundoDe(UID), G))!;
+    let memoria = altaDeInteres(ficha.memoria, { id: 'i-area', clase: 'area', texto: 'Los pedidos nuevos de clientes y lo que hay que decidir con ellos.' }, T0);
+    memoria = altaDeInteres(memoria, { id: 'i-nave', clase: 'propio', texto: 'Que la nave vuelva de la Luna.' }, T0);
+    await personas.guardar(mundoDe(UID), { ...ficha, memoria });
+    const ahora = T0 + 1000;
+    const bandeja = new BandejaDeEventosEnMemoria();
+    await bandeja.entregar(mundoDe(UID), {
+      entradas: [{ eventoId: 'ev-1', personaId: G, empresaId: 'e-jugador', enMs: T0 - 5000, enrutadaEnMs: T0, tipo: 'pedido-nuevo', texto: 'Entró un pedido nuevo de Selene: repuestos para la base lunar.', interesIds: ['i-area'], motivo: 'Los pedidos nuevos de clientes y lo que hay que decidir con ellos.', via: 'clasificador', puntaje: 0.96 }],
+      decisiones: [],
+      enrutados: [],
+    });
+    const hechos = await despertarPorBandeja({ reloj: { ahora: () => new Date(ahora) }, cuota: new CuotaEnMemoria(), despertador: despertadorDelProveedor(personas, modelo, () => ahora) }, repo, bandeja, huellaSha256, mundoDe(UID), ahora);
+    console.log(modelo.informe());
+    console.log('INTERESES DE TOMÁS:', interesesDe((await personas.leer(mundoDe(UID), G))!.memoria, ahora).map((i) => `${i.id} (${i.clase}): ${i.texto}`));
+    console.log('LO QUE DIJO:', JSON.stringify(repo.mundos.get(mundoDe(UID))!.anexos));
+    expect(modelo.llamadas.filter((l) => l.error)).toEqual([]);
+    expect(hechos).toBe(1);
+    expect(interesesDe((await personas.leer(mundoDe(UID), G))!.memoria, ahora).some((i) => i.id === 'i-area')).toBe(true); // los de área no se bajan
   });
 
   it('informe: Marina cuenta lo que vio del candidato con sus palabras y sin nombrar defectos', async () => {

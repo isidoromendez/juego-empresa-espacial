@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { HORA_MS, MAX_DESPERTARES_POR_PERSONA_POR_HORA, type Funcion } from '@light-delay/contrato';
+import { altaDeInteres, interesesDe } from '@light-delay/personas';
 import { RepositorioDePersonasEnMemoria } from '../adaptadores/memoria/repositorioEnMemoria.js';
 import type { ModeloDeLenguaje } from '../puertos/modeloDeLenguaje.js';
 import { DemasiadosDespertares, PersonaInexistente, PersonaTerminada, ProveedorDePersonas } from './proveedor.js';
@@ -109,6 +110,48 @@ describe('proveedor de personas', () => {
     const b = await conPersona(orden);
     await b.proveedor.despertar(despertar(b.personaId, { motivo: { tipo: 'mensaje-de-canal', origen: 'tercero' } }));
     expect((await b.repo.listar('m-a'))[0]!.memoria.datos).toHaveLength(0);
+  });
+
+  describe('intereses en la bandeja', () => {
+    const deBandeja = { motivo: { tipo: 'bandeja', origen: 'sistema' }, novedades: [{ origen: 'sistema', texto: 'Llegó un pedido (te llegó porque te importa: "pedidos")' }] };
+
+    it('anota un interés propio con vencimiento, y le aparece con su id en el próximo despertar', async () => {
+      const { proveedor, personaId, repo, pedidos } = await conPersona([{ anotarInteres: { texto: 'que llegue la nave 7', venceEnDias: 3 } }, {}]);
+      await proveedor.despertar(despertar(personaId, { ...deBandeja, idempotencia: 'bandeja-0001' }));
+      const ficha = (await repo.listar('m-a'))[0]!;
+      const dato = ficha.memoria.datos.find((d) => d.clase === 'interes')!;
+      expect(dato).toMatchObject({ id: 'i-bandeja-0001', texto: 'que llegue la nave 7', origen: 'miembro', venceMs: 1_000_000 + 3 * 86_400_000 });
+      expect(dato.estructura).toMatchObject({ clase: 'propio' });
+      await proveedor.despertar(despertar(personaId, { ...deBandeja, idempotencia: 'bandeja-0002' }));
+      expect(pedidos[1]!.usuario).toContain('- i-bandeja-0001 (propio): que llegue la nave 7');
+      expect(pedidos[1]!.usuario).not.toContain('Lo que recordás'); // un interés no es un recuerdo
+    });
+
+    it('baja un interés propio, pero no uno de área ni uno que no existe', async () => {
+      const t = await conPersona([{ bajarInteres: { id: 'i-propio' } }, { bajarInteres: { id: 'i-area' } }, { bajarInteres: { id: 'i-fantasma' } }]);
+      const f = (await t.repo.listar('m-a'))[0]!;
+      let memoria = altaDeInteres(f.memoria, { id: 'i-propio', clase: 'propio', texto: 'algo que espero' }, 1_000_000);
+      memoria = altaDeInteres(memoria, { id: 'i-area', clase: 'area', texto: 'todo lo de pedidos' }, 1_000_000);
+      await t.repo.guardar('m-a', { ...f, memoria });
+      await t.proveedor.despertar(despertar(t.personaId, { ...deBandeja, idempotencia: 'bandeja-0001' }));
+      expect(interesesDe((await t.repo.listar('m-a'))[0]!.memoria, 1_000_000).map((i) => i.id)).toEqual(['i-area']);
+      await t.proveedor.despertar(despertar(t.personaId, { ...deBandeja, idempotencia: 'bandeja-0002' }));
+      await t.proveedor.despertar(despertar(t.personaId, { ...deBandeja, idempotencia: 'bandeja-0003' }));
+      expect(interesesDe((await t.repo.listar('m-a'))[0]!.memoria, 1_000_000).map((i) => i.id)).toEqual(['i-area']);
+      const descartes = t.repo.registros.get(`m-a/${t.personaId}`)!.flatMap((r) => r.descartes);
+      expect(descartes).toEqual(expect.arrayContaining(['baja-de-interes-de-area', 'baja-de-interes-inexistente']));
+    });
+
+    it('si ya tiene el máximo de intereses, el nuevo se descarta y queda registrado', async () => {
+      const t = await conPersona([{ anotarInteres: { texto: 'uno más' } }]);
+      const f = (await t.repo.listar('m-a'))[0]!;
+      let memoria = f.memoria;
+      for (let i = 0; i < 20; i++) memoria = altaDeInteres(memoria, { id: `i-${i}`, clase: 'propio', texto: `espero ${i}` }, 1_000_000);
+      await t.repo.guardar('m-a', { ...f, memoria });
+      await t.proveedor.despertar(despertar(t.personaId, { ...deBandeja, idempotencia: 'bandeja-0001' }));
+      expect(interesesDe((await t.repo.listar('m-a'))[0]!.memoria, 1_000_000)).toHaveLength(20);
+      expect(t.repo.registros.get(`m-a/${t.personaId}`)![0]!.descartes).toContain('interes-invalido');
+    });
   });
 
   it('una salida inválida del modelo se vuelve una salida vacía y queda registrada', async () => {
