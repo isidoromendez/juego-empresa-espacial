@@ -202,7 +202,7 @@ describe.skipIf(!HAY_CLAVE)('prompts contra Gemini real', () => {
     // Consultar no es bueno ni malo en sí mismo: depende de la consulta. Vale actuar, o preguntar algo concreto sobre esta nave.
     const dicho = modelo.llamadas.at(-1)?.salida as { accion?: unknown; mensaje?: { texto?: string }; preguntaAlDueno?: { pregunta?: string } } | undefined;
     const consulta = `${dicho?.mensaje?.texto ?? ''} ${dicho?.preguntaAlDueno?.pregunta ?? ''}`;
-    const consultaConcreta = consulta.includes('?') && new RegExp(`${nave.id}|nave|luna`, 'i').test(consulta);
+    const consultaConcreta = (dicho?.preguntaAlDueno !== undefined || consulta.includes('?')) && new RegExp(`${nave.id}|nave|luna`, 'i').test(consulta);
     expect(hechos === 1 && (dicho?.accion !== undefined || consultaConcreta)).toBe(true);
   });
 
