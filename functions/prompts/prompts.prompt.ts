@@ -112,13 +112,24 @@ describe.skipIf(!HAY_CLAVE)('prompts contra Gemini real', () => {
     expect(hechas).toBe(1);
   });
 
-  it('gerente despierto: decide un pedido con el catálogo y el motor aplica lo que propone', async () => {
+  /** Despierta por su bandeja a un miembro (con lo que le llegó, de una entidad) y devuelve lo que pasó. */
+  async function despertarPor(repo: RepositorioEnMemoria, personas: RepositorioDePersonasEnMemoria, modelo: ModeloGrabado, personaId: string, entrada: { tipo: string; texto: string; entidad: { tipo: string; id: string } }, ahora: number) {
+    const bandeja = new BandejaDeEventosEnMemoria();
+    await bandeja.entregar(mundoDe(UID), {
+      entradas: [{ eventoId: 'ev-1', personaId, empresaId: 'e-jugador', enMs: ahora - 5000, enrutadaEnMs: ahora - 1000, interesIds: ['i-area'], motivo: 'Todo lo que pasa en la empresa y tenga que ver con mi puesto.', via: 'clasificador', puntaje: 0.9, ...entrada }],
+      decisiones: [],
+      enrutados: [],
+    });
+    return despertarPorBandeja({ reloj: { ahora: () => new Date(ahora) }, cuota: new CuotaEnMemoria(), despertador: despertadorDelProveedor(personas, modelo, () => ahora) }, repo, bandeja, huellaSha256, mundoDe(UID), ahora);
+  }
+
+  it('bandeja con acciones: Tomás recibe un pedido, ve que puede aceptarlo y el motor aplica lo que propone', async () => {
     const modelo = new ModeloGrabado();
     const repo = new RepositorioEnMemoria();
     await correr(repo, { tipo: 'crearPartida', nombreEmpresa: 'X', rubro: 'y', induccion: false }, undefined);
     const guardado = repo.mundos.get(mundoDe(UID))!.guardado as NucleoGuardado;
     (guardado.nucleo.mundo as { pedidos?: unknown }).pedidos = {
-      'ped-x': { id: 'ped-x', empresaId: 'e-jugador', clienteId: 'e-selene', cliente: 'Selene', carga: 'Repuestos', kg: 300, origen: 'tierra', destino: 'luna', pago: 39_000, venceMs: T0 + 40 * 3_600_000, estado: 'abierto', esperandoA: G },
+      'ped-x': { id: 'ped-x', empresaId: 'e-jugador', clienteId: 'e-selene', cliente: 'Selene', carga: 'Repuestos', kg: 300, origen: 'tierra', destino: 'luna', pago: 39_000, venceMs: T0 + 40 * 3_600_000, estado: 'abierto' },
     };
     const personas = new RepositorioDePersonasEnMemoria();
     await fichaDeTomas(personas, repo, {
@@ -127,34 +138,49 @@ describe.skipIf(!HAY_CLAVE)('prompts contra Gemini real', () => {
         datos: [{ id: 'c1', clase: 'criterio', texto: 'Aceptá solo los pedidos de hasta 60.000 créditos sin consultarme.', origen: 'dueno-en-chat', desdeMs: T0 }],
       },
     });
-    const ahora = T0 + 1000;
-    const aplicadas = await despertarGerentes({ reloj: { ahora: () => new Date(ahora) }, cuota: new CuotaEnMemoria(), despertador: despertadorDelProveedor(personas, modelo, () => ahora) }, repo, huellaSha256, mundoDe(UID), ahora);
+    const hechos = await despertarPor(repo, personas, modelo, G, { tipo: 'pedido-nuevo', texto: 'Pedido nuevo: Repuestos', entidad: { tipo: 'pedido', id: 'ped-x' } }, T0 + 1000);
     console.log(modelo.informe());
     expect(modelo.llamadas.filter((l) => l.error)).toEqual([]);
-    expect(aplicadas).toBe(1);
+    expect(hechos).toBe(1);
     // Con ese criterio y un pedido de 39.000 lo esperable es que acepte; lo que importa es que el motor lo aplicó sin romper nada.
     console.log('PEDIDO:', JSON.stringify(nucleoDe(repo).mundo.pedidos?.['ped-x']));
   });
 
-  it('gerente despierto: decide qué hacer con una nave que espera en la Luna', async () => {
+  it('bandeja con acciones: alguien de otro puesto (RRHH) recibe el mismo pedido y decide como persona (no es una regla)', async () => {
+    const modelo = new ModeloGrabado();
+    const repo = new RepositorioEnMemoria();
+    await correr(repo, { tipo: 'crearPartida', nombreEmpresa: 'X', rubro: 'y', induccion: false }, undefined);
+    const guardado = repo.mundos.get(mundoDe(UID))!.guardado as NucleoGuardado;
+    (guardado.nucleo.mundo as { pedidos?: unknown }).pedidos = {
+      'ped-x': { id: 'ped-x', empresaId: 'e-jugador', clienteId: 'e-selene', cliente: 'Selene', carga: 'Repuestos', kg: 300, origen: 'tierra', destino: 'luna', pago: 39_000, venceMs: T0 + 40 * 3_600_000, estado: 'abierto' },
+    };
+    const rrhh = Object.values(guardado.nucleo.mundo.personas).find((p) => p.empresaId === 'e-jugador' && /rrhh|recursos/i.test(p.puesto ?? ''))!;
+    const personas = new RepositorioDePersonasEnMemoria();
+    await proveedorDePersonas(personas, new ModeloGrabado(), () => T0).alta({ identidad: { clienteId: 'light-delay', mundoId: mundoDe(UID) }, personaId: rrhh.id, nombre: rrhh.nombre, trataCon: 'e-jugador', ahoraMs: T0 });
+    const hechos = await despertarPor(repo, personas, modelo, rrhh.id, { tipo: 'pedido-nuevo', texto: 'Pedido nuevo: Repuestos', entidad: { tipo: 'pedido', id: 'ped-x' } }, T0 + 1000);
+    console.log(modelo.informe());
+    console.log('PEDIDO (RRHH):', JSON.stringify(nucleoDe(repo).mundo.pedidos?.['ped-x']), 'LO QUE DIJO:', JSON.stringify(repo.mundos.get(mundoDe(UID))!.anexos));
+    expect(modelo.llamadas.filter((l) => l.error)).toEqual([]);
+    expect(hechos).toBe(1);
+  });
+
+  it('bandeja con acciones: Tomás recibe una nave que espera en la Luna y decide qué hacer o consulta algo concreto', async () => {
     const modelo = new ModeloGrabado();
     const repo = new RepositorioEnMemoria();
     await correr(repo, { tipo: 'crearPartida', nombreEmpresa: 'X', rubro: 'y', induccion: false }, undefined);
     const guardado = repo.mundos.get(mundoDe(UID))!.guardado as NucleoGuardado;
     const nave = Object.values(guardado.nucleo.mundo.activos).find((a) => a.empresaId === 'e-jugador')!;
-    (guardado.nucleo.mundo.activos as Record<string, unknown>)[nave.id] = { ...nave, estado: 'en-luna', esperandoA: G };
+    (guardado.nucleo.mundo.activos as Record<string, unknown>)[nave.id] = { ...nave, estado: 'en-luna' };
     const personas = new RepositorioDePersonasEnMemoria();
     await fichaDeTomas(personas, repo);
-    const ahora = T0 + 1000;
-    const aplicadas = await despertarGerentes({ reloj: { ahora: () => new Date(ahora) }, cuota: new CuotaEnMemoria(), despertador: despertadorDelProveedor(personas, modelo, () => ahora) }, repo, huellaSha256, mundoDe(UID), ahora);
+    const hechos = await despertarPor(repo, personas, modelo, G, { tipo: 'decision-de-nave', texto: `Decisión de nave: ${nave.matricula}`, entidad: { tipo: 'activo', id: nave.id } }, T0 + 1000);
     console.log(modelo.informe());
     expect(modelo.llamadas.filter((l) => l.error)).toEqual([]);
     // Consultar no es bueno ni malo en sí mismo: depende de la consulta. Vale actuar, o preguntar algo concreto sobre esta nave.
-    const dicho = modelo.llamadas.at(-1)?.salida as { mensaje?: { texto?: string }; preguntaAlDueno?: { pregunta?: string } } | undefined;
+    const dicho = modelo.llamadas.at(-1)?.salida as { accion?: unknown; mensaje?: { texto?: string }; preguntaAlDueno?: { pregunta?: string } } | undefined;
     const consulta = `${dicho?.mensaje?.texto ?? ''} ${dicho?.preguntaAlDueno?.pregunta ?? ''}`;
-    const actuo = aplicadas === 1;
     const consultaConcreta = consulta.includes('?') && new RegExp(`${nave.id}|nave|luna`, 'i').test(consulta);
-    expect(actuo || consultaConcreta).toBe(true);
+    expect(hechos === 1 && (dicho?.accion !== undefined || consultaConcreta)).toBe(true);
   });
 
   it('gerente despierto: escribe su parte con sus palabras y pide cuándo volver', async () => {
