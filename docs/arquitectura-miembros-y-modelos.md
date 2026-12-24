@@ -896,3 +896,35 @@ Un PR por etapa, con tests y, cuando cambia un prompt o su esquema, los dos circ
 7. **Calibración.** Umbral y redacción de las áreas con eventos reales, comparación de Decision 2 contra el modelo común y revisión del registro de decisiones.
 
 La etapa 8 de los miembros (si el proveedor se despliega por separado) sigue en pausa.
+
+## 24. Nacimiento de miembros y contratación sin botones (24/12/2026)
+
+### 24.1 Decidido por Isidoro
+
+- Contratar o no solo **depende del miembro** (evolución, cultura, experiencia), como todo lo demás.
+- Los puestos salen de la **plantilla del rubro**, por ahora los mínimos.
+- La empresa tiene **siempre y solo un miembro de RRHH** al nacer: es la puerta para conseguir a los demás. Sabe en qué tipo de empresa trabaja (parte de su contexto) y deduce qué le falta: publica un aviso, le consulta al dueño o contrata directo y lo maneja él.
+- **Los miembros nacen del motor de miembros** (el proveedor de personas), con nombre, personalidad, historia y relación con el dueño. El motor del mundo no escribe nombres ni personas: ninguna persona concreta (ni Tomás ni "Marina") es parte del diseño; en los textos se habla del rol.
+- Los miembros se crean **a demanda**, según la necesidad de puestos. Mientras haya un aviso abierto, **el mundo pide cada tanto un postulante** para ese puesto, de a uno.
+- El candidato **no puede saber cuánto pedir** si el mundo no se lo dice: el mundo le manda el **estado del mercado laboral** como parte del contexto. Cuánto pide depende de su personalidad y su cultura: puede pedir en la media, "una barbaridad de caro" o "de barato".
+
+### 24.2 Diseño (propuesta)
+
+1. **Postulantes de a uno, con frenos duros del motor.** Máximo de candidatos esperando respuesta por empresa (con tres sin contestar no llega otro), máximo de candidatos por aviso, y vencimiento del aviso a los pocos días. Un candidato sin respuesta se va a los días (aceptó otro trabajo).
+2. **El motor no espera al modelo.** El mundo agenda "llega un postulante" y registra un alta pendiente (el patrón de altas que ya existe). El proveedor lo crea cuando puede, con reintento. El candidato no cuenta como llegado hasta que nace.
+3. **Mercado laboral como contexto.** El mundo calcula cada vez, a partir de lo que hay (sueldos de ese puesto o parecidos; si no hay nada comparable, el nivel general de sueldos de la economía), qué se cobra. Sin valor guardado ni tabla por puesto. Más adelante puede sumar inflación o auge del rubro. El candidato no recibe nada de las finanzas de la empresa.
+4. **El sueldo que pide lo propone el candidato.** El motor solo pone cotas absurdas (un mínimo mayor que cero y un máximo) para no romper las cuentas. Dentro de eso no corrige: un candidato carísimo o regalado es posible, y juzgarlo es parte del trabajo de RRHH y del dueño. Hoy sale de una tabla por puesto en `propuestas.ts` y se reemplaza.
+5. **Sin clones.** Cada alta de candidato recibe los nombres y perfiles recientes de la empresa para no repetirlos.
+6. **Arranque de la partida.** El miembro de RRHH nace en una llamada al proveedor al crear la empresa; si falla, se reintenta y la PWA muestra "armando tu equipo". La primera conversación de la inducción es con ese miembro.
+7. **Quién lo pide.** Que lleguen postulantes lo decide el mundo (es el mercado), no un miembro; la frecuencia es un parámetro del mundo con azar.
+
+### 24.3 Etapas (propuesta, un PR cada una)
+
+- **A1 (hecha, 24/12):** contratar y descartar como acciones de miembro; el motor acepta cualquier puesto razonable; topes de avisos abiertos y contrataciones por semana.
+- **N1:** alta de personas sin nombre: el proveedor devuelve la identidad y el motor la guarda. Se aplica primero a los candidatos.
+- **N2:** postulantes de a uno con los frenos del punto 1 y el mercado laboral como contexto; el sueldo lo propone el candidato.
+- **N3:** el miembro de RRHH nace por el proveedor al crear la partida; la inducción pasa por él; `partida.ts` deja de traer personas escritas. Las partidas existentes, que son de prueba, no se tocan.
+- **B:** el motor dice por qué un pedido no se puede cumplir (falta un recurso, sin nombrar el puesto) y registra el vencimiento sin cumplir; RRHH publica avisos como acción.
+- **C:** la charla le muestra al miembro la situación de la empresa y le ofrece las mismas funciones.
+- **D:** se sacan los botones de contratación de la pantalla del equipo.
+- **Pendiente aparte:** tope por caja al contratar (hoy no se verifica que la empresa pueda pagar el sueldo).
