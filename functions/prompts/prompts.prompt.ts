@@ -204,7 +204,12 @@ describe.skipIf(!HAY_CLAVE)('prompts contra Gemini real', () => {
     const personas = new RepositorioDePersonasEnMemoria();
     const proveedor = proveedorDePersonas(personas, modelo, () => T0);
     for (const [id, lugar] of [['p-c1', 'latitud -34.6°, longitud -58.4° (tierra)'], ['p-c2', 'latitud 5.2°, longitud -52.8° (tierra)'], ['p-c3', 'latitud 40.4°, longitud -3.7° (tierra)']] as const) {
-      await proveedor.alta({ identidad: { clienteId: 'light-delay', mundoId: mundoDe(UID) }, personaId: id, perfil: { puesto: 'Piloto', empresa: 'Astilleros del Sur', rubro: 'logística espacial', lugar }, ahoraMs: T0 });
+      try {
+        await proveedor.alta({ identidad: { clienteId: 'light-delay', mundoId: mundoDe(UID) }, personaId: id, perfil: { puesto: 'Piloto', empresa: 'Astilleros del Sur', rubro: 'logística espacial', lugar }, ahoraMs: T0 });
+      } catch (e) {
+        console.log(modelo.informe()); // para ver qué contestó el modelo cuando no pasó la validación
+        throw e;
+      }
     }
     console.log(modelo.informe());
     const fichas = await personas.listar(mundoDe(UID));
