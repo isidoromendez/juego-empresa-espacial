@@ -36,7 +36,7 @@ const catalogoDelCandidato = (): Funcion[] => [
   { nombre: FUNCION_DESCARTAR_CANDIDATO, descripcion: 'Descartar al candidato: no cuesta nada y el aviso sigue con los otros.', estado: 'disponible', parametros: { candidatoId: 'texto' } },
 ];
 
-export function textoDelCandidato(c: { readonly id: string; readonly nombre: string; readonly puesto?: string; readonly candidatura?: { readonly sueldoPedido: number; readonly informe?: string } }): string {
+export function textoDelCandidato(c: { readonly id: string; readonly nombre: string; readonly puesto?: string; readonly candidatura?: { readonly sueldoPedido?: number | undefined; readonly informe?: string | undefined } }): string {
   const informe = c.candidatura?.informe ? ` Informe que se hizo: ${c.candidatura.informe}` : '';
   return `Candidato ${c.nombre} (${c.id}) para ${c.puesto ?? 'un puesto'}: pide ${c.candidatura?.sueldoPedido ?? '?'} créditos por mes.${informe}`;
 }

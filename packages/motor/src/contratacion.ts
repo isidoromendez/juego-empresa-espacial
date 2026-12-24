@@ -5,15 +5,25 @@
  * Los números (cuántos, cuándo, cuánto piden) son propuestas.
  */
 import { type Manejador, type NuevoEvento, agendar } from './agenda.js';
-import { type EstadoAzar, enteroEntre, siguiente } from '@light-delay/comun';
+import { type EstadoAzar, enteroEntre } from '@light-delay/comun';
 import { type Movimiento, PARAMETROS_ECONOMIA } from './economia.js';
-import type { Aviso, DatosMundo, Nucleo, Persona } from './nucleo.js';
+import type { AltaPendiente, Aviso, DatosMundo, Nucleo, Persona } from './nucleo.js';
 import { areaDelRol, pedirAlta } from './altas.js';
-import { LARGO_MAXIMO_DE_PUESTO, MAX_AVISOS_ABIERTOS_POR_EMPRESA, MAX_CONTRATACIONES_POR_SEMANA } from '@light-delay/contrato';
+import {
+  ESPERA_MAXIMA_DEL_CANDIDATO_DIAS,
+  LARGO_MAXIMO_DE_PUESTO,
+  MAX_AVISOS_ABIERTOS_POR_EMPRESA,
+  MAX_CANDIDATOS_ESPERANDO_POR_EMPRESA,
+  MAX_CANDIDATOS_POR_AVISO,
+  MAX_CONTRATACIONES_POR_SEMANA,
+  VENCIMIENTO_DE_AVISO_DIAS,
+} from '@light-delay/contrato';
 import type { ResultadoDeDecision } from './operaciones.js';
 import { puedeActuarEn } from './operaciones.js';
 
 export const CANDIDATURA = 'candidatura';
+export const CANDIDATO_SE_VA = 'candidato-se-va';
+export const AVISO_VENCE = 'aviso-vence';
 
 /** (propuesta) Puestos que la app ofrece mientras haya botones; el motor acepta cualquier puesto razonable: qué puestos tiene cada rubro lo deciden RRHH y el dueño hablando. */
 export const PUESTOS_CONTRATABLES = ['Piloto', 'Mecánico', 'Gerente de operaciones'] as const;
@@ -21,16 +31,19 @@ const SEMANA_MS = 7 * 24 * 3_600_000;
 
 /** Un puesto es un texto corto y legible: letras, números, espacios y signos simples. */
 export const esPuestoValido = (puesto: string): boolean => puesto.trim().length >= 2 && puesto.length <= LARGO_MAXIMO_DE_PUESTO && /^[\p{L}\p{N} .,'\-/]+$/u.test(puesto.trim());
-export const CANDIDATOS_POR_AVISO = 3;
+export const CANDIDATOS_POR_AVISO = MAX_CANDIDATOS_POR_AVISO;
 
 const MIN = 60_000;
 const HORA = 60 * MIN;
-/** (propuesta) El primero llega entre 30 y 90 minutos; cada otro, entre 2 y 10 horas después del anterior. */
+const DIA = 24 * HORA;
+/** (propuesta) El primero llega entre 30 y 90 minutos de publicado el aviso; cada otro, entre 2 y 10 horas después del anterior. */
 const PRIMERO_MS = [30 * MIN, 90 * MIN] as const;
 const ENTRE_MS = [2 * HORA, 10 * HORA] as const;
 /** (propuesta) En la primera sesión los candidatos llegan en minutos: el primero entre 1 y 2, los otros entre 1 y 2 después. */
 const PRIMERO_INDUCCION_MS = [1 * MIN, 2 * MIN] as const;
 const ENTRE_INDUCCION_MS = [1 * MIN, 2 * MIN] as const;
+/** (propuesta) Si hay demasiados candidatos esperando respuesta, el que iba a llegar se demora este lapso y vuelve a intentar. */
+const DEMORA_POR_FILA_MS = 6 * HORA;
 
 const CIUDADES: readonly { readonly tipo: 'tierra'; readonly latitudGrados: number; readonly longitudGrados: number }[] = [
   { tipo: 'tierra', latitudGrados: -34.6, longitudGrados: -58.4 },
@@ -60,20 +73,33 @@ export function publicarAviso(nucleo: Nucleo, empresaId: string, puesto: string,
     throw new AvisoInvalido('Ya hay un aviso abierto para ese puesto.');
   }
   const avisoId = `av-${Object.keys(avisos).length + 1}`;
-  let azar: EstadoAzar = nucleo.azar;
-  let en = ahoraMs;
-  const eventos: NuevoEvento[] = [];
-  for (let i = 0; i < CANDIDATOS_POR_AVISO; i++) {
-    const comprimido = nucleo.mundo.fase === 'induccion';
-    const [min, max] = i === 0 ? (comprimido ? PRIMERO_INDUCCION_MS : PRIMERO_MS) : comprimido ? ENTRE_INDUCCION_MS : ENTRE_MS;
-    const s = enteroEntre(azar, min, max);
-    azar = s.azar;
-    en += s.valor;
-    eventos.push({ en, tipo: CANDIDATURA, datos: { avisoId, n: i + 1 } });
-  }
+  const comprimido = nucleo.mundo.fase === 'induccion';
+  const [min, max] = comprimido ? PRIMERO_INDUCCION_MS : PRIMERO_MS;
+  const s = enteroEntre(nucleo.azar, min, max);
   const aviso: Aviso = { id: avisoId, empresaId, puesto, publicadoEn: ahoraMs, esperados: CANDIDATOS_POR_AVISO, recibidos: 0, estado: 'abierto' };
-  const publicado: Nucleo = { ...nucleo, azar, mundo: { ...nucleo.mundo, avisos: { ...avisos, [avisoId]: aviso } } };
-  return { nucleo: agendar(publicado, eventos), avisoId };
+  const publicado: Nucleo = { ...nucleo, azar: s.azar, mundo: { ...nucleo.mundo, avisos: { ...avisos, [avisoId]: aviso } } };
+  // Llega uno solo; cuando llega, el mundo agenda el siguiente. Y el aviso vence a los pocos días aunque falten.
+  return {
+    nucleo: agendar(publicado, [
+      { en: ahoraMs + s.valor, tipo: CANDIDATURA, datos: { avisoId, n: 1 } },
+      { en: ahoraMs + VENCIMIENTO_DE_AVISO_DIAS * DIA, tipo: AVISO_VENCE, datos: { avisoId } },
+    ]),
+    avisoId,
+  };
+}
+
+/** Cómo está el mercado laboral para un puesto: lo que cobra la gente del mismo puesto, si no hay, los sueldos de todos, y si no hay nada, el nivel general de la economía. Se calcula cada vez: no hay tabla ni valor guardado. */
+export function mercadoLaboral(mundo: DatosMundo, puesto: string): NonNullable<NonNullable<AltaPendiente['perfil']>['mercado']> {
+  const todos: { readonly mensual: number; readonly puesto: string }[] = [];
+  for (const e of Object.values(mundo.empresas)) for (const s of e.finanzas.sueldos) if (s.mensual > 0) todos.push({ mensual: s.mensual, puesto: (mundo.personas[s.id]?.puesto ?? '').trim().toLowerCase() });
+  const mediana = (v: readonly number[]): number => {
+    const o = [...v].sort((x, y) => x - y);
+    return o.length % 2 ? o[(o.length - 1) / 2]! : Math.round((o[o.length / 2 - 1]! + o[o.length / 2]!) / 2);
+  };
+  const iguales = todos.filter((t) => t.puesto === puesto.trim().toLowerCase()).map((t) => t.mensual);
+  if (iguales.length > 0) return { sueldoReferencia: mediana(iguales), origen: 'mismo-puesto', cantidad: iguales.length };
+  if (todos.length > 0) return { sueldoReferencia: mediana(todos.map((t) => t.mensual)), origen: 'todos-los-puestos', cantidad: todos.length };
+  return { sueldoReferencia: PARAMETROS_ECONOMIA.sueldoComun, origen: 'economia-general', cantidad: 0 };
 }
 
 const elegir = <T>(lista: readonly T[], azar: EstadoAzar): { valor: T; azar: EstadoAzar } => {
@@ -84,15 +110,23 @@ const elegir = <T>(lista: readonly T[], azar: EstadoAzar): { valor: T; azar: Est
 /** Mientras el proveedor de personas no lo da de alta, el candidato todavía no tiene nombre: lo inventa el proveedor al nacer (N1). */
 export const NOMBRE_PENDIENTE = 'Candidato nuevo';
 
-/** Llega un candidato: se sortean el lugar y el sueldo que pide (el sueldo pasa a proponerlo él en N2); su nombre, historia, rasgos y defectos los crea el proveedor de personas al darlo de alta. */
+/** Candidatos de una empresa que todavía esperan respuesta. */
+const esperando = (mundo: DatosMundo, empresaId: string): number => Object.values(mundo.personas).filter((p) => p.candidatura?.empresaId === empresaId).length;
+
+/**
+ * Llega un candidato, de a uno. Frenos duros: el aviso vencido o cerrado no recibe más; con demasiados candidatos esperando respuesta
+ * en la empresa, el que iba a llegar se demora. Su nombre, historia, rasgos y el sueldo que pide los decide el proveedor de personas
+ * al darlo de alta, con el estado del mercado laboral delante; acá solo se sortea dónde vive. Si faltan, el mundo agenda el próximo.
+ */
 export const manejadorCandidatura: Manejador<DatosMundo> = ({ mundo, evento, azar }) => {
   const { avisoId, n } = evento.datos as { avisoId: string; n: number };
   const aviso = avisosDe(mundo)[avisoId];
   if (!aviso || aviso.estado !== 'abierto') return { mundo, azar }; // el aviso ya no existe o se cerró
+  if (evento.en >= aviso.publicadoEn + VENCIMIENTO_DE_AVISO_DIAS * DIA) return { mundo: cerrarAviso(mundo, avisoId), azar };
+  if (esperando(mundo, aviso.empresaId) >= MAX_CANDIDATOS_ESPERANDO_POR_EMPRESA) {
+    return { mundo, azar, nuevos: [{ en: evento.en + DEMORA_POR_FILA_MS, tipo: CANDIDATURA, datos: { avisoId, n } }] };
+  }
   const ciudad = elegir(CIUDADES, azar);
-  const factor = siguiente(ciudad.azar);
-  // Pide entre 90 % y 130 % del sueldo común, redondeado a 100.
-  const sueldoPedido = Math.round((PARAMETROS_ECONOMIA.sueldoComun * (0.9 + factor.valor * 0.4)) / 100) * 100;
   const id = `p-c-${avisoId}-${n}`;
   const persona: Persona = {
     id,
@@ -100,17 +134,52 @@ export const manejadorCandidatura: Manejador<DatosMundo> = ({ mundo, evento, aza
     puesto: aviso.puesto,
     empresaId: null,
     ubicacion: ciudad.valor,
-    candidatura: { avisoId, empresaId: aviso.empresaId, sueldoPedido },
+    candidatura: { avisoId, empresaId: aviso.empresaId, llegoEn: evento.en },
   };
   const recibidos = aviso.recibidos + 1;
-  const actualizado: Aviso = { ...aviso, recibidos, estado: recibidos >= aviso.esperados ? 'cerrado' : 'abierto' };
+  const completo = recibidos >= aviso.esperados;
+  const actualizado: Aviso = { ...aviso, recibidos, estado: completo ? 'cerrado' : 'abierto' };
+  const empresa = mundo.empresas[aviso.empresaId];
+  const nuevos: NuevoEvento[] = [{ en: evento.en + ESPERA_MAXIMA_DEL_CANDIDATO_DIAS * DIA, tipo: CANDIDATO_SE_VA, datos: { personaId: id } }];
+  let azarFinal = ciudad.azar;
+  if (!completo) {
+    const comprimido = mundo.fase === 'induccion';
+    const [min, max] = comprimido ? ENTRE_INDUCCION_MS : ENTRE_MS;
+    const s = enteroEntre(azarFinal, min, max);
+    azarFinal = s.azar;
+    nuevos.push({ en: evento.en + s.valor, tipo: CANDIDATURA, datos: { avisoId, n: n + 1 } });
+  }
   return {
-    mundo: pedirAlta({ ...mundo, personas: { ...mundo.personas, [id]: persona }, avisos: { ...avisosDe(mundo), [avisoId]: actualizado } }, { personaId: id, perfil: { puesto: aviso.puesto, empresa: mundo.empresas[aviso.empresaId]?.nombre ?? 'la empresa', rubro: mundo.empresas[aviso.empresaId]?.rubro ?? '', lugar: `latitud ${ciudad.valor.latitudGrados}°, longitud ${ciudad.valor.longitudGrados}° (${ciudad.valor.tipo})` } }),
-    azar: factor.azar,
+    mundo: pedirAlta(
+      { ...mundo, personas: { ...mundo.personas, [id]: persona }, avisos: { ...avisosDe(mundo), [avisoId]: actualizado } },
+      { personaId: id, perfil: { puesto: aviso.puesto, empresa: empresa?.nombre ?? 'la empresa', rubro: empresa?.rubro ?? '', lugar: `latitud ${ciudad.valor.latitudGrados}°, longitud ${ciudad.valor.longitudGrados}° (${ciudad.valor.tipo})`, mercado: mercadoLaboral(mundo, aviso.puesto) } },
+    ),
+    azar: azarFinal,
+    nuevos,
     salidas: [{ tipo: 'candidato-nuevo', datos: { empresaId: aviso.empresaId, avisoId, personaId: id } }],
   };
 };
 
+const cerrarAviso = (mundo: DatosMundo, avisoId: string): DatosMundo => {
+  const avisos = avisosDe(mundo);
+  const a = avisos[avisoId];
+  return a && a.estado === 'abierto' ? { ...mundo, avisos: { ...avisos, [avisoId]: { ...a, estado: 'cerrado' } } } : mundo;
+};
+
+/** El aviso cumplió su plazo: se cierra y no llegan más candidatos. Los que ya llegaron siguen esperando respuesta. */
+export const manejadorAvisoVence: Manejador<DatosMundo> = ({ mundo, evento, azar }) => ({ mundo: cerrarAviso(mundo, (evento.datos as { avisoId: string }).avisoId), azar });
+
+/** Un candidato que no recibió respuesta en unos días se fue a otro trabajo: desaparece de la lista (si ya lo contrataron o lo descartaron, no pasa nada). */
+export const manejadorCandidatoSeVa: Manejador<DatosMundo> = ({ mundo, evento, azar }) => {
+  const { personaId } = evento.datos as { personaId: string };
+  const p = mundo.personas[personaId];
+  if (!p?.candidatura) return { mundo, azar };
+  const personas = Object.fromEntries(Object.entries(mundo.personas).filter(([id]) => id !== personaId));
+  const sinCandidatos = !Object.values(personas).some((q) => q.candidatura?.avisoId === p.candidatura!.avisoId);
+  const aviso = avisosDe(mundo)[p.candidatura.avisoId];
+  const cerrado = aviso && sinCandidatos && aviso.estado === 'abierto' && aviso.recibidos >= aviso.esperados ? cerrarAviso({ ...mundo, personas }, aviso.id) : { ...mundo, personas };
+  return { mundo: cerrado, azar };
+};
 
 export class PersonalInvalido extends Error {
   constructor(mensaje: string) {
@@ -131,6 +200,7 @@ export function contratar(nucleo: Nucleo, empresaId: string, candidatoId: string
   const recientes = (nucleo.mundo.contrataciones ?? []).filter((t) => t > ahoraMs - SEMANA_MS);
   if (recientes.length >= MAX_CONTRATACIONES_POR_SEMANA) throw new PersonalInvalido('Ya se contrató a demasiada gente esta semana.');
   const { avisoId, sueldoPedido } = c.candidatura;
+  if (sueldoPedido === undefined) throw new PersonalInvalido('Ese candidato todavía no terminó de presentarse.');
   const { candidatura: _quitada, ...sinCandidatura } = c;
   void _quitada;
   const contratado: Persona = { ...sinCandidatura, empresaId };
@@ -226,7 +296,7 @@ export function despedir(
 /** Los candidatos de la empresa que todavía esperan respuesta. */
 export const candidatosDe = (mundo: DatosMundo, empresaId: string): readonly Persona[] =>
   Object.values(mundo.personas)
-    .filter((p) => p.candidatura?.empresaId === empresaId)
+    .filter((p) => p.candidatura?.empresaId === empresaId && p.candidatura.sueldoPedido !== undefined) // hasta que no termina de presentarse (lo crea el proveedor) todavía no llegó
     .sort((a, b) => a.id.localeCompare(b.id));
 
 const sinCambios = (nucleo: Nucleo, motivo: string): ResultadoDeDecision => ({ nucleo, salidas: [], aplicada: false, motivo });

@@ -326,6 +326,20 @@ describe('una persona que nace sin nombre: lo escribe el motor de miembros (N1)'
     await expect(repetido.proveedor.alta({ identidad: A, personaId: 'p-b', perfil, ahoraMs: 1_000_000 })).rejects.toThrow();
   });
 
+  it('un candidato (con mercado) también decide cuánto pide: queda en su ficha, y sin sueldo válido el alta falla', async () => {
+    const mercado = { sueldoReferencia: 6_000, origen: 'mismo-puesto' as const, cantidad: 2 };
+    const t = armar([{ ...valida, sueldoPedido: 9_000 }]);
+    await t.proveedor.alta({ identidad: A, personaId: 'p-cand', perfil: { ...perfil, mercado }, ahoraMs: 1_000_000 });
+    expect(await t.repo.leer(A.mundoId, 'p-cand')).toMatchObject({ pretension: 9_000 });
+    expect(t.pedidos[0]!.usuario).toContain('Mercado laboral');
+    expect(t.pedidos[0]!.sistema).toContain('cuánto pedís');
+    const sin = armar([valida]);
+    await expect(sin.proveedor.alta({ identidad: A, personaId: 'p-x', perfil: { ...perfil, mercado }, ahoraMs: 1_000_000 })).rejects.toThrow();
+    const sinMercado = armar([{ ...valida, sueldoPedido: 9_000 }]);
+    await sinMercado.proveedor.alta({ identidad: A, personaId: 'p-y', perfil, ahoraMs: 1_000_000 });
+    expect((await sinMercado.repo.leer(A.mundoId, 'p-y'))!.pretension).toBeUndefined(); // quien no se presenta como candidato no pide sueldo
+  });
+
   it('le pasa al modelo los nombres que ya existen para que no los repita', async () => {
     const t = armar([valida]);
     await t.proveedor.alta({ identidad: A, personaId: 'p-a', nombre: 'Tomás Rey', ahoraMs: 1_000_000 });

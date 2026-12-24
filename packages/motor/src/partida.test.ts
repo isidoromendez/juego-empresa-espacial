@@ -122,6 +122,7 @@ describe('primera sesión (inducción)', () => {
     n = avanzarMundo(n, ahora + 12 * 60_000).nucleo; // 10 minutos después ya llegaron los 3
     const cand = Object.values(n.mundo.personas).filter((x) => x.candidatura);
     expect(cand).toHaveLength(3);
+    n = { ...n, mundo: { ...n.mundo, personas: { ...n.mundo.personas, [cand[0]!.id]: { ...cand[0]!, candidatura: { ...cand[0]!.candidatura!, sueldoPedido: 6_000 } } } } };
     n = contratar(n, 'e-jugador', cand[0]!.id).nucleo;
     const pedido = Object.values(pedidosDe(n.mundo))[0]!;
     const r = aceptarPedido(n, 'e-jugador', pedido.id, 'a-nave', cand[0]!.id, ahora + 12 * 60_000);

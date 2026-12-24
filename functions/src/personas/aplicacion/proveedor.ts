@@ -52,6 +52,7 @@ import {
   FORMATO_DE_REFLEXION,
   FORMATO_DE_AREA,
   FORMATO_DE_IDENTIDAD,
+  FORMATO_DE_IDENTIDAD_CON_SUELDO,
   esquemaDeIdentidad,
   sistemaDeIdentidad,
   usuarioDeIdentidad,
@@ -264,16 +265,17 @@ export class ProveedorDePersonas {
    * Una persona que nace sin nombre: el modelo escribe quién es, con su personalidad delante. Si no contesta algo válido, el
    * alta falla y el mundo la sigue teniendo pendiente: no se la inventa con una lista (N1).
    */
-  private async identidadDelAlta(e: EntradaDeAlta, rasgos: Rasgos): Promise<{ readonly nombre: string; readonly descripcion: string }> {
+  private async identidadDelAlta(e: EntradaDeAlta, rasgos: Rasgos): Promise<{ readonly nombre: string; readonly descripcion: string; readonly sueldoPedido?: number | undefined }> {
     const yaExisten = (await this.d.repo.listar(e.identidad.mundoId)).map((f) => f.nombre);
+    const conSueldo = !!e.perfil?.mercado;
     const contexto = { ...(e.perfil ?? {}), personalidad: describirRasgos(rasgos), yaExisten };
-    const esquema = esquemaDeIdentidad(yaExisten);
+    const esquema = esquemaDeIdentidad(yaExisten, conSueldo);
     const { p } = await this.generarValida(
-      () => this.d.modelo.generar({ sistema: sistemaDeIdentidad(), usuario: usuarioDeIdentidad(contexto), limiteTokensSalida: 400, formato: FORMATO_DE_IDENTIDAD }),
+      () => this.d.modelo.generar({ sistema: sistemaDeIdentidad(conSueldo), usuario: usuarioDeIdentidad(contexto), limiteTokensSalida: 400, formato: conSueldo ? FORMATO_DE_IDENTIDAD_CON_SUELDO : FORMATO_DE_IDENTIDAD }),
       (bruta) => esquema.safeParse(bruta),
     );
     if (!p.success) throw new Error('El modelo no escribió una identidad válida.');
-    return p.data;
+    return conSueldo ? p.data : { nombre: p.data.nombre, descripcion: p.data.descripcion };
   }
 
   /** Registra a una persona del mundo: la crea si falta y le abre la relación inicial si todavía no la tiene. Idempotente por naturaleza. */
@@ -290,11 +292,12 @@ export class ProveedorDePersonas {
         rasgos = r.rasgos;
         defectos = defectos ?? [...generarDefectos(r.azar).defectos];
       }
-      const identidad = e.nombre ? { nombre: e.nombre, descripcion: undefined } : await this.identidadDelAlta(e, rasgos);
+      const identidad: { readonly nombre: string; readonly descripcion?: string | undefined; readonly sueldoPedido?: number | undefined } = e.nombre ? { nombre: e.nombre } : await this.identidadDelAlta(e, rasgos);
       await this.d.repo.guardar(e.identidad.mundoId, {
         personaId: e.personaId,
         nombre: identidad.nombre,
         ...(identidad.descripcion ? { descripcion: identidad.descripcion } : {}),
+        ...(identidad.sueldoPedido !== undefined ? { pretension: identidad.sueldoPedido } : {}),
         estado: 'activa',
         creadaEnMs: e.ahoraMs,
         rasgos,

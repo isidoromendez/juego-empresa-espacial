@@ -131,3 +131,15 @@ export const MAX_ESPERA_DE_DESPERTAR_DE_BANDEJA_MS = 6 * HORA_MS;
 export const MAX_AVISOS_ABIERTOS_POR_EMPRESA = 3;
 export const MAX_CONTRATACIONES_POR_SEMANA = 5;
 export const LARGO_MAXIMO_DE_PUESTO = 40;
+
+/**
+ * Postulantes (N2, propuesta). Frenos duros del motor para que la llegada de candidatos no se descontrole, sea lo que sea que decida un miembro:
+ * cuántos esperan respuesta a la vez por empresa, cuántos llegan por aviso, cuánto dura un aviso y cuánto espera un candidato antes de irse a otro trabajo.
+ */
+export const MAX_CANDIDATOS_ESPERANDO_POR_EMPRESA = 3;
+export const MAX_CANDIDATOS_POR_AVISO = 3;
+export const VENCIMIENTO_DE_AVISO_DIAS = 7;
+export const ESPERA_MAXIMA_DEL_CANDIDATO_DIAS = 5;
+/** Cotas absurdas del sueldo que pide un candidato (créditos por mes): dentro de ellas el motor no corrige; fuera de ellas se rompen las cuentas. */
+export const SUELDO_PEDIDO_MINIMO = 100;
+export const SUELDO_PEDIDO_MAXIMO = 500_000;

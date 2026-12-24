@@ -2,13 +2,34 @@ import { PUESTOS_CONTRATABLES as PUESTOS_DEL_MODELO, VERSION_API, mundoDe, nueva
 import type { RespuestaComando } from '@light-delay/modelo';
 import { describe, expect, it } from 'vitest';
 import { huellaSha256 } from '../adaptadores/huella/sha256.js';
-import { RepositorioEnMemoria } from '../adaptadores/memoria/repositorioEnMemoria.js';
+import { RepositorioEnMemoria as RepositorioBase } from '../adaptadores/memoria/repositorioEnMemoria.js';
+import type { TransaccionMundo } from '../puertos/repositorioMundo.js';
 import { ModeloFalso } from '../adaptadores/ia/modeloFalso.js';
 import { DespertadorFalso } from '../adaptadores/ia/despertadorFalso.js';
 import { CuotaEnMemoria } from '../adaptadores/memoria/cuotaEnMemoria.js';
 import type { Despertador } from '../puertos/despertador.js';
 import type { ModeloIA } from '../puertos/modeloIA.js';
 import { ejecutarComando, textoDelGancho } from './ejecutarComando.js';
+
+/**
+ * Como en producción, donde el proveedor de personas da de alta a cada candidato y este decide cuánto pide: al leer el mundo, a los
+ * candidatos que todavía no se presentaron se les pone lo que pidieron.
+ */
+class RepositorioEnMemoria extends RepositorioBase {
+  override transaccion<T>(mundoId: string, fn: (tx: TransaccionMundo) => Promise<T>): Promise<T> {
+    return super.transaccion(mundoId, (tx) =>
+      fn({
+        ...tx,
+        leerNucleo: async () => {
+          const l = await tx.leerNucleo();
+          const mundo = (l?.guardado as { nucleo?: { mundo?: { personas?: Record<string, { candidatura?: { sueldoPedido?: number } }> } } } | undefined)?.nucleo?.mundo;
+          for (const p of Object.values(mundo?.personas ?? {})) if (p.candidatura && p.candidatura.sueldoPedido === undefined) p.candidatura.sueldoPedido = 7_000;
+          return l;
+        },
+      }),
+    );
+  }
+}
 
 const T0 = Date.parse('2026-12-12T22:00:00.000Z');
 let n = 0;
@@ -349,6 +370,7 @@ describe('publicarAviso', () => {
     const repo = await conPartida();
     await run(repo, { tipo: 'publicarAviso', puesto: 'Piloto' });
     await run(repo, { tipo: 'abrirSesion' }, pedido({ tipo: 'abrirSesion' }), T0 + 48 * 3_600_000);
+    await run(repo, { tipo: 'abrirSesion' }, pedido({ tipo: 'abrirSesion' }), T0 + 48 * 3_600_000);
     const cand = [...repo.mundos.get(mundoDe('u1'))!.proyecciones].filter(([r]) => r.includes('/candidaturas/'));
     expect(cand).toHaveLength(3);
     for (const [ruta, datos] of cand) expect(validarProyeccion(ruta, datos), ruta).toEqual({ ok: true });
@@ -358,6 +380,7 @@ describe('publicarAviso', () => {
 describe('informe de RRHH', () => {
   const candidatoDe = async (repo: RepositorioEnMemoria) => {
     await run(repo, { tipo: 'publicarAviso', puesto: 'Piloto' });
+    await run(repo, { tipo: 'abrirSesion' }, pedido({ tipo: 'abrirSesion' }), T0 + 48 * 3_600_000);
     await run(repo, { tipo: 'abrirSesion' }, pedido({ tipo: 'abrirSesion' }), T0 + 48 * 3_600_000);
     return [...repo.mundos.get(mundoDe('u1'))!.proyecciones.keys()].find((r) => r.includes('/candidaturas/'))!.split('/').pop()!;
   };
@@ -412,6 +435,7 @@ describe('contratar y despedir (comandos)', () => {
   const conCandidatos = async () => {
     const repo = await conPartida();
     await run(repo, { tipo: 'publicarAviso', puesto: 'Piloto' });
+    await run(repo, { tipo: 'abrirSesion' }, pedido({ tipo: 'abrirSesion' }), T0 + 48 * 3_600_000);
     await run(repo, { tipo: 'abrirSesion' }, pedido({ tipo: 'abrirSesion' }), T0 + 48 * 3_600_000);
     const id = [...repo.mundos.get(mundoDe('u1'))!.proyecciones.keys()].find((r) => r.includes('/candidaturas/'))!.split('/').pop()!;
     return { repo, id };
@@ -559,6 +583,7 @@ describe('primera sesión: bienvenida de Marina y gancho del piloto', () => {
     const repo = new RepositorioEnMemoria();
     await run(repo, { tipo: 'crearPartida', nombreEmpresa: 'X', rubro: 'Logística', induccion: true });
     await run(repo, { tipo: 'publicarAviso', puesto: 'Piloto' });
+    await run(repo, { tipo: 'abrirSesion' }, pedido({ tipo: 'abrirSesion' }), T0 + 10 * 60_000);
     await run(repo, { tipo: 'abrirSesion' }, pedido({ tipo: 'abrirSesion' }), T0 + 10 * 60_000);
     const claves = () => [...repo.mundos.get(mundoDe('u1'))!.proyecciones.keys()];
     const cand = claves().find((r) => r.includes('/candidaturas/'))!.split('/').pop()!;

@@ -14,7 +14,7 @@ import {
   pagarAlquileres,
   pagarSueldos,
 } from './economia.js';
-import { CANDIDATURA, manejadorCandidatura } from './contratacion.js';
+import { AVISO_VENCE, CANDIDATO_SE_VA, CANDIDATURA, manejadorAvisoVence, manejadorCandidatoSeVa, manejadorCandidatura } from './contratacion.js';
 import { DECISION_VENCE, manejadorDecisionVence } from './decisiones.js';
 import { EVENTO_DE_VIAJE, manejadorEventoDeViaje } from './eventosDeViaje.js';
 import { DECISION_DE_NAVE, LLEGADA_DE_PEDIDO, PEDIDO_NUEVO, PEDIDO_VENCE, REGRESO_DE_NAVE, REVISION_DE_PEDIDO, manejadorLlegadaDePedido, manejadorPedidoNuevo, manejadorPedidoVence, manejadorRegresoDeNave, primerPedido } from './pedidos.js';
@@ -50,6 +50,8 @@ export const MANEJADORES_DEL_MUNDO: Manejadores<DatosMundo> = {
   [PAGO_SUELDOS]: pagos(PAGO_SUELDOS),
   [PAGO_ALQUILERES]: pagos(PAGO_ALQUILERES),
   [CANDIDATURA]: manejadorCandidatura,
+  [CANDIDATO_SE_VA]: manejadorCandidatoSeVa,
+  [AVISO_VENCE]: manejadorAvisoVence,
   [DECISION_VENCE]: manejadorDecisionVence,
   [EVENTO_DE_VIAJE]: manejadorEventoDeViaje,
   [PEDIDO_NUEVO]: manejadorPedidoNuevo,

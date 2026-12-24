@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { identidadDeLaSalida, sistemaDeIdentidad, usuarioDeIdentidad } from './identidad.js';
+import { SUELDO_PEDIDO_MAXIMO, SUELDO_PEDIDO_MINIMO } from '@light-delay/contrato';
 
 const buena = { nombre: 'Ximena Acosta', descripcion: 'Creció cerca del puerto, voló cargueros cortos varios años y prefiere cerrar lo que empieza.' };
 
@@ -19,5 +20,25 @@ describe('identidad de una persona que nace', () => {
     expect(u).toContain('Puesto: Piloto');
     expect(u).toContain('Ana Paz');
     expect(sistemaDeIdentidad()).toContain('No repitas');
+  });
+});
+
+describe('el candidato decide cuánto pide', () => {
+  const mercado = { sueldoReferencia: 6_000, origen: 'mismo-puesto', cantidad: 2 } as const;
+  it('al presentarse hace falta un sueldo entero dentro de las cotas absurdas; no se corrige lo caro ni lo barato', () => {
+    expect(identidadDeLaSalida(buena, [], true)).toBeUndefined();
+    expect(identidadDeLaSalida({ ...buena, sueldoPedido: 6_500 }, [], true)).toMatchObject({ sueldoPedido: 6_500 });
+    expect(identidadDeLaSalida({ ...buena, sueldoPedido: 60_000 }, [], true)).toMatchObject({ sueldoPedido: 60_000 }); // diez veces el mercado: es decisión suya
+    expect(identidadDeLaSalida({ ...buena, sueldoPedido: SUELDO_PEDIDO_MINIMO - 1 }, [], true)).toBeUndefined();
+    expect(identidadDeLaSalida({ ...buena, sueldoPedido: SUELDO_PEDIDO_MAXIMO + 1 }, [], true)).toBeUndefined();
+    expect(identidadDeLaSalida({ ...buena, sueldoPedido: 6_000.5 }, [], true)).toBeUndefined();
+  });
+  it('el mundo le cuenta cómo está el mercado, pero nada de las finanzas de la empresa', () => {
+    const u = usuarioDeIdentidad({ puesto: 'Piloto', personalidad: ['es cuidadosa'], yaExisten: [], mercado });
+    expect(u).toContain('Mercado laboral');
+    expect(u).toContain('6000');
+    expect(u).not.toMatch(/caja|balance|finanzas/i);
+    expect(sistemaDeIdentidad(true)).toContain('cuánto pedís');
+    expect(sistemaDeIdentidad()).not.toContain('cuánto pedís');
   });
 });

@@ -94,7 +94,7 @@ export function proyectar(nucleo: Nucleo): readonly Proyeccion[] {
   }
 
   for (const p of Object.values(personas)) {
-    if (p.candidatura) {
+    if (p.candidatura && p.candidatura.sueldoPedido !== undefined) {
       salida.push({
         ruta: `empresas/${p.candidatura.empresaId}/candidaturas/${p.id}`,
         datos: { nombre: p.nombre, puesto: p.puesto, sueldoPedido: p.candidatura.sueldoPedido, avisoId: p.candidatura.avisoId, informe: p.candidatura.informe ?? null, lugar: lugar(p.ubicacion) },
