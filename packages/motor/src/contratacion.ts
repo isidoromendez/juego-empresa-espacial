@@ -9,7 +9,7 @@ import { type EstadoAzar, enteroEntre, siguiente } from '@light-delay/comun';
 import { type Movimiento, PARAMETROS_ECONOMIA } from './economia.js';
 import type { Ubicacion } from './espacio.js';
 import type { Aviso, DatosMundo, Nucleo, Persona } from './nucleo.js';
-import { interesDeArea, pedirAlta } from './altas.js';
+import { areaDelRol, pedirAlta } from './altas.js';
 
 export const CANDIDATURA = 'candidatura';
 
@@ -145,7 +145,7 @@ export function contratar(nucleo: Nucleo, empresaId: string, candidatoId: string
             [empresaId]: { ...empresa, finanzas: { ...empresa.finanzas, sueldos: [...empresa.finanzas.sueldos, { id: candidatoId, mensual: sueldoPedido }] } },
           },
         },
-        { personaId: candidatoId, nombre: contratado.nombre, trataCon: empresaId, ...(contratado.puesto ? { area: interesDeArea(contratado.puesto, empresa.nombre) } : {}) }, // su relación inicial con la empresa y lo que le importa por su puesto
+        { personaId: candidatoId, nombre: contratado.nombre, trataCon: empresaId, ...(contratado.puesto ? areaDelRol(contratado.puesto, empresa.nombre, empresa.rubro) : {}) }, // su relación inicial con la empresa y lo que le importa por su puesto
       ),
     },
     sueldo: sueldoPedido,

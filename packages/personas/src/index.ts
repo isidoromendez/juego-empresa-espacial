@@ -10,3 +10,4 @@ export * from './ficha.js';
 export * from './personalidad.js';
 export * from './seguridad.js';
 export * from './reflexion.js';
+export * from './area.js';

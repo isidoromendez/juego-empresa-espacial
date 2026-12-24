@@ -98,7 +98,7 @@ export const GUARDAR_EVENTOS_DIAS = 7;
 /** (propuesta) Cuántos eventos se registran como máximo en una sola pasada del avance (el resto se descarta; el mundo sigue igual). */
 export const MAX_EVENTOS_REGISTRADOS_POR_PASADA = 200;
 /** (propuesta, a calibrar en la etapa 7) Desde qué puntaje del clasificador un evento le importa a un interés. */
-export const UMBRAL_DE_CLASIFICACION = 0.8;
+export const UMBRAL_DE_CLASIFICACION = 0.65;
 /** (propuesta) Cuánto vale lo que se guardó de una clasificación por tipo de evento, como red por si algo no la invalidó: 6 horas. */
 export const GUARDAR_CACHE_DE_CLASIFICACION_MS = 6 * HORA_MS;
 /** (propuesta) Si el clasificador falla, un evento se reintenta en las pasadas siguientes hasta esta edad; pasada, se da por enrutado y la falla queda en el registro: 1 hora. */

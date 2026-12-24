@@ -115,6 +115,8 @@ export const EntradaDeAlta = z.object({
   trataCon: Id.optional(),
   /** Lo que le importa por su puesto, en palabras: se guarda como interés de área (permanente) en la bandeja de eventos. */
   areas: z.array(z.string().trim().min(1).max(300)).max(3).optional(),
+  /** Para que el modelo escriba el interés de área con lo concreto del puesto (etapa 7); `areas` queda de respaldo si falla. */
+  rol: z.object({ puesto: z.string().min(1).max(80), empresa: z.string().min(1).max(80), rubro: z.string().min(1).max(120) }).optional(),
   ahoraMs: InstanteMs,
 });
 export type EntradaDeAlta = z.infer<typeof EntradaDeAlta>;

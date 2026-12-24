@@ -28,6 +28,7 @@ async function mundoConHechos(modelo: ModeloFalso, cuantos = 4) {
   let h = f.historial;
   for (let i = 0; i < cuantos; i++) h = anotarHecho(h, { enMs: T0 + 1000 * (i + 1), clase: i === 2 ? 'error' : 'acierto', area: 'pedidos', sujeto: 'e-selene' });
   await c.personas.guardar(M, { ...f, historial: h });
+  modelo.pedidos.length = 0; // las altas también le piden a la IA el interés de área: acá se cuenta lo que viene después
   return c;
 }
 const ficha = async (c: Awaited<ReturnType<typeof mundoConHechos>>) => (await c.personas.leer(M, G))!;

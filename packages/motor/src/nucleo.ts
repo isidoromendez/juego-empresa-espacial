@@ -30,6 +30,8 @@ export interface AltaPendiente {
   readonly trataCon?: string | undefined;
   /** Lo que le importa por su puesto, en palabras: el proveedor lo guarda como interés de área (permanente) en la bandeja de eventos. */
   readonly area?: string | undefined;
+  /** Puesto, empresa y rubro: con esto el modelo escribe el interés de área; `area` es el respaldo (etapa 7). */
+  readonly rol?: { readonly puesto: string; readonly empresa: string; readonly rubro: string } | undefined;
 }
 
 /** Un hecho claro de lo que le pasó a un miembro: acierto, error o dudoso (lo que dependió de la suerte). El historial es del proveedor. */

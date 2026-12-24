@@ -199,14 +199,23 @@ describe.skipIf(!HAY_CLAVE)('prompts contra Gemini real', () => {
     expect(interesesDe((await personas.leer(mundoDe(UID), G))!.memoria, ahora).some((i) => i.id === 'i-area')).toBe(true); // los de área no se bajan
   });
 
-  it('clasificador: Decision 2 puntúa el interés de área de cada puesto contra eventos distintos', async () => {
+  it('clasificador: el modelo escribe el interés de área de cada puesto y Decision 2 lo puntúa contra eventos distintos', async () => {
     const clave = process.env['GEMINI_API_KEY'] ?? '';
     const c = new ClasificadorDecision2(() => clave);
-    const intereses = [
-      { id: 'c0', personaId: 'p-a', clase: 'area' as const, texto: interesDeArea('Gerente de operaciones', 'Astilleros del Plata'), desdeMs: 0 },
-      { id: 'c1', personaId: 'p-b', clase: 'area' as const, texto: interesDeArea('RRHH', 'Astilleros del Plata'), desdeMs: 0 },
-      { id: 'c2', personaId: 'p-c', clase: 'area' as const, texto: interesDeArea('Piloto', 'Astilleros del Plata'), desdeMs: 0 },
-    ];
+    const modelo = new ModeloGrabado();
+    const personas = new RepositorioDePersonasEnMemoria();
+    const proveedor = proveedorDePersonas(personas, modelo, () => T0);
+    const puestos = ['Gerente de operaciones', 'RRHH', 'Piloto'];
+    const intereses = [];
+    for (const [i, puesto] of puestos.entries()) {
+      const rol = { puesto, empresa: 'Astilleros del Plata', rubro: 'transporte orbital' };
+      await proveedor.alta({ identidad: { clienteId: 'light-delay', mundoId: 'm-area' }, personaId: `p-${i}`, nombre: `P${i}`, areas: [interesDeArea(puesto, rol.empresa)], rol, ahoraMs: T0 });
+      const texto = interesesDe((await personas.leer('m-area', `p-${i}`))!.memoria, T0).find((x) => x.clase === 'area')!.texto;
+      console.log(`AREA ${puesto}: ${texto}`);
+      if (texto === interesDeArea(puesto, rol.empresa)) console.log(modelo.informe());
+      expect(texto).not.toBe(interesDeArea(puesto, rol.empresa)); // la escribió el modelo, no cayó la plantilla
+      intereses.push({ id: `c${i}`, personaId: `p-${i}`, clase: 'area' as const, texto, desdeMs: 0 });
+    }
     const eventos = [
       { id: 'e1', empresaId: 'e-jugador', enMs: T0, tipo: 'pedido-nuevo', texto: 'Entró un pedido nuevo de Selene: repuestos para la base lunar.' },
       { id: 'e2', empresaId: 'e-jugador', enMs: T0, tipo: 'candidato-nuevo', texto: 'Llegó un candidato nuevo para el puesto de piloto.' },

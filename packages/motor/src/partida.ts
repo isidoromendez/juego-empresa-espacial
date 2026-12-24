@@ -10,7 +10,7 @@ import type { Ubicacion } from './espacio.js';
 import { type Ecosistema, ecosistemaPorDefecto } from './ecosistema.js';
 import { BASE_SELENE, PUERTO_ESPACIAL } from './lugares.js';
 import { asegurarAgenda } from './mundo.js';
-import { interesDeArea } from './altas.js';
+import { areaDelRol } from './altas.js';
 import { type AltaPendiente, type DatosMundo, type Empresa, type Nucleo, type Persona, RRHH_DEL_JUGADOR, crearNucleoVacio, nuevaEmpresa } from './nucleo.js';
 import { siguienteMatricula } from './matricula.js';
 
@@ -59,7 +59,7 @@ export function crearPartida(p: ParametrosPartida): Nucleo {
 
   const altas: AltaPendiente[] = [];
   const nuevaPersona = (s: Semilla, empresaId: string): Persona => {
-    altas.push({ personaId: s.id, nombre: s.nombre, trataCon: empresaId, ...(empresaId === EMPRESA_DEL_JUGADOR ? { area: interesDeArea(s.puesto, p.nombreEmpresa) } : {}) });
+    altas.push({ personaId: s.id, nombre: s.nombre, trataCon: empresaId, ...(empresaId === EMPRESA_DEL_JUGADOR ? areaDelRol(s.puesto, p.nombreEmpresa, p.rubro) : {}) });
     return { id: s.id, nombre: s.nombre, puesto: s.puesto, empresaId, ubicacion: s.ubicacion ?? KOUROU };
   };
 
@@ -80,7 +80,7 @@ export function crearPartida(p: ParametrosPartida): Nucleo {
   personas[GERENTE_DEL_JUGADOR.id] = nuevaPersona(GERENTE_DEL_JUGADOR, EMPRESA_DEL_JUGADOR);
   // Marina Soler: sus rasgos son fijos (el informe depende de lo buena que sea en su trabajo).
   personas[RRHH_DEL_JUGADOR.id] = { id: RRHH_DEL_JUGADOR.id, nombre: RRHH_DEL_JUGADOR.nombre, puesto: RRHH_DEL_JUGADOR.puesto, empresaId: EMPRESA_DEL_JUGADOR, ubicacion: KOUROU };
-  altas.push({ personaId: RRHH_DEL_JUGADOR.id, nombre: RRHH_DEL_JUGADOR.nombre, rasgos: RRHH_DEL_JUGADOR.rasgos, defectos: [], trataCon: EMPRESA_DEL_JUGADOR, area: interesDeArea(RRHH_DEL_JUGADOR.puesto, p.nombreEmpresa) });
+  altas.push({ personaId: RRHH_DEL_JUGADOR.id, nombre: RRHH_DEL_JUGADOR.nombre, rasgos: RRHH_DEL_JUGADOR.rasgos, defectos: [], trataCon: EMPRESA_DEL_JUGADOR, ...areaDelRol(RRHH_DEL_JUGADOR.puesto, p.nombreEmpresa, p.rubro) });
 
   const ecoNombres = p.ecosistema ?? ecosistemaPorDefecto(p.semilla);
   const empresas: Record<string, Empresa> = {

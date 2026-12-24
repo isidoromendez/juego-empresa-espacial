@@ -50,6 +50,10 @@ import {
   anotarHecho,
   HechoInvalido,
   FORMATO_DE_REFLEXION,
+  FORMATO_DE_AREA,
+  areaDeLaSalida,
+  sistemaDeArea,
+  usuarioDeArea,
   hastaDeReflexion,
   reflexionDebida,
   sistemaDeReflexion,
@@ -240,10 +244,24 @@ export class ProveedorDePersonas {
   }
 
   /** Para la migración: sube una persona que ya existía. Idempotente: repetirla deja lo mismo. */
+  /** El texto de área del alta: lo escribe el modelo con lo concreto del puesto; si falla o no sirve, queda el de respaldo. */
+  private async areasDelAlta(e: EntradaDeAlta): Promise<readonly string[] | undefined> {
+    if (!e.rol) return e.areas;
+    try {
+      const texto = areaDeLaSalida(await this.d.modelo.generar({ sistema: sistemaDeArea(), usuario: usuarioDeArea(e.rol), limiteTokensSalida: 200, formato: FORMATO_DE_AREA }));
+      if (texto) return [texto];
+    } catch {
+      // El alta no se frena porque el modelo falle: queda la plantilla.
+    }
+    return e.areas;
+  }
+
   /** Registra a una persona del mundo: la crea si falta y le abre la relación inicial si todavía no la tiene. Idempotente por naturaleza. */
   async alta(entrada: unknown): Promise<void> {
     const e = EntradaDeAlta.parse(entrada);
     const previa = await this.d.repo.leer(e.identidad.mundoId, e.personaId);
+    const yaTieneArea = !!previa && interesesDe(previa.memoria, e.ahoraMs).some((i) => i.clase === 'area');
+    const areas = yaTieneArea ? undefined : await this.areasDelAlta(e);
     if (!previa) {
       let rasgos = e.rasgos as Rasgos | undefined;
       let defectos = e.defectos as Defecto[] | undefined;
@@ -260,7 +278,7 @@ export class ProveedorDePersonas {
         rasgos,
         defectos: defectos ?? [],
         relaciones: e.trataCon ? { [e.trataCon]: RELACION_INICIAL } : {},
-        memoria: conAreas(memoriaVacia(e.personaId), e.areas, e.ahoraMs),
+        memoria: conAreas(memoriaVacia(e.personaId), areas, e.ahoraMs),
         historial: historialVacio(e.personaId),
       });
       return;
@@ -268,7 +286,7 @@ export class ProveedorDePersonas {
     let ficha = previa;
     if (e.trataCon && !(e.trataCon in ficha.relaciones)) ficha = { ...ficha, relaciones: { ...ficha.relaciones, [e.trataCon]: RELACION_INICIAL } };
     // Una persona que ya existía (un candidato al que contrataron) recibe lo que le importa por su puesto, una sola vez.
-    if (e.areas?.length && !interesesDe(ficha.memoria, e.ahoraMs).some((i) => i.clase === 'area')) ficha = { ...ficha, memoria: conAreas(ficha.memoria, e.areas, e.ahoraMs) };
+    if (areas?.length) ficha = { ...ficha, memoria: conAreas(ficha.memoria, areas, e.ahoraMs) };
     if (ficha !== previa) await this.d.repo.guardar(e.identidad.mundoId, ficha);
   }
 
