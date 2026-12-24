@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { avanzarMundo } from './mundo.js';
-import { AvisoInvalido, CANDIDATOS_POR_AVISO, PersonalInvalido, avisosDe, candidatosDe, contratar, contratarDespierto, descartarCandidato, descartarDespierto, despedir, publicarAviso, publicarAvisoDespierto } from './contratacion.js';
+import { NOMBRE_PENDIENTE, AvisoInvalido, CANDIDATOS_POR_AVISO, PersonalInvalido, avisosDe, candidatosDe, contratar, contratarDespierto, descartarCandidato, descartarDespierto, despedir, publicarAviso, publicarAvisoDespierto } from './contratacion.js';
 import { gastoMensual } from './economia.js';
 import { EMPRESA_DEL_JUGADOR, crearPartida } from './partida.js';
 import { proyectar } from './proyecciones.js';
@@ -195,5 +195,16 @@ describe('contratar y publicar como miembro despertado, con topes duros', () => 
       n = r.nucleo;
     }
     expect(publicarAvisoDespierto(n, EMPRESA_DEL_JUGADOR, 'p-orbital', 'Jardinero', T0)).toMatchObject({ aplicada: false });
+  });
+});
+
+describe('el candidato nace sin nombre (N1)', () => {
+  it('el mundo no sortea nombres: deja un nombre pendiente y pide el alta con el puesto, la empresa y el lugar', () => {
+    const final = avanzarMundo(publicarAviso(partida(), EMPRESA_DEL_JUGADOR, 'Piloto', T0).nucleo, T0 + 40 * HORA).nucleo;
+    const cs = candidatos(final);
+    expect(cs.every((c) => c.nombre === NOMBRE_PENDIENTE)).toBe(true);
+    const altas = (final.mundo.altasPendientes ?? []).filter((a) => cs.some((c) => c.id === a.personaId));
+    expect(altas).toHaveLength(3);
+    expect(altas.every((a) => a.nombre === undefined && a.perfil?.puesto === 'Piloto' && a.perfil.empresa === 'X' && /latitud/.test(a.perfil.lugar ?? ''))).toBe(true);
   });
 });

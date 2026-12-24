@@ -107,7 +107,10 @@ export type SalidaDeCrear = z.infer<typeof SalidaDeCrear>;
 export const EntradaDeAlta = z.object({
   identidad: Identidad,
   personaId: Id,
-  nombre: z.string().min(1).max(80),
+  /** Si falta, el proveedor crea la persona y se inventa su nombre (nace del motor de miembros, no del mundo). */
+  nombre: z.string().min(1).max(80).optional(),
+  /** Para quién nace (puesto, empresa, rubro) y dónde vive: contexto para escribir su identidad; no le da intereses. */
+  perfil: z.object({ puesto: z.string().min(1).max(80), empresa: z.string().min(1).max(80), rubro: z.string().min(1).max(120), lugar: z.string().max(120).optional() }).optional(),
   /** Solo para personajes de contenido a mano: rasgos y defectos fijos. Si falta, los sortea el proveedor. */
   rasgos: z.object({ cautela: z.number().min(0).max(1), ambicion: z.number().min(0).max(1), empatia: z.number().min(0).max(1), disciplina: z.number().min(0).max(1) }).optional(),
   defectos: z.array(z.string().max(40)).max(6).optional(),

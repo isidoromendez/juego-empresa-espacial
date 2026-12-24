@@ -299,4 +299,39 @@ describe('proveedor de personas', () => {
       expect(await t.repo.leer('m-a', 'p-emp')).toBeDefined();
     });
   });
+
+describe('una persona que nace sin nombre: lo escribe el motor de miembros (N1)', () => {
+  const perfil = { puesto: 'Piloto', empresa: 'Astilleros', rubro: 'logística espacial', lugar: 'latitud -34.6°, longitud -58.4° (tierra)' };
+  const valida = { nombre: 'Ximena Acosta', descripcion: 'Creció cerca del puerto, voló cargueros cortos varios años y prefiere cerrar lo que empieza antes de pasar a lo siguiente.' };
+
+  it('el modelo escribe su nombre y su historia, y quedan en su ficha; el pedido lleva el puesto, la empresa y su personalidad', async () => {
+    const t = armar([valida]);
+    await t.proveedor.alta({ identidad: A, personaId: 'p-cand', perfil, ahoraMs: 1_000_000 });
+    const f = await t.repo.leer(A.mundoId, 'p-cand');
+    expect(f).toMatchObject({ nombre: 'Ximena Acosta', descripcion: valida.descripcion });
+    expect(t.pedidos[0]!.usuario).toContain('Puesto: Piloto');
+    expect(t.pedidos[0]!.usuario).toContain('Cómo es:');
+    expect(t.pedidos[0]!.usuario).not.toContain('Nombres que ya existen'); // todavía no hay nadie
+  });
+
+  it('con nombre dado (personaje a mano) no llama al modelo; con una respuesta inválida o un nombre repetido el alta falla y no queda nada a medias', async () => {
+    const t = armar([valida]);
+    await t.proveedor.alta({ identidad: A, personaId: 'p-fijo', nombre: 'Lía', ahoraMs: 1_000_000 });
+    expect(t.pedidos).toHaveLength(0);
+    const mal = armar([{ nombre: '<b>', descripcion: 'corta' }]);
+    await expect(mal.proveedor.alta({ identidad: A, personaId: 'p-1', perfil, ahoraMs: 1_000_000 })).rejects.toThrow();
+    expect(await mal.repo.leer(A.mundoId, 'p-1')).toBeUndefined();
+    const repetido = armar([valida]);
+    await repetido.proveedor.alta({ identidad: A, personaId: 'p-a', nombre: 'Ximena Acosta', ahoraMs: 1_000_000 });
+    await expect(repetido.proveedor.alta({ identidad: A, personaId: 'p-b', perfil, ahoraMs: 1_000_000 })).rejects.toThrow();
+  });
+
+  it('le pasa al modelo los nombres que ya existen para que no los repita', async () => {
+    const t = armar([valida]);
+    await t.proveedor.alta({ identidad: A, personaId: 'p-a', nombre: 'Tomás Rey', ahoraMs: 1_000_000 });
+    await t.proveedor.alta({ identidad: A, personaId: 'p-b', perfil, ahoraMs: 1_000_000 });
+    expect(t.pedidos[0]!.usuario).toContain('Tomás Rey');
+  });
+});
+
 });
