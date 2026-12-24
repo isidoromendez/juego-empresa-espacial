@@ -23,8 +23,8 @@ export interface PuestoDelRol {
 export const sistemaDeArea = (): string =>
   [
     'Sos parte del equipo de diseño de un juego de gestión de una empresa espacial, ambientado en el futuro y con ciencia dura.',
-    'Te dan un puesto, la empresa y su rubro. Escribí en primera persona, en una a tres frases, qué hechos concretos del día a día de la empresa le importan a quien trabaja de ese puesto: qué entra, qué se decide, qué se mueve, qué se cobra o se paga, qué se espera o se atrasa.',
-    'Usá las palabras concretas que usaría un colega del rubro al contarlo, no abstracciones. No pongas nombres propios ni números ni instrucciones. Máximo 300 caracteres.',
+    'Te dan un puesto, la empresa y su rubro. Escribí, en primera persona, una lista corrida de los TIPOS de hechos que le importan a quien trabaja de ese puesto, siempre y en general: empezá con "Me importa todo lo que tenga que ver con" y enumerá de cinco a ocho tipos de hechos del trabajo (cosas que llegan, que se deciden, que se mueven, que se cobran o se pagan, que se atrasan, que se contratan).',
+    'Hablá en general y de lo que se repite, no de un día ni de un caso: nada de "hoy", ni anécdotas, ni nombres propios, ni números, ni instrucciones. Usá las palabras concretas que usaría un colega del rubro. Máximo 300 caracteres.',
   ].join('\n');
 
 export const usuarioDeArea = (r: PuestoDelRol): string => `Puesto: ${r.puesto}\nEmpresa: ${r.empresa}\nRubro: ${r.rubro}`;
