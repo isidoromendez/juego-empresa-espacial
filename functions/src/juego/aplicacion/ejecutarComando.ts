@@ -563,7 +563,7 @@ export async function ejecutarComando(uid: string | undefined, datos: unknown, d
           operacion: (n) => {
             try {
               if (cmd.tipo === 'contratar') {
-                const c = contratar(n, EMPRESA_DEL_JUGADOR, cmd.candidatoId);
+                const c = contratar(n, EMPRESA_DEL_JUGADOR, cmd.candidatoId, ahora.getTime());
                 return { nucleo: c.nucleo, respuesta: { tipo: 'contratado', personaId: cmd.candidatoId, sueldo: c.sueldo } satisfies RespuestaComando };
               }
               if (cmd.tipo === 'descartarCandidato') {

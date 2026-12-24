@@ -6,11 +6,13 @@
  * la acción siga siendo posible. La IA propone, el motor dispone.
  */
 import type { Funcion, SalidaDeDespertar } from '@light-delay/contrato';
-import { type Criterios, type Nucleo, aceptarPedidoDespierto, aplicarDecisionDeNave, conQueCumplirElPedido, navesEsperandoDecision, origenDe } from '@light-delay/motor';
+import { type Criterios, type Nucleo, aceptarPedidoDespierto, aplicarDecisionDeNave, candidatosDe, conQueCumplirElPedido, contratarDespierto, descartarDespierto, navesEsperandoDecision, origenDe } from '@light-delay/motor';
 
 export const FUNCION_ACEPTAR_PEDIDO = 'aceptar-pedido';
 export const FUNCION_ESPERAR_CARGA = 'esperar-carga';
 export const FUNCION_MANDAR_DE_VUELTA = 'mandar-de-vuelta';
+export const FUNCION_CONTRATAR = 'contratar';
+export const FUNCION_DESCARTAR_CANDIDATO = 'descartar-candidato';
 
 export function catalogoDelPedido(disponible: boolean): Funcion[] {
   return [
@@ -28,6 +30,16 @@ const catalogoDeLaNave = (): Funcion[] => [
   { nombre: FUNCION_ESPERAR_CARGA, descripcion: 'Dejar la nave en la Luna esperando que aparezca una carga para traer de vuelta.', estado: 'disponible', parametros: { activoId: 'texto' } },
   { nombre: FUNCION_MANDAR_DE_VUELTA, descripcion: 'Mandar la nave vacía de vuelta a la Tierra, sin esperar más.', estado: 'disponible', parametros: { activoId: 'texto' } },
 ];
+
+const catalogoDelCandidato = (): Funcion[] => [
+  { nombre: FUNCION_CONTRATAR, descripcion: 'Contratar al candidato: pasa a trabajar en la empresa con el sueldo que pide, que se suma al gasto mensual. Los demás candidatos de ese aviso quedan descartados.', estado: 'disponible', parametros: { candidatoId: 'texto' } },
+  { nombre: FUNCION_DESCARTAR_CANDIDATO, descripcion: 'Descartar al candidato: no cuesta nada y el aviso sigue con los otros.', estado: 'disponible', parametros: { candidatoId: 'texto' } },
+];
+
+export function textoDelCandidato(c: { readonly id: string; readonly nombre: string; readonly puesto?: string; readonly candidatura?: { readonly sueldoPedido: number; readonly informe?: string } }): string {
+  const informe = c.candidatura?.informe ? ` Informe que se hizo: ${c.candidatura.informe}` : '';
+  return `Candidato ${c.nombre} (${c.id}) para ${c.puesto ?? 'un puesto'}: pide ${c.candidatura?.sueldoPedido ?? '?'} créditos por mes.${informe}`;
+}
 
 export function textoDelPedido(nucleo: Nucleo, pedidoId: string): string {
   const p = nucleo.mundo.pedidos?.[pedidoId];
@@ -61,8 +73,11 @@ export function accionesParaEntidades(nucleo: Nucleo, empresaId: string, entidad
     const n = esperando.find((x) => x.activoId === id);
     return n ? [n] : [];
   });
-  const catalogo = [...(pedidos.length ? catalogoDelPedido(true) : []), ...(naves.length ? catalogoDeLaNave() : [])];
-  const partes = [...pedidos.map((id) => textoDelPedido(nucleo, id)), ...naves.map((n) => textoDeLaNave(nucleo, n.activoId, n.desdeMs))];
+  const avisosMencionados = new Set(entidades.filter((e) => e.tipo === 'aviso').map((e) => e.id));
+  const personasMencionadas = new Set(entidades.filter((e) => e.tipo === 'persona').map((e) => e.id));
+  const candidatos = candidatosDe(nucleo.mundo, empresaId).filter((c) => personasMencionadas.has(c.id) || (c.candidatura && avisosMencionados.has(c.candidatura.avisoId)));
+  const catalogo = [...(pedidos.length ? catalogoDelPedido(true) : []), ...(naves.length ? catalogoDeLaNave() : []), ...(candidatos.length ? catalogoDelCandidato() : [])];
+  const partes = [...pedidos.map((id) => textoDelPedido(nucleo, id)), ...naves.map((n) => textoDeLaNave(nucleo, n.activoId, n.desdeMs)), ...candidatos.map((c) => textoDelCandidato(c))];
   const texto = partes.length
     ? `Con lo que te llegó, hoy se puede actuar así. ${partes.join(' ')} Si es parte de tu trabajo y te parece conveniente, hacelo con una acción. Si dudás de si te toca, o de si tu jefe o jefa lo querría, preguntale con "preguntaAlDueno" antes de actuar.`
     : '';
@@ -75,6 +90,11 @@ export function accionesParaEntidades(nucleo: Nucleo, empresaId: string, entidad
       if (a.funcion === FUNCION_ACEPTAR_PEDIDO) {
         const id = String(a.argumentos['pedidoId'] ?? '');
         return pedidos.includes(id) ? (n) => aceptarPedidoDespierto(n, id, personaId, ahora, criterios) : null;
+      }
+      if (a.funcion === FUNCION_CONTRATAR || a.funcion === FUNCION_DESCARTAR_CANDIDATO) {
+        const id = String(a.argumentos['candidatoId'] ?? '');
+        if (!candidatos.some((c) => c.id === id)) return null;
+        return a.funcion === FUNCION_CONTRATAR ? (n) => contratarDespierto(n, empresaId, personaId, id, ahora) : (n) => descartarDespierto(n, empresaId, personaId, id);
       }
       const activoId = String(a.argumentos['activoId'] ?? '');
       if (!naves.some((n) => n.activoId === activoId)) return null;

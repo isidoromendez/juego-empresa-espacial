@@ -183,6 +183,22 @@ describe.skipIf(!HAY_CLAVE)('prompts contra Gemini real', () => {
     expect(hechos === 1 && (dicho?.accion !== undefined || consultaConcreta)).toBe(true);
   });
 
+  it('bandeja con acciones: RRHH recibe un candidato nuevo y decide como persona (contrata, descarta o consulta)', async () => {
+    const modelo = new ModeloGrabado();
+    const repo = new RepositorioEnMemoria();
+    await correr(repo, { tipo: 'crearPartida', nombreEmpresa: 'X', rubro: 'y', induccion: false }, undefined);
+    const guardado = repo.mundos.get(mundoDe(UID))!.guardado as NucleoGuardado;
+    (guardado.nucleo.mundo.personas as Record<string, unknown>)['p-c-av-1-1'] = { id: 'p-c-av-1-1', nombre: 'Valentina Paz', puesto: 'Piloto', empresaId: null, ubicacion: { tipo: 'tierra', latitudGrados: 0, longitudGrados: 0 }, candidatura: { avisoId: 'av-1', empresaId: 'e-jugador', sueldoPedido: 9_000 } };
+    const rrhh = Object.values(guardado.nucleo.mundo.personas).find((p) => p.empresaId === 'e-jugador' && /rrhh|recursos/i.test(p.puesto ?? ''))!;
+    const personas = new RepositorioDePersonasEnMemoria();
+    await proveedorDePersonas(personas, new ModeloGrabado(), () => T0).alta({ identidad: { clienteId: 'light-delay', mundoId: mundoDe(UID) }, personaId: rrhh.id, nombre: rrhh.nombre, trataCon: 'e-jugador', ahoraMs: T0 });
+    const hechos = await despertarPor(repo, personas, modelo, rrhh.id, { tipo: 'candidato-nuevo', texto: 'Llegó un candidato nuevo para Piloto', entidad: { tipo: 'aviso', id: 'av-1' } }, T0 + 1000);
+    console.log(modelo.informe());
+    console.log('CANDIDATO:', JSON.stringify(nucleoDe(repo).mundo.personas['p-c-av-1-1']), 'LO QUE DIJO:', JSON.stringify(repo.mundos.get(mundoDe(UID))!.anexos));
+    expect(modelo.llamadas.filter((l) => l.error)).toEqual([]);
+    expect(hechos).toBe(1);
+  });
+
   it('gerente despierto: escribe su parte con sus palabras y pide cuándo volver', async () => {
     const modelo = new ModeloGrabado();
     const repo = new RepositorioEnMemoria();

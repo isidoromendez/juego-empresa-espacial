@@ -342,7 +342,7 @@ describe('publicarAviso', () => {
     expect(validarProyeccion('empresas/e-jugador/avisos/av-1', aviso)).toEqual({ ok: true });
     expect(m.meta.proximoEventoMs).toBeLessThanOrEqual(T0 + 91 * 60_000); // se despierta para el primer candidato
     await expect(run(repo, { tipo: 'publicarAviso', puesto: 'Piloto' })).rejects.toMatchObject({ codigo: 'pedido-invalido' });
-    await expect(run(repo, { tipo: 'publicarAviso', puesto: 'Astronauta' })).rejects.toMatchObject({ codigo: 'pedido-invalido' });
+    await expect(run(repo, { tipo: 'publicarAviso', puesto: '<b>' })).rejects.toMatchObject({ codigo: 'pedido-invalido' });
   });
 
   it('los candidatos aparecen al abrir la sesión pasado el tiempo y sus proyecciones son válidas', async () => {

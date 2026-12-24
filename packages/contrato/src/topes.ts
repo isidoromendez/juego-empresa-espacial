@@ -126,3 +126,8 @@ export const MAX_ENTRADAS_POR_DESPERTAR_DE_BANDEJA = 10;
 export const MAX_DESPERTARES_DE_BANDEJA_POR_PASADA = 5;
 /** (propuesta) Si un miembro no pudo ser despertado en este lapso (cuota, fallas), lo que le llegó antes se da por perdido: 6 horas. */
 export const MAX_ESPERA_DE_DESPERTAR_DE_BANDEJA_MS = 6 * HORA_MS;
+
+/** Contratación (propuesta): avisos abiertos a la vez por empresa y contrataciones por semana. Topes duros del motor, valgan lo que valgan las decisiones de un miembro. */
+export const MAX_AVISOS_ABIERTOS_POR_EMPRESA = 3;
+export const MAX_CONTRATACIONES_POR_SEMANA = 5;
+export const LARGO_MAXIMO_DE_PUESTO = 40;

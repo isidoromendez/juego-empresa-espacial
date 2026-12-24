@@ -191,3 +191,34 @@ describe('el miembro despertado por la bandeja puede actuar sobre lo que le lleg
     expect(JSON.stringify(nucleoDe(repo).agenda)).toContain('regreso-de-nave');
   });
 });
+
+describe('el miembro despertado por la bandeja contrata o descarta candidatos', () => {
+  const nucleoDe = (repo: RepositorioEnMemoria) => (repo.mundos.get(M)!.guardado as NucleoGuardado).nucleo;
+  async function conCandidato() {
+    const repo = await mundo();
+    const n = nucleoDe(repo);
+    (n.mundo.personas as Record<string, unknown>)['p-c-av-1-1'] = { id: 'p-c-av-1-1', nombre: 'Valentina Paz', puesto: 'Piloto', empresaId: null, ubicacion: { tipo: 'tierra', latitudGrados: 0, longitudGrados: 0 }, candidatura: { avisoId: 'av-1', empresaId: 'e-jugador', sueldoPedido: 9000 } };
+    return repo;
+  }
+  const delAviso = entrada('ev1', T0 - 1000, { tipo: 'candidato-nuevo', entidad: { tipo: 'aviso', id: 'av-1' } });
+
+  it('se le ofrecen contratar y descartar con los datos del candidato, y el motor aplica la contratación', async () => {
+    const repo = await conCandidato();
+    const { d, entradas } = despertador(() => ({ accion: { funcion: 'contratar', argumentos: { candidatoId: 'p-c-av-1-1' } } }));
+    await correr(repo, await conEntradas(delAviso), d);
+    expect(entradas[0]!.catalogo.map((f) => f.nombre)).toEqual(['contratar', 'descartar-candidato']);
+    expect(entradas[0]!.novedades.map((x) => x.texto).join('\n')).toContain('Valentina Paz');
+    expect(nucleoDe(repo).mundo.personas['p-c-av-1-1']!.empresaId).toBe('e-jugador');
+  });
+
+  it('descartar lo saca; y no se le ofrece nada si lo que le llegó no trata de un candidato', async () => {
+    const repo = await conCandidato();
+    await correr(repo, await conEntradas(delAviso), despertador(() => ({ accion: { funcion: 'descartar-candidato', argumentos: { candidatoId: 'p-c-av-1-1' } } })).d);
+    expect(nucleoDe(repo).mundo.personas['p-c-av-1-1']).toBeUndefined();
+    const otro = await conCandidato();
+    const a = despertador(() => ({ accion: { funcion: 'contratar', argumentos: { candidatoId: 'p-c-av-1-1' } } }));
+    await correr(otro, await conEntradas(entrada('ev2', T0 - 1000)), a.d);
+    expect(a.entradas[0]!.catalogo).toEqual([]);
+    expect(nucleoDe(otro).mundo.personas['p-c-av-1-1']!.empresaId).toBeNull();
+  });
+});

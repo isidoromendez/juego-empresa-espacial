@@ -158,6 +158,8 @@ export interface DatosMundo {
   readonly contadorMatriculas: number;
   /** Avisos de empleo (ausente en los mundos anteriores a la etapa 5: se lee como vacío). */
   readonly avisos?: Readonly<Record<string, Aviso>>;
+  /** Cuándo se hizo cada contratación (ms), para el tope por semana. Se poda a la última semana. */
+  readonly contrataciones?: readonly number[];
   /** Pedidos de clientes (ausente en los mundos anteriores a la etapa 6: se lee como vacío). */
   readonly pedidos?: Readonly<Record<string, Pedido>>;
   /** Último número de pedido que se usó (los ids son `ped-N`). Nunca retrocede, aunque se poden pedidos viejos: así un id no se reutiliza. Ausente en mundos anteriores: se parte del mayor id existente. */
