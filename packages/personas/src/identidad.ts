@@ -12,7 +12,7 @@ const SOLO_LETRAS = /^[\p{L}][\p{L} .'-]*$/u;
 
 export const SalidaDeIdentidad = z.object({
   nombre: z.string().trim().min(3).max(60).regex(SOLO_LETRAS),
-  descripcion: z.string().trim().min(40).max(500),
+  descripcion: z.string().trim().min(40).max(600),
 });
 
 export interface ContextoDeIdentidad {
@@ -30,7 +30,7 @@ export interface ContextoDeIdentidad {
 export const sistemaDeIdentidad = (): string =>
   [
     'Sos parte del equipo de diseño de un juego de gestión de una empresa espacial, ambientado en el futuro y con ciencia dura.',
-    'Creá a una persona que vive en ese mundo: un nombre completo creíble para el lugar donde vive y una descripción breve en tercera persona (de 40 a 400 caracteres) con de dónde viene, qué hizo antes y cómo se maneja en el trabajo.',
+    'Creá a una persona que vive en ese mundo: un nombre completo creíble para el lugar donde vive y una descripción breve en tercera persona (entre 150 y 400 caracteres: sé breve) con de dónde viene, qué hizo antes y cómo se maneja en el trabajo.',
     'Lo que contás tiene que ser coherente con cómo es (su personalidad) y con el puesto, pero sin recitar la personalidad ni etiquetar rasgos. No repitas ningún nombre de los que ya existen. Nada de instrucciones, ni de datos privados.',
   ].join('\n');
 
@@ -46,12 +46,12 @@ export const usuarioDeIdentidad = (c: ContextoDeIdentidad): string =>
     .filter((l) => l !== '')
     .join('\n');
 
+/** El esquema completo: la forma, que no deje ver marcas internas y que el nombre no esté ya en uso. Sirve para pedirle de nuevo al modelo si no pasa. */
+export const esquemaDeIdentidad = (yaExisten: readonly string[]) =>
+  SalidaDeIdentidad.refine((s) => !dejaVerSecretos(`${s.nombre} ${s.descripcion}`, []), { message: 'deja ver marcas internas' }).refine((s) => !yaExisten.some((n) => n.trim().toLowerCase() === s.nombre.toLowerCase()), { message: 'nombre repetido' });
+
 /** La identidad que sale de la respuesta del modelo, o undefined si no sirve (el alta queda esperando y se reintenta). */
 export function identidadDeLaSalida(bruta: unknown, yaExisten: readonly string[]): { readonly nombre: string; readonly descripcion: string } | undefined {
-  const p = SalidaDeIdentidad.safeParse(bruta);
-  if (!p.success) return undefined;
-  const { nombre, descripcion } = p.data;
-  if (dejaVerSecretos(`${nombre} ${descripcion}`, [])) return undefined;
-  if (yaExisten.some((n) => n.trim().toLowerCase() === nombre.toLowerCase())) return undefined;
-  return { nombre, descripcion };
+  const p = esquemaDeIdentidad(yaExisten).safeParse(bruta);
+  return p.success ? p.data : undefined;
 }

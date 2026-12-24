@@ -52,7 +52,7 @@ import {
   FORMATO_DE_REFLEXION,
   FORMATO_DE_AREA,
   FORMATO_DE_IDENTIDAD,
-  identidadDeLaSalida,
+  esquemaDeIdentidad,
   sistemaDeIdentidad,
   usuarioDeIdentidad,
   areaDeLaSalida,
@@ -267,9 +267,13 @@ export class ProveedorDePersonas {
   private async identidadDelAlta(e: EntradaDeAlta, rasgos: Rasgos): Promise<{ readonly nombre: string; readonly descripcion: string }> {
     const yaExisten = (await this.d.repo.listar(e.identidad.mundoId)).map((f) => f.nombre);
     const contexto = { ...(e.perfil ?? {}), personalidad: describirRasgos(rasgos), yaExisten };
-    const hecha = identidadDeLaSalida(await this.d.modelo.generar({ sistema: sistemaDeIdentidad(), usuario: usuarioDeIdentidad(contexto), limiteTokensSalida: 300, formato: FORMATO_DE_IDENTIDAD }), yaExisten);
-    if (!hecha) throw new Error('El modelo no escribió una identidad válida.');
-    return hecha;
+    const esquema = esquemaDeIdentidad(yaExisten);
+    const { p } = await this.generarValida(
+      () => this.d.modelo.generar({ sistema: sistemaDeIdentidad(), usuario: usuarioDeIdentidad(contexto), limiteTokensSalida: 400, formato: FORMATO_DE_IDENTIDAD }),
+      (bruta) => esquema.safeParse(bruta),
+    );
+    if (!p.success) throw new Error('El modelo no escribió una identidad válida.');
+    return p.data;
   }
 
   /** Registra a una persona del mundo: la crea si falta y le abre la relación inicial si todavía no la tiene. Idempotente por naturaleza. */
