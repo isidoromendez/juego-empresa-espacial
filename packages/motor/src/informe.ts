@@ -20,6 +20,7 @@ export function hechosDelInforme(nucleo: Nucleo, empresaId: string, candidatoId:
   const rrhh = nucleo.mundo.personas[rrhhId];
   if (!c?.candidatura || c.candidatura.empresaId !== empresaId) throw new RangeError('Ese candidato no existe.');
   if (!rrhh || rrhh.empresaId !== empresaId) throw new RangeError('La empresa no tiene RRHH.');
+  if (c.candidatura.sueldoPedido === undefined) throw new RangeError('Ese candidato todavía no terminó de presentarse.');
   return { candidato: c.nombre, puesto: c.puesto, sueldoPedido: c.candidatura.sueldoPedido, entrevista };
 }
 

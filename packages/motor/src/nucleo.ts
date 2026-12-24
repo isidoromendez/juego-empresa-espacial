@@ -26,7 +26,7 @@ export interface AltaPendiente {
   /** Sin nombre, la persona nace del proveedor, que se lo inventa (N1). */
   readonly nombre?: string | undefined;
   /** Para quién nace y dónde vive, para que el proveedor escriba su identidad (N1). */
-  readonly perfil?: { readonly puesto: string; readonly empresa: string; readonly rubro: string; readonly lugar?: string | undefined } | undefined;
+  readonly perfil?: { readonly puesto: string; readonly empresa: string; readonly rubro: string; readonly lugar?: string | undefined; readonly mercado?: { readonly sueldoReferencia: number; readonly origen: 'mismo-puesto' | 'todos-los-puestos' | 'economia-general'; readonly cantidad: number } | undefined } | undefined;
   readonly rasgos?: { readonly cautela: number; readonly ambicion: number; readonly empatia: number; readonly disciplina: number } | undefined;
   readonly defectos?: readonly string[] | undefined;
   /** Con qué empresa empieza a tratar. */
@@ -73,7 +73,7 @@ export interface Persona {
   /** Canal de la empresa: hasta qué instante (ms) leyó lo que le llegó. Al despertarse ve lo que llegó después. */
   readonly leidoCanalMs?: number;
   /** Solo en los candidatos: a qué aviso respondieron y cuánto piden por mes. */
-  readonly candidatura?: { readonly avisoId: string; readonly empresaId: string; readonly sueldoPedido: number; readonly informe?: string };
+  readonly candidatura?: { readonly avisoId: string; readonly empresaId: string; readonly sueldoPedido?: number; readonly llegoEn?: number; readonly informe?: string };
 }
 
 /** Un aviso de empleo publicado por una empresa del jugador. */

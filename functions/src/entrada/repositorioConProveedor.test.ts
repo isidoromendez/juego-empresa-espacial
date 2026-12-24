@@ -65,6 +65,17 @@ describe('repositorio con proveedor de personas', () => {
     expect(JSON.stringify(p)).not.toMatch(/rasgos|defectos|confianza|lealtad|roces/);
   });
 
+  it('al leer, un candidato muestra el sueldo que pidió al presentarse; hasta entonces no lo tiene', async () => {
+    const { repo, prov } = armar();
+    const cand = { id: 'p-c', nombre: 'Candidato nuevo', puesto: 'Piloto', empresaId: null, ubicacion: persona.ubicacion, candidatura: { avisoId: 'av-1', empresaId: 'e1' } } as unknown as Persona;
+    await guardarConMundo(repo, { personas: { 'p-1': persona, 'p-c': cand } });
+    expect((await mundoVisto(repo)).personas['p-c']!.candidatura!.sueldoPedido).toBeUndefined();
+    await prov.guardar('m1', { personaId: 'p-c', nombre: 'Ximena Acosta', estado: 'activa', creadaEnMs: 1, pretension: 8_000, rasgos: { cautela: 0.5, ambicion: 0.5, empatia: 0.5, disciplina: 0.5 }, defectos: [], relaciones: {}, memoria: { personaId: 'p-c', datos: [] }, historial: { personaId: 'p-c', totales: {}, porSujeto: {}, recientes: [] } });
+    const visto = (await mundoVisto(repo)).personas['p-c']!;
+    expect(visto.nombre).toBe('Ximena Acosta');
+    expect(visto.candidatura!.sueldoPedido).toBe(8_000);
+  });
+
   it('al leer, el juego ve los intereses vigentes de la persona con la versión del conjunto, y los vencidos o dados de baja desaparecen', async () => {
     const { repo, prov } = armar();
     await guardarConMundo(repo, { altasPendientes: [{ personaId: 'p-1', nombre: 'Marina', trataCon: 'e1' }] });

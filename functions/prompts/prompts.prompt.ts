@@ -205,7 +205,7 @@ describe.skipIf(!HAY_CLAVE)('prompts contra Gemini real', () => {
     const proveedor = proveedorDePersonas(personas, modelo, () => T0);
     for (const [id, lugar] of [['p-c1', 'latitud -34.6°, longitud -58.4° (tierra)'], ['p-c2', 'latitud 5.2°, longitud -52.8° (tierra)'], ['p-c3', 'latitud 40.4°, longitud -3.7° (tierra)']] as const) {
       try {
-        await proveedor.alta({ identidad: { clienteId: 'light-delay', mundoId: mundoDe(UID) }, personaId: id, perfil: { puesto: 'Piloto', empresa: 'Astilleros del Sur', rubro: 'logística espacial', lugar }, ahoraMs: T0 });
+        await proveedor.alta({ identidad: { clienteId: 'light-delay', mundoId: mundoDe(UID) }, personaId: id, perfil: { puesto: 'Piloto', empresa: 'Astilleros del Sur', rubro: 'logística espacial', lugar, mercado: { sueldoReferencia: 6_000, origen: 'mismo-puesto', cantidad: 2 } }, ahoraMs: T0 });
       } catch (e) {
         console.log(modelo.informe()); // para ver qué contestó el modelo cuando no pasó la validación
         throw e;
@@ -213,10 +213,11 @@ describe.skipIf(!HAY_CLAVE)('prompts contra Gemini real', () => {
     }
     console.log(modelo.informe());
     const fichas = await personas.listar(mundoDe(UID));
-    console.log('IDENTIDADES:', JSON.stringify(fichas.map((f) => ({ nombre: f.nombre, descripcion: f.descripcion }))));
+    console.log('IDENTIDADES:', JSON.stringify(fichas.map((f) => ({ nombre: f.nombre, descripcion: f.descripcion, pretension: f.pretension, rasgos: f.rasgos }))));
     expect(modelo.llamadas.filter((l) => l.error)).toEqual([]);
     expect(fichas).toHaveLength(3);
     expect(new Set(fichas.map((f) => f.nombre)).size).toBe(3);
+    expect(fichas.every((f) => typeof f.pretension === 'number' && f.pretension >= 100 && f.pretension <= 500_000)).toBe(true);
   });
 
   it('gerente despierto: escribe su parte con sus palabras y pide cuándo volver', async () => {

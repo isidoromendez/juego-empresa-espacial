@@ -8,7 +8,9 @@ import { EMPRESA_DEL_JUGADOR, crearPartida } from './partida.js';
 const T0 = Date.parse('2026-12-12T22:00:00.000Z');
 const conCandidatos = (semilla = 7) => {
   const n = crearPartida({ semilla, ahoraMs: T0, duenoUid: 'u1', nombreEmpresa: 'X', rubro: 'y' });
-  return avanzarMundo(publicarAviso(n, EMPRESA_DEL_JUGADOR, 'Piloto', T0).nucleo, T0 + 40 * 3_600_000).nucleo;
+  const l = avanzarMundo(publicarAviso(n, EMPRESA_DEL_JUGADOR, 'Piloto', T0).nucleo, T0 + 40 * 3_600_000).nucleo;
+  // lo que hace el proveedor al dar de alta: el candidato decide cuánto pide
+  return { ...l, mundo: { ...l.mundo, personas: Object.fromEntries(Object.entries(l.mundo.personas).map(([id, p]) => [id, p.candidatura ? { ...p, candidatura: { ...p.candidatura, sueldoPedido: 6_000 } } : p])) } };
 };
 
 describe('informe de RRHH', () => {

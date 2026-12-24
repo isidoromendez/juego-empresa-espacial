@@ -6,7 +6,7 @@
  * (propuesta, etapa 1: son tipos con validación, todavía no hay implementación.)
  */
 import { z } from 'zod';
-import { MAX_FUNCIONES_EN_CATALOGO, MAX_HECHOS_POR_EVOLUCION, MAX_LARGO_DE_ETIQUETA, MAX_LARGO_DE_NOVEDAD, MAX_NOVEDADES_POR_DESPERTAR } from './topes.js';
+import { MAX_FUNCIONES_EN_CATALOGO, MAX_HECHOS_POR_EVOLUCION, MAX_LARGO_DE_ETIQUETA, MAX_LARGO_DE_NOVEDAD, MAX_NOVEDADES_POR_DESPERTAR, SUELDO_PEDIDO_MAXIMO } from './topes.js';
 
 export const VERSION_DEL_CONTRATO = 1;
 
@@ -110,7 +110,16 @@ export const EntradaDeAlta = z.object({
   /** Si falta, el proveedor crea la persona y se inventa su nombre (nace del motor de miembros, no del mundo). */
   nombre: z.string().min(1).max(80).optional(),
   /** Para quién nace (puesto, empresa, rubro) y dónde vive: contexto para escribir su identidad; no le da intereses. */
-  perfil: z.object({ puesto: z.string().min(1).max(80), empresa: z.string().min(1).max(80), rubro: z.string().min(1).max(120), lugar: z.string().max(120).optional() }).optional(),
+  perfil: z
+    .object({
+      puesto: z.string().min(1).max(80),
+      empresa: z.string().min(1).max(80),
+      rubro: z.string().min(1).max(120),
+      lugar: z.string().max(120).optional(),
+      /** Si es un candidato: el estado del mercado laboral que el mundo le cuenta para que decida cuánto pedir. Nada de las finanzas de la empresa. */
+      mercado: z.object({ sueldoReferencia: z.number().int().min(0).max(SUELDO_PEDIDO_MAXIMO), origen: z.enum(['mismo-puesto', 'todos-los-puestos', 'economia-general']), cantidad: z.number().int().min(0).max(1000) }).optional(),
+    })
+    .optional(),
   /** Solo para personajes de contenido a mano: rasgos y defectos fijos. Si falta, los sortea el proveedor. */
   rasgos: z.object({ cautela: z.number().min(0).max(1), ambicion: z.number().min(0).max(1), empatia: z.number().min(0).max(1), disciplina: z.number().min(0).max(1) }).optional(),
   defectos: z.array(z.string().max(40)).max(6).optional(),

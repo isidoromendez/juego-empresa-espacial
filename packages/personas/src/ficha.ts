@@ -16,6 +16,8 @@ export interface FichaDelProveedor {
   readonly motivoDeTerminacion?: string | undefined;
   /** Texto libre sobre cómo es, si se dio al crearla. */
   readonly descripcion?: string | undefined;
+  /** Lo que pidió por mes al presentarse como candidato (créditos): una decisión suya, según cómo es y cómo está el mercado. Lo que cobra de verdad es de la empresa y no está acá. */
+  readonly pretension?: number | undefined;
   readonly rasgos: Rasgos;
   readonly defectos: readonly Defecto[];
   /** Relación con cada dueño o empresa. */

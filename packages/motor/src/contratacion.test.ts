@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { avanzarMundo } from './mundo.js';
-import { NOMBRE_PENDIENTE, AvisoInvalido, CANDIDATOS_POR_AVISO, PersonalInvalido, avisosDe, candidatosDe, contratar, contratarDespierto, descartarCandidato, descartarDespierto, despedir, publicarAviso, publicarAvisoDespierto } from './contratacion.js';
+import { mercadoLaboral, NOMBRE_PENDIENTE, AvisoInvalido, CANDIDATOS_POR_AVISO, PersonalInvalido, avisosDe, candidatosDe, contratar, contratarDespierto, descartarCandidato, descartarDespierto, despedir, publicarAviso, publicarAvisoDespierto } from './contratacion.js';
 import { gastoMensual } from './economia.js';
+import type { Persona } from './nucleo.js';
 import { EMPRESA_DEL_JUGADOR, crearPartida } from './partida.js';
 import { proyectar } from './proyecciones.js';
 
@@ -10,11 +11,19 @@ const HORA = 3_600_000;
 const partida = () => crearPartida({ semilla: 7, ahoraMs: T0, duenoUid: 'u1', nombreEmpresa: 'X', rubro: 'y' });
 const candidatos = (n: ReturnType<typeof partida>) => Object.values(n.mundo.personas).filter((p) => p.candidatura);
 
+
+/** Lo que hace el proveedor de personas al darlos de alta: cada candidato decide cuánto pide. */
+const presentar = <T extends { mundo: { personas: Record<string, Persona> } }>(n: T, sueldo = 6_000): T => ({
+  ...n,
+  mundo: { ...n.mundo, personas: Object.fromEntries(Object.entries(n.mundo.personas).map(([id, p]) => [id, p.candidatura ? { ...p, candidatura: { ...p.candidatura, sueldoPedido: sueldo } } : p])) },
+});
+
 describe('avisos y candidatos', () => {
-  it('publicar agenda tres candidaturas y deja el aviso abierto', () => {
+  it('publicar agenda solo la llegada del primero y el vencimiento del aviso, y lo deja abierto', () => {
     const { nucleo, avisoId } = publicarAviso(partida(), EMPRESA_DEL_JUGADOR, 'Piloto', T0);
     expect(avisosDe(nucleo.mundo)[avisoId]).toMatchObject({ estado: 'abierto', recibidos: 0, esperados: CANDIDATOS_POR_AVISO });
-    expect(nucleo.agenda.filter((e) => e.tipo === 'candidatura')).toHaveLength(3);
+    expect(nucleo.agenda.filter((e) => e.tipo === 'candidatura')).toHaveLength(1);
+    expect(nucleo.agenda.filter((e) => e.tipo === 'aviso-vence')).toHaveLength(1);
   });
 
   it('con el tiempo aparecen los tres candidatos y el aviso se cierra', () => {
@@ -46,7 +55,7 @@ describe('avisos y candidatos', () => {
   });
 
   it('los candidatos no suman sueldos ni canales, y las proyecciones no muestran rasgos ni defectos', () => {
-    const final = avanzarMundo(publicarAviso(partida(), EMPRESA_DEL_JUGADOR, 'Piloto', T0).nucleo, T0 + 40 * HORA).nucleo;
+    const final = presentar(avanzarMundo(publicarAviso(partida(), EMPRESA_DEL_JUGADOR, 'Piloto', T0).nucleo, T0 + 40 * HORA).nucleo);
     const antes = partida().mundo.empresas[EMPRESA_DEL_JUGADOR]!.finanzas.sueldos.length;
     expect(final.mundo.empresas[EMPRESA_DEL_JUGADOR]!.finanzas.sueldos).toHaveLength(antes);
     const p = proyectar(final);
@@ -60,7 +69,7 @@ describe('avisos y candidatos', () => {
 
 describe('contratar y despedir', () => {
   const lista = () => {
-    const n = avanzarMundo(publicarAviso(partida(), EMPRESA_DEL_JUGADOR, 'Piloto', T0).nucleo, T0 + 40 * HORA).nucleo;
+    const n = presentar(avanzarMundo(publicarAviso(partida(), EMPRESA_DEL_JUGADOR, 'Piloto', T0).nucleo, T0 + 40 * HORA).nucleo);
     return { n, ids: candidatos(n).map((c) => c.id) };
   };
   const fin = (n: ReturnType<typeof partida>) => n.mundo.empresas[EMPRESA_DEL_JUGADOR]!.finanzas;
@@ -118,7 +127,7 @@ describe('contratar y despedir', () => {
 });
 
 describe('descartar candidatos', () => {
-  const conTres = () => avanzarMundo(publicarAviso(partida(), EMPRESA_DEL_JUGADOR, 'Piloto', T0).nucleo, T0 + 40 * HORA).nucleo;
+  const conTres = () => presentar(avanzarMundo(publicarAviso(partida(), EMPRESA_DEL_JUGADOR, 'Piloto', T0).nucleo, T0 + 40 * HORA).nucleo);
 
   it('saca al candidato de la lista, sin costo, y deja a los demás', () => {
     const n = conTres();
@@ -151,7 +160,7 @@ describe('descartar candidatos', () => {
 });
 
 describe('contratar y publicar como miembro despertado, con topes duros', () => {
-  const conCandidatos = () => avanzarMundo(publicarAviso(partida(), EMPRESA_DEL_JUGADOR, 'Piloto', T0).nucleo, T0 + 40 * HORA).nucleo;
+  const conCandidatos = () => presentar(avanzarMundo(publicarAviso(partida(), EMPRESA_DEL_JUGADOR, 'Piloto', T0).nucleo, T0 + 40 * HORA).nucleo);
 
   it('acepta cualquier puesto razonable: los puestos los define el rubro, no el motor', () => {
     expect(() => publicarAviso(partida(), EMPRESA_DEL_JUGADOR, 'Ingeniera de cultivos', T0)).not.toThrow();
@@ -206,5 +215,69 @@ describe('el candidato nace sin nombre (N1)', () => {
     const altas = (final.mundo.altasPendientes ?? []).filter((a) => cs.some((c) => c.id === a.personaId));
     expect(altas).toHaveLength(3);
     expect(altas.every((a) => a.nombre === undefined && a.perfil?.puesto === 'Piloto' && a.perfil.empresa === 'X' && /latitud/.test(a.perfil.lugar ?? ''))).toBe(true);
+  });
+});
+
+describe('postulantes de a uno, con frenos (N2)', () => {
+  it('llegan de a uno: a los 20 minutos nadie, y con el tiempo se suman uno por vez', () => {
+    const { nucleo } = publicarAviso(partida(), EMPRESA_DEL_JUGADOR, 'Piloto', T0);
+    const cuantos = (ms: number) => candidatos(avanzarMundo(nucleo, T0 + ms).nucleo).length;
+    expect(cuantos(20 * 60_000)).toBe(0);
+    expect(cuantos(95 * 60_000)).toBe(1); // el primero llega entre 30 y 90 minutos
+    expect(nucleo.agenda.filter((e) => e.tipo === 'candidatura')).toHaveLength(1);
+    const dosDias = avanzarMundo(nucleo, T0 + 2 * 24 * HORA).nucleo;
+    expect(candidatos(dosDias)).toHaveLength(CANDIDATOS_POR_AVISO);
+  });
+
+  it('cada candidato llega con el estado del mercado laboral en su pedido de alta', () => {
+    const final = avanzarMundo(publicarAviso(partida(), EMPRESA_DEL_JUGADOR, 'Piloto', T0).nucleo, T0 + 40 * HORA).nucleo;
+    const altas = (final.mundo.altasPendientes ?? []).filter((a) => a.perfil?.mercado);
+    expect(altas).toHaveLength(3);
+    expect(altas[0]!.perfil!.mercado).toMatchObject({ origen: 'mismo-puesto', sueldoReferencia: 6_000 });
+  });
+
+  it('el mercado: mismo puesto, si no hay los sueldos de todos, y si no hay nada la economía general', () => {
+    const n = partida();
+    expect(mercadoLaboral(n.mundo, 'Piloto')).toEqual({ sueldoReferencia: 6_000, origen: 'mismo-puesto', cantidad: 1 });
+    expect(mercadoLaboral(n.mundo, 'Cocinero').origen).toBe('todos-los-puestos');
+    const vacio = { ...n.mundo, empresas: { ...n.mundo.empresas, [EMPRESA_DEL_JUGADOR]: { ...n.mundo.empresas[EMPRESA_DEL_JUGADOR]!, finanzas: { ...n.mundo.empresas[EMPRESA_DEL_JUGADOR]!.finanzas, sueldos: [] } } } };
+    expect(mercadoLaboral(vacio, 'Piloto')).toEqual({ sueldoReferencia: 6_000, origen: 'economia-general', cantidad: 0 });
+  });
+
+  it('freno: con tres candidatos esperando respuesta, no llega ninguno más hasta que se libere un lugar', () => {
+    const tres = presentar(avanzarMundo(publicarAviso(partida(), EMPRESA_DEL_JUGADOR, 'Piloto', T0).nucleo, T0 + 40 * HORA).nucleo);
+    const { nucleo, avisoId } = publicarAviso(tres, EMPRESA_DEL_JUGADOR, 'Mecánico', T0 + 40 * HORA);
+    const dia = avanzarMundo(nucleo, T0 + 40 * HORA + 24 * HORA).nucleo;
+    expect(candidatos(dia)).toHaveLength(3);
+    expect(avisosDe(dia.mundo)[avisoId]).toMatchObject({ estado: 'abierto', recibidos: 0 });
+    const libre = descartarCandidato(dia, EMPRESA_DEL_JUGADOR, candidatos(dia)[0]!.id);
+    const luego = avanzarMundo(libre, T0 + 40 * HORA + 2 * 24 * HORA).nucleo;
+    expect(avisosDe(luego.mundo)[avisoId]!.recibidos).toBeGreaterThanOrEqual(1);
+  });
+
+  it('el aviso vence a los siete días aunque no hayan llegado todos', () => {
+    const base = partida();
+    const falsos = Object.fromEntries([1, 2, 3].map((i) => [`p-f${i}`, { id: `p-f${i}`, nombre: 'F', puesto: 'Piloto', empresaId: null, ubicacion: base.mundo.personas['p-piloto']!.ubicacion, candidatura: { avisoId: 'av-0', empresaId: EMPRESA_DEL_JUGADOR, sueldoPedido: 6_000 } }]));
+    const lleno = { ...base, mundo: { ...base.mundo, personas: { ...base.mundo.personas, ...falsos } } };
+    const { nucleo, avisoId } = publicarAviso(lleno, EMPRESA_DEL_JUGADOR, 'Mecánico', T0);
+    const antes = avanzarMundo(nucleo, T0 + 6 * 24 * HORA).nucleo;
+    expect(avisosDe(antes.mundo)[avisoId]!.estado).toBe('abierto');
+    const despues = avanzarMundo(nucleo, T0 + 8 * 24 * HORA).nucleo;
+    expect(avisosDe(despues.mundo)[avisoId]).toMatchObject({ estado: 'cerrado', recibidos: 0 });
+  });
+
+  it('un candidato sin respuesta se va a los cinco días', () => {
+    const tres = avanzarMundo(publicarAviso(partida(), EMPRESA_DEL_JUGADOR, 'Piloto', T0).nucleo, T0 + 40 * HORA).nucleo;
+    expect(candidatos(tres)).toHaveLength(3);
+    const luego = avanzarMundo(tres, T0 + 40 * HORA + 6 * 24 * HORA).nucleo;
+    expect(candidatos(luego)).toHaveLength(0);
+  });
+
+  it('a un candidato que todavía no se presentó (sin sueldo pedido) no se lo puede contratar ni se lo muestra', () => {
+    const n = avanzarMundo(publicarAviso(partida(), EMPRESA_DEL_JUGADOR, 'Piloto', T0).nucleo, T0 + 40 * HORA).nucleo;
+    const id = candidatos(n)[0]!.id;
+    expect(candidatosDe(n.mundo, EMPRESA_DEL_JUGADOR)).toHaveLength(0);
+    expect(() => contratar(n, EMPRESA_DEL_JUGADOR, id)).toThrow(PersonalInvalido);
+    expect(proyectar(n).some((x) => x.ruta.includes('/candidaturas/'))).toBe(false);
   });
 });

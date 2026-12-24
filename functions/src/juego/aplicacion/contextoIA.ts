@@ -29,7 +29,7 @@ export function hechosDelMundo(nucleo: Nucleo, personaId?: string): string {
   const contratacion = avisos.length ? `Contratación: ${avisos.join('; ')}.` : 'Contratación: no hay avisos publicados.';
   // La jefa de RRHH es la que recibe a los candidatos: sabe quiénes son, qué piden y lo que informó de cada uno.
   const candidatos = personaId === RRHH_DEL_JUGADOR.id ? Object.values(nucleo.mundo.personas)
-    .filter((c) => c.candidatura?.empresaId === EMPRESA_DEL_JUGADOR)
+    .filter((c) => c.candidatura?.empresaId === EMPRESA_DEL_JUGADOR && c.candidatura.sueldoPedido !== undefined)
     .sort((a, b) => a.id.localeCompare(b.id))
     .map((c) => `${c.nombre} (${c.puesto.toLowerCase()}, pide ${c.candidatura!.sueldoPedido} por mes; ${c.candidatura!.informe ? `tu informe al jefe: "${c.candidatura!.informe.slice(0, 300)}"` : 'todavía no te pidió el informe, así que no tenés una impresión para contar'})`) : [];
   const postulantes = candidatos.length ? ` Candidatos en la lista del jefe: ${candidatos.join('; ')}.` : '';

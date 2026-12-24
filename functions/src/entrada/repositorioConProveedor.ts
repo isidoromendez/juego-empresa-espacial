@@ -90,6 +90,8 @@ export class RepositorioConProveedor implements RepositorioMundo, ConsultaMundos
       personas[id] = {
         ...sinLoTraido,
         nombre: f.nombre,
+        // Lo que el candidato pidió al presentarse lo decidió él: el motor solo lo muestra y, si lo contratan, lo cobra.
+        ...(actual.candidatura && f.pretension !== undefined ? { candidatura: { ...actual.candidatura, sueldoPedido: f.pretension } } : {}),
         trato: relacion ? [...describirRelacion(relacion)] : [],
         ...(intereses.length ? { intereses, versionDeIntereses: versionDeIntereses(intereses) } : {}),
       };
@@ -108,7 +110,7 @@ export class RepositorioConProveedor implements RepositorioMundo, ConsultaMundos
           identidad: { clienteId: 'light-delay', mundoId },
           personaId: a.personaId,
           ...(a.nombre ? { nombre: a.nombre } : {}),
-          ...(a.perfil ? { perfil: { puesto: a.perfil.puesto, empresa: a.perfil.empresa, rubro: a.perfil.rubro, ...(a.perfil.lugar ? { lugar: a.perfil.lugar } : {}) } } : {}),
+          ...(a.perfil ? { perfil: { puesto: a.perfil.puesto, empresa: a.perfil.empresa, rubro: a.perfil.rubro, ...(a.perfil.lugar ? { lugar: a.perfil.lugar } : {}), ...(a.perfil.mercado ? { mercado: a.perfil.mercado } : {}) } } : {}),
           ...(a.rasgos ? { rasgos: a.rasgos } : {}),
           ...(a.defectos ? { defectos: [...a.defectos] } : {}),
           ...(a.trataCon ? { trataCon: a.trataCon } : {}),
