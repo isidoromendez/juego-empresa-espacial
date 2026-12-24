@@ -160,13 +160,51 @@ describe('el miembro despertado por la bandeja puede actuar sobre lo que le lleg
     expect(JSON.stringify(repo.mundos.get(M)!.anexos)).toContain('¿me toca a mí aceptarlo?');
   });
 
-  it('no se le ofrece nada si la novedad no trata de un pedido o el pedido no se puede cumplir; y una acción no ofrecida no se aplica', async () => {
+  it('no se le ofrece nada si la novedad no trata de un pedido; y una acción no ofrecida no se aplica', async () => {
     const repo = await conPedido();
     const sin = await conEntradas(entrada('ev9', T0 - 1000)); // sin entidad
     const a = despertador(() => ({ accion: { funcion: 'aceptar-pedido', argumentos: { pedidoId: 'ped-x' } } }));
     await correr(repo, sin, a.d);
     expect(a.entradas[0]!.catalogo).toEqual([]);
     expect(pedidoDe(repo).estado).toBe('abierto'); // no estaba en el catálogo
+  });
+
+  describe('si el pedido no se puede cumplir por falta de recursos (etapa B)', () => {
+    const sinPiloto = async () => {
+      const repo = await conPedido();
+      const personas = nucleoDe(repo).mundo.personas as Record<string, unknown>;
+      for (const [id, p] of Object.entries(personas)) if ((p as { puesto?: string }).puesto === 'Piloto') delete personas[id];
+      return repo;
+    };
+
+    it('se le cuenta qué falta (sin nombrar un puesto), el aceptar sale no disponible con el motivo y se le ofrece publicar un aviso', async () => {
+      const repo = await sinPiloto();
+      const { d, entradas } = despertador();
+      await correr(repo, await conEntradas(delPedido), d);
+      expect(entradas[0]!.catalogo.map((f) => [f.nombre, f.estado])).toEqual([['aceptar-pedido', 'no-disponible'], ['publicar-aviso', 'disponible']]);
+      expect(entradas[0]!.catalogo[0]!.motivoNoDisponible).toContain('alguien libre que pueda pilotear una nave');
+      const texto = entradas[0]!.novedades.map((n) => n.texto).join('\n');
+      expect(texto).toContain('Hoy no se puede cumplir: falta alguien libre que pueda pilotear una nave');
+      expect(texto).not.toMatch(/publicá|contratá|Piloto/);
+    });
+
+    it('si el miembro decide publicar un aviso, el motor lo aplica con el puesto que eligió él', async () => {
+      const repo = await sinPiloto();
+      const { d } = despertador(() => ({ accion: { funcion: 'publicar-aviso', argumentos: { puesto: 'Piloto' } } }));
+      await correr(repo, await conEntradas(delPedido), d);
+      expect(Object.values(nucleoDe(repo).mundo.avisos ?? {})).toMatchObject([{ puesto: 'Piloto', estado: 'abierto' }]);
+    });
+
+    it('el motor sigue validando: un puesto inválido no publica nada, y sin falta de recursos publicar-aviso no se ofrece ni se aplica', async () => {
+      const repo = await sinPiloto();
+      await correr(repo, await conEntradas(delPedido), despertador(() => ({ accion: { funcion: 'publicar-aviso', argumentos: { puesto: '   ' } } })).d);
+      expect(Object.keys(nucleoDe(repo).mundo.avisos ?? {})).toEqual([]);
+      const completo = await conPedido();
+      const a = despertador(() => ({ accion: { funcion: 'publicar-aviso', argumentos: { puesto: 'Piloto' } } }));
+      await correr(completo, await conEntradas(delPedido), a.d);
+      expect(a.entradas[0]!.catalogo.map((f) => f.nombre)).toEqual(['aceptar-pedido']);
+      expect(Object.keys(nucleoDe(completo).mundo.avisos ?? {})).toEqual([]);
+    });
   });
 
   it('de dos miembros que actúan sobre lo mismo gana el primero y el motor rechaza al segundo', async () => {

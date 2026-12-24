@@ -182,15 +182,40 @@ export const manejadorPedidoNuevo: Manejador<DatosMundo> = ({ mundo, evento, aza
   };
 };
 
+/**
+ * Qué falta hoy para cumplir un pedido, dicho como recursos y no como puestos ("alguien que pueda pilotear una nave", no "un Piloto"):
+ * qué puesto cubre esa falta lo deduce quien lee esto, según la empresa. Vacío si el pedido se puede cumplir. (Propuesta: el motor
+ * todavía busca al que pilotea por el puesto "Piloto", a sacar cuando los puestos salgan de la plantilla del rubro.)
+ */
+export function queFaltaParaCumplir(mundo: DatosMundo, p: Pedido): readonly string[] {
+  const origen = origenDe(p);
+  const naves = Object.values(mundo.activos).filter((a) => a.empresaId === p.empresaId && sitioDeActivo(a) === origen);
+  if (origen === 'luna') return naves.some((a) => a.pilotoId !== undefined) ? [] : ['una nave de la empresa esperando en la Luna con su piloto a bordo'];
+  const ocupados = new Set(Object.values(mundo.activos).flatMap((a) => (a.pilotoId ? [a.pilotoId] : [])));
+  const hayPiloto = Object.values(mundo.personas).some((x) => x.empresaId === p.empresaId && x.puesto === 'Piloto' && !ocupados.has(x.id));
+  return [...(naves.some((a) => a.pilotoId === undefined) ? [] : ['una nave libre en la Tierra']), ...(hayPiloto ? [] : ['alguien libre que pueda pilotear una nave'])];
+}
+
+/** Lo que falta para cumplir ese pedido (ver `queFaltaParaCumplir`); vacío si se puede o si el pedido no existe. */
+export const queFaltaParaElPedido = (mundo: DatosMundo, pedidoId: string): readonly string[] => {
+  const p = pedidosDe(mundo)[pedidoId];
+  return p ? queFaltaParaCumplir(mundo, p) : [];
+};
+
 export const manejadorPedidoVence: Manejador<DatosMundo> = ({ mundo, evento, azar }) => {
   const { pedidoId } = evento.datos as { pedidoId: string };
   const p = pedidosDe(mundo)[pedidoId];
   if (!p || p.estado !== 'abierto') return { mundo, azar };
+  const faltaba = queFaltaParaCumplir(mundo, p); // lo que faltaba justo cuando venció: queda en el registro para quien lo mire
   const vencido: DatosMundo = { ...mundo, pedidos: { ...pedidosDe(mundo), [pedidoId]: { ...p, estado: 'vencido' } } };
+  const salidas: Salida[] =
+    mundo.fase === 'induccion'
+      ? []
+      : [{ tipo: 'pedido-vencido', datos: { empresaId: p.empresaId, pedidoId, estado: 'vencido', texto: `Venció sin cumplirse el pedido de ${p.cliente} (${p.carga}, ${p.pago} créditos)${faltaba.length ? `: faltaba ${faltaba.join(' y ')}` : ': había con qué cumplirlo y nadie lo tomó'}.` } }];
   // Cada hecho es de quien decidió: si el gerente consultó al dueño y no hubo respuesta, la duda es suya (dudoso, no mueve la
   // confianza). Si nadie decidió nada (por ejemplo, no había nave libre), el pedido venció sin hecho de nadie.
   const quien = p.consultadoA && mundo.fase !== 'induccion' ? p.consultadoA : undefined;
-  return { mundo: quien ? registrarHecho(vencido, quien, { enMs: evento.en, clase: 'dudoso', area: 'pedidos', sujeto: p.clienteId }) : vencido, azar };
+  return { mundo: quien ? registrarHecho(vencido, quien, { enMs: evento.en, clase: 'dudoso', area: 'pedidos', sujeto: p.clienteId }) : vencido, azar, salidas };
 };
 
 /**
