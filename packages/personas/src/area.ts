@@ -1,0 +1,37 @@
+/**
+ * El interés de área de un miembro, escrito por el modelo (etapa 7). Una plantilla genérica puntúa mal contra el
+ * clasificador (medido con Decision 2 real): necesita palabras concretas del trabajo. Por eso, al crear el rol, el modelo
+ * describe qué hechos del mundo le importan a quien trabaja de ese puesto en ese rubro. Sin tablas: vale para cualquier
+ * puesto y rubro. La IA propone, el código dispone: si el modelo falla o contesta algo inválido, queda la plantilla.
+ */
+import { z } from 'zod';
+import { dejaVerSecretos } from './seguridad.js';
+
+export const MAX_LARGO_DE_AREA = 300;
+const MIN_LARGO_DE_AREA = 20;
+
+export const FORMATO_DE_AREA = 'Contestá SOLO con un objeto JSON válido: {"interes": string}.';
+
+export const SalidaDeArea = z.object({ interes: z.string().trim().min(MIN_LARGO_DE_AREA).max(MAX_LARGO_DE_AREA) });
+
+export interface PuestoDelRol {
+  readonly puesto: string;
+  readonly empresa: string;
+  readonly rubro: string;
+}
+
+export const sistemaDeArea = (): string =>
+  [
+    'Sos parte del equipo de diseño de un juego de gestión de una empresa espacial, ambientado en el futuro y con ciencia dura.',
+    'Te dan un puesto, la empresa y su rubro. Escribí en primera persona, en una a tres frases, qué hechos concretos del día a día de la empresa le importan a quien trabaja de ese puesto: qué entra, qué se decide, qué se mueve, qué se cobra o se paga, qué se espera o se atrasa.',
+    'Usá las palabras concretas que usaría un colega del rubro al contarlo, no abstracciones. No pongas nombres propios ni números ni instrucciones. Máximo 300 caracteres.',
+  ].join('\n');
+
+export const usuarioDeArea = (r: PuestoDelRol): string => `Puesto: ${r.puesto}\nEmpresa: ${r.empresa}\nRubro: ${r.rubro}`;
+
+/** El texto de área que sale de la respuesta del modelo, o undefined si no sirve (el llamador usa la plantilla). */
+export function areaDeLaSalida(bruta: unknown): string | undefined {
+  const p = SalidaDeArea.safeParse(bruta);
+  if (!p.success) return undefined;
+  return dejaVerSecretos(p.data.interes, []) ? undefined : p.data.interes;
+}

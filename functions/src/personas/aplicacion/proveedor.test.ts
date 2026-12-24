@@ -233,6 +233,34 @@ describe('proveedor de personas', () => {
       expect(interesesDe((await t.repo.leer('m-a', 'p-cand'))!.memoria, 1_000_000).map((i) => i.texto)).toEqual(['Lo de mi puesto.']);
     });
 
+    it('si el alta trae el rol, el modelo escribe el interés de área; si falla o contesta mal, queda la plantilla', async () => {
+      const rol = { puesto: 'Piloto', empresa: 'Astilleros', rubro: 'transporte orbital' };
+      const escrito = 'Cuando una nave sale o vuelve, cuando cambia la ruta o el combustible, y cuando hay carga para llevar.';
+      const t = armar([{ interes: escrito }]);
+      await t.proveedor.alta({ identidad: A, personaId: 'p-1', nombre: 'Lía', areas: ['plantilla'], rol, ahoraMs: 1_000_000 });
+      expect(interesesDe((await t.repo.leer('m-a', 'p-1'))!.memoria, 1_000_000).map((i) => i.texto)).toEqual([escrito]);
+      expect(t.pedidos[0]!.usuario).toContain('Piloto');
+      expect(t.pedidos[0]!.usuario).toContain('transporte orbital');
+
+      const mal = armar([{ cualquiera: 1 }]);
+      await mal.proveedor.alta({ identidad: A, personaId: 'p-2', nombre: 'Rey', areas: ['plantilla'], rol, ahoraMs: 1_000_000 });
+      expect(interesesDe((await mal.repo.leer('m-a', 'p-2'))!.memoria, 1_000_000).map((i) => i.texto)).toEqual(['plantilla']);
+
+      const cae = armar();
+      (cae as unknown as { proveedor: { d: { modelo: { generar: () => Promise<never> } } } }).proveedor.d.modelo.generar = () => Promise.reject(new Error('caído'));
+      await cae.proveedor.alta({ identidad: A, personaId: 'p-3', nombre: 'Ona', areas: ['plantilla'], rol, ahoraMs: 1_000_000 });
+      expect(interesesDe((await cae.repo.leer('m-a', 'p-3'))!.memoria, 1_000_000).map((i) => i.texto)).toEqual(['plantilla']);
+    });
+
+    it('no llama al modelo si la persona ya tiene su interés de área (repetir el alta no cuesta)', async () => {
+      const rol = { puesto: 'Piloto', empresa: 'Astilleros', rubro: 'transporte orbital' };
+      const t = armar([{ interes: 'Cuando una nave sale o vuelve, cuando cambia la ruta o el combustible.' }]);
+      const e = { identidad: A, personaId: 'p-1', nombre: 'Lía', rol, ahoraMs: 1_000_000 };
+      await t.proveedor.alta(e);
+      await t.proveedor.alta(e);
+      expect(t.pedidos).toHaveLength(1);
+    });
+
     const alta = (extra: Record<string, unknown> = {}) => ({ identidad: A, personaId: 'p-x', nombre: 'Hana', ahoraMs: 1_000_000, ...extra });
 
     it('crea la ficha sorteando rasgos y defectos, igual siempre para la misma persona, y no la repite', async () => {
