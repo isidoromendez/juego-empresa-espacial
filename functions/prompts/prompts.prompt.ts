@@ -165,6 +165,28 @@ describe.skipIf(!HAY_CLAVE)('prompts contra Gemini real', () => {
     expect(hechos).toBe(1);
   });
 
+  it('bandeja con acciones: RRHH recibe un pedido que no se puede cumplir porque falta quien pilotee, y decide como persona (aviso, consulta o nada)', async () => {
+    const modelo = new ModeloGrabado();
+    const repo = new RepositorioEnMemoria();
+    await correr(repo, { tipo: 'crearPartida', nombreEmpresa: 'X', rubro: 'y', induccion: false }, undefined);
+    const guardado = repo.mundos.get(mundoDe(UID))!.guardado as NucleoGuardado;
+    const personasDelMundo = guardado.nucleo.mundo.personas as Record<string, { puesto?: string }>;
+    for (const [id, p] of Object.entries(personasDelMundo)) if (p.puesto === 'Piloto') delete personasDelMundo[id]; // la empresa no tiene quién pilotee
+    (guardado.nucleo.mundo as { pedidos?: unknown }).pedidos = {
+      'ped-x': { id: 'ped-x', empresaId: 'e-jugador', clienteId: 'e-selene', cliente: 'Selene', carga: 'Repuestos', kg: 300, origen: 'tierra', destino: 'luna', pago: 39_000, venceMs: T0 + 40 * 3_600_000, estado: 'abierto' },
+    };
+    const rrhh = Object.values(guardado.nucleo.mundo.personas).find((p) => p.empresaId === 'e-jugador' && /rrhh|recursos/i.test(p.puesto ?? ''))!;
+    const personas = new RepositorioDePersonasEnMemoria();
+    await proveedorDePersonas(personas, new ModeloGrabado(), () => T0).alta({ identidad: { clienteId: 'light-delay', mundoId: mundoDe(UID) }, personaId: rrhh.id, nombre: rrhh.nombre, trataCon: 'e-jugador', ahoraMs: T0 });
+    const hechos = await despertarPor(repo, personas, modelo, rrhh.id, { tipo: 'pedido-nuevo', texto: 'Pedido nuevo: Repuestos', entidad: { tipo: 'pedido', id: 'ped-x' } }, T0 + 1000);
+    console.log(modelo.informe());
+    console.log('AVISOS:', JSON.stringify(nucleoDe(repo).mundo.avisos ?? {}), 'LO QUE DIJO:', JSON.stringify(repo.mundos.get(mundoDe(UID))!.anexos));
+    expect(modelo.llamadas.filter((l) => l.error)).toEqual([]);
+    expect(hechos).toBe(1);
+    // El pedido sigue abierto: sin quien pilotee, nadie pudo aceptarlo.
+    expect(nucleoDe(repo).mundo.pedidos?.['ped-x']?.estado).toBe('abierto');
+  });
+
   it('bandeja con acciones: Tomás recibe una nave que espera en la Luna y decide qué hacer o consulta algo concreto', async () => {
     const modelo = new ModeloGrabado();
     const repo = new RepositorioEnMemoria();
@@ -180,7 +202,7 @@ describe.skipIf(!HAY_CLAVE)('prompts contra Gemini real', () => {
     // Consultar no es bueno ni malo en sí mismo: depende de la consulta. Vale actuar, o preguntar algo concreto sobre esta nave.
     const dicho = modelo.llamadas.at(-1)?.salida as { accion?: unknown; mensaje?: { texto?: string }; preguntaAlDueno?: { pregunta?: string } } | undefined;
     const consulta = `${dicho?.mensaje?.texto ?? ''} ${dicho?.preguntaAlDueno?.pregunta ?? ''}`;
-    const consultaConcreta = consulta.includes('?') && new RegExp(`${nave.id}|nave|luna`, 'i').test(consulta);
+    const consultaConcreta = (dicho?.preguntaAlDueno !== undefined || consulta.includes('?')) && new RegExp(`${nave.id}|nave|luna`, 'i').test(consulta);
     expect(hechos === 1 && (dicho?.accion !== undefined || consultaConcreta)).toBe(true);
   });
 

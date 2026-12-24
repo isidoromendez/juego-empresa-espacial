@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { avanzarMundo } from './mundo.js';
-import { PedidoInvalido, aceptarPedido, origenDe, pedidosDe, podarPedidos, numeroDelProximoPedido, PODA_DE_PEDIDOS_MS, REGRESO_MS, DESCARGA_MS } from './pedidos.js';
+import { PedidoInvalido, aceptarPedido, origenDe, pedidosDe, podarPedidos, queFaltaParaCumplir, numeroDelProximoPedido, PODA_DE_PEDIDOS_MS, REGRESO_MS, DESCARGA_MS } from './pedidos.js';
 import type { Pedido } from './nucleo.js';
 import { crearPartida } from './partida.js';
 import { sinGerente } from './pruebas.js';
@@ -53,6 +53,42 @@ describe('pedidos de clientes', () => {
     expect(() => aceptarPedido(a.nucleo, 'e-jugador', id, nave, piloto, t)).toThrow(PedidoInvalido);
     expect(() => aceptarPedido(n, 'e-jugador', 'nada', nave, piloto, t)).toThrow(PedidoInvalido);
     expect(() => aceptarPedido(n, 'e-jugador', id, nave, 'nadie', t)).toThrow(PedidoInvalido);
+  });
+});
+
+describe('qué falta para cumplir un pedido y el vencimiento sin cumplir (etapa B)', () => {
+  it('dice qué recursos faltan sin nombrar puestos: vacío si se puede, y cada falta por separado', () => {
+    const { n, id, nave, piloto } = conPedido();
+    const p = pedidosDe(n.mundo)[id]!;
+    expect(queFaltaParaCumplir(n.mundo, p)).toEqual([]);
+    const { [piloto]: _se_va, ...sinPiloto } = n.mundo.personas;
+    void _se_va;
+    expect(queFaltaParaCumplir({ ...n.mundo, personas: sinPiloto }, p)).toEqual(['alguien libre que pueda pilotear una nave']);
+    const { [nave]: _sin_nave, ...sinNave } = n.mundo.activos;
+    void _sin_nave;
+    expect(queFaltaParaCumplir({ ...n.mundo, personas: sinPiloto, activos: sinNave }, p)).toEqual(['una nave libre en la Tierra', 'alguien libre que pueda pilotear una nave']);
+    expect(queFaltaParaCumplir({ ...n.mundo, personas: sinPiloto, activos: sinNave }, p).join(' ')).not.toMatch(/piloto\b.*puesto|Piloto/);
+  });
+
+  it('un pedido que vence sin cumplirse queda registrado con lo que faltaba; si había con qué, lo dice', () => {
+    const { n, id, piloto } = conPedido();
+    const venceMs = pedidosDe(n.mundo)[id]!.venceMs;
+    const { [piloto]: _se_va, ...sinPiloto } = n.mundo.personas;
+    void _se_va;
+    const sin = avanzarMundo({ ...n, mundo: { ...n.mundo, personas: sinPiloto } }, venceMs + 1);
+    const salida = sin.salidas.find((s) => s.tipo === 'pedido-vencido');
+    expect(pedidosDe(sin.nucleo.mundo)[id]!.estado).toBe('vencido');
+    expect(salida?.datos).toMatchObject({ empresaId: 'e-jugador', pedidoId: id, estado: 'vencido' });
+    expect((salida?.datos as { texto: string }).texto).toContain('faltaba alguien libre que pueda pilotear una nave');
+    const con = avanzarMundo(n, venceMs + 1);
+    expect((con.salidas.find((s) => s.tipo === 'pedido-vencido')?.datos as { texto: string }).texto).toContain('había con qué cumplirlo y nadie lo tomó');
+  });
+
+  it('un pedido que ya se aceptó no deja registro de vencimiento', () => {
+    const { n, id, nave, piloto, t } = conPedido();
+    const a = aceptarPedido(n, 'e-jugador', id, nave, piloto, t);
+    const r = avanzarMundo(a.nucleo, a.llegadaMs + 1);
+    expect(r.salidas.some((s) => s.tipo === 'pedido-vencido' && (s.datos as { pedidoId?: string }).pedidoId === id)).toBe(false); // otros pedidos sí pueden vencer
   });
 });
 
