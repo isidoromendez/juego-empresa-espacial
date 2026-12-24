@@ -17,7 +17,6 @@
 import { PARTE_DEL_MIEMBRO, agendarDespertadorPropio } from './calendario.js';
 import { verificarAceptacion } from './errores.js';
 import { type Manejador, type NuevoEvento, type Salida, agendar } from './agenda.js';
-import { quienAtiende } from './suscripciones.js';
 import { type Criterios, PARTE_POR_DEFECTO_HORAS, REVISION_DE_NAVE_MS, esGerenteDeOperaciones, gerenteDe } from './gerencia.js';
 import type { DatosMundo, Nucleo, Pedido, Persona } from './nucleo.js';
 import { DECISION_DE_NAVE, REGRESO_DE_NAVE, REGRESO_MS, REVISION_DE_PEDIDO, PedidoInvalido, aceptarPedido, origenDe, pedidosDe } from './pedidos.js';
@@ -47,33 +46,25 @@ function conQueCumplirlo(mundo: DatosMundo, p: Pedido): { readonly activoId: str
 
 const quien = (p: Persona) => ({ personaId: p.id, nombre: p.nombre });
 
+/**
+ * El recordatorio de un pedido abierto: el motor no decide quién lo mira. Lo que hace es dejar el hecho en el reloj del mundo
+ * (que va a la bandeja de eventos, y le llega a quien le importa por su puesto) y volver a agendarlo mientras el pedido siga
+ * abierto y vigente. En la primera sesión (inducción) no recuerda nada.
+ */
 export const manejadorRevisionDePedido: Manejador<DatosMundo> = ({ mundo, evento, azar }) => {
   const { pedidoId } = evento.datos as { pedidoId: string };
   const pedido = pedidosDe(mundo)[pedidoId];
-  if (!pedido || pedido.estado !== 'abierto' || pedido.venceMs <= evento.en) return { mundo, azar };
-  const gerente = quienAtiende(mundo, pedido.empresaId, 'pedidos');
-  if (!gerente || mundo.fase === 'induccion') return { mundo, azar }; // sin gerente decide el dueño; en la primera sesión, también
-  const con = conQueCumplirlo(mundo, pedido);
-  if (!con) {
-    const otra = evento.en + REINTENTO_DE_PEDIDO_MS;
-    const nuevos: NuevoEvento[] = otra < pedido.venceMs ? [{ en: otra, tipo: REVISION_DE_PEDIDO, datos: { pedidoId } }] : [];
-    return { mundo, azar, nuevos };
-  }
-  // Puede cumplirlo: el gerente se despierta y decide como persona (su personalidad, su memoria y lo que el dueño le dijo).
-  // La decisión llega de afuera (`aplicarDecisionDelGerente`); si no llega, se vuelve a mirar más tarde.
-  const pedidos = pedidosDe(mundo);
+  if (!pedido || pedido.estado !== 'abierto' || pedido.venceMs <= evento.en || mundo.fase === 'induccion') return { mundo, azar };
   const otra = evento.en + REINTENTO_DE_PEDIDO_MS;
   const nuevos: NuevoEvento[] = otra < pedido.venceMs ? [{ en: otra, tipo: REVISION_DE_PEDIDO, datos: { pedidoId } }] : [];
-  return { mundo: { ...mundo, pedidos: { ...pedidos, [pedidoId]: { ...pedido, esperandoA: gerente.id } } }, azar, nuevos };
+  return { mundo, azar, nuevos };
 };
 
-/** Los pedidos que esperan la decisión de un gerente despertado, con quién tiene que decidir y con qué cuenta (sin tocar nada). */
-export function pedidosEsperandoAlGerente(nucleo: Nucleo, ahoraMs: number): readonly { readonly pedidoId: string; readonly personaId: string }[] {
-  return Object.values(pedidosDe(nucleo.mundo))
-    .filter((p) => p.estado === 'abierto' && p.esperandoA !== undefined && p.venceMs > ahoraMs && conQueCumplirlo(nucleo.mundo, p) !== null)
-    .sort((a, b) => a.id.localeCompare(b.id))
-    .map((p) => ({ pedidoId: p.id, personaId: p.esperandoA! }));
-}
+/** Un miembro de la empresa, activo y que no es un candidato: el único requisito que pone el motor para que alguien actúe en nombre de la empresa. */
+export const puedeActuarEn = (mundo: DatosMundo, personaId: string, empresaId: string): boolean => {
+  const p = mundo.personas[personaId];
+  return !!p && p.empresaId === empresaId && !p.candidatura;
+};
 
 /** ¿Con qué nave y piloto se cumpliría hoy este pedido? (para armar el catálogo del gerente). */
 export const conQueCumplirElPedido = (mundo: DatosMundo, pedidoId: string): { readonly activoId: string; readonly pilotoId: string } | null => {
@@ -95,8 +86,8 @@ export interface ResultadoDeDecision {
 }
 
 /**
- * Aplica lo que decidió el gerente despertado. El motor valida: el pedido tiene que seguir abierto y vigente, esperando
- * a ese gerente, y (si acepta) tiene que haber con qué cumplirlo. Si algo no cierra, no cambia nada salvo volver a
+ * Aplica lo que decidió un miembro despertado. El motor valida: el pedido tiene que seguir abierto y vigente, el miembro ser
+ * de esa empresa (qué miembro lo atiende lo deciden ellos, no el motor), y (si acepta) tiene que haber con qué cumplirlo. Si algo no cierra, no cambia nada salvo volver a
  * agendar la revisión del pedido. (La IA propone; el motor dispone.)
  */
 export function aplicarDecisionDelGerente(nucleo: Nucleo, pedidoId: string, personaId: string, d: DecisionDelGerente, ahoraMs: number, criterios: Criterios = {}): ResultadoDeDecision {
@@ -108,9 +99,8 @@ export function aplicarDecisionDelGerente(nucleo: Nucleo, pedidoId: string, pers
     return { nucleo: vuelve, salidas: [], aplicada: false, motivo };
   };
   if (!pedido || pedido.estado !== 'abierto' || pedido.venceMs <= ahoraMs) return { nucleo, salidas: [], aplicada: false, motivo: 'El pedido ya no está abierto.' };
-  if (!gerente || pedido.esperandoA !== personaId) return { nucleo, salidas: [], aplicada: false, motivo: 'Ese miembro no es quien tiene que decidir este pedido.' };
+  if (!gerente || !puedeActuarEn(nucleo.mundo, personaId, pedido.empresaId)) return { nucleo, salidas: [], aplicada: false, motivo: 'Ese miembro no es de la empresa de este pedido.' };
   const sinEspera: Pedido = { ...pedido };
-  delete (sinEspera as { esperandoA?: string }).esperandoA;
   if (d.decision === 'consultar') {
     const mundo: DatosMundo = { ...nucleo.mundo, pedidos: { ...pedidosDe(nucleo.mundo), [pedidoId]: { ...sinEspera, consultadoA: gerente.id } } };
     return { nucleo: { ...nucleo, mundo }, aplicada: true, salidas: [{ tipo: 'consulta-de-miembro', datos: { empresaId: pedido.empresaId, ...quien(gerente), motivo: 'pedido', pedidoId, prioridad: 'decision', ...(d.texto ? { texto: d.texto } : {}) } }] };
@@ -133,40 +123,34 @@ export function aplicarDecisionDelGerente(nucleo: Nucleo, pedidoId: string, pers
   }
 }
 
+/**
+ * Una nave terminó de descargar en la Luna y no tiene carga para traer. El motor no decide quién se ocupa: el reloj del
+ * mundo lleva el hecho a la bandeja de eventos y vuelve a recordarlo cada tanto. Si nadie decide en `REGRESO_MS` desde que
+ * está esperando, vuelve vacía a la Tierra (que "esperar" renueva el plazo).
+ */
 export const manejadorDecisionDeNave: Manejador<DatosMundo> = ({ mundo, evento, azar }) => {
   const { activoId, desdeMs } = evento.datos as { activoId: string; desdeMs: number };
   const nave = mundo.activos[activoId];
   if (!nave || nave.estado !== 'en-luna') return { mundo, azar }; // ya salió con una carga o ya volvió
-  const gerente = quienAtiende(mundo, nave.empresaId, 'naves');
-  if (!gerente) {
-    // (provisorio) sin gerente nadie decide: vuelve apenas descarga
-    return { mundo, azar, nuevos: [{ en: evento.en + REGRESO_MS, tipo: REGRESO_DE_NAVE, datos: { activoId, decididoEn: evento.en } }] };
-  }
-  // El gerente se despierta a decidir qué hacer con la nave (esperar carga, mandarla vacía o consultar). La decisión llega de
-  // afuera (`aplicarDecisionDeNave`); mientras tanto la nave espera, y se lo vuelve a despertar cada tanto.
-  return {
-    mundo: { ...mundo, activos: { ...mundo.activos, [activoId]: { ...nave, esperandoA: gerente.id } } },
-    azar,
-    nuevos: [{ en: evento.en + REVISION_DE_NAVE_MS, tipo: DECISION_DE_NAVE, datos: { activoId, desdeMs } }],
-  };
+  if (evento.en - desdeMs >= REGRESO_MS) return { mundo, azar, nuevos: [{ en: evento.en, tipo: REGRESO_DE_NAVE, datos: { activoId, decididoEn: evento.en } }] };
+  return { mundo, azar, nuevos: [{ en: evento.en + REVISION_DE_NAVE_MS, tipo: DECISION_DE_NAVE, datos: { activoId, desdeMs } }] };
 };
 
-export interface NaveEsperandoAlGerente {
+export interface NaveEsperandoDecision {
   readonly activoId: string;
-  readonly personaId: string;
   /** Desde cuándo está esperando en la Luna (ms), si se sabe. */
   readonly desdeMs?: number;
 }
 
-/** Las naves que esperan en la Luna la decisión de un gerente despertado (sin tocar nada). */
-export function navesEsperandoAlGerente(nucleo: Nucleo): readonly NaveEsperandoAlGerente[] {
+/** Las naves de la empresa que esperan en la Luna que alguien decida qué hacer con ellas (sin tocar nada). */
+export function navesEsperandoDecision(nucleo: Nucleo, empresaId: string): readonly NaveEsperandoDecision[] {
   return Object.values(nucleo.mundo.activos)
-    .filter((a) => a.estado === 'en-luna' && a.esperandoA !== undefined)
+    .filter((a) => a.empresaId === empresaId && a.estado === 'en-luna')
     .sort((a, b) => a.id.localeCompare(b.id))
     .map((a) => {
       const ev = nucleo.agenda.find((e) => e.tipo === DECISION_DE_NAVE && (e.datos as { activoId?: string } | undefined)?.activoId === a.id);
       const desdeMs = (ev?.datos as { desdeMs?: number } | undefined)?.desdeMs;
-      return { activoId: a.id, personaId: a.esperandoA!, ...(desdeMs !== undefined ? { desdeMs } : {}) };
+      return { activoId: a.id, ...(desdeMs !== undefined ? { desdeMs } : {}) };
     });
 }
 
@@ -177,27 +161,27 @@ export interface DecisionDeNave {
 }
 
 /**
- * Aplica lo que decidió el gerente despertado sobre una nave que espera en la Luna. El motor valida que la nave siga
- * esperando y que la decisión sea de quien esperaba. Esperar no cambia nada (ya hay otra revisión agendada); volver la
- * manda vacía a la Tierra; consultar le pregunta al dueño, una vez, y la nave sigue esperando mientras tanto.
+ * Aplica lo que decidió un miembro despertado sobre una nave que espera en la Luna. El motor valida que la nave siga
+ * esperando y que el miembro sea de su empresa. Esperar renueva el plazo (el recordatorio sigue); volver la manda vacía a la
+ * Tierra; consultar le pregunta al dueño, una vez, y la nave sigue esperando mientras tanto.
  */
 export function aplicarDecisionDeNave(nucleo: Nucleo, activoId: string, personaId: string, d: DecisionDeNave, ahoraMs: number): ResultadoDeDecision {
   const nave = nucleo.mundo.activos[activoId];
-  const gerente = nucleo.mundo.personas[personaId];
+  const miembro = nucleo.mundo.personas[personaId];
   if (!nave || nave.estado !== 'en-luna') return { nucleo, salidas: [], aplicada: false, motivo: 'La nave ya no está esperando en la Luna.' };
-  if (!gerente || nave.esperandoA !== personaId) return { nucleo, salidas: [], aplicada: false, motivo: 'Ese miembro no es quien tiene que decidir sobre esta nave.' };
-  const { esperandoA: _espera, ...sinEspera } = nave;
-  void _espera;
-  const conNave = (n: Nucleo): Nucleo => ({ ...n, mundo: { ...n.mundo, activos: { ...n.mundo.activos, [activoId]: sinEspera } } });
-  if (d.decision === 'esperar') return { nucleo: conNave(nucleo), salidas: [], aplicada: true };
+  if (!miembro || !puedeActuarEn(nucleo.mundo, personaId, nave.empresaId)) return { nucleo, salidas: [], aplicada: false, motivo: 'Ese miembro no es de la empresa de esta nave.' };
+  if (nucleo.agenda.some((e) => e.tipo === REGRESO_DE_NAVE && (e.datos as { activoId?: string; decididoEn?: number } | undefined)?.activoId === activoId && (e.datos as { decididoEn?: number }).decididoEn !== undefined)) return { nucleo, salidas: [], aplicada: false, motivo: 'Ya se decidió que esa nave vuelva.' };
+  if (d.decision === 'esperar') {
+    const agenda = nucleo.agenda.map((e) => (e.tipo === DECISION_DE_NAVE && (e.datos as { activoId?: string } | undefined)?.activoId === activoId ? { ...e, datos: { ...(e.datos as object), desdeMs: ahoraMs } } : e));
+    return { nucleo: { ...nucleo, agenda }, salidas: [], aplicada: true };
+  }
   if (d.decision === 'consultar') {
-    return { nucleo: conNave(nucleo), aplicada: true, salidas: [{ tipo: 'consulta-de-miembro', datos: { empresaId: nave.empresaId, ...quien(gerente), motivo: 'nave', activoId, prioridad: 'decision', ...(d.texto ? { texto: d.texto } : {}) } }] };
+    return { nucleo, aplicada: true, salidas: [{ tipo: 'consulta-de-miembro', datos: { empresaId: nave.empresaId, ...quien(miembro), motivo: 'nave', activoId, prioridad: 'decision', ...(d.texto ? { texto: d.texto } : {}) } }] };
   }
   const agenda = nucleo.agenda.filter((e) => !(e.tipo === DECISION_DE_NAVE && (e.datos as { activoId?: string } | undefined)?.activoId === activoId));
-  const vuelve = agendar({ ...conNave(nucleo), agenda }, [{ en: ahoraMs + REGRESO_MS, tipo: REGRESO_DE_NAVE, datos: { activoId, decididoEn: ahoraMs } }]);
-  return { nucleo: vuelve, aplicada: true, salidas: [{ tipo: 'resolvio-un-miembro', datos: { empresaId: nave.empresaId, ...quien(gerente), que: 'mando-de-vuelta-la-nave', activoId, prioridad: 'informativo' } }] };
+  const vuelve = agendar({ ...nucleo, agenda }, [{ en: ahoraMs + REGRESO_MS, tipo: REGRESO_DE_NAVE, datos: { activoId, decididoEn: ahoraMs } }]);
+  return { nucleo: vuelve, aplicada: true, salidas: [{ tipo: 'resolvio-un-miembro', datos: { empresaId: nave.empresaId, ...quien(miembro), que: 'mando-de-vuelta-la-nave', activoId, prioridad: 'informativo' } }] };
 }
-
 
 /**
  * Agenda el primer parte de la empresa si tiene gerente, todavía no hay uno agendado ni esperando, y es la primera vez.
@@ -297,16 +281,12 @@ export function aplicarMensajeDeMiembro(nucleo: Nucleo, personaId: string, m: { 
 }
 
 /**
- * El miembro despertado por su propio despertador propone aceptar un pedido abierto. El motor valida: tiene que ser quien
- * atiende los pedidos, el pedido tiene que seguir abierto y vigente y tiene que haber con qué cumplirlo. Los pedidos no
- * se le ofrecen a nadie: él se acordó (se puso el despertador) y los mira cuando le toca.
+ * Un miembro despertado (por su bandeja o por su propio despertador) propone aceptar un pedido abierto. El motor valida que
+ * sea de la empresa del pedido, que el pedido siga abierto y vigente y que haya con qué cumplirlo. Cuál miembro lo hace lo
+ * decide él mismo (según su puesto y personalidad) o, si duda de su alcance, se lo consulta al dueño.
  */
 export function aceptarPedidoDespierto(nucleo: Nucleo, pedidoId: string, personaId: string, ahoraMs: number, criterios: Criterios = {}): ResultadoDeDecision {
-  const pedido = pedidosDe(nucleo.mundo)[pedidoId];
-  if (!pedido || pedido.estado !== 'abierto' || pedido.venceMs <= ahoraMs) return { nucleo, salidas: [], aplicada: false, motivo: 'El pedido ya no está abierto.' };
-  if (quienAtiende(nucleo.mundo, pedido.empresaId, 'pedidos')?.id !== personaId) return { nucleo, salidas: [], aplicada: false, motivo: 'Ese miembro no atiende los pedidos.' };
-  const marcado: Nucleo = { ...nucleo, mundo: { ...nucleo.mundo, pedidos: { ...pedidosDe(nucleo.mundo), [pedidoId]: { ...pedido, esperandoA: personaId } } } };
-  return aplicarDecisionDelGerente(marcado, pedidoId, personaId, { decision: 'aceptar' }, ahoraMs, criterios);
+  return aplicarDecisionDelGerente(nucleo, pedidoId, personaId, { decision: 'aceptar' }, ahoraMs, criterios);
 }
 
 /** Los pedidos abiertos y vigentes que hoy se podrían cumplir (nave y piloto libres): lo que el miembro despertado puede mirar. */

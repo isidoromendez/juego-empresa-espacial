@@ -52,9 +52,6 @@ export interface Empresa {
   readonly finanzas: Finanzas;
 }
 
-/** De qué cambios del entorno se le puede avisar a un miembro (sus suscripciones: `suscripciones.ts`). */
-export const TEMAS_DE_ENTORNO = ['pedidos', 'naves', 'su-nave', 'gente', 'clima-espacial'] as const;
-export type TemaDeEntorno = (typeof TEMAS_DE_ENTORNO)[number];
 
 export interface Persona {
   readonly id: string;
@@ -66,7 +63,6 @@ export interface Persona {
   /** Cómo es el trato con el dueño, en palabras. Lo trae el proveedor al leer; el motor solo lo muestra. */
   readonly trato?: readonly string[];
   /** A qué cambios del entorno se le avisa (su memoria; lo trae el proveedor al leer). Sin esto vale la base de su puesto. */
-  readonly suscripciones?: readonly TemaDeEntorno[];
   /** Lo que le importa que le avisen en la bandeja de eventos (su memoria; lo trae el proveedor al leer, solo los vigentes). Ausente = ninguno. */
   readonly intereses?: readonly Interes[];
   /** Versión del conjunto de intereses vigentes: cambia con cualquier alta, baja o vencimiento (invalida el caché del clasificador). Ausente = sin intereses. */
@@ -100,8 +96,6 @@ export interface Activo {
   readonly trayectoria: Trayectoria | null;
   /** Piloto que la tiene en un viaje (hasta que vuelve a la Tierra). */
   readonly pilotoId?: string;
-  /** Quién tiene que decidir qué hacer con esta nave en la Luna (esperar carga, mandarla vacía o consultar): el gerente fue despertado y su decisión llega de afuera. */
-  readonly esperandoA?: string;
 }
 
 /** Una opción de una decisión: cuesta algo y tiene un riesgo de salir mal. */
@@ -152,8 +146,6 @@ export interface Pedido {
   readonly decididoPor?: string;
   /** Quién consultó al dueño por este pedido (un miembro del equipo): si vence sin respuesta, la duda es suya. Si nadie decidió nada (por ejemplo, no había nave libre), no es un hecho de nadie. */
   readonly consultadoA?: string;
-  /** Quién tiene que decidir este pedido y todavía no lo hizo: el gerente fue despertado y su decisión llega de afuera (etapa 4). */
-  readonly esperandoA?: string;
   readonly salidaMs?: number;
   readonly llegadaMs?: number;
 }

@@ -22,7 +22,6 @@ import { NOMBRE_DEL_SITIO, type Sitio } from './lugares.js';
 import type { Activo, DatosMundo, Nucleo, Pedido } from './nucleo.js';
 import { sortearEventoDeViaje } from './eventosDeViaje.js';
 import { demoraDeRevisionMs } from './gerencia.js';
-import { quienAtiende } from './suscripciones.js';
 import { registrarHecho } from './resultados.js';
 import { rutaEntre, sitioDeActivo, UBICACION_DEL_SITIO } from './rutas.js';
 import { ubicacionEnTrayectoria } from './trayectoria.js';
@@ -171,13 +170,13 @@ export const manejadorPedidoNuevo: Manejador<DatosMundo> = ({ mundo, evento, aza
     venceMs: evento.en + VIGENCIA_DEL_PEDIDO_MS,
     estado: 'abierto',
   };
-  // Si la empresa tiene gerente de operaciones, es él quien mira el pedido (cuando llega a verlo).
-  const gerente = quienAtiende(mundo, empresaId, 'pedidos');
-  const demora = gerente ? demoraDeRevisionMs(kg.azar) : undefined;
-  const revision: NuevoEvento[] = demora ? [{ en: evento.en + demora.valor, tipo: REVISION_DE_PEDIDO, datos: { pedidoId: id } }] : [];
+  // Quién lo mira lo deciden los miembros, no el motor: el pedido entra a la bandeja de eventos y le llega a quien le importa
+  // por su puesto. La revisión es un recordatorio que vuelve a ponerlo en la bandeja mientras siga abierto.
+  const demora = demoraDeRevisionMs(kg.azar);
+  const revision: NuevoEvento[] = [{ en: evento.en + demora.valor, tipo: REVISION_DE_PEDIDO, datos: { pedidoId: id } }];
   return {
     mundo: { ...mundo, contadorPedidos: numero, pedidos: { ...podarPedidos(pedidosDe(mundo), evento.en), [id]: pedido } }, // de paso se podan los pedidos viejos
-    azar: demora?.azar ?? kg.azar,
+    azar: demora.azar,
     nuevos: [siguiente, { en: pedido.venceMs, tipo: PEDIDO_VENCE, datos: { pedidoId: id } }, ...revision],
     salidas: [{ tipo: 'pedido-nuevo', datos: { empresaId, pedidoId: id } }],
   };
@@ -317,9 +316,8 @@ export const manejadorRegresoDeNave: Manejador<DatosMundo> = ({ mundo, evento, a
   if (!nave || nave.estado !== 'en-luna') return { mundo, azar };
   // Si después de decidir el regreso la nave entregó otra carga en la Luna, esa decisión quedó vieja.
   if (decididoEn !== undefined && Object.values(pedidosDe(mundo)).some((p) => p.activoId === activoId && p.estado === 'entregado' && (p.llegadaMs ?? 0) > decididoEn)) return { mundo, azar };
-  const { pilotoId: _libre, esperandoA: _espera, ...libre } = nave;
+  const { pilotoId: _libre, ...libre } = nave;
   void _libre;
-  void _espera;
   const enTierra: Activo = { ...libre, estado: 'en-tierra', ubicacion: UBICACION_DEL_SITIO.tierra, trayectoria: null };
   return { mundo: { ...mundo, activos: { ...mundo.activos, [activoId]: enTierra } }, azar, salidas: [{ tipo: 'nave-de-regreso', datos: { empresaId: nave.empresaId, activoId } }] };
 };

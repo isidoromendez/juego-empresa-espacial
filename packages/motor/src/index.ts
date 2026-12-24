@@ -18,7 +18,6 @@ export * from './proyecciones.js';
 export * from './partida.js';
 export * from './mundo.js';
 export * from './comunicaciones.js';
-export * from './suscripciones.js';
 export * from './propuestas.js';
 export * from './contratacion.js';
 export * from './informe.js';

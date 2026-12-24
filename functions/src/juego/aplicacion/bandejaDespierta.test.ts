@@ -6,6 +6,7 @@ import { BandejaDeEventosEnMemoria } from '../adaptadores/memoria/bandejaDeEvent
 import { CuotaEnMemoria } from '../adaptadores/memoria/cuotaEnMemoria.js';
 import { RepositorioEnMemoria } from '../adaptadores/memoria/repositorioEnMemoria.js';
 import type { Despertador } from '../puertos/despertador.js';
+import type { NucleoGuardado, Pedido } from '@light-delay/motor';
 import { despertarPorBandeja, textoDeEntrada } from './bandejaDespierta.js';
 import { ejecutarComando } from './ejecutarComando.js';
 
@@ -126,5 +127,67 @@ describe('el miembro se despierta por lo que le llegó a su bandeja', () => {
     expect(await correr(repo, bandeja, d)).toBe(0);
     expect(entradas).toHaveLength(0);
     expect(await bandeja.miembrosConEntradasSinVer(M, 10)).toEqual([]);
+  });
+});
+
+describe('el miembro despertado por la bandeja puede actuar sobre lo que le llegó (6b-2)', () => {
+  const nucleoDe = (repo: RepositorioEnMemoria) => (repo.mundos.get(M)!.guardado as NucleoGuardado).nucleo;
+  async function conPedido() {
+    const repo = await mundo();
+    const pedido: Pedido = { id: 'ped-x', empresaId: 'e-jugador', clienteId: 'e-selene', cliente: 'Selene', carga: 'Repuestos', kg: 300, origen: 'tierra', destino: 'luna', pago: 39_000, venceMs: T0 + 40 * HORA, estado: 'abierto' };
+    (nucleoDe(repo).mundo as { pedidos?: unknown }).pedidos = { 'ped-x': pedido };
+    return repo;
+  }
+  const delPedido = entrada('ev1', T0 - 1000, { entidad: { tipo: 'pedido', id: 'ped-x' } });
+  const pedidoDe = (repo: RepositorioEnMemoria) => nucleoDe(repo).mundo.pedidos!['ped-x']!;
+
+  it('si lo que le llegó trata de un pedido que se puede cumplir, se le ofrece aceptarlo, sin que el motor haya elegido a nadie, y el motor aplica que acepte', async () => {
+    const repo = await conPedido();
+    const bandeja = await conEntradas(delPedido);
+    const { d, entradas } = despertador(() => ({ accion: { funcion: 'aceptar-pedido', argumentos: { pedidoId: 'ped-x' } } }));
+    expect(await correr(repo, bandeja, d)).toBe(1);
+    expect(entradas[0]!.catalogo[0]).toMatchObject({ nombre: 'aceptar-pedido', estado: 'disponible' });
+    expect(entradas[0]!.novedades.map((n) => n.texto).join('\n')).toContain('paga 39000 créditos');
+    expect(entradas[0]!.novedades.map((n) => n.texto).join('\n')).toContain('preguntale con "preguntaAlDueno"');
+    expect(pedidoDe(repo)).toMatchObject({ estado: 'en-curso', decididoPor: G });
+  });
+
+  it('si duda de su alcance, le consulta al dueño y el pedido sigue abierto', async () => {
+    const repo = await conPedido();
+    const bandeja = await conEntradas(delPedido);
+    await correr(repo, bandeja, despertador(() => ({ preguntaAlDueno: { pregunta: 'Entró un pedido de Selene: ¿me toca a mí aceptarlo?' } })).d);
+    expect(pedidoDe(repo).estado).toBe('abierto');
+    expect(JSON.stringify(repo.mundos.get(M)!.anexos)).toContain('¿me toca a mí aceptarlo?');
+  });
+
+  it('no se le ofrece nada si la novedad no trata de un pedido o el pedido no se puede cumplir; y una acción no ofrecida no se aplica', async () => {
+    const repo = await conPedido();
+    const sin = await conEntradas(entrada('ev9', T0 - 1000)); // sin entidad
+    const a = despertador(() => ({ accion: { funcion: 'aceptar-pedido', argumentos: { pedidoId: 'ped-x' } } }));
+    await correr(repo, sin, a.d);
+    expect(a.entradas[0]!.catalogo).toEqual([]);
+    expect(pedidoDe(repo).estado).toBe('abierto'); // no estaba en el catálogo
+  });
+
+  it('de dos miembros que actúan sobre lo mismo gana el primero y el motor rechaza al segundo', async () => {
+    const repo = await conPedido();
+    const bandeja = await conEntradas(delPedido, { ...delPedido, personaId: 'p-rrhh', eventoId: 'ev1' });
+    const { d, entradas } = despertador(() => ({ accion: { funcion: 'aceptar-pedido', argumentos: { pedidoId: 'ped-x' } } }));
+    await correr(repo, bandeja, d);
+    expect(entradas.length).toBe(2);
+    expect(entradas[1]!.catalogo).toEqual([]); // el segundo ya ve el mundo cambiado: el pedido ya no está abierto
+    expect(pedidoDe(repo).decididoPor).toBe(entradas[0]!.personaId);
+  });
+
+  it('una nave esperando en la Luna: se le ofrece esperar o mandarla de vuelta, y el motor aplica', async () => {
+    const repo = await mundo();
+    const g = repo.mundos.get(M)!.guardado as NucleoGuardado;
+    const nave = Object.values(g.nucleo.mundo.activos).find((a) => a.empresaId === 'e-jugador')!;
+    (g.nucleo.mundo.activos as Record<string, unknown>)[nave.id] = { ...nave, estado: 'en-luna' };
+    const bandeja = await conEntradas(entrada('ev1', T0 - 1000, { tipo: 'decision-de-nave', entidad: { tipo: 'activo', id: nave.id } }));
+    const { d, entradas } = despertador(() => ({ accion: { funcion: 'mandar-de-vuelta', argumentos: { activoId: nave.id } } }));
+    await correr(repo, bandeja, d);
+    expect(entradas[0]!.catalogo.map((f) => f.nombre)).toEqual(['esperar-carga', 'mandar-de-vuelta']);
+    expect(JSON.stringify(nucleoDe(repo).agenda)).toContain('regreso-de-nave');
   });
 });
