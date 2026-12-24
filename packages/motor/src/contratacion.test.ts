@@ -5,10 +5,11 @@ import { gastoMensual } from './economia.js';
 import type { Persona } from './nucleo.js';
 import { EMPRESA_DEL_JUGADOR, crearPartida } from './partida.js';
 import { proyectar } from './proyecciones.js';
+import { EQUIPO_DE_PRUEBA } from './equipoDePrueba.js';
 
 const T0 = Date.parse('2026-12-12T22:00:00.000Z');
 const HORA = 3_600_000;
-const partida = () => crearPartida({ semilla: 7, ahoraMs: T0, duenoUid: 'u1', nombreEmpresa: 'X', rubro: 'y' });
+const partida = () => crearPartida({ semilla: 7, ahoraMs: T0, duenoUid: 'u1', nombreEmpresa: 'X', rubro: 'y', equipoInicial: EQUIPO_DE_PRUEBA });
 const candidatos = (n: ReturnType<typeof partida>) => Object.values(n.mundo.personas).filter((p) => p.candidatura);
 
 

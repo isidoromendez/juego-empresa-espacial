@@ -2,10 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { MAX_HECHOS_PENDIENTES } from '@light-delay/contrato';
 import { crearPartida } from './partida.js';
 import { hechosDe, registrarHecho } from './resultados.js';
+import { EQUIPO_DE_PRUEBA } from './equipoDePrueba.js';
 
 const T0 = Date.parse('2026-12-18T00:00:00Z');
 const G = 'p-orbital';
-const mundo = () => crearPartida({ semilla: 1, ahoraMs: T0, duenoUid: 'u1', nombreEmpresa: 'X', rubro: 'y' }).mundo;
+const mundo = () => crearPartida({ semilla: 1, ahoraMs: T0, duenoUid: 'u1', nombreEmpresa: 'X', rubro: 'y', equipoInicial: EQUIPO_DE_PRUEBA }).mundo;
 const acierto = { enMs: T0, clase: 'acierto' as const, area: 'pedidos', sujeto: 'e-selene' };
 
 describe('dejar constancia de lo que le pasó a un miembro', () => {

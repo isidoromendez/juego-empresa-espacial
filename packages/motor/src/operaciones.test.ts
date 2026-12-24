@@ -9,6 +9,7 @@ import { PARTE_DEL_MIEMBRO } from './calendario.js';
 import { aplicarMensajeDeMiembro, aplicarParteDelMiembro, despertadoresPendientes, hechosParaElParte, aplicarDecisionDeNave, aplicarDecisionDelGerente, navesEsperandoDecision, puedeActuarEn } from './operaciones.js';
 import { hechosDe } from './resultados.js';
 import type { HechoPendiente } from './nucleo.js';
+import { EQUIPO_DE_PRUEBA } from './equipoDePrueba.js';
 
 const historialDe = hechosDe;
 const contadorDe = (hs: readonly HechoPendiente[], clase: string, area: string, sujeto?: string): number => hs.filter((h) => h.clase === clase && h.area === area && (sujeto === undefined || h.sujeto === sujeto)).length;
@@ -21,7 +22,7 @@ const criterio = (estructura: Record<string, unknown>): DatoDeMemoria => ({ id: 
 
 /** La empresa con su gerente de operaciones, con los rasgos y el criterio que se le den. */
 function conGerente(_sinUso: Record<string, never>, estructura?: Record<string, unknown>): Nucleo {
-  const base = crearPartida({ semilla: 1, ahoraMs: T0, duenoUid: 'u1', nombreEmpresa: 'X', rubro: 'y' });
+  const base = crearPartida({ semilla: 1, ahoraMs: T0, duenoUid: 'u1', nombreEmpresa: 'X', rubro: 'y', equipoInicial: EQUIPO_DE_PRUEBA });
   const g = base.mundo.personas[GERENTE]!;
   const mundo = { ...base.mundo, personas: { ...base.mundo.personas, [GERENTE]: g } };
   return { ...base, mundo: estructura ? conMemoria(mundo, { personaId: GERENTE, datos: [criterio(estructura)] }) : mundo };

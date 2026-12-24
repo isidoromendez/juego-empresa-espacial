@@ -22,8 +22,10 @@ class RepositorioEnMemoria extends RepositorioBase {
         ...tx,
         leerNucleo: async () => {
           const l = await tx.leerNucleo();
-          const mundo = (l?.guardado as { nucleo?: { mundo?: { personas?: Record<string, { candidatura?: { sueldoPedido?: number } }> } } } | undefined)?.nucleo?.mundo;
+          const mundo = (l?.guardado as { nucleo?: { mundo?: { personas?: Record<string, { nombre?: string; candidatura?: { sueldoPedido?: number } }> } } } | undefined)?.nucleo?.mundo;
           for (const p of Object.values(mundo?.personas ?? {})) if (p.candidatura && p.candidatura.sueldoPedido === undefined) p.candidatura.sueldoPedido = 7_000;
+          const rrhh = mundo?.personas?.['p-rrhh'];
+          if (rrhh && rrhh.nombre === 'Persona nueva') rrhh.nombre = 'Renata Ibarra'; // el proveedor ya le dio nombre
           return l;
         },
       }),
@@ -562,16 +564,38 @@ describe('tablero de costo de IA', () => {
   });
 });
 
-describe('primera sesión: bienvenida de Marina y gancho del piloto', () => {
-  it('al crear la empresa con inducción, Marina deja su mensaje y es un mensaje válido', async () => {
+describe('primera sesión: bienvenida de RRHH y gancho del piloto', () => {
+  const crear = (repo: RepositorioEnMemoria, despertador?: Despertador, p = pedido({ tipo: 'crearPartida', nombreEmpresa: 'Astilleros', rubro: 'Logística', induccion: true })) =>
+    ejecutarComando('u1', p, { reloj: { ahora: () => new Date(T0) }, repositorio: repo, huella: huellaSha256, ...(despertador ? { despertador } : {}) });
+  const ruta = 'empresas/e-jugador/canales/c-p-rrhh/mensajes/bienvenida-rrhh';
+
+  it('al crear la empresa con inducción, RRHH se presenta con sus palabras (no hay texto fijo) y es un mensaje válido', async () => {
     const repo = new RepositorioEnMemoria();
-    await ejecutarComando('u1', pedido({ tipo: 'crearPartida', nombreEmpresa: 'Astilleros', rubro: 'Logística', induccion: true }), { reloj: { ahora: () => new Date(T0) }, repositorio: repo, huella: huellaSha256 });
-    const ruta = 'empresas/e-jugador/canales/c-p-rrhh/mensajes/bienvenida-rrhh';
+    const despertador = new DespertadorFalso(() => ({ texto: 'Hola, jefe. Soy Renata, de RRHH. Por ahora estamos solos.' }));
+    await crear(repo, despertador);
     const m = repo.mundos.get(mundoDe('u1'))!.documentos.get(ruta) as { de: string; texto: string; visibleDesde: number };
-    expect(m.de).toBe('persona');
-    expect(m.texto).toMatch(/Marina Soler.*piloto/);
+    expect(m).toMatchObject({ de: 'persona', texto: 'Hola, jefe. Soy Renata, de RRHH. Por ahora estamos solos.' });
     expect(m.visibleDesde).toBeGreaterThan(T0);
     expect(validarProyeccion(ruta, m)).toEqual({ ok: true });
+    expect(despertador.entradas[0]!.rol).toBe('Responsable de RRHH');
+    expect(despertador.novedades[0]).toContain('Astilleros');
+    expect(despertador.novedades[0]).toContain('única persona');
+    expect(despertador.novedades[0]).not.toMatch(/piloto/i); // el mundo no le dice qué puesto hace falta: lo deduce RRHH
+  });
+
+  it('sin despertador, o si falla, no hay mensaje de relleno y la partida se crea igual; repetir el comando no vuelve a llamar', async () => {
+    const sin = new RepositorioEnMemoria();
+    expect(await crear(sin)).toMatchObject({ tipo: 'partida-creada' });
+    expect(sin.mundos.get(mundoDe('u1'))!.documentos.has(ruta)).toBe(false);
+    const roto = new RepositorioEnMemoria();
+    await expect(crear(roto, new DespertadorFalso(() => { throw new Error('cae'); }))).resolves.toMatchObject({ tipo: 'partida-creada' });
+    expect(roto.mundos.get(mundoDe('u1'))!.documentos.has(ruta)).toBe(false);
+    const repo = new RepositorioEnMemoria();
+    const despertador = new DespertadorFalso(() => ({ texto: 'Hola, jefe.' }));
+    const p = pedido({ tipo: 'crearPartida', nombreEmpresa: 'Astilleros', rubro: 'Logística', induccion: true });
+    await crear(repo, despertador, p);
+    await crear(repo, despertador, p);
+    expect(despertador.entradas).toHaveLength(1);
   });
 
   it('sin inducción no hay bienvenida', async () => {

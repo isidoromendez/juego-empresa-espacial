@@ -5,10 +5,11 @@ import { PARTE_DEL_MIEMBRO, agendarDespertadorPropio, calendarioVisible, despert
 import { EMPRESA_DEL_JUGADOR, crearPartida } from './partida.js';
 import { PAGO_SUELDOS } from './economia.js';
 import { LLEGADA_DE_PEDIDO } from './pedidos.js';
+import { EQUIPO_DE_PRUEBA } from './equipoDePrueba.js';
 
 const T0 = Date.parse('2026-12-12T00:00:00Z');
 const G = 'p-orbital';
-const base = () => crearPartida({ semilla: 5, ahoraMs: T0, duenoUid: 'u', nombreEmpresa: 'X', rubro: 'y' });
+const base = () => crearPartida({ semilla: 5, ahoraMs: T0, duenoUid: 'u', nombreEmpresa: 'X', rubro: 'y', equipoInicial: EQUIPO_DE_PRUEBA });
 
 describe('un solo calendario, con dueños', () => {
   it('el dueño de cada evento sale de lo que es, y el jugador no ve despertadores de miembros ni eventos del entorno', () => {

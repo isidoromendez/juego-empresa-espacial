@@ -3,6 +3,7 @@ import { anotarHecho } from '@light-delay/personas';
 import { describe, expect, it } from 'vitest';
 import { conProveedorEnMemoria } from '../../entrada/personasEnMemoria.js';
 import { ModeloFalso } from '../adaptadores/ia/modeloFalso.js';
+import type { ModeloIA } from '../puertos/modeloIA.js';
 import { huellaSha256 } from '../adaptadores/huella/sha256.js';
 import { BandejaDeCasosEnMemoria } from '../adaptadores/memoria/bandejaEnMemoria.js';
 import { CuotaEnMemoria } from '../adaptadores/memoria/cuotaEnMemoria.js';
@@ -22,7 +23,16 @@ const lecturaVigente = () => ({ propuestas: [{ tipo: 'postura', estructura: { fa
 /** Un mundo con su gerente en el proveedor, con `cuantos` hechos en su historial, y un reflexionador sobre `modelo`. */
 async function mundoConHechos(modelo: ModeloFalso, cuantos = 4) {
   const base = new RepositorioEnMemoria();
-  const c = conProveedorEnMemoria(base, modelo, () => AHORA);
+  // RRHH nace del motor de miembros: sus pedidos de identidad se contestan aparte, para que `modelo` cuente solo lo que importa en cada test.
+  let nacidos = 0;
+  const conIdentidades: ModeloIA = {
+    generar: async (pedido) => {
+      if (!pedido.sistema.includes('Creá a una persona')) return modelo.generar(pedido);
+      const salida = pedido.esquema.parse({ nombre: `Persona Prueba${'abcdefghij'[nacidos++ % 10]}`, descripcion: 'Una persona de prueba con una historia lo bastante larga como para pasar la validación del esquema.' });
+      return { salida, uso: { modelo: 'falso', tokensEntrada: 1, tokensSalida: 1, ms: 1 } };
+    },
+  };
+  const c = conProveedorEnMemoria(base, conIdentidades, () => AHORA);
   await ejecutarComando(UID, { idempotencia: nuevaIdempotencia(1_800_000_000_000, new Uint8Array(10).fill(3)), versionApi: VERSION_API, cmd: { tipo: 'crearPartida', nombreEmpresa: 'X', rubro: 'y', induccion: false } }, { reloj: { ahora: () => new Date(T0) }, repositorio: c.repositorio, huella: huellaSha256 });
   const f = (await c.personas.leer(M, G))!;
   let h = f.historial;

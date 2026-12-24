@@ -18,6 +18,7 @@ import { despertarGerentes } from '../src/juego/aplicacion/gerenteDespierta.js';
 import { ClasificadorDecision2 } from '../src/juego/adaptadores/ia/clasificadorDecision2.js';
 import { interesDeArea } from '@light-delay/motor';
 import { despertarPorBandeja } from '../src/juego/aplicacion/bandejaDespierta.js';
+import { INSTRUCCIONES_DE_BIENVENIDA, duenoDeCharla, novedadesDeBienvenida } from '../src/juego/aplicacion/charla.js';
 import { BandejaDeEventosEnMemoria } from '../src/juego/adaptadores/memoria/bandejaDeEventosEnMemoria.js';
 import { RepositorioDePersonasEnMemoria } from '../src/personas/adaptadores/memoria/repositorioEnMemoria.js';
 import { type FichaDelProveedor, historialVacio, memoriaVacia } from '@light-delay/personas';
@@ -218,6 +219,35 @@ describe.skipIf(!HAY_CLAVE)('prompts contra Gemini real', () => {
     expect(fichas).toHaveLength(3);
     expect(new Set(fichas.map((f) => f.nombre)).size).toBe(3);
     expect(fichas.every((f) => typeof f.pretension === 'number' && f.pretension >= 100 && f.pretension <= 500_000)).toBe(true);
+  });
+
+  it('bienvenida: RRHH recién nacido se presenta con sus palabras, sin inventar y sin recitar su personalidad', async () => {
+    const modelo = new ModeloGrabado();
+    const personas = new RepositorioDePersonasEnMemoria();
+    const identidad = { clienteId: 'light-delay', mundoId: mundoDe(UID) };
+    await proveedorDePersonas(personas, modelo, () => T0).alta({ identidad, personaId: 'p-rrhh', perfil: { puesto: 'Responsable de RRHH', empresa: 'Astilleros del Sur', rubro: 'logística espacial', lugar: 'la base de lanzamiento de la empresa' }, trataCon: 'e-jugador', ahoraMs: T0 });
+    const ficha = await personas.leer(mundoDe(UID), 'p-rrhh');
+    const r = await despertadorDelProveedor(personas, modelo, () => T0)
+      .despertar({
+      identidad,
+      personaId: 'p-rrhh',
+      duenoId: duenoDeCharla,
+      idempotencia: 'bienvenida-prueba',
+      ahoraMs: T0,
+      motivo: { tipo: 'mensaje-del-dueno', origen: 'dueno' },
+      novedades: novedadesDeBienvenida('Astilleros del Sur', 'logística espacial'),
+      rol: 'Responsable de RRHH',
+      catalogo: [],
+      instruccionesDelJuego: INSTRUCCIONES_DE_BIENVENIDA,
+    })
+      .catch((e: unknown) => {
+        console.log(modelo.informe()); // qué contestó el modelo cuando no salió bien
+        throw e;
+      });
+    console.log(modelo.informe());
+    console.log('BIENVENIDA:', JSON.stringify({ nombre: ficha?.nombre, mensaje: r.mensaje?.texto }));
+    expect(modelo.llamadas.filter((l) => l.error)).toEqual([]);
+    expect((r.mensaje?.texto ?? '').length).toBeGreaterThan(40);
   });
 
   it('gerente despierto: escribe su parte con sus palabras y pide cuándo volver', async () => {

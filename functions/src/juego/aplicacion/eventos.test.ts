@@ -1,11 +1,11 @@
 import { Evento, MAX_EVENTOS_REGISTRADOS_POR_PASADA, MAX_LARGO_DE_EVENTO } from '@light-delay/contrato';
-import { crearPartida } from '@light-delay/motor';
+import { EQUIPO_DE_PRUEBA, crearPartida } from '@light-delay/motor';
 import { describe, expect, it } from 'vitest';
 import { anexoDeEvento, anexosDeEventos, eventosDeReloj, eventosDeSalidas } from './eventos.js';
 import type { EventoAgendado } from '@light-delay/motor';
 
 const T0 = Date.parse('2026-12-23T12:00:00Z');
-const base = crearPartida({ semilla: 1, ahoraMs: T0, duenoUid: 'u1', nombreEmpresa: 'X', rubro: 'y' });
+const base = crearPartida({ semilla: 1, ahoraMs: T0, duenoUid: 'u1', nombreEmpresa: 'X', rubro: 'y', equipoInicial: EQUIPO_DE_PRUEBA });
 const nucleo = {
   ...base,
   mundo: { ...base.mundo, pedidos: { 'ped-1': { id: 'ped-1', empresaId: 'e-jugador', clienteId: 'e-selene', cliente: 'Selene Minerales', carga: 'Paneles solares', kg: 300, origen: 'tierra', destino: 'luna', pago: 39_000, venceMs: T0 + 1, estado: 'en-curso' } as const } },

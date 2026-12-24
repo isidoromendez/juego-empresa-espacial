@@ -11,8 +11,9 @@ import { type Ecosistema, ecosistemaPorDefecto } from './ecosistema.js';
 import { BASE_SELENE, PUERTO_ESPACIAL } from './lugares.js';
 import { asegurarAgenda } from './mundo.js';
 import { areaDelRol } from './altas.js';
-import { type AltaPendiente, type DatosMundo, type Empresa, type Nucleo, type Persona, RRHH_DEL_JUGADOR, crearNucleoVacio, nuevaEmpresa } from './nucleo.js';
+import { type AltaPendiente, type DatosMundo, type Empresa, type Nucleo, type Persona, PUESTO_DE_RRHH, RRHH_DEL_JUGADOR, crearNucleoVacio, nuevaEmpresa } from './nucleo.js';
 import { siguienteMatricula } from './matricula.js';
+import { NOMBRE_PENDIENTE } from './contratacion.js';
 
 export interface ParametrosPartida {
   readonly semilla: number;
@@ -21,8 +22,13 @@ export interface ParametrosPartida {
   readonly nombreEmpresa: string;
   /** Libre: la logística es solo un ejemplo. */
   readonly rubro: string;
-  /** Primera sesión (propuesta 8.1): sin piloto todavía, con el primer envío ya esperando y los candidatos en minutos. */
+  /** Primera sesión (propuesta 8.1): con el primer envío ya esperando y los candidatos en minutos. */
   readonly induccion?: boolean;
+  /**
+   * Gente de la empresa del jugador escrita a mano, solo para pruebas y herramientas. Una partida de verdad no la usa: la empresa empieza
+   * solo con RRHH, que nace del motor de miembros, y el resto del equipo se consigue contratando.
+   */
+  readonly equipoInicial?: readonly Semilla[];
   /** Nombres del ecosistema (los pone la IA); si falta, salen de una lista por semilla. */
   readonly ecosistema?: Ecosistema;
 }
@@ -30,19 +36,16 @@ export interface ParametrosPartida {
 export { BASE_SELENE } from './lugares.js';
 const KOUROU = PUERTO_ESPACIAL;
 
-interface Semilla {
+export interface Semilla {
   readonly id: string;
   readonly nombre: string;
   readonly puesto: string;
   readonly ubicacion?: Ubicacion;
+  readonly sueldoMensual?: number;
 }
 
-/** Tomás Aguirre es el gerente de operaciones de la empresa del jugador desde el inicio. Mantiene su id `p-orbital` por su canal. */
-const GERENTE_DEL_JUGADOR: Semilla = { id: 'p-orbital', nombre: 'Tomás Aguirre', puesto: 'Gerente de operaciones' };
 /** Orbital Sur: empresa simulada sin gente propia, otra empresa del mundo. */
 const ORBITAL_SUR = { id: 'e-orbital', rubro: 'transporte orbital' } as const;
-
-const PERSONA_DEL_JUGADOR: Semilla = { id: 'p-piloto', nombre: 'Lucía Pereyra', puesto: 'Piloto' };
 
 const SIMULADAS: readonly { readonly empresa: Omit<Empresa, 'finanzas'>; readonly persona: Semilla }[] = [
   {
@@ -69,18 +72,21 @@ export function crearPartida(p: ParametrosPartida): Nucleo {
     finanzas: {
       ...elegirDiaDePagoSueldos(base.finanzas, 1),
       sueldos: [
-        ...(p.induccion ? [] : [{ id: PERSONA_DEL_JUGADOR.id, mensual: PARAMETROS_ECONOMIA.sueldoComun }]),
         { id: RRHH_DEL_JUGADOR.id, mensual: RRHH_DEL_JUGADOR.sueldoMensual },
-        { id: GERENTE_DEL_JUGADOR.id, mensual: PARAMETROS_ECONOMIA.sueldoComun },
+        ...(p.equipoInicial ?? []).map((s) => ({ id: s.id, mensual: s.sueldoMensual ?? PARAMETROS_ECONOMIA.sueldoComun })),
       ],
       alquileres: [{ id: 'a-nave', mensual: PARAMETROS_ECONOMIA.alquilerNaveChica }],
     },
   };
-  if (!p.induccion) personas[PERSONA_DEL_JUGADOR.id] = nuevaPersona(PERSONA_DEL_JUGADOR, EMPRESA_DEL_JUGADOR);
-  personas[GERENTE_DEL_JUGADOR.id] = nuevaPersona(GERENTE_DEL_JUGADOR, EMPRESA_DEL_JUGADOR);
-  // Marina Soler: sus rasgos son fijos (el informe depende de lo buena que sea en su trabajo).
-  personas[RRHH_DEL_JUGADOR.id] = { id: RRHH_DEL_JUGADOR.id, nombre: RRHH_DEL_JUGADOR.nombre, puesto: RRHH_DEL_JUGADOR.puesto, empresaId: EMPRESA_DEL_JUGADOR, ubicacion: KOUROU };
-  altas.push({ personaId: RRHH_DEL_JUGADOR.id, nombre: RRHH_DEL_JUGADOR.nombre, rasgos: RRHH_DEL_JUGADOR.rasgos, defectos: [], trataCon: EMPRESA_DEL_JUGADOR, ...areaDelRol(RRHH_DEL_JUGADOR.puesto, p.nombreEmpresa, p.rubro) });
+  for (const s of p.equipoInicial ?? []) personas[s.id] = nuevaPersona(s, EMPRESA_DEL_JUGADOR);
+  // RRHH nace del motor de miembros: el mundo solo dice para qué puesto, en qué empresa y de qué rubro; el proveedor le da nombre, historia y rasgos.
+  personas[RRHH_DEL_JUGADOR.id] = { id: RRHH_DEL_JUGADOR.id, nombre: NOMBRE_PENDIENTE, puesto: PUESTO_DE_RRHH, empresaId: EMPRESA_DEL_JUGADOR, ubicacion: KOUROU };
+  altas.push({
+    personaId: RRHH_DEL_JUGADOR.id,
+    perfil: { puesto: PUESTO_DE_RRHH, empresa: p.nombreEmpresa, rubro: p.rubro, lugar: 'la base de lanzamiento de la empresa' },
+    trataCon: EMPRESA_DEL_JUGADOR,
+    ...areaDelRol(PUESTO_DE_RRHH, p.nombreEmpresa, p.rubro),
+  });
 
   const ecoNombres = p.ecosistema ?? ecosistemaPorDefecto(p.semilla);
   const empresas: Record<string, Empresa> = {

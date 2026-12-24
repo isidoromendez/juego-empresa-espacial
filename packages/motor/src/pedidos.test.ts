@@ -5,10 +5,11 @@ import type { Pedido } from './nucleo.js';
 import { crearPartida } from './partida.js';
 import { sinGerente } from './pruebas.js';
 import type { Nucleo } from './nucleo.js';
+import { EQUIPO_DE_PRUEBA } from './equipoDePrueba.js';
 
 const MIN = 60_000;
 const HORA = 60 * MIN;
-const nuevo = (): Nucleo => sinGerente(crearPartida({ semilla: 1, ahoraMs: Date.parse('2026-12-12T00:00:00Z'), duenoUid: 'u1', nombreEmpresa: 'X', rubro: 'y' }));
+const nuevo = (): Nucleo => sinGerente(crearPartida({ semilla: 1, ahoraMs: Date.parse('2026-12-12T00:00:00Z'), duenoUid: 'u1', nombreEmpresa: 'X', rubro: 'y', equipoInicial: EQUIPO_DE_PRUEBA }));
 /** Avanza de a 6 horas hasta que haya un pedido abierto que salga de la Tierra (el sentido se sortea). */
 function hastaUnPedidoDeIda(base: Nucleo): { n: Nucleo; t: number; id: string } {
   for (let t = base.avanzadoHasta + 6 * HORA; t < base.avanzadoHasta + 10 * 24 * HORA; t += 6 * HORA) {
