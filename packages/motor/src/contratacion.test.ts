@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { avanzarMundo } from './mundo.js';
-import { AvisoInvalido, CANDIDATOS_POR_AVISO, PersonalInvalido, avisosDe, contratar, descartarCandidato, despedir, publicarAviso } from './contratacion.js';
+import { AvisoInvalido, CANDIDATOS_POR_AVISO, PersonalInvalido, avisosDe, candidatosDe, contratar, contratarDespierto, descartarCandidato, descartarDespierto, despedir, publicarAviso, publicarAvisoDespierto } from './contratacion.js';
 import { gastoMensual } from './economia.js';
 import { EMPRESA_DEL_JUGADOR, crearPartida } from './partida.js';
 import { proyectar } from './proyecciones.js';
@@ -37,7 +37,8 @@ describe('avisos y candidatos', () => {
   });
 
   it('rechaza puestos que no existen, empresas sin dueño y avisos repetidos', () => {
-    expect(() => publicarAviso(partida(), EMPRESA_DEL_JUGADOR, 'Astronauta', T0)).toThrow(AvisoInvalido);
+    expect(() => publicarAviso(partida(), EMPRESA_DEL_JUGADOR, '<b>', T0)).toThrow(AvisoInvalido);
+    expect(() => publicarAviso(partida(), EMPRESA_DEL_JUGADOR, ' ', T0)).toThrow(AvisoInvalido);
     expect(() => publicarAviso(partida(), 'e-orbital', 'Piloto', T0)).toThrow(AvisoInvalido);
     const { nucleo } = publicarAviso(partida(), EMPRESA_DEL_JUGADOR, 'Piloto', T0);
     expect(() => publicarAviso(nucleo, EMPRESA_DEL_JUGADOR, 'Piloto', T0)).toThrow(AvisoInvalido);
@@ -146,5 +147,53 @@ describe('descartar candidatos', () => {
     expect(() => descartarCandidato(n, EMPRESA_DEL_JUGADOR, 'nadie')).toThrow(PersonalInvalido);
     expect(() => descartarCandidato(n, EMPRESA_DEL_JUGADOR, 'p-orbital')).toThrow(PersonalInvalido);
     expect(() => descartarCandidato(n, 'e-orbital', candidatos(n)[0]!.id)).toThrow(PersonalInvalido);
+  });
+});
+
+describe('contratar y publicar como miembro despertado, con topes duros', () => {
+  const conCandidatos = () => avanzarMundo(publicarAviso(partida(), EMPRESA_DEL_JUGADOR, 'Piloto', T0).nucleo, T0 + 40 * HORA).nucleo;
+
+  it('acepta cualquier puesto razonable: los puestos los define el rubro, no el motor', () => {
+    expect(() => publicarAviso(partida(), EMPRESA_DEL_JUGADOR, 'Ingeniera de cultivos', T0)).not.toThrow();
+  });
+
+  it('un miembro de la empresa contrata, y el motor deja el sueldo y el registro; uno de otra empresa no', () => {
+    const n = conCandidatos();
+    const c = candidatosDe(n.mundo, EMPRESA_DEL_JUGADOR)[0]!;
+    const ajeno = contratarDespierto(n, EMPRESA_DEL_JUGADOR, 'p-selene', c.id, T0 + 41 * HORA);
+    expect(ajeno.aplicada).toBe(false);
+    const r = contratarDespierto(n, EMPRESA_DEL_JUGADOR, 'p-orbital', c.id, T0 + 41 * HORA);
+    expect(r.aplicada).toBe(true);
+    expect(r.nucleo.mundo.personas[c.id]!.empresaId).toBe(EMPRESA_DEL_JUGADOR);
+    expect(r.nucleo.mundo.contrataciones).toEqual([T0 + 41 * HORA]);
+    expect(r.salidas[0]).toMatchObject({ tipo: 'contratacion' });
+  });
+
+  it('descarta un candidato, y si ya no está no cambia nada', () => {
+    const n = conCandidatos();
+    const c = candidatosDe(n.mundo, EMPRESA_DEL_JUGADOR)[0]!;
+    const r = descartarDespierto(n, EMPRESA_DEL_JUGADOR, 'p-orbital', c.id);
+    expect(r.aplicada).toBe(true);
+    expect(r.nucleo.mundo.personas[c.id]).toBeUndefined();
+    expect(descartarDespierto(r.nucleo, EMPRESA_DEL_JUGADOR, 'p-orbital', c.id).aplicada).toBe(false);
+  });
+
+  it('tope de contrataciones por semana: la sexta se rechaza, y pasada la semana vuelve a andar', () => {
+    const n = conCandidatos();
+    const c = candidatosDe(n.mundo, EMPRESA_DEL_JUGADOR)[0]!;
+    const lleno = { ...n, mundo: { ...n.mundo, contrataciones: [T0 + 41 * HORA - 1, T0 + 41 * HORA - 2, T0 + 41 * HORA - 3, T0 + 41 * HORA - 4, T0 + 41 * HORA - 5] } };
+    expect(() => contratar(lleno, EMPRESA_DEL_JUGADOR, c.id, T0 + 41 * HORA)).toThrow(PersonalInvalido);
+    expect(contratarDespierto(lleno, EMPRESA_DEL_JUGADOR, 'p-orbital', c.id, T0 + 41 * HORA).aplicada).toBe(false);
+    expect(contratarDespierto(lleno, EMPRESA_DEL_JUGADOR, 'p-orbital', c.id, T0 + 41 * HORA + 8 * 24 * HORA).aplicada).toBe(true);
+  });
+
+  it('publicar como miembro: hay tope de avisos abiertos por empresa', () => {
+    let n = partida();
+    for (const puesto of ['Piloto', 'Mecánico', 'Contador']) {
+      const r = publicarAvisoDespierto(n, EMPRESA_DEL_JUGADOR, 'p-orbital', puesto, T0);
+      expect(r.aplicada).toBe(true);
+      n = r.nucleo;
+    }
+    expect(publicarAvisoDespierto(n, EMPRESA_DEL_JUGADOR, 'p-orbital', 'Jardinero', T0)).toMatchObject({ aplicada: false });
   });
 });

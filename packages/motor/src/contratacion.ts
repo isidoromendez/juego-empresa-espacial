@@ -10,11 +10,18 @@ import { type Movimiento, PARAMETROS_ECONOMIA } from './economia.js';
 import type { Ubicacion } from './espacio.js';
 import type { Aviso, DatosMundo, Nucleo, Persona } from './nucleo.js';
 import { areaDelRol, pedirAlta } from './altas.js';
+import { LARGO_MAXIMO_DE_PUESTO, MAX_AVISOS_ABIERTOS_POR_EMPRESA, MAX_CONTRATACIONES_POR_SEMANA } from '@light-delay/contrato';
+import type { ResultadoDeDecision } from './operaciones.js';
+import { puedeActuarEn } from './operaciones.js';
 
 export const CANDIDATURA = 'candidatura';
 
-/** (propuesta) Puestos que se pueden publicar. */
+/** (propuesta) Puestos que la app ofrece mientras haya botones; el motor acepta cualquier puesto razonable: qué puestos tiene cada rubro lo deciden RRHH y el dueño hablando. */
 export const PUESTOS_CONTRATABLES = ['Piloto', 'Mecánico', 'Gerente de operaciones'] as const;
+const SEMANA_MS = 7 * 24 * 3_600_000;
+
+/** Un puesto es un texto corto y legible: letras, números, espacios y signos simples. */
+export const esPuestoValido = (puesto: string): boolean => puesto.trim().length >= 2 && puesto.length <= LARGO_MAXIMO_DE_PUESTO && /^[\p{L}\p{N} .,'\-/]+$/u.test(puesto.trim());
 export const CANDIDATOS_POR_AVISO = 3;
 
 const MIN = 60_000;
@@ -48,8 +55,10 @@ export const avisosDe = (mundo: DatosMundo): Readonly<Record<string, Aviso>> => 
 export function publicarAviso(nucleo: Nucleo, empresaId: string, puesto: string, ahoraMs: number): { readonly nucleo: Nucleo; readonly avisoId: string } {
   const empresa = nucleo.mundo.empresas[empresaId];
   if (!empresa || empresa.duenoUid === null) throw new AvisoInvalido('Esa empresa no puede publicar avisos.');
-  if (!(PUESTOS_CONTRATABLES as readonly string[]).includes(puesto)) throw new AvisoInvalido('Ese puesto no está disponible.');
+  if (!esPuestoValido(puesto)) throw new AvisoInvalido('Ese puesto no es válido.');
+  puesto = puesto.trim();
   const avisos = avisosDe(nucleo.mundo);
+  if (Object.values(avisos).filter((a) => a.empresaId === empresaId && a.estado === 'abierto').length >= MAX_AVISOS_ABIERTOS_POR_EMPRESA) throw new AvisoInvalido('Ya hay demasiados avisos abiertos a la vez.');
   if (Object.values(avisos).some((a) => a.empresaId === empresaId && a.puesto === puesto && a.estado === 'abierto')) {
     throw new AvisoInvalido('Ya hay un aviso abierto para ese puesto.');
   }
@@ -116,11 +125,13 @@ export class PersonalInvalido extends Error {
  * Contrata a un candidato: pasa a trabajar en la empresa, su sueldo entra al gasto mensual y
  * el aviso de donde salió se cierra (los demás candidatos de ese aviso quedan descartados).
  */
-export function contratar(nucleo: Nucleo, empresaId: string, candidatoId: string): { readonly nucleo: Nucleo; readonly sueldo: number } {
+export function contratar(nucleo: Nucleo, empresaId: string, candidatoId: string, ahoraMs: number = nucleo.avanzadoHasta): { readonly nucleo: Nucleo; readonly sueldo: number } {
   const c = nucleo.mundo.personas[candidatoId];
   const empresa = nucleo.mundo.empresas[empresaId];
   if (!empresa || empresa.duenoUid === null) throw new PersonalInvalido('Esa empresa no puede contratar.');
   if (!c?.candidatura || c.candidatura.empresaId !== empresaId) throw new PersonalInvalido('Ese candidato no existe.');
+  const recientes = (nucleo.mundo.contrataciones ?? []).filter((t) => t > ahoraMs - SEMANA_MS);
+  if (recientes.length >= MAX_CONTRATACIONES_POR_SEMANA) throw new PersonalInvalido('Ya se contrató a demasiada gente esta semana.');
   const { avisoId, sueldoPedido } = c.candidatura;
   const { candidatura: _quitada, ...sinCandidatura } = c;
   void _quitada;
@@ -139,6 +150,7 @@ export function contratar(nucleo: Nucleo, empresaId: string, candidatoId: string
         {
           ...nucleo.mundo,
           personas,
+          contrataciones: [...recientes, ahoraMs],
           avisos: aviso ? { ...avisos, [avisoId]: { ...aviso, estado: 'cerrado' } } : avisos,
           empresas: {
             ...nucleo.mundo.empresas,
@@ -211,4 +223,49 @@ export function despedir(
     indemnizacion,
     movimientos,
   };
+}
+
+/** Los candidatos de la empresa que todavía esperan respuesta. */
+export const candidatosDe = (mundo: DatosMundo, empresaId: string): readonly Persona[] =>
+  Object.values(mundo.personas)
+    .filter((p) => p.candidatura?.empresaId === empresaId)
+    .sort((a, b) => a.id.localeCompare(b.id));
+
+const sinCambios = (nucleo: Nucleo, motivo: string): ResultadoDeDecision => ({ nucleo, salidas: [], aplicada: false, motivo });
+
+/**
+ * Contratar o descartar lo decide un miembro despertado (como persona: lo resuelve, lo consulta o lo pasa). El motor solo valida
+ * que el miembro sea de la empresa y que el candidato siga ahí, y mantiene los topes duros. La IA propone, el motor dispone.
+ */
+export function contratarDespierto(nucleo: Nucleo, empresaId: string, personaId: string, candidatoId: string, ahoraMs: number): ResultadoDeDecision {
+  if (!puedeActuarEn(nucleo.mundo, personaId, empresaId)) return sinCambios(nucleo, 'Ese miembro no es de la empresa.');
+  try {
+    const c = contratar(nucleo, empresaId, candidatoId, ahoraMs);
+    return { nucleo: c.nucleo, salidas: [{ tipo: 'contratacion', datos: { empresaId, personaId: candidatoId, sueldo: c.sueldo, texto: `Se contrató a ${nucleo.mundo.personas[candidatoId]?.nombre ?? 'un candidato'} como ${nucleo.mundo.personas[candidatoId]?.puesto ?? 'miembro'}.` } }], aplicada: true };
+  } catch (e) {
+    if (e instanceof PersonalInvalido) return sinCambios(nucleo, e.message);
+    throw e;
+  }
+}
+
+export function descartarDespierto(nucleo: Nucleo, empresaId: string, personaId: string, candidatoId: string): ResultadoDeDecision {
+  if (!puedeActuarEn(nucleo.mundo, personaId, empresaId)) return sinCambios(nucleo, 'Ese miembro no es de la empresa.');
+  try {
+    return { nucleo: descartarCandidato(nucleo, empresaId, candidatoId), salidas: [{ tipo: 'candidato-descartado', datos: { empresaId, avisoId: nucleo.mundo.personas[candidatoId]?.candidatura?.avisoId ?? '' } }], aplicada: true };
+  } catch (e) {
+    if (e instanceof PersonalInvalido) return sinCambios(nucleo, e.message);
+    throw e;
+  }
+}
+
+/** Publicar un aviso lo decide un miembro despertado. El motor valida lo de siempre (puesto razonable, un aviso por puesto, tope de avisos). */
+export function publicarAvisoDespierto(nucleo: Nucleo, empresaId: string, personaId: string, puesto: string, ahoraMs: number): ResultadoDeDecision {
+  if (!puedeActuarEn(nucleo.mundo, personaId, empresaId)) return sinCambios(nucleo, 'Ese miembro no es de la empresa.');
+  try {
+    const p = publicarAviso(nucleo, empresaId, puesto, ahoraMs);
+    return { nucleo: p.nucleo, salidas: [{ tipo: 'aviso-publicado', datos: { empresaId, avisoId: p.avisoId, texto: `Se publicó un aviso para ${puesto.trim()}.` } }], aplicada: true };
+  } catch (e) {
+    if (e instanceof AvisoInvalido) return sinCambios(nucleo, e.message);
+    throw e;
+  }
 }
