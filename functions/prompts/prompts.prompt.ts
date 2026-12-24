@@ -212,6 +212,7 @@ describe.skipIf(!HAY_CLAVE)('prompts contra Gemini real', () => {
       await proveedor.alta({ identidad: { clienteId: 'light-delay', mundoId: 'm-area' }, personaId: `p-${i}`, nombre: `P${i}`, areas: [interesDeArea(puesto, rol.empresa)], rol, ahoraMs: T0 });
       const texto = interesesDe((await personas.leer('m-area', `p-${i}`))!.memoria, T0).find((x) => x.clase === 'area')!.texto;
       console.log(`AREA ${puesto}: ${texto}`);
+      if (texto === interesDeArea(puesto, rol.empresa)) console.log(modelo.informe());
       expect(texto).not.toBe(interesDeArea(puesto, rol.empresa)); // la escribió el modelo, no cayó la plantilla
       intereses.push({ id: `c${i}`, personaId: `p-${i}`, clase: 'area' as const, texto, desdeMs: 0 });
     }
