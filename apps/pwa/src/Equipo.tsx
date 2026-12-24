@@ -7,6 +7,7 @@ import { textoCreditos } from './mapa.js';
 import { MAXIMO_DE_NOTA, textoDeNota } from './notas.js';
 import { enLinea } from './conexion.js';
 import { textoDeError } from './errores.js';
+import { CanalAbierto, type DestinoDeCanal } from './Canales.js';
 
 interface Persona {
   id: string;
@@ -27,6 +28,7 @@ const base = (uid: string) => `mundos/${mundoDe(uid)}/empresas/${EMPRESA_DEL_JUG
 export function Equipo({ uid }: { uid: string }) {
   const [personas, setPersonas] = useState<Persona[] | null>(null);
   const [abierta, setAbierta] = useState<string | null>(null);
+  const [hablando, setHablando] = useState<DestinoDeCanal | null>(null);
 
   useEffect(
     () =>
@@ -49,16 +51,23 @@ export function Equipo({ uid }: { uid: string }) {
 
   if (personas === null) return <p className="vacio">Cargando…</p>;
   if (personas.length === 0) return <p className="vacio">Todavía no hay nadie en el equipo.</p>;
+  if (hablando) return <CanalAbierto uid={uid} destino={hablando} volver={() => setHablando(null)} />;
   const elegida = personas.find((p) => p.id === abierta);
-  if (elegida) return <Legajo uid={uid} persona={elegida} volver={() => setAbierta(null)} />;
+  if (elegida) return <Legajo uid={uid} persona={elegida} volver={() => setAbierta(null)} hablar={() => setHablando({ personaId: elegida.id })} />;
 
   return (
     <>
-      <ul className="lista lista-toque">
+      <button type="button" className="boton" onClick={() => setHablando({ equipo: true })}>
+        Hablar con todo el equipo
+      </button>
+      <ul className="lista lista-toque" style={{ marginTop: 12 }}>
         {personas.map((p) => (
-          <li key={p.id}>
-            <button type="button" className="fila" onClick={() => setAbierta(p.id)}>
+          <li key={p.id} style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+            <button type="button" className="fila" style={{ flex: 1 }} onClick={() => setAbierta(p.id)}>
               <span>{p.nombre}</span> <span className="vacio">{p.puesto}</span>
+            </button>
+            <button type="button" className="boton" aria-label={`Hablar con ${p.nombre}`} onClick={() => setHablando({ personaId: p.id })}>
+              Hablar
             </button>
           </li>
         ))}
@@ -246,7 +255,7 @@ function Contratar({ uid }: { uid: string }) {
   );
 }
 
-function Legajo({ uid, persona, volver }: { uid: string; persona: Persona; volver: () => void }) {
+function Legajo({ uid, persona, volver, hablar }: { uid: string; persona: Persona; volver: () => void; hablar: () => void }) {
   const [notas, setNotas] = useState<Nota[]>([]);
   const [texto, setTexto] = useState('');
   const [guardando, setGuardando] = useState(false);
@@ -308,6 +317,9 @@ function Legajo({ uid, persona, volver }: { uid: string; persona: Persona; volve
       </button>
       <h2 className="subtitulo" style={{ marginTop: 16 }}>{persona.nombre}</h2>
       <p className="vacio">{persona.puesto}</p>
+      <button type="button" className="boton" style={{ marginTop: 12 }} onClick={hablar}>
+        Hablar con {persona.nombre}
+      </button>
       <dl className="datos" style={{ marginTop: 12 }}>
         <dt>Sueldo</dt>
         <dd>{textoCreditos(persona.sueldo)} por mes</dd>
