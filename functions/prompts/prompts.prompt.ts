@@ -227,7 +227,8 @@ describe.skipIf(!HAY_CLAVE)('prompts contra Gemini real', () => {
     const identidad = { clienteId: 'light-delay', mundoId: mundoDe(UID) };
     await proveedorDePersonas(personas, modelo, () => T0).alta({ identidad, personaId: 'p-rrhh', perfil: { puesto: 'Responsable de RRHH', empresa: 'Astilleros del Sur', rubro: 'logística espacial', lugar: 'la base de lanzamiento de la empresa' }, trataCon: 'e-jugador', ahoraMs: T0 });
     const ficha = await personas.leer(mundoDe(UID), 'p-rrhh');
-    const r = await despertadorDelProveedor(personas, modelo, () => T0).despertar({
+    const r = await despertadorDelProveedor(personas, modelo, () => T0)
+      .despertar({
       identidad,
       personaId: 'p-rrhh',
       duenoId: duenoDeCharla,
@@ -238,7 +239,11 @@ describe.skipIf(!HAY_CLAVE)('prompts contra Gemini real', () => {
       rol: 'Responsable de RRHH',
       catalogo: [],
       instruccionesDelJuego: INSTRUCCIONES_DE_BIENVENIDA,
-    });
+    })
+      .catch((e: unknown) => {
+        console.log(modelo.informe()); // qué contestó el modelo cuando no salió bien
+        throw e;
+      });
     console.log(modelo.informe());
     console.log('BIENVENIDA:', JSON.stringify({ nombre: ficha?.nombre, mensaje: r.mensaje?.texto }));
     expect(modelo.llamadas.filter((l) => l.error)).toEqual([]);
