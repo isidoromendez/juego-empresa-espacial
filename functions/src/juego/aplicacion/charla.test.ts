@@ -1,9 +1,9 @@
 import { EntradaDeDespertar } from '@light-delay/contrato';
-import { crearPartida, publicarAviso } from '@light-delay/motor';
+import { EQUIPO_DE_PRUEBA, crearPartida, publicarAviso } from '@light-delay/motor';
 import { describe, expect, it } from 'vitest';
 import { catalogoDeCharla, INSTRUCCIONES_DE_CHARLA, novedadesDeCharla } from './charla.js';
 
-const n = () => crearPartida({ semilla: 5, ahoraMs: 0, duenoUid: 'u1', nombreEmpresa: 'Astilleros', rubro: 'turismo' });
+const n = () => crearPartida({ semilla: 5, ahoraMs: 0, duenoUid: 'u1', nombreEmpresa: 'Astilleros', rubro: 'turismo', equipoInicial: EQUIPO_DE_PRUEBA });
 const texto = (nucleo: ReturnType<typeof n>, id: string, msg = 'hola', recientes: { de: 'jugador' | 'persona'; texto: string }[] = []) =>
   novedadesDeCharla(nucleo, id, msg, recientes).map((x) => x.texto).join('\n');
 

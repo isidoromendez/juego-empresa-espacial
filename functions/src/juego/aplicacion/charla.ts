@@ -109,6 +109,20 @@ export const INSTRUCCIONES_DE_INFORME = [
   'No inventes experiencia, empresas anteriores, títulos ni cifras. No nombres defectos ni rasgos que no estén en la entrevista. No hagas nada más que escribir el informe.',
 ].join('\n');
 
+export const INSTRUCCIONES_DE_BIENVENIDA = [
+  'Es tu primer contacto con tu jefe o jefa, que recién creó su empresa en un juego de gestión de una empresa espacial. Escribí tu mensaje en el campo "mensaje" (para: el id de tu jefe o jefa), en castellano rioplatense, en primera persona, en 2 a 4 frases.',
+  'Presentate con tu nombre y tu puesto, con tus palabras y a tu manera, y decile qué ves de la empresa según las novedades. Usá SOLO esos datos: no inventes clientes, cifras, equipos ni antecedentes de la empresa. No des órdenes ni prometas lo que no te toca.',
+  'No hagas nada más que escribir ese mensaje.',
+].join('\n');
+
+/** Lo que se le cuenta a un miembro recién nacido para que se presente: la empresa y cómo está el equipo. Nada de rasgos. */
+export function novedadesDeBienvenida(empresa: string, rubro: string): EntradaDeDespertar['novedades'] {
+  return [
+    { origen: 'sistema', texto: `EMPRESA: ${empresa}. Rubro: ${rubro}. Recién se creó y tu jefe o jefa entra por primera vez.` },
+    { origen: 'sistema', texto: 'EQUIPO: por ahora sos la única persona de la empresa, además de tu jefe o jefa. Para sumar gente, tu jefe o jefa publica un aviso del puesto que hace falta en la pantalla Equipo (todavía no podés publicarlo vos).' },
+  ];
+}
+
 /** Lo que se le cuenta a la jefa de RRHH para su informe: el pedido del jefe y lo que se vio del candidato. Nunca rasgos ni defectos. */
 export function novedadesDeInforme(h: HechosDelInforme): EntradaDeDespertar['novedades'] {
   return [

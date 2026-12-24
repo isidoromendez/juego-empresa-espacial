@@ -6,6 +6,7 @@ import { aceptarPedido, origenDe, pedidosDe } from './pedidos.js';
 import { crearPartida } from './partida.js';
 import type { Nucleo } from './nucleo.js';
 import { sinGerente } from './pruebas.js';
+import { EQUIPO_DE_PRUEBA } from './equipoDePrueba.js';
 
 const HORA = 3_600_000;
 
@@ -22,7 +23,7 @@ function hastaUnPedidoDeIda(base: Nucleo): { n: Nucleo; t: number; id: string } 
 /** Busca una semilla cuyo suceso sea una decisión y devuelve el mundo justo con la decisión abierta. */
 function conDecisionAbierta(): { n: Nucleo; id: string; t: number } {
   for (let semilla = 1; semilla < 60; semilla++) {
-    const base = sinGerente(crearPartida({ semilla, ahoraMs: Date.parse('2026-12-12T00:00:00Z'), duenoUid: 'u', nombreEmpresa: 'X', rubro: 'y' }));
+    const base = sinGerente(crearPartida({ semilla, ahoraMs: Date.parse('2026-12-12T00:00:00Z'), duenoUid: 'u', nombreEmpresa: 'X', rubro: 'y', equipoInicial: EQUIPO_DE_PRUEBA }));
     const { n, t, id } = hastaUnPedidoDeIda(base);
     const nave = Object.values(n.mundo.activos).find((a) => a.empresaId === 'e-jugador')!.id;
     const piloto = Object.values(n.mundo.personas).find((p) => p.empresaId === 'e-jugador' && p.puesto === 'Piloto')!.id;

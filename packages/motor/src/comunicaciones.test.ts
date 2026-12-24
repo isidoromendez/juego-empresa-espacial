@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { aQuienLeToca, marcarLeidoCanal, noLeidosDelCanal, idDeCanal, personaDeCanal, planificarMensaje, RESPUESTA_MAX_S, RESPUESTA_MIN_S } from './comunicaciones.js';
 import { crearPartida } from './partida.js';
+import { EQUIPO_DE_PRUEBA } from './equipoDePrueba.js';
 
 const T0 = Date.parse('2026-12-12T22:00:00Z');
-const n = () => crearPartida({ semilla: 3, ahoraMs: T0, duenoUid: 'u1', nombreEmpresa: 'X', rubro: 'y' });
+const n = () => crearPartida({ semilla: 3, ahoraMs: T0, duenoUid: 'u1', nombreEmpresa: 'X', rubro: 'y', equipoInicial: EQUIPO_DE_PRUEBA });
 
 describe('comunicaciones', () => {
   it('a alguien en la Luna la señal tarda ~1,3 s (ida) y el ACK vuelve otro tanto', () => {

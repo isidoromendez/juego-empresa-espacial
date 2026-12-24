@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { crearPartida } from './partida.js';
 import { aplicarPropuestas } from './propuestas.js';
+import { EQUIPO_DE_PRUEBA } from './equipoDePrueba.js';
 
-const n = () => crearPartida({ semilla: 1, ahoraMs: 0, duenoUid: 'u1', nombreEmpresa: 'X', rubro: 'y' });
+const n = () => crearPartida({ semilla: 1, ahoraMs: 0, duenoUid: 'u1', nombreEmpresa: 'X', rubro: 'y', equipoInicial: EQUIPO_DE_PRUEBA });
 const caja = (x: ReturnType<typeof n>) => x.mundo.empresas['e-jugador']!.finanzas.caja;
 
 describe('propuestas validadas por el motor', () => {

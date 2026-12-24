@@ -316,7 +316,10 @@ export const MIGRACIONES: Readonly<Record<number, Migracion>> = {
   },
 };
 
-/** La jefa de RRHH que trae la partida nueva (contenido a mano). Los mundos viejos la reciben en la migración 2 → 3. */
+/**
+ * RRHH de la empresa del jugador. En una partida nueva nace del motor de miembros (sin nombre ni rasgos escritos acá): solo se fijan su id,
+ * su puesto y lo que cobra. El nombre y los rasgos de este objeto son únicamente de los mundos viejos, que la recibieron en la migración 2 → 3.
+ */
 export const RRHH_DEL_JUGADOR = {
   id: 'p-rrhh',
   nombre: 'Marina Soler',
@@ -324,6 +327,9 @@ export const RRHH_DEL_JUGADOR = {
   rasgos: { cautela: 0.6, ambicion: 0.4, empatia: 0.7, disciplina: 0.7 },
   sueldoMensual: 6_000,
 } as const;
+
+/** El puesto con el que nace el RRHH de una partida nueva (sin género: quién es lo decide el motor de miembros). */
+export const PUESTO_DE_RRHH = 'Responsable de RRHH';
 
 function esObjeto(x: unknown): x is Record<string, unknown> {
   return typeof x === 'object' && x !== null && !Array.isArray(x);

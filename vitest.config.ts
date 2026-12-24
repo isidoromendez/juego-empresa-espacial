@@ -9,7 +9,7 @@ export default defineConfig({
       '@light-delay/personas': fileURLToPath(new URL('./packages/personas/src/index.ts', import.meta.url)),
       '@light-delay/contrato': fileURLToPath(new URL('./packages/contrato/src/index.ts', import.meta.url)),
       '@light-delay/modelo': fileURLToPath(new URL('./packages/modelo/src/index.ts', import.meta.url)),
-      '@light-delay/motor': fileURLToPath(new URL('./packages/motor/src/index.ts', import.meta.url)),
+      '@light-delay/motor': fileURLToPath(new URL('./packages/motor/src/motorDePrueba.ts', import.meta.url)),
     },
   },
   test: {

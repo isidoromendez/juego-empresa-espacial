@@ -107,8 +107,8 @@ const elegir = <T>(lista: readonly T[], azar: EstadoAzar): { valor: T; azar: Est
   return { valor: lista[s.valor]!, azar: s.azar };
 };
 
-/** Mientras el proveedor de personas no lo da de alta, el candidato todavía no tiene nombre: lo inventa el proveedor al nacer (N1). */
-export const NOMBRE_PENDIENTE = 'Candidato nuevo';
+/** Mientras el proveedor de personas no lo da de alta, la persona todavía no tiene nombre: lo inventa el proveedor al nacer (N1). */
+export const NOMBRE_PENDIENTE = 'Persona nueva';
 
 /** Candidatos de una empresa que todavía esperan respuesta. */
 const esperando = (mundo: DatosMundo, empresaId: string): number => Object.values(mundo.personas).filter((p) => p.candidatura?.empresaId === empresaId).length;

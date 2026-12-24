@@ -3,6 +3,7 @@ import { collection, doc, limit, onSnapshot, orderBy, query } from 'firebase/fir
 import { useEffect, useState } from 'react';
 import { ahoraDelMundo, useDesfaseDelMundo } from './relojDelMundo.js';
 import { RecordatorioDeAvisos } from './Avisos.js';
+import { ejecutar } from './api.js';
 import { db } from './firebase.js';
 import { mesesDeCajaVista, textoCreditos, textoMeses } from './mapa.js';
 import { Decisiones } from './Panel.js';
@@ -19,7 +20,12 @@ interface Parte {
 const textoHoraTierra = (ms: number): string =>
   new Date(ms).toLocaleString('es-AR', { weekday: 'long', hour: '2-digit', minute: '2-digit', timeZone: 'America/Argentina/Buenos_Aires' });
 
+/** El nombre con el que figura quien todavía no terminó de nacer en el motor de miembros (el mismo que usa el motor del mundo). */
+const NOMBRE_PENDIENTE = 'Persona nueva';
+
 interface Avance {
+  /** Nombre de quien lleva RRHH, `null` si no está, o el pendiente si todavía no se presentó. */
+  rrhh: string | null;
   hayPiloto: boolean;
   avisoAbierto: boolean;
   candidatos: number;
@@ -30,12 +36,13 @@ interface Avance {
 /** Primeros pasos (PR 8.1): guía a quien todavía no mandó su primer envío, según lo que ya hizo. */
 function PrimerosPasos({ uid, irA }: { uid: string; irA: (p: PestanaId) => void }) {
   const [a, setA] = useState<Avance | null>(null);
+  const [reintentando, setReintentando] = useState(false);
 
   useEffect(() => {
     const base = `mundos/${mundoDe(uid)}/empresas/${EMPRESA_DEL_JUGADOR}`;
-    const cambiar = (c: Partial<Avance>) => setA((x) => ({ hayPiloto: false, avisoAbierto: false, candidatos: 0, pedidosAbiertos: 0, yaSalioUnEnvio: false, ...x, ...c }));
+    const cambiar = (c: Partial<Avance>) => setA((x) => ({ rrhh: null, hayPiloto: false, avisoAbierto: false, candidatos: 0, pedidosAbiertos: 0, yaSalioUnEnvio: false, ...x, ...c }));
     const bajas = [
-      onSnapshot(collection(db, `${base}/legajos`), (q) => cambiar({ hayPiloto: q.docs.some((d) => d.get('puesto') === 'Piloto') }), () => undefined),
+      onSnapshot(collection(db, `${base}/legajos`), (q) => cambiar({ hayPiloto: q.docs.some((d) => d.get('puesto') === 'Piloto'), rrhh: q.docs.find((d) => /rrhh/i.test(String(d.get('puesto'))))?.get('nombre') ?? null }), () => undefined),
       onSnapshot(collection(db, `${base}/avisos`), (q) => cambiar({ avisoAbierto: q.docs.some((d) => d.get('puesto') === 'Piloto' && d.get('estado') === 'abierto') }), () => undefined),
       onSnapshot(collection(db, `${base}/candidaturas`), (q) => cambiar({ candidatos: q.docs.filter((d) => d.get('puesto') === 'Piloto').length }), () => undefined),
       onSnapshot(
@@ -52,9 +59,30 @@ function PrimerosPasos({ uid, irA }: { uid: string; irA: (p: PestanaId) => void 
   }, [uid]);
 
   if (!a || a.yaSalioUnEnvio) return null;
+  if (a.rrhh === NOMBRE_PENDIENTE) {
+    // El equipo recién nace: RRHH se presenta apenas el motor de miembros le da nombre e historia; si tarda, se reintenta con un toque.
+    return (
+      <section className="bloque" aria-label="Armando tu equipo">
+        <h3 className="subtitulo">Armando tu equipo</h3>
+        <p>Tu persona de RRHH se está presentando. Es la que te ayuda a conseguir a los demás.</p>
+        <button
+          type="button"
+          className="boton"
+          disabled={reintentando}
+          onClick={() => {
+            setReintentando(true);
+            void ejecutar({ tipo: 'abrirSesion' }).catch(() => undefined).finally(() => setReintentando(false));
+          }}
+        >
+          {reintentando ? 'Reintentando…' : 'Reintentar'}
+        </button>
+      </section>
+    );
+  }
+  const rrhh = a.rrhh ? `${a.rrhh}, de RRHH` : 'RRHH';
   const paso = !a.hayPiloto
     ? a.candidatos > 0
-      ? { texto: 'Ya llegaron candidatos a piloto. Pedile un informe a Marina Soler, tu jefa de RRHH, y contratá al que te cierre.', boton: 'Ir a Equipo', ir: 'equipo' as const }
+      ? { texto: `Ya llegaron candidatos a piloto. Pedile un informe a ${rrhh} y contratá al que te cierre.`, boton: 'Ir a Equipo', ir: 'equipo' as const }
       : a.avisoAbierto
         ? { texto: 'El aviso para piloto está publicado. Los candidatos llegan en unos minutos.', boton: null, ir: null }
         : { texto: 'Necesitás un piloto para tu primera nave. Publicá un aviso en Equipo.', boton: 'Ir a Equipo', ir: 'equipo' as const }

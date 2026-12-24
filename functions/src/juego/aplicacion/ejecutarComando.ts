@@ -1,5 +1,5 @@
 import { PedidoComando, type PlantillaDeRubro, type RespuestaComando, mundoDe } from '@light-delay/modelo';
-import { AvisoInvalido, type Nucleo, agendarDespertadorPropio, DecisionInvalida, normalizarEcosistema, type Ecosistema, decidir, EMPRESA_DEL_JUGADOR, PedidoInvalido, PersonalInvalido, aceptarPedido, contratar, descartarCandidato, despedir, type HechosDelInforme, type Json, RRHH_DEL_JUGADOR, guardarInforme, hechosDelInforme, informeBase, publicarAviso, aplicarPropuestas, crearPartida, migrar, personaDeCanal, planificarMensaje, aQuienLeToca, empresaDeCanal, noLeidosDelCanal, marcarLeidoCanal, llegadaEntre, planificarContestacion, demoraSenialSegundos, UBICACION_DEL_JUGADOR, type MensajeDelEquipo } from '@light-delay/motor';
+import { AvisoInvalido, NOMBRE_PENDIENTE, type Nucleo, agendarDespertadorPropio, DecisionInvalida, normalizarEcosistema, type Ecosistema, decidir, EMPRESA_DEL_JUGADOR, PedidoInvalido, PersonalInvalido, aceptarPedido, contratar, descartarCandidato, despedir, type HechosDelInforme, type Json, RRHH_DEL_JUGADOR, guardarInforme, hechosDelInforme, informeBase, publicarAviso, aplicarPropuestas, crearPartida, migrar, personaDeCanal, planificarMensaje, aQuienLeToca, empresaDeCanal, noLeidosDelCanal, marcarLeidoCanal, llegadaEntre, planificarContestacion, demoraSenialSegundos, UBICACION_DEL_JUGADOR, type MensajeDelEquipo } from '@light-delay/motor';
 import { MAX_DESPERTADOS_POR_MENSAJE_DE_CANAL, MAX_MENSAJES_SIN_LEER_POR_DESPERTAR, MAX_RESPONDEDORES_POR_MENSAJE_DE_CANAL, MAX_RONDAS_ENTRE_MIEMBROS_POR_MENSAJE_DE_CANAL } from '@light-delay/contrato';
 import type { AvisoPush, Notificador, RegistroDeAvisos } from '../puertos/avisos.js';
 import type { Huella } from '../puertos/huella.js';
@@ -12,7 +12,7 @@ import { operacionDeAvance } from './avance.js';
 import { itemParaAvisar, recortar } from './avisos.js';
 import { CONFIGURACION_POR_DEFECTO } from './configuracion.js';
 import { plantillaDesdeIA, plantillaGenerica, plantillaManual } from './plantillas.js';
-import { catalogoDeCharla, duenoDeCharla, FUNCION_GASTAR, INSTRUCCIONES_DE_CHARLA, INSTRUCCIONES_DE_INFORME, novedadesDeInforme, MEMORIA_PERMITIDA, novedadesDeCharla } from './charla.js';
+import { catalogoDeCharla, duenoDeCharla, FUNCION_GASTAR, INSTRUCCIONES_DE_CHARLA, INSTRUCCIONES_DE_BIENVENIDA, INSTRUCCIONES_DE_INFORME, novedadesDeBienvenida, novedadesDeInforme, MEMORIA_PERMITIDA, novedadesDeCharla } from './charla.js';
 import { EsquemaPlantilla, FORMATO_PLANTILLA, SISTEMA_PLANTILLA, usuarioParaPlantilla, EsquemaEcosistema, FORMATO_ECOSISTEMA, SISTEMA_ECOSISTEMA, usuarioParaEcosistema, } from './contextoIA.js';
 import { MundoInexistente, crearEnUnidad, ejecutarEnUnidad } from './unidadDeTrabajo.js';
 
@@ -64,7 +64,6 @@ function mensajeDePersona(canalId: string, id: string, texto: string, ahoraMs: n
   };
 }
 
-const TEXTO_DE_BIENVENIDA = 'Hola, jefe. Soy Marina Soler, tu jefa de RRHH. Lo primero es conseguir un piloto: publicá un aviso en Equipo y en unos minutos se postulan tres candidatos. Cuando quieras, pedime un informe de cada uno y te cuento qué impresión me dejaron.';
 
 export const IMAGEN_DE_PRUEBA = 'https://light-delay.web.app/push-prueba.png';
 
@@ -350,6 +349,46 @@ async function informeDeRRHH(deps: Dependencias, uid: string, rrhhId: string, he
   return texto ? { texto } : null;
 }
 
+/**
+ * El miembro de RRHH, recién nacido del motor de miembros, se presenta con sus palabras (primera conversación de la inducción).
+ * Sin texto fijo: si no hay proveedor, no hay cupo, todavía no nació o falla, no hay mensaje y la pantalla de inicio guía igual.
+ */
+async function bienvenidaDeRRHH(deps: Dependencias, uid: string, idempotencia: string, ahoraMs: number, nombreEmpresa: string, rubro: string): Promise<void> {
+  const despertador = deps.despertador;
+  if (!despertador) return;
+  const mundoId = mundoDe(uid);
+  const clave = `bienvenida-${idempotencia}`.slice(0, 64);
+  try {
+    const leido = await deps.repositorio.transaccion(mundoId, async (tx) => ({ comando: await tx.leerComando(clave), guardado: (await tx.leerNucleo())?.guardado }));
+    if (leido.comando || !leido.guardado) return;
+    const rrhh = migrar(leido.guardado).mundo.personas[RRHH_DEL_JUGADOR.id];
+    if (!rrhh || rrhh.nombre === NOMBRE_PENDIENTE) return; // todavía no nació: se presentará cuando el jefe le escriba
+    const entrada = {
+      identidad: { clienteId: 'light-delay', mundoId },
+      personaId: RRHH_DEL_JUGADOR.id,
+      duenoId: duenoDeCharla,
+      idempotencia: clave,
+      ahoraMs,
+      motivo: { tipo: 'mensaje-del-dueno' as const, origen: 'dueno' as const },
+      novedades: novedadesDeBienvenida(nombreEmpresa, rubro),
+      rol: rrhh.puesto,
+      catalogo: [],
+      instruccionesDelJuego: INSTRUCCIONES_DE_BIENVENIDA,
+    };
+    const r = await conCupo(deps, uid, RRHH_DEL_JUGADOR.id, () => despertador.despertar(entrada));
+    const texto = r?.mensaje?.texto?.trim();
+    if (!texto) return;
+    await ejecutarEnUnidad(deps.repositorio, deps.huella, {
+      mundoId,
+      idempotencia: clave,
+      ahoraMs,
+      operacion: (n) => ({ nucleo: n, respuesta: { tipo: 'partida-creada', mundoId } satisfies RespuestaComando, anexos: [mensajeDePersona(`c-${RRHH_DEL_JUGADOR.id}`, 'bienvenida-rrhh', texto, ahoraMs, 10_000), { datos: { tipo: 'uso-ia', enMs: ahoraMs, tarea: 'bienvenida' } }] }),
+    });
+  } catch {
+    // La bienvenida es un agregado: si algo falla, la partida ya está creada y la pantalla de inicio guía igual.
+  }
+}
+
 /** Plantilla del rubro: a mano si es de las tres del catálogo; si no, la arma la IA (validada contra el catálogo) o va la genérica. */
 async function plantillaDelRubro(deps: Dependencias, uid: string, nombreEmpresa: string, rubro: string): Promise<PlantillaDeRubro> {
   const manual = plantillaManual(rubro);
@@ -593,8 +632,6 @@ export async function ejecutarComando(uid: string | undefined, datos: unknown, d
         mundoId,
         anexos: [
           { ruta: `empresas/${EMPRESA_DEL_JUGADOR}/plantilla/actual`, datos: aJson(plantilla) as { [k: string]: Json } },
-          // Primera sesión: Marina se presenta con su propio mensaje.
-          ...((cmd.induccion ?? true) ? [mensajeDePersona(`c-${RRHH_DEL_JUGADOR.id}`, 'bienvenida-rrhh', TEXTO_DE_BIENVENIDA, ahora.getTime(), 10_000)] : []),
         ],
         idempotencia,
         ahoraMs: ahora.getTime(),
@@ -610,6 +647,7 @@ export async function ejecutarComando(uid: string | undefined, datos: unknown, d
         }),
         respuesta,
       });
+      if (cmd.induccion ?? true) await bienvenidaDeRRHH(deps, uid, idempotencia, ahora.getTime(), cmd.nombreEmpresa, cmd.rubro);
       return r.respuesta as RespuestaComando;
     }
     default: {

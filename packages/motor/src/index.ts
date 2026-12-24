@@ -32,3 +32,4 @@ export * from './resultados.js';
 export * from './errores.js';
 export * from './operaciones.js';
 export * from './prioridades.js';
+export * from './equipoDePrueba.js';

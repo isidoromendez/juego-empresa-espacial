@@ -7,9 +7,10 @@ const historialDe = hechosDe;
 const contadorDe = (hs: readonly HechoPendiente[], clase: string, area: string, sujeto?: string): number => hs.filter((h) => h.clase === clase && h.area === area && (sujeto === undefined || h.sujeto === sujeto)).length;
 import type { DatosMundo } from './nucleo.js';
 import { crearPartida } from './partida.js';
+import { EQUIPO_DE_PRUEBA, GERENTE_DE_PRUEBA } from './equipoDePrueba.js';
 
 const T0 = Date.parse('2026-12-18T00:00:00Z');
-const base = (): DatosMundo => crearPartida({ semilla: 1, ahoraMs: T0, duenoUid: 'u1', nombreEmpresa: 'X', rubro: 'y' }).mundo;
+const base = (): DatosMundo => crearPartida({ semilla: 1, ahoraMs: T0, duenoUid: 'u1', nombreEmpresa: 'X', rubro: 'y', equipoInicial: EQUIPO_DE_PRUEBA }).mundo;
 const G = 'p-orbital';
 /** Un segundo miembro de otro puesto y otra personalidad, para probar que nada depende del gerente. */
 const conOtroMiembro = (m: DatosMundo): DatosMundo => {
@@ -30,7 +31,7 @@ describe('errores claros', () => {
   });
 
   it('en la primera sesión (inducción) no se anota nada', () => {
-    const m = crearPartida({ semilla: 1, ahoraMs: T0, duenoUid: 'u1', nombreEmpresa: 'X', rubro: 'y', induccion: true }).mundo;
+    const m = crearPartida({ semilla: 1, ahoraMs: T0, duenoUid: 'u1', nombreEmpresa: 'X', rubro: 'y', induccion: true, equipoInicial: [GERENTE_DE_PRUEBA] }).mundo;
     expect(m.fase).toBe('induccion');
     expect(anotarErrorClaro(m, G, { enMs: T0, area: 'pedidos' })).toBe(m);
   });

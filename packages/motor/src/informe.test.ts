@@ -4,10 +4,11 @@ import { publicarAviso } from './contratacion.js';
 import { guardarInforme, hechosDelInforme, informeBase } from './informe.js';
 import { MIGRACIONES, RRHH_DEL_JUGADOR, VERSION_NUCLEO, guardable, migrar } from './nucleo.js';
 import { EMPRESA_DEL_JUGADOR, crearPartida } from './partida.js';
+import { EQUIPO_DE_PRUEBA } from './equipoDePrueba.js';
 
 const T0 = Date.parse('2026-12-12T22:00:00.000Z');
 const conCandidatos = (semilla = 7) => {
-  const n = crearPartida({ semilla, ahoraMs: T0, duenoUid: 'u1', nombreEmpresa: 'X', rubro: 'y' });
+  const n = crearPartida({ semilla, ahoraMs: T0, duenoUid: 'u1', nombreEmpresa: 'X', rubro: 'y', equipoInicial: EQUIPO_DE_PRUEBA });
   const l = avanzarMundo(publicarAviso(n, EMPRESA_DEL_JUGADOR, 'Piloto', T0).nucleo, T0 + 40 * 3_600_000).nucleo;
   // lo que hace el proveedor al dar de alta: el candidato decide cuánto pide
   return { ...l, mundo: { ...l.mundo, personas: Object.fromEntries(Object.entries(l.mundo.personas).map(([id, p]) => [id, p.candidatura ? { ...p, candidatura: { ...p.candidatura, sueldoPedido: 6_000 } } : p])) } };
@@ -41,7 +42,7 @@ describe('informe de RRHH', () => {
 
 describe('migración 2 → 3', () => {
   it('suma a Marina Soler con su sueldo a un mundo viejo, sin perder nada y sin duplicarla', () => {
-    const nuevo = crearPartida({ semilla: 3, ahoraMs: T0, duenoUid: 'u1', nombreEmpresa: 'X', rubro: 'y' });
+    const nuevo = crearPartida({ semilla: 3, ahoraMs: T0, duenoUid: 'u1', nombreEmpresa: 'X', rubro: 'y', equipoInicial: EQUIPO_DE_PRUEBA });
     const sinRrhh = Object.fromEntries(Object.entries(nuevo.mundo.personas).filter(([id]) => id !== RRHH_DEL_JUGADOR.id));
     const empresa = nuevo.mundo.empresas[EMPRESA_DEL_JUGADOR]!;
     const viejo = { ...nuevo, mundo: { ...nuevo.mundo, personas: sinRrhh, empresas: { ...nuevo.mundo.empresas, [EMPRESA_DEL_JUGADOR]: { ...empresa, finanzas: { ...empresa.finanzas, sueldos: empresa.finanzas.sueldos.filter((s) => s.id !== RRHH_DEL_JUGADOR.id) } } } } };
