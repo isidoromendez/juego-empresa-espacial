@@ -27,7 +27,7 @@ export class ClasificadorDecision2 implements ClasificadorDeEventos {
   ) {}
 
   async clasificar(entrada: EntradaDeClasificar): Promise<SalidaDeClasificar> {
-    const questions = Object.fromEntries(entrada.intereses.map((i) => [i.id, { type: 'noul', instructions: `¿Este evento le importa a quien espera lo siguiente? Lo que le importa: ${i.texto}` }]));
+    const questions = Object.fromEntries(entrada.intereses.map((i) => [i.id, { type: 'noul', instructions: `Una persona del equipo tiene este interés permanente en el trabajo: ${i.texto} ¿El evento trata de algo que le toca, le interesa o le conviene saber?` }]));
     const r = await this.http(URL_BASE, {
       method: 'POST',
       headers: { 'content-type': 'application/json', 'x-goog-api-key': this.claveApi() },

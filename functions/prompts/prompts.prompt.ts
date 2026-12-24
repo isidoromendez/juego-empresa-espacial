@@ -229,39 +229,6 @@ describe.skipIf(!HAY_CLAVE)('prompts contra Gemini real', () => {
     }
   });
 
-  it('EXPERIMENTO redacción de la pregunta de Decision 2', async () => {
-    const clave = process.env['GEMINI_API_KEY'] ?? '';
-    const ints = [
-      'Me importa todo lo que tenga que ver con disponibilidad de muelles orbitales, ventanas de lanzamiento ajustadas, cuellos de botella en ensamblaje, costos de combustible criogénico, demoras en despacho de carga y contratos de tripulación.',
-      'Me importa todo lo que tenga que ver con contrataciones de ingenieros orbitales, dotaciones para turnos en dique, pago de salarios espaciales, ausentismo por fatiga gravitacional, huelgas de soldadores y conflictos sindicales en plataformas.',
-      'Me importa todo lo que tenga que ver con trayectorias orbitales, alertas de colisión, consumo de reaction mass, demoras en el acoplamiento, licuación de propelentes y contratos de flete aceptados.',
-    ];
-    const redacciones: Record<string, (t: string) => string> = {
-      A: (t) => `¿Este evento le importa a quien espera lo siguiente? Lo que le importa: ${t}`,
-      B: (t) => `Una persona del equipo tiene este interés permanente en el trabajo: ${t} ¿El evento trata de algo que le toca, le interesa o le conviene saber?`,
-      C: (t) => `Interés: ${t} ¿El evento cae dentro de ese interés?`,
-      D: (t) => `¿Es un hecho que alguien con este interés querría que le avisen? Interés: ${t}`,
-    };
-    const eventos: [string, string, number[]][] = [
-      ['pedido-nuevo', 'Evento (pedido-nuevo): Entró un pedido nuevo de Selene: repuestos para la base lunar.', [0, 2]],
-      ['candidato-nuevo', 'Evento (candidato-nuevo): Llegó un candidato nuevo para el puesto de piloto.', [1]],
-      ['regreso-de-nave', 'Evento (regreso-de-nave): Regreso de nave: LN-CG-0001.', [0, 2]],
-      ['pago-sueldos', 'Evento (pago-sueldos): Pago sueldos.', [1]],
-    ];
-    for (const [k, redactar] of Object.entries(redacciones)) {
-      for (const [tipo, texto, dueños] of eventos) {
-        const r = await fetch('https://generativelanguage.googleapis.com/v1beta/decisions', {
-          method: 'POST',
-          headers: { 'content-type': 'application/json', 'x-goog-api-key': clave },
-          body: JSON.stringify({ model: 'gemini-decision-2', input: texto, questions: Object.fromEntries(ints.map((t, i) => [`c${i}`, { type: 'noul', instructions: redactar(t) }])) }),
-        });
-        const j = (await r.json()) as { answers: Record<string, { noul: number }> };
-        console.log(`REDACCION ${k} ${tipo} (deberían ser c${dueños.join(',c')}):`, ints.map((_, i) => (j.answers[`c${i}`]?.noul ?? -1).toFixed(2)).join(' '));
-      }
-    }
-    expect(true).toBe(true);
-  });
-
   it('informe: Marina cuenta lo que vio del candidato con sus palabras y sin nombrar defectos', async () => {
     const modelo = new ModeloGrabado();
     const repo = new RepositorioEnMemoria();
