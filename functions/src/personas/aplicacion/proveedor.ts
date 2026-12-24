@@ -51,6 +51,10 @@ import {
   HechoInvalido,
   FORMATO_DE_REFLEXION,
   FORMATO_DE_AREA,
+  FORMATO_DE_IDENTIDAD,
+  esquemaDeIdentidad,
+  sistemaDeIdentidad,
+  usuarioDeIdentidad,
   areaDeLaSalida,
   sistemaDeArea,
   usuarioDeArea,
@@ -256,6 +260,22 @@ export class ProveedorDePersonas {
     return e.areas;
   }
 
+  /**
+   * Una persona que nace sin nombre: el modelo escribe quién es, con su personalidad delante. Si no contesta algo válido, el
+   * alta falla y el mundo la sigue teniendo pendiente: no se la inventa con una lista (N1).
+   */
+  private async identidadDelAlta(e: EntradaDeAlta, rasgos: Rasgos): Promise<{ readonly nombre: string; readonly descripcion: string }> {
+    const yaExisten = (await this.d.repo.listar(e.identidad.mundoId)).map((f) => f.nombre);
+    const contexto = { ...(e.perfil ?? {}), personalidad: describirRasgos(rasgos), yaExisten };
+    const esquema = esquemaDeIdentidad(yaExisten);
+    const { p } = await this.generarValida(
+      () => this.d.modelo.generar({ sistema: sistemaDeIdentidad(), usuario: usuarioDeIdentidad(contexto), limiteTokensSalida: 400, formato: FORMATO_DE_IDENTIDAD }),
+      (bruta) => esquema.safeParse(bruta),
+    );
+    if (!p.success) throw new Error('El modelo no escribió una identidad válida.');
+    return p.data;
+  }
+
   /** Registra a una persona del mundo: la crea si falta y le abre la relación inicial si todavía no la tiene. Idempotente por naturaleza. */
   async alta(entrada: unknown): Promise<void> {
     const e = EntradaDeAlta.parse(entrada);
@@ -270,9 +290,11 @@ export class ProveedorDePersonas {
         rasgos = r.rasgos;
         defectos = defectos ?? [...generarDefectos(r.azar).defectos];
       }
+      const identidad = e.nombre ? { nombre: e.nombre, descripcion: undefined } : await this.identidadDelAlta(e, rasgos);
       await this.d.repo.guardar(e.identidad.mundoId, {
         personaId: e.personaId,
-        nombre: e.nombre,
+        nombre: identidad.nombre,
+        ...(identidad.descripcion ? { descripcion: identidad.descripcion } : {}),
         estado: 'activa',
         creadaEnMs: e.ahoraMs,
         rasgos,

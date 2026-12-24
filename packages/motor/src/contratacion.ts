@@ -7,7 +7,6 @@
 import { type Manejador, type NuevoEvento, agendar } from './agenda.js';
 import { type EstadoAzar, enteroEntre, siguiente } from '@light-delay/comun';
 import { type Movimiento, PARAMETROS_ECONOMIA } from './economia.js';
-import type { Ubicacion } from './espacio.js';
 import type { Aviso, DatosMundo, Nucleo, Persona } from './nucleo.js';
 import { areaDelRol, pedirAlta } from './altas.js';
 import { LARGO_MAXIMO_DE_PUESTO, MAX_AVISOS_ABIERTOS_POR_EMPRESA, MAX_CONTRATACIONES_POR_SEMANA } from '@light-delay/contrato';
@@ -33,9 +32,7 @@ const ENTRE_MS = [2 * HORA, 10 * HORA] as const;
 const PRIMERO_INDUCCION_MS = [1 * MIN, 2 * MIN] as const;
 const ENTRE_INDUCCION_MS = [1 * MIN, 2 * MIN] as const;
 
-const NOMBRES = ['Valentina', 'Joaquín', 'Camila', 'Mateo', 'Sofía', 'Nicolás', 'Julieta', 'Facundo', 'Renata', 'Ignacio', 'Mariana', 'Santiago'];
-const APELLIDOS = ['Ferreyra', 'Quiroga', 'Salas', 'Benítez', 'Lombardi', 'Paz', 'Domínguez', 'Ibarra', 'Castro', 'Vega', 'Moreno', 'Sosa'];
-const CIUDADES: readonly Ubicacion[] = [
+const CIUDADES: readonly { readonly tipo: 'tierra'; readonly latitudGrados: number; readonly longitudGrados: number }[] = [
   { tipo: 'tierra', latitudGrados: -34.6, longitudGrados: -58.4 },
   { tipo: 'tierra', latitudGrados: 5.2, longitudGrados: -52.8 },
   { tipo: 'tierra', latitudGrados: 28.5, longitudGrados: -80.6 },
@@ -84,21 +81,22 @@ const elegir = <T>(lista: readonly T[], azar: EstadoAzar): { valor: T; azar: Est
   return { valor: lista[s.valor]!, azar: s.azar };
 };
 
-/** Llega un candidato: se sortean nombre, lugar y el sueldo que pide; sus rasgos y defectos ocultos los sortea el proveedor de personas al darlo de alta. */
+/** Mientras el proveedor de personas no lo da de alta, el candidato todavía no tiene nombre: lo inventa el proveedor al nacer (N1). */
+export const NOMBRE_PENDIENTE = 'Candidato nuevo';
+
+/** Llega un candidato: se sortean el lugar y el sueldo que pide (el sueldo pasa a proponerlo él en N2); su nombre, historia, rasgos y defectos los crea el proveedor de personas al darlo de alta. */
 export const manejadorCandidatura: Manejador<DatosMundo> = ({ mundo, evento, azar }) => {
   const { avisoId, n } = evento.datos as { avisoId: string; n: number };
   const aviso = avisosDe(mundo)[avisoId];
   if (!aviso || aviso.estado !== 'abierto') return { mundo, azar }; // el aviso ya no existe o se cerró
-  const nombre = elegir(NOMBRES, azar);
-  const apellido = elegir(APELLIDOS, nombre.azar);
-  const ciudad = elegir(CIUDADES, apellido.azar);
+  const ciudad = elegir(CIUDADES, azar);
   const factor = siguiente(ciudad.azar);
   // Pide entre 90 % y 130 % del sueldo común, redondeado a 100.
   const sueldoPedido = Math.round((PARAMETROS_ECONOMIA.sueldoComun * (0.9 + factor.valor * 0.4)) / 100) * 100;
   const id = `p-c-${avisoId}-${n}`;
   const persona: Persona = {
     id,
-    nombre: `${nombre.valor} ${apellido.valor}`,
+    nombre: NOMBRE_PENDIENTE,
     puesto: aviso.puesto,
     empresaId: null,
     ubicacion: ciudad.valor,
@@ -107,7 +105,7 @@ export const manejadorCandidatura: Manejador<DatosMundo> = ({ mundo, evento, aza
   const recibidos = aviso.recibidos + 1;
   const actualizado: Aviso = { ...aviso, recibidos, estado: recibidos >= aviso.esperados ? 'cerrado' : 'abierto' };
   return {
-    mundo: pedirAlta({ ...mundo, personas: { ...mundo.personas, [id]: persona }, avisos: { ...avisosDe(mundo), [avisoId]: actualizado } }, { personaId: id, nombre: persona.nombre }),
+    mundo: pedirAlta({ ...mundo, personas: { ...mundo.personas, [id]: persona }, avisos: { ...avisosDe(mundo), [avisoId]: actualizado } }, { personaId: id, perfil: { puesto: aviso.puesto, empresa: mundo.empresas[aviso.empresaId]?.nombre ?? 'la empresa', rubro: mundo.empresas[aviso.empresaId]?.rubro ?? '', lugar: `latitud ${ciudad.valor.latitudGrados}°, longitud ${ciudad.valor.longitudGrados}° (${ciudad.valor.tipo})` } }),
     azar: factor.azar,
     salidas: [{ tipo: 'candidato-nuevo', datos: { empresaId: aviso.empresaId, avisoId, personaId: id } }],
   };

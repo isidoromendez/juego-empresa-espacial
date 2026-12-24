@@ -199,6 +199,26 @@ describe.skipIf(!HAY_CLAVE)('prompts contra Gemini real', () => {
     expect(hechos).toBe(1);
   });
 
+  it('identidad: nace un candidato sin nombre y el modelo escribe quién es, coherente con el lugar y el puesto', async () => {
+    const modelo = new ModeloGrabado();
+    const personas = new RepositorioDePersonasEnMemoria();
+    const proveedor = proveedorDePersonas(personas, modelo, () => T0);
+    for (const [id, lugar] of [['p-c1', 'latitud -34.6°, longitud -58.4° (tierra)'], ['p-c2', 'latitud 5.2°, longitud -52.8° (tierra)'], ['p-c3', 'latitud 40.4°, longitud -3.7° (tierra)']] as const) {
+      try {
+        await proveedor.alta({ identidad: { clienteId: 'light-delay', mundoId: mundoDe(UID) }, personaId: id, perfil: { puesto: 'Piloto', empresa: 'Astilleros del Sur', rubro: 'logística espacial', lugar }, ahoraMs: T0 });
+      } catch (e) {
+        console.log(modelo.informe()); // para ver qué contestó el modelo cuando no pasó la validación
+        throw e;
+      }
+    }
+    console.log(modelo.informe());
+    const fichas = await personas.listar(mundoDe(UID));
+    console.log('IDENTIDADES:', JSON.stringify(fichas.map((f) => ({ nombre: f.nombre, descripcion: f.descripcion }))));
+    expect(modelo.llamadas.filter((l) => l.error)).toEqual([]);
+    expect(fichas).toHaveLength(3);
+    expect(new Set(fichas.map((f) => f.nombre)).size).toBe(3);
+  });
+
   it('gerente despierto: escribe su parte con sus palabras y pide cuándo volver', async () => {
     const modelo = new ModeloGrabado();
     const repo = new RepositorioEnMemoria();

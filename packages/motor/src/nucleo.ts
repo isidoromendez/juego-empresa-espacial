@@ -23,7 +23,10 @@ export const VERSION_NUCLEO = 5;
  */
 export interface AltaPendiente {
   readonly personaId: string;
-  readonly nombre: string;
+  /** Sin nombre, la persona nace del proveedor, que se lo inventa (N1). */
+  readonly nombre?: string | undefined;
+  /** Para quién nace y dónde vive, para que el proveedor escriba su identidad (N1). */
+  readonly perfil?: { readonly puesto: string; readonly empresa: string; readonly rubro: string; readonly lugar?: string | undefined } | undefined;
   readonly rasgos?: { readonly cautela: number; readonly ambicion: number; readonly empatia: number; readonly disciplina: number } | undefined;
   readonly defectos?: readonly string[] | undefined;
   /** Con qué empresa empieza a tratar. */
