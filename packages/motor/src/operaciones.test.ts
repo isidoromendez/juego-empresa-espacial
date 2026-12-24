@@ -6,7 +6,7 @@ import type { Nucleo, Pedido } from './nucleo.js';
 import { crearPartida } from './partida.js';
 import { aceptarPedido, DESCARGA_MS, origenDe, PEDIDO_VENCE, pedidosDe, REVISION_DE_PEDIDO } from './pedidos.js';
 import { PARTE_DEL_MIEMBRO } from './calendario.js';
-import { aplicarMensajeDeMiembro, aplicarParteDelMiembro, despertadoresPendientes, hechosParaElParte, aplicarDecisionDeNave, aplicarDecisionDelGerente, navesEsperandoAlGerente, pedidosEsperandoAlGerente } from './operaciones.js';
+import { aplicarMensajeDeMiembro, aplicarParteDelMiembro, despertadoresPendientes, hechosParaElParte, aplicarDecisionDeNave, aplicarDecisionDelGerente, navesEsperandoDecision, puedeActuarEn } from './operaciones.js';
 import { hechosDe } from './resultados.js';
 import type { HechoPendiente } from './nucleo.js';
 
@@ -38,15 +38,16 @@ function conPedidoRevisado(n: Nucleo, p: Partial<Pedido>, enMs: number): Nucleo 
 const despertado = (n: Nucleo, p: Partial<Pedido> = {}): Nucleo => avanzarMundo(conPedidoRevisado(n, p, T0 + HORA), T0 + 2 * HORA).nucleo;
 
 describe('el gerente de operaciones y los pedidos', () => {
-  it('con nave y piloto libres el motor no decide: deja el pedido esperando al gerente, sin avisos ni viaje', () => {
+  it('con nave y piloto libres el motor no decide ni asigna a nadie: deja el pedido abierto, sin avisos ni viaje', () => {
     const n = conPedidoRevisado(conGerente({}, { autonomia: 'decide-solo' }), {}, T0 + HORA);
     const r = avanzarMundo(n, T0 + 2 * HORA);
     const p = pedidosDe(r.nucleo.mundo)['ped-x']!;
     expect(p.estado).toBe('abierto');
-    expect(p.esperandoA).toBe(GERENTE);
     expect(r.salidas.some((s) => s.tipo === 'resolvio-un-miembro' || s.tipo === 'consulta-de-miembro')).toBe(false);
-    expect(pedidosEsperandoAlGerente(r.nucleo, T0 + 2 * HORA)).toContainEqual({ pedidoId: 'ped-x', personaId: GERENTE });
-    // Si la decisión no llega, se vuelve a mirar más tarde.
+    // Quien lo atienda lo deciden los miembros: el motor solo exige que sea de la empresa.
+    expect(puedeActuarEn(r.nucleo.mundo, GERENTE, 'e-jugador')).toBe(true);
+    expect(puedeActuarEn(r.nucleo.mundo, GERENTE, 'e-selene')).toBe(false);
+    // Si la decisión no llega, se vuelve a mirar más tarde (el recordatorio vuelve a poner el pedido en la bandeja).
     expect(r.nucleo.agenda.some((e) => e.tipo === REVISION_DE_PEDIDO && (e.datos as { pedidoId: string }).pedidoId === 'ped-x')).toBe(true);
   });
 
@@ -57,7 +58,6 @@ describe('el gerente de operaciones y los pedidos', () => {
     const p = pedidosDe(r.nucleo.mundo)['ped-x']!;
     expect(p.estado).toBe('en-curso');
     expect(p.decididoPor).toBe(GERENTE);
-    expect(p.esperandoA).toBeUndefined();
     expect(r.nucleo.mundo.activos[p.activoId!]!.estado).toBe('en-viaje');
     expect(r.salidas[0]!.datos).toMatchObject({ personaId: GERENTE, que: 'acepto-pedido', prioridad: 'informativo' });
   });
@@ -69,7 +69,6 @@ describe('el gerente de operaciones y los pedidos', () => {
     const p = pedidosDe(r.nucleo.mundo)['ped-x']!;
     expect(p.estado).toBe('abierto');
     expect(p.consultadoA).toBe(GERENTE);
-    expect(p.esperandoA).toBeUndefined();
     expect(r.salidas[0]!.datos).toMatchObject({ personaId: GERENTE, motivo: 'pedido', pedidoId: 'ped-x', prioridad: 'decision', texto: 'Es grande, ¿lo tomo?' });
   });
 
@@ -99,16 +98,14 @@ describe('el gerente de operaciones y los pedidos', () => {
     const n = conPedidoRevisado(ocupada, { id: 'ped-b', venceMs: T0 + 40 * HORA }, T0 + 2 * HORA);
     const r = avanzarMundo(n, T0 + 3 * HORA);
     expect(pedidosDe(r.nucleo.mundo)['ped-b']!.estado).toBe('abierto');
-    expect(pedidosDe(r.nucleo.mundo)['ped-b']!.esperandoA).toBeUndefined();
     expect(r.nucleo.agenda.some((e) => e.tipo === REVISION_DE_PEDIDO && (e.datos as { pedidoId: string }).pedidoId === 'ped-b' && e.en > T0 + 3 * HORA)).toBe(true);
   });
 
-  it('un pedido que se genera con gerente en la empresa trae su revisión agendada', () => {
+  it('un pedido que se genera trae su recordatorio agendado, haya o no gerente', () => {
     const r = avanzarMundo(conGerente({}), T0 + 3 * HORA);
     const hay = pedidosDe(r.nucleo.mundo);
     expect(Object.keys(hay).length).toBeGreaterThan(0);
-    const revisado = Object.values(hay).some((p) => p.esperandoA !== undefined) || r.nucleo.agenda.some((e) => e.tipo === REVISION_DE_PEDIDO);
-    expect(revisado).toBe(true);
+    expect(r.nucleo.agenda.some((e) => e.tipo === REVISION_DE_PEDIDO)).toBe(true);
   });
 });
 
@@ -139,11 +136,10 @@ describe('el gerente de operaciones y las naves en la Luna', () => {
     return { ...x, nucleo: avanzarMundo(x.nucleo, x.llegadaMs + DESCARGA_MS + HORA).nucleo };
   };
 
-  it('al terminar de descargar el motor no decide: la nave queda esperando al gerente y se lo vuelve a despertar', () => {
+  it('al terminar de descargar el motor no decide: la nave queda esperando que alguien decida y se lo recuerda cada tanto', () => {
     const { nucleo, nave } = conGerenteDespertado();
     expect(nucleo.mundo.activos[nave]!.estado).toBe('en-luna');
-    expect(nucleo.mundo.activos[nave]!.esperandoA).toBe(GERENTE);
-    expect(navesEsperandoAlGerente(nucleo)).toEqual([expect.objectContaining({ activoId: nave, personaId: GERENTE })]);
+    expect(navesEsperandoDecision(nucleo, 'e-jugador')).toEqual([expect.objectContaining({ activoId: nave })]);
     expect(nucleo.agenda.some((e) => e.tipo === 'decision-de-nave')).toBe(true);
   });
 
@@ -152,13 +148,11 @@ describe('el gerente de operaciones y las naves en la Luna', () => {
     const ahora = nucleo.avanzadoHasta;
     const espera = aplicarDecisionDeNave(nucleo, nave, GERENTE, { decision: 'esperar' }, ahora);
     expect(espera.aplicada).toBe(true);
-    expect(espera.nucleo.mundo.activos[nave]!.esperandoA).toBeUndefined();
     expect(espera.nucleo.mundo.activos[nave]!.estado).toBe('en-luna');
     const vuelve = aplicarDecisionDeNave(nucleo, nave, GERENTE, { decision: 'volver' }, ahora);
     expect(vuelve.salidas[0]!.datos).toMatchObject({ personaId: GERENTE, que: 'mando-de-vuelta-la-nave', activoId: nave });
     const fin = avanzarMundo(vuelve.nucleo, ahora + 100 * HORA);
     expect(fin.nucleo.mundo.activos[nave]!.estado).toBe('en-tierra');
-    expect(fin.nucleo.mundo.activos[nave]!.esperandoA).toBeUndefined();
     expect(fin.salidas.some((s) => s.tipo === 'nave-de-regreso')).toBe(true);
   });
 
@@ -172,7 +166,7 @@ describe('el gerente de operaciones y las naves en la Luna', () => {
   it('el motor dispone: rechaza la decisión de otro miembro o de una nave que ya no espera', () => {
     const { nucleo, nave } = conGerenteDespertado();
     expect(aplicarDecisionDeNave(nucleo, nave, 'p-otro', { decision: 'volver' }, nucleo.avanzadoHasta).aplicada).toBe(false);
-    const ya = aplicarDecisionDeNave(nucleo, nave, GERENTE, { decision: 'esperar' }, nucleo.avanzadoHasta).nucleo;
+    const ya = aplicarDecisionDeNave(nucleo, nave, GERENTE, { decision: 'volver' }, nucleo.avanzadoHasta).nucleo; // ya se decidió: otro miembro llega tarde
     expect(aplicarDecisionDeNave(ya, nave, GERENTE, { decision: 'volver' }, ya.avanzadoHasta).aplicada).toBe(false);
   });
 
@@ -181,7 +175,6 @@ describe('el gerente de operaciones y las naves en la Luna', () => {
     const vuelta: Pedido = { id: 'ped-vuelta', empresaId: 'e-jugador', clienteId: 'e-selene', cliente: 'Selene', carga: 'Ilmenita refinada', kg: 400, origen: 'luna', destino: 'tierra', pago: 42_000, venceMs: llegadaMs + 60 * HORA, estado: 'abierto' };
     const con = agendar({ ...nucleo, mundo: { ...nucleo.mundo, pedidos: { ...pedidosDe(nucleo.mundo), [vuelta.id]: vuelta } } }, [{ en: llegadaMs + HORA / 2, tipo: REVISION_DE_PEDIDO, datos: { pedidoId: vuelta.id } }]);
     const r = avanzarMundo(con, llegadaMs + HORA);
-    expect(pedidosDe(r.nucleo.mundo)['ped-vuelta']!.esperandoA).toBe(GERENTE);
     const d = aplicarDecisionDelGerente(r.nucleo, 'ped-vuelta', GERENTE, { decision: 'aceptar' }, llegadaMs + HORA);
     expect(d.aplicada).toBe(true);
     expect(pedidosDe(d.nucleo.mundo)['ped-vuelta']!.estado).toBe('en-curso');
@@ -309,5 +302,32 @@ describe('un miembro le dice algo a su jefe por iniciativa propia', () => {
     const n = conGerente({});
     expect(aplicarMensajeDeMiembro(n, GERENTE, { texto: '   ', esPregunta: false }, T0).aplicada).toBe(false);
     expect(aplicarMensajeDeMiembro(n, 'p-nadie', { texto: 'hola', esPregunta: false }, T0).aplicada).toBe(false);
+  });
+});
+
+describe('nadie decide por la nave: el plazo y los recordatorios', () => {
+  it('esperar renueva el plazo; si nadie decide en 72 horas, la nave vuelve vacía', () => {
+    const base = conGerente({});
+    const nave = Object.values(base.mundo.activos).find((a) => a.empresaId === 'e-jugador')!.id;
+    const enLuna: Nucleo = { ...base, mundo: { ...base.mundo, activos: { ...base.mundo.activos, [nave]: { ...base.mundo.activos[nave]!, estado: 'en-luna' } } } };
+    const con = agendar(enLuna, [{ en: T0 + HORA, tipo: 'decision-de-nave', datos: { activoId: nave, desdeMs: T0 } }]);
+    // Pasado el plazo sin decisión, vuelve.
+    const sola = avanzarMundo(con, T0 + 100 * HORA);
+    expect(sola.salidas.some((s) => s.tipo === 'nave-de-regreso')).toBe(true);
+    // Si alguien decide esperar a las 60 horas, el plazo se cuenta desde ahí: a las 100 horas sigue esperando.
+    const a60 = avanzarMundo(con, T0 + 60 * HORA).nucleo;
+    const espera = aplicarDecisionDeNave(a60, nave, GERENTE, { decision: 'esperar' }, T0 + 60 * HORA);
+    expect(espera.aplicada).toBe(true);
+    const a100 = avanzarMundo(espera.nucleo, T0 + 100 * HORA);
+    expect(a100.salidas.some((s) => s.tipo === 'nave-de-regreso')).toBe(false);
+    expect(a100.nucleo.mundo.activos[nave]!.estado).toBe('en-luna');
+  });
+
+  it('un candidato o alguien de otra empresa no puede decidir por la nave', () => {
+    const base = conGerente({});
+    const nave = Object.values(base.mundo.activos).find((a) => a.empresaId === 'e-jugador')!.id;
+    const enLuna: Nucleo = { ...base, mundo: { ...base.mundo, activos: { ...base.mundo.activos, [nave]: { ...base.mundo.activos[nave]!, estado: 'en-luna' } } } };
+    const ajeno = Object.values(base.mundo.personas).find((p) => p.empresaId !== 'e-jugador')!;
+    expect(aplicarDecisionDeNave(enLuna, nave, ajeno.id, { decision: 'volver' }, T0).aplicada).toBe(false);
   });
 });

@@ -4,17 +4,22 @@
  * **fuera de toda transacción** con lo que le llegó y el motivo de cada cosa. Qué hace con eso es cosa suya (según su
  * puesto, personalidad y relación con el dueño): no hacer nada, decirle algo al jefe, preguntarle, o ajustar lo que le
  * importa que le avisen. Lo que dice se aplica con la unidad de trabajo; los intereses los aplica el proveedor.
- * No hay regla de respaldo ni catálogo de acciones acá: lo que lleva a una acción del motor sigue por sus caminos (hasta la etapa 6).
+ * Si lo que le llegó trata de una cosa sobre la que el motor tiene acciones (un pedido que se puede cumplir, una nave esperando), se
+ * le ofrecen esas acciones (`accionesDelMundo.ts`): quién actúa lo decide cada miembro según su puesto y su personalidad, y si duda de
+ * su alcance le consulta al dueño; el motor solo valida que sea de la empresa y que siga siendo posible (etapa 6b-2).
+ * No hay regla de respaldo: si nadie actúa, el recordatorio del reloj vuelve a poner el hecho en la bandeja.
  * Nunca tira: una falla deja las entradas sin ver para la próxima pasada (hasta 6 horas).
  */
 import { MAX_DESPERTARES_DE_BANDEJA_POR_PASADA, MAX_ENTRADAS_POR_DESPERTAR_DE_BANDEJA, MAX_ESPERA_DE_DESPERTAR_DE_BANDEJA_MS, type EntradaDeBandeja } from '@light-delay/contrato';
 import { uidDeMundo } from '@light-delay/modelo';
-import { aplicarMensajeDeMiembro, migrar } from '@light-delay/motor';
+import { type Criterios, type Nucleo, type ResultadoDeDecision, aplicarMensajeDeMiembro, migrar } from '@light-delay/motor';
 import type { BandejaDeEventos } from '../puertos/bandejaDeEventos.js';
 import type { Huella } from '../puertos/huella.js';
 import type { RepositorioMundo } from '../puertos/repositorioMundo.js';
 import { CONFIGURACION_POR_DEFECTO } from './configuracion.js';
 import type { DepsDeGerente } from './gerenteDespierta.js';
+import { accionesParaEntidades } from './accionesDelMundo.js';
+import { anexosDeEventos } from './eventos.js';
 import { anexoDeNovedad } from './novedades.js';
 import { ejecutarEnUnidad } from './unidadDeTrabajo.js';
 
@@ -22,7 +27,7 @@ const CLIENTE = 'light-delay';
 
 export const INSTRUCCIONES_DE_BANDEJA = [
   'Te despertaron porque te llegó algo de lo que te importa que te avisen. Cada novedad dice qué pasó y por qué te llegó.',
-  'No estás obligado a hacer nada: si no hace falta nada, o si ya te lo avisaron por otro lado o ya lo estás resolviendo, no contestes nada. Si te parece, podés decirle algo a tu jefe o jefa con "mensaje" (para el jefe: su id es el de la empresa), o preguntarle con "preguntaAlDueno" si no sabés qué conviene.',
+  'No estás obligado a hacer nada: si no hace falta nada, si no es de tu área, o si ya te lo avisaron por otro lado o ya lo estás resolviendo, no contestes nada. Si te parece, podés decirle algo a tu jefe o jefa con "mensaje" (para el jefe: su id es el de la empresa), o preguntarle con "preguntaAlDueno" si no sabés qué conviene.',
   'Podés ajustar lo que te importa que te avisen: "anotarInteres" para que te avisen de algo que estás esperando (con "venceEnDias" si es por un tiempo) y "bajarInteres" con el id para dejar de esperar algo que ya pasó. Solo se pueden bajar los "propio".',
 ].join('\n');
 
@@ -41,9 +46,10 @@ export async function despertarPorBandeja(deps: DepsDeGerente, repo: Repositorio
     if (miembros.length === 0) return 0;
     const guardado = await repo.transaccion(mundoId, async (tx) => tx.leerNucleo());
     if (!guardado) return 0;
-    const nucleo = migrar(guardado.guardado);
     const piso = ahoraMs - MAX_ESPERA_DE_DESPERTAR_DE_BANDEJA_MS;
     for (const personaId of miembros) {
+      // Se vuelve a leer el mundo por cada miembro: el anterior pudo haber actuado sobre lo mismo.
+      const nucleo: Nucleo = migrar(((await repo.transaccion(mundoId, async (tx) => tx.leerNucleo())) ?? guardado).guardado);
       const persona = nucleo.mundo.personas[personaId];
       const entradas = await bandeja.entradasSinVer(mundoId, personaId, piso, MAX_ENTRADAS_POR_DESPERTAR_DE_BANDEJA);
       if (entradas.length === 0 || !persona?.empresaId) {
@@ -66,6 +72,7 @@ export async function despertarPorBandeja(deps: DepsDeGerente, repo: Repositorio
           global = true;
         }
         const clave = `bandeja-${personaId}-${hasta}`.slice(0, 64);
+        const acciones = accionesParaEntidades(nucleo, persona.empresaId, entradas.flatMap((e) => (e.entidad ? [e.entidad] : [])), ahoraMs);
         const salida = await deps.despertador.despertar({
           identidad: { clienteId: CLIENTE, mundoId },
           personaId,
@@ -73,26 +80,33 @@ export async function despertarPorBandeja(deps: DepsDeGerente, repo: Repositorio
           idempotencia: clave,
           ahoraMs,
           motivo: { tipo: 'bandeja', origen: 'sistema' },
-          novedades: entradas.map((e) => ({ origen: 'sistema' as const, texto: textoDeEntrada(e) })),
+          novedades: [...entradas.map((e) => ({ origen: 'sistema' as const, texto: textoDeEntrada(e) })), ...(acciones.texto ? [{ origen: 'sistema' as const, texto: acciones.texto }] : [])],
           rol: persona.puesto ?? 'miembro del equipo',
-          catalogo: [],
+          catalogo: acciones.catalogo,
           instruccionesDelJuego: INSTRUCCIONES_DE_BANDEJA,
         });
         const dijo = salida.preguntaAlDueno?.pregunta ?? salida.mensaje?.texto;
-        if (dijo) {
+        const criterios: Criterios = (await deps.criteriosDe?.(mundoId, personaId, ahoraMs).catch(() => undefined)) ?? {};
+        const actuar = acciones.aplicar(salida, personaId, ahoraMs, criterios);
+        if (dijo || actuar) {
           const esPregunta = salida.preguntaAlDueno !== undefined;
           await ejecutarEnUnidad(repo, huella, {
             mundoId,
             idempotencia: clave,
             ahoraMs,
             operacion: (n) => {
-              const r = aplicarMensajeDeMiembro(n, personaId, { texto: dijo, esPregunta }, ahoraMs);
-              const anexos = r.salidas.flatMap((s, i) => {
-                const a = anexoDeNovedad(s, ahoraMs, i, r.nucleo);
+              const hecha: ResultadoDeDecision | undefined = actuar?.(n);
+              const base = hecha?.aplicada ? hecha.nucleo : n;
+              const r = dijo ? aplicarMensajeDeMiembro(base, personaId, { texto: dijo, esPregunta }, ahoraMs) : undefined;
+              const salidas = [...(hecha?.aplicada ? hecha.salidas : []), ...(r?.salidas ?? [])];
+              const nucleoFinal = r?.nucleo ?? base;
+              const anexos = salidas.flatMap((s, i) => {
+                const a = anexoDeNovedad(s, ahoraMs, i, nucleoFinal);
                 return a ? [a] : [];
               });
-              // A propósito no se registra como evento: lo que un miembro dice por lo que le llegó a su bandeja no vuelve a la bandeja de nadie (evita cascadas de despertares).
-              return { nucleo: r.nucleo, respuesta: { aplicada: r.aplicada }, anexos };
+              // Lo que el miembro hizo sobre el mundo es un hecho y queda en el registro. Lo que dice por lo que le llegó a su bandeja a propósito no se registra: no vuelve a la bandeja de nadie (evita cascadas de despertares).
+              const eventos = anexosDeEventos(hecha?.aplicada ? hecha.salidas : [], ahoraMs, nucleoFinal);
+              return { nucleo: nucleoFinal, respuesta: { aplicada: !!(hecha?.aplicada || r?.aplicada) }, anexos: [...anexos, ...eventos], ...(eventos.length ? { eventosNuevos: true } : {}) };
             },
           });
         }
