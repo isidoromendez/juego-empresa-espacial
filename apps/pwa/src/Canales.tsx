@@ -71,6 +71,49 @@ export function Canales({ uid }: { uid: string }) {
   );
 }
 
+/** Qué canal abrir desde otra pantalla: el de una persona o el de todo el equipo. */
+export type DestinoDeCanal = { readonly personaId: string } | { readonly equipo: true };
+
+const esElDestino = (c: Canal & { personaId: string | null }, d: DestinoDeCanal) => ('equipo' in d ? c.tipo === 'empresa' : c.tipo === 'persona' && c.personaId === d.personaId);
+
+/** Abre directo la conversación con una persona o con todo el equipo (se entra desde la pestaña Equipo). */
+export function CanalAbierto({ uid, destino, volver }: { uid: string; destino: DestinoDeCanal; volver: () => void }) {
+  const [canal, setCanal] = useState<Canal | null | undefined>(undefined);
+  const clave = 'equipo' in destino ? 'equipo' : destino.personaId;
+  useEffect(
+    () =>
+      onSnapshot(
+        collection(db, base(uid)),
+        (q) => {
+          const hallado = q.docs
+            .map((d) => ({
+              id: d.id,
+              titulo: String(d.get('titulo')),
+              subtitulo: String(d.get('subtitulo')),
+              lugar: (d.get('lugar') as Lugar | undefined) ?? null,
+              tipo: (d.get('tipo') as Canal['tipo'] | undefined) ?? 'persona',
+              activoId: (d.get('activoId') as string | undefined) ?? null,
+              personaId: (d.get('personaId') as string | undefined) ?? null,
+            }))
+            .find((c) => esElDestino(c, 'equipo' === clave ? { equipo: true } : { personaId: clave }));
+          setCanal(hallado ?? null);
+        },
+        () => setCanal(null),
+      ),
+    [uid, clave],
+  );
+  if (canal === undefined) return <p className="vacio">Cargando…</p>;
+  if (canal === null) {
+    return (
+      <>
+        <button type="button" className="boton" onClick={volver}>Volver</button>
+        <p className="vacio">Todavía no hay un canal abierto con esta persona.</p>
+      </>
+    );
+  }
+  return <Conversacion uid={uid} canal={canal} volver={volver} />;
+}
+
 const hora = (ms: number) => new Date(ms).toLocaleTimeString('es-AR', { hour12: false });
 
 function Conversacion({ uid, canal, volver }: { uid: string; canal: Canal; volver: () => void }) {
