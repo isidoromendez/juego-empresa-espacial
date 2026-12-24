@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { avanzarMundo } from './mundo.js';
 import { mercadoLaboral, NOMBRE_PENDIENTE, AvisoInvalido, CANDIDATOS_POR_AVISO, PersonalInvalido, avisosDe, candidatosDe, contratar, contratarDespierto, descartarCandidato, descartarDespierto, despedir, publicarAviso, publicarAvisoDespierto } from './contratacion.js';
 import { gastoMensual } from './economia.js';
+import type { Persona } from './nucleo.js';
 import { EMPRESA_DEL_JUGADOR, crearPartida } from './partida.js';
 import { proyectar } from './proyecciones.js';
 
@@ -12,7 +13,7 @@ const candidatos = (n: ReturnType<typeof partida>) => Object.values(n.mundo.pers
 
 
 /** Lo que hace el proveedor de personas al darlos de alta: cada candidato decide cuánto pide. */
-const presentar = <T extends { mundo: { personas: Record<string, import('./nucleo.js').Persona> } }>(n: T, sueldo = 6_000): T => ({
+const presentar = <T extends { mundo: { personas: Record<string, Persona> } }>(n: T, sueldo = 6_000): T => ({
   ...n,
   mundo: { ...n.mundo, personas: Object.fromEntries(Object.entries(n.mundo.personas).map(([id, p]) => [id, p.candidatura ? { ...p, candidatura: { ...p.candidatura, sueldoPedido: sueldo } } : p])) },
 });
