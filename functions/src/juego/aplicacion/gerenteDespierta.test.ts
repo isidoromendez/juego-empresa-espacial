@@ -78,6 +78,18 @@ describe('el miembro despertado por su propio despertador (el parte)', () => {
     expect(((repo.mundos.get(mundoDe(UID))!.guardado as NucleoGuardado).nucleo.mundo.despertadores ?? {})[G]).toBeUndefined();
   });
 
+  it('si se le sumaron tareas al despertador (no había lugar para otro), las ve todas juntas, cada una con la hora que había pedido', async () => {
+    const repo = await mundoConPedidoAbierto();
+    const g = repo.mundos.get(mundoDe(UID))!.guardado as NucleoGuardado;
+    (g.nucleo.mundo as { despertadores?: unknown }).despertadores = { [G]: { empresaId: 'e-jugador', desdeMs: T0 - 3_600_000, hastaMs: T0, nota: 'Mirar los informes.', tambien: [{ pedidaMs: T0 + 1_800_000, nota: 'Avisarle al jefe cómo viene.' }] } };
+    const { d, entradas } = despertador(() => ({}));
+    await correr(repo, d);
+    const texto = entradas[0]!.novedades[0]!.texto;
+    expect(texto).toContain('"Mirar los informes."');
+    expect(texto).toContain('"Avisarle al jefe cómo viene." (la habías pedido para las');
+    expect(texto).toContain('cada cosa');
+  });
+
   it('no acepta un pedido que no existe: el despertador sigue pendiente', async () => {
     const repo = await mundoConPedidoAbierto();
     const g = repo.mundos.get(mundoDe(UID))!.guardado as NucleoGuardado;

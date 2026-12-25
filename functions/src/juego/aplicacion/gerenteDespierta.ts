@@ -7,13 +7,14 @@
  */
 import { MAX_DESPERTARES_DE_GERENTE_POR_PASADA, type Funcion, type SalidaDeDespertar } from '@light-delay/contrato';
 import { uidDeMundo } from '@light-delay/modelo';
-import { type Criterios, type Nucleo, type ResultadoDeDecision, aceptarPedidoDespierto, aplicarParteDelMiembro, pedidosCumplibles, despertadoresPendientes, hechosParaElParte, migrar } from '@light-delay/motor';
+import { type Criterios, type Nucleo, type ResultadoDeDecision, type TareaSumada, aceptarPedidoDespierto, aplicarParteDelMiembro, pedidosCumplibles, despertadoresPendientes, hechosParaElParte, migrar } from '@light-delay/motor';
 import { FUNCION_ACEPTAR_PEDIDO, catalogoDelPedido } from './accionesDelMundo.js';
 import type { Despertador } from '../puertos/despertador.js';
 import type { Huella } from '../puertos/huella.js';
 import type { RepositorioMundo } from '../puertos/repositorioMundo.js';
 import type { Dependencias } from './ejecutarComando.js';
 import { CONFIGURACION_POR_DEFECTO } from './configuracion.js';
+import { horaDeMensaje } from './charla.js';
 import { anexosDeEventos } from './eventos.js';
 import { anexoDeNovedad } from './novedades.js';
 import { ejecutarEnUnidad } from './unidadDeTrabajo.js';
@@ -30,12 +31,14 @@ const CLIENTE = 'light-delay';
 
 export { FUNCION_ACEPTAR_PEDIDO, FUNCION_ESPERAR_CARGA, FUNCION_MANDAR_DE_VUELTA } from './accionesDelMundo.js';
 
-function textoDelParte(nucleo: Nucleo, empresaId: string, desdeMs: number, hastaMs: number, nota: string | undefined, ahoraMs: number): string {
+function textoDelParte(nucleo: Nucleo, empresaId: string, desdeMs: number, hastaMs: number, nota: string | undefined, ahoraMs: number, tambien: readonly TareaSumada[] = []): string {
   const cumplibles = pedidosCumplibles(nucleo, empresaId, ahoraMs);
   const pedidos = cumplibles.length
     ? ` Pedidos abiertos que hoy se podrían cumplir (si te parece, aceptá uno con "aceptar-pedido"): ${cumplibles.slice(0, 5).map((p) => `${p.id} (${p.carga} de ${p.cliente}, ${p.kg} kg, a ${p.destino}, paga ${p.pago} créditos)`).join('; ')}.`
     : '';
-  const recordatorio = nota ? ` Pediste que te despertaran para esto. Te anotaste: "${nota}". Mirá si todavía se puede cumplir; si ya no se puede, avisale a tu jefe o jefa con tus palabras.` : '';
+  // Si se le sumaron tareas a este despertador (no había lugar para otro), las ve todas, cada una con la hora para la que la había pedido.
+  const tareas = [...(nota ? [`"${nota}"`] : []), ...tambien.map((t) => `"${t.nota}" (la habías pedido para las ${horaDeMensaje(t.pedidaMs)})`)];
+  const recordatorio = tareas.length ? ` Pediste que te despertaran para esto. Te anotaste: ${tareas.join('; ')}. Mirá si todavía se puede cumplir${tareas.length > 1 ? ' cada cosa' : ''}; si ya no se puede, avisale a tu jefe o jefa con tus palabras.` : '';
   return `Te toca mandarle tu parte a tu jefe o jefa.${recordatorio} ${hechosParaElParte(nucleo, empresaId, desdeMs, hastaMs)}${pedidos} Escribí el parte con tus palabras, del largo y con el detalle que te parezca (si no hay nada que contar, podés decirlo corto), y pedí que te despierten cuando quieras mandar el próximo.`;
 }
 
@@ -60,12 +63,12 @@ export async function despertarGerentes(deps: DepsDeGerente, repo: RepositorioMu
     if (!guardado) return 0;
     const nucleo: Nucleo = migrar(guardado.guardado);
     const trabajos: Trabajo[] = [];
-    for (const { personaId, empresaId, desdeMs, hastaMs, nota } of despertadoresPendientes(nucleo)) {
+    for (const { personaId, empresaId, desdeMs, hastaMs, nota, tambien } of despertadoresPendientes(nucleo)) {
       trabajos.push({
         clave: `parte-${personaId}-${hastaMs}`.slice(0, 64),
         personaId,
         duenoId: empresaId,
-        texto: textoDelParte(nucleo, empresaId, desdeMs, hastaMs, nota, ahoraMs),
+        texto: textoDelParte(nucleo, empresaId, desdeMs, hastaMs, nota, ahoraMs, tambien),
         catalogo: pedidosCumplibles(nucleo, empresaId, ahoraMs).length > 0 ? catalogoDelPedido(true) : [],
         motivo: 'despertador',
         aplicar: (s, criterios) => {

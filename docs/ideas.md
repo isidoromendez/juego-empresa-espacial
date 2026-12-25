@@ -17,7 +17,7 @@ Cómo se anota cada idea: **Qué es**, **Por qué**, **Cómo encaja** (con la ar
 | 7 | [Lineamientos del dueño para la empresa](#7-lineamientos-del-dueño-para-la-empresa) | 13/12/2026 | propuesta básica para el MVP |
 | 2 | [Onboarding guiado por un miembro del equipo](#2-onboarding-guiado-por-un-miembro-del-equipo) | 13/12/2026 | en marcha (lo guía el primer miembro; falta pulirlo con jugadores) |
 | 15 | [Rostro para los miembros del equipo](#15-rostro-para-los-miembros-del-equipo) | 18/12/2026 | idea |
-| 18 | [Qué pasa cuando el calendario rechaza el despertador de un miembro](#18-qué-pasa-cuando-el-calendario-rechaza-el-despertador-de-un-miembro) | 25/12/2026 | decidida, sin implementar |
+| 18 | [Qué pasa cuando el calendario rechaza el despertador de un miembro](#18-qué-pasa-cuando-el-calendario-rechaza-el-despertador-de-un-miembro) | 25/12/2026 | hecha (25/12/2026) |
 
 ### El mundo y la economía (ciencia dura)
 
@@ -265,4 +265,4 @@ Es una propuesta de orden, no una decisión sobre cada idea: cada una se confirm
 - **Cómo encaja (propuesta de Claude, para implementar lo decidido):** la nota del despertador pasa de ser una sola a una lista (cada tarea con la hora que el miembro pidió y lo que prometió), y al despertarse el miembro las ve todas con sus horas, como ya ve sus compromisos. Se sigue rechazando solo lo que no tiene arreglo: una hora en el pasado o demasiado lejos; esos casos sí le vuelven al miembro como dato para decidir. Los topes (cantidad de despertadores y largo de las notas) siguen existiendo para que no crezca sin límite.
 - **A resolver (detalles de la implementación):** (1) el tope de largo de las notas cuando se juntan varias; (2) si los topes actuales (cantidad de pendientes y separación mínima) siguen teniendo sentido con esta regla; (3) los rechazos sin arreglo (hora en el pasado o demasiado lejos): cómo le vuelven al miembro.
 - **Costo o riesgo:** bajo a medio. Toca la charla, la bandeja y el despertar del miembro, y cambia prompts, así que hay que correr los dos circuitos (tests y Gemini real).
-- **Estado:** decidida por Isidoro (25/12/2026), sin implementar: espera que él lo pida.
+- **Estado:** hecha el 25/12/2026, como la decidió Isidoro. Cuando no hay lugar para otro despertador o ya hay uno muy cerca, el calendario suma la tarea al despertador más cercano en el tiempo (anterior o posterior); el miembro, al despertarse, ve todas las tareas con la hora que había pedido para cada una, y también las ve en sus compromisos. Topes: hasta 5 tareas sumadas por despertador (más allá de eso sí se rechaza, con el motivo). Un pedido sin nota no suma nada, porque ya lo van a despertar. Los rechazos sin arreglo (hora en el pasado o demasiado lejos) siguen siendo silenciosos: queda para después hacer que vuelvan al miembro como dato.

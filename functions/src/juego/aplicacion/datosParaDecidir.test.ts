@@ -75,4 +75,14 @@ describe('datos para decidir', () => {
     expect(datosParaDecidir(con, EMPRESA_DEL_JUGADOR, T0, ['gastar'], 'p-orbital').some((d) => d.startsWith('COMPROMISOS'))).toBe(false);
     expect(datosParaDecidir(con, EMPRESA_DEL_JUGADOR, T0 + 6 * 3_600_000, ['gastar'], 'p-1').some((d) => d.startsWith('COMPROMISOS'))).toBe(false); // ya venció: no es un compromiso a futuro
   });
+
+  it('una tarea sumada a otro despertador se ve con la hora a la que se despierta y con la que la había pedido', () => {
+    const n = nucleo();
+    const uno = agendarDespertadorPropio(n, 'p-1', EMPRESA_DEL_JUGADOR, T0 + 5 * 3_600_000, T0, T0, 'Mirar los informes');
+    const { nucleo: con } = agendarDespertadorPropio(uno.nucleo, 'p-1', EMPRESA_DEL_JUGADOR, T0 + 5 * 3_600_000 + 60_000, T0, T0, 'Avisarle al jefe');
+    const texto = datosParaDecidir(con, EMPRESA_DEL_JUGADOR, T0, ['gastar'], 'p-1')[0]!;
+    expect(texto).toContain('"Mirar los informes"');
+    expect(texto).toContain('"Avisarle al jefe" (te despiertan el');
+    expect(texto).toContain('lo habías pedido para el');
+  });
 });
