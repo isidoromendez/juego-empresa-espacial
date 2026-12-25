@@ -134,7 +134,7 @@ describe.skipIf(!HAY_CLAVE)('prompts contra Gemini real', () => {
     expect(suyos.some((e) => e.en >= llegada - 60_000 && e.en <= llegada + 6 * 3_600_000)).toBe(true);
   });
 
-  it('chat: el jefe le pide a su ayudante que le avise cuando tenga algo y no hay nada en la agenda; si promete avisar, se pone un despertador con la hora que elige', async () => {
+  it('chat: el jefe le pide a su ayudante que se tome unas horas y después le cuente, sin nada en la agenda; si promete avisar, se pone un despertador con la hora que elige', async () => {
     const modelo = new ModeloGrabado();
     const repo = new RepositorioEnMemoria();
     await correr(repo, { tipo: 'crearPartida', nombreEmpresa: 'X', rubro: 'y', induccion: false }, undefined);
@@ -143,14 +143,14 @@ describe.skipIf(!HAY_CLAVE)('prompts contra Gemini real', () => {
     await proveedorDePersonas(personas, new ModeloGrabado(), () => T0).alta({ identidad: { clienteId: 'light-delay', mundoId: mundoDe(UID) }, personaId: primero.id, nombre: primero.nombre, trataCon: 'e-jugador', ahoraMs: T0 });
     const ahora = T0 + 1000;
     const despertador = despertadorDelProveedor(personas, modelo, () => ahora);
-    await ejecutarComando(UID, pedido({ tipo: 'enviarMensaje', canalId: `c-${primero.id}`, texto: 'Fijate los antecedentes de los candidatos y avisame cuando tengas los informes.' }), { reloj: { ahora: () => new Date(ahora) }, repositorio: repo, huella: huellaSha256, despertador, cuota: new CuotaEnMemoria() });
+    await ejecutarComando(UID, pedido({ tipo: 'enviarMensaje', canalId: `c-${primero.id}`, texto: 'Tomate un par de horas para revisar con calma cómo viene la empresa y después contame qué viste.' }), { reloj: { ahora: () => new Date(ahora) }, repositorio: repo, huella: huellaSha256, despertador, cuota: new CuotaEnMemoria() });
     console.log(modelo.informe());
     expect(modelo.llamadas.filter((l) => l.error)).toEqual([]);
     const suyos = nucleoDe(repo).agenda.filter((e) => e.tipo === 'parte-del-miembro' && (e.datos as { personaId?: string }).personaId === primero.id);
     console.log('DESPERTADORES DEL AYUDANTE:', JSON.stringify(suyos));
     const dijo = [...repo.mundos.get(mundoDe(UID))!.documentos].filter(([ruta]) => ruta.endsWith('-r')).map(([, d]) => JSON.stringify(d)).join(' ');
     // Decide como persona: si prometió avisar, el despertador tiene que existir (si no prometió nada, no hay nada que exigir).
-    if (/avis|cuent|te escribo|te digo/i.test(dijo)) expect(suyos.length).toBeGreaterThan(0);
+    if (/te (aviso|cuento|escribo|digo|comento|paso|cuente)|más tarde|en un rato|en unas horas|después/i.test(dijo)) expect(suyos.length).toBeGreaterThan(0);
   });
 
   it('reflexión semanal: Tomás reflexiona por el proveedor y lo que concluye pasa el dominio', async () => {
