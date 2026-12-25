@@ -1,4 +1,4 @@
-import { PUESTOS_CONTRATABLES as PUESTOS_DEL_MODELO, VERSION_API, mundoDe, nuevaIdempotencia, validarProyeccion } from '@light-delay/modelo';
+import { VERSION_API, mundoDe, nuevaIdempotencia, validarProyeccion } from '@light-delay/modelo';
 import type { RespuestaComando } from '@light-delay/modelo';
 import { describe, expect, it } from 'vitest';
 import { huellaSha256 } from '../adaptadores/huella/sha256.js';
@@ -50,6 +50,19 @@ async function conPartida() {
   return repo;
 }
 const docs = (repo: RepositorioEnMemoria) => repo.mundos.get(mundoDe('u1'))!.documentos;
+/** Lo que el dueño ya no hace con botones: se lo pide a RRHH en la charla y RRHH decide usar una función del juego (como en producción). */
+const rrhhHace = (repo: RepositorioEnMemoria, funcion: string, argumentos: Record<string, unknown>, ms = T0) =>
+  ejecutarComando('u1', pedido({ tipo: 'enviarMensaje', canalId: 'c-p-rrhh', texto: 'Ocupate de eso, por favor.' }), {
+    reloj: { ahora: () => new Date(ms) },
+    repositorio: repo,
+    huella: huellaSha256,
+    despertador: new DespertadorFalso(() => ({ texto: 'Listo, jefe.', accion: { funcion, argumentos } })),
+  });
+const publicarAviso = (repo: RepositorioEnMemoria, puesto: string, ms = T0) => rrhhHace(repo, 'publicar-aviso', { puesto }, ms);
+const abrirDosVeces = async (repo: RepositorioEnMemoria) => {
+  await run(repo, { tipo: 'abrirSesion' }, pedido({ tipo: 'abrirSesion' }), T0 + 48 * 3_600_000);
+  await run(repo, { tipo: 'abrirSesion' }, pedido({ tipo: 'abrirSesion' }), T0 + 48 * 3_600_000);
+};
 
 describe('canales', () => {
   it('la partida trae un canal por cada persona con la que se puede hablar y tres por nave', async () => {
@@ -351,29 +364,30 @@ describe('memoria de la conversación', () => {
   });
 });
 
-describe('publicarAviso', () => {
-  it('la lista de puestos del contrato es la misma que la del motor', async () => {
-    const { PUESTOS_CONTRATABLES } = await import('@light-delay/motor');
-    expect([...PUESTOS_DEL_MODELO]).toEqual([...PUESTOS_CONTRATABLES]);
-  });
-
-  it('publica el aviso, lo proyecta y rechaza repetirlo o un puesto inexistente', async () => {
+describe('publicar un aviso (lo decide RRHH, ya no hay comando del dueño)', () => {
+  it('publica el aviso, lo proyecta y rechaza repetirlo o un puesto inválido', async () => {
     const repo = await conPartida();
-    const r = await run(repo, { tipo: 'publicarAviso', puesto: 'Piloto' });
-    expect(r).toMatchObject({ tipo: 'aviso-publicado', avisoId: 'av-1' });
+    await publicarAviso(repo, 'Piloto');
     const m = repo.mundos.get(mundoDe('u1'))!;
     const aviso = m.proyecciones.get('empresas/e-jugador/avisos/av-1')!;
     expect(validarProyeccion('empresas/e-jugador/avisos/av-1', aviso)).toEqual({ ok: true });
     expect(m.meta.proximoEventoMs).toBeLessThanOrEqual(T0 + 91 * 60_000); // se despierta para el primer candidato
-    await expect(run(repo, { tipo: 'publicarAviso', puesto: 'Piloto' })).rejects.toMatchObject({ codigo: 'pedido-invalido' });
-    await expect(run(repo, { tipo: 'publicarAviso', puesto: '<b>' })).rejects.toMatchObject({ codigo: 'pedido-invalido' });
+    await publicarAviso(repo, 'Piloto'); // el motor no lo repite
+    await publicarAviso(repo, '<b>'); // ni acepta un puesto inválido
+    expect([...m.proyecciones.keys()].filter((r) => /\/avisos\//.test(r))).toEqual(['empresas/e-jugador/avisos/av-1']);
+  });
+
+  it('el dueño ya no tiene comandos para publicar avisos, contratar ni descartar: eso pasa por los miembros', async () => {
+    const repo = await conPartida();
+    for (const cmd of [{ tipo: 'publicarAviso', puesto: 'Piloto' }, { tipo: 'contratar', candidatoId: 'p-x' }, { tipo: 'descartarCandidato', candidatoId: 'p-x' }]) {
+      await expect(run(repo, cmd)).rejects.toBeDefined();
+    }
   });
 
   it('los candidatos aparecen al abrir la sesión pasado el tiempo y sus proyecciones son válidas', async () => {
     const repo = await conPartida();
-    await run(repo, { tipo: 'publicarAviso', puesto: 'Piloto' });
-    await run(repo, { tipo: 'abrirSesion' }, pedido({ tipo: 'abrirSesion' }), T0 + 48 * 3_600_000);
-    await run(repo, { tipo: 'abrirSesion' }, pedido({ tipo: 'abrirSesion' }), T0 + 48 * 3_600_000);
+    await publicarAviso(repo, 'Piloto');
+    await abrirDosVeces(repo);
     const cand = [...repo.mundos.get(mundoDe('u1'))!.proyecciones].filter(([r]) => r.includes('/candidaturas/'));
     expect(cand).toHaveLength(3);
     for (const [ruta, datos] of cand) expect(validarProyeccion(ruta, datos), ruta).toEqual({ ok: true });
@@ -382,9 +396,8 @@ describe('publicarAviso', () => {
 
 describe('informe de RRHH', () => {
   const candidatoDe = async (repo: RepositorioEnMemoria) => {
-    await run(repo, { tipo: 'publicarAviso', puesto: 'Piloto' });
-    await run(repo, { tipo: 'abrirSesion' }, pedido({ tipo: 'abrirSesion' }), T0 + 48 * 3_600_000);
-    await run(repo, { tipo: 'abrirSesion' }, pedido({ tipo: 'abrirSesion' }), T0 + 48 * 3_600_000);
+    await publicarAviso(repo, 'Piloto');
+    await abrirDosVeces(repo);
     return [...repo.mundos.get(mundoDe('u1'))!.proyecciones.keys()].find((r) => r.includes('/candidaturas/'))!.split('/').pop()!;
   };
   const deps = (repo: RepositorioEnMemoria, despertador?: Despertador) => ({ reloj: { ahora: () => new Date(T0 + 48 * 3_600_000) }, repositorio: repo, huella: huellaSha256, ...(despertador ? { despertador } : {}) });
@@ -434,37 +447,39 @@ describe('informe de RRHH', () => {
   });
 });
 
-describe('contratar y despedir (comandos)', () => {
+describe('contratar, descartar (los decide RRHH) y despedir (comando)', () => {
   const conCandidatos = async () => {
     const repo = await conPartida();
-    await run(repo, { tipo: 'publicarAviso', puesto: 'Piloto' });
-    await run(repo, { tipo: 'abrirSesion' }, pedido({ tipo: 'abrirSesion' }), T0 + 48 * 3_600_000);
-    await run(repo, { tipo: 'abrirSesion' }, pedido({ tipo: 'abrirSesion' }), T0 + 48 * 3_600_000);
+    await publicarAviso(repo, 'Piloto');
+    await abrirDosVeces(repo);
     const id = [...repo.mundos.get(mundoDe('u1'))!.proyecciones.keys()].find((r) => r.includes('/candidaturas/'))!.split('/').pop()!;
     return { repo, id };
   };
   const gasto = (repo: RepositorioEnMemoria) => (repo.mundos.get(mundoDe('u1'))!.proyecciones.get('empresas/e-jugador/privado/finanzas') as { gastoMensual: number }).gastoMensual;
+  const aLasPasadas48h = 48 * 3_600_000;
 
   it('contratar: el sueldo aparece en el gasto mensual y el legajo en el equipo', async () => {
     const { repo, id } = await conCandidatos();
     const antes = gasto(repo);
-    const r = (await run(repo, { tipo: 'contratar', candidatoId: id }, pedido({ tipo: 'contratar', candidatoId: id }), T0 + 48 * 3_600_000)) as { tipo: string; sueldo: number };
-    expect(r.tipo).toBe('contratado');
-    expect(gasto(repo)).toBe(antes + r.sueldo);
+    const pide = (repo.mundos.get(mundoDe('u1'))!.proyecciones.get(`empresas/e-jugador/candidaturas/${id}`) as { sueldoPedido: number }).sueldoPedido;
+    await rrhhHace(repo, 'contratar', { candidatoId: id }, T0 + aLasPasadas48h);
+    expect(gasto(repo)).toBe(antes + pide);
     const m = repo.mundos.get(mundoDe('u1'))!;
     expect(validarProyeccion(`empresas/e-jugador/legajos/${id}`, m.proyecciones.get(`empresas/e-jugador/legajos/${id}`))).toEqual({ ok: true });
     expect([...m.proyecciones.keys()].some((k) => k.includes('/candidaturas/'))).toBe(false);
-    await expect(run(repo, { tipo: 'contratar', candidatoId: id })).rejects.toMatchObject({ codigo: 'pedido-invalido' }); // ya no es candidato
+    const despues = gasto(repo);
+    await rrhhHace(repo, 'contratar', { candidatoId: id }, T0 + aLasPasadas48h); // ya no es candidato: el motor no lo vuelve a contratar
+    expect(gasto(repo)).toBe(despues);
   });
 
   it('descartar: el candidato desaparece, no cambia el gasto y no se puede descartar dos veces', async () => {
     const { repo, id } = await conCandidatos();
     const antes = gasto(repo);
-    const r = (await run(repo, { tipo: 'descartarCandidato', candidatoId: id }, pedido({ tipo: 'descartarCandidato', candidatoId: id }), T0 + 48 * 3_600_000)) as { tipo: string };
-    expect(r.tipo).toBe('candidato-descartado');
+    await rrhhHace(repo, 'descartar-candidato', { candidatoId: id }, T0 + aLasPasadas48h);
     expect(gasto(repo)).toBe(antes);
     expect(repo.mundos.get(mundoDe('u1'))!.proyecciones.has(`empresas/e-jugador/candidaturas/${id}`)).toBe(false);
-    await expect(run(repo, { tipo: 'descartarCandidato', candidatoId: id })).rejects.toMatchObject({ codigo: 'pedido-invalido' });
+    await rrhhHace(repo, 'descartar-candidato', { candidatoId: id }, T0 + aLasPasadas48h); // no pasa nada
+    expect(gasto(repo)).toBe(antes);
   });
 
   it('despedir: baja el gasto, se paga la indemnización y desaparece el legajo', async () => {
@@ -607,12 +622,12 @@ describe('primera sesión: bienvenida de RRHH y gancho del piloto', () => {
   it('al aceptar el primer envío de la inducción, el piloto avisa que despegó; fuera de la inducción no', async () => {
     const repo = new RepositorioEnMemoria();
     await run(repo, { tipo: 'crearPartida', nombreEmpresa: 'X', rubro: 'Logística', induccion: true });
-    await run(repo, { tipo: 'publicarAviso', puesto: 'Piloto' });
+    await publicarAviso(repo, 'Piloto');
     await run(repo, { tipo: 'abrirSesion' }, pedido({ tipo: 'abrirSesion' }), T0 + 10 * 60_000);
     await run(repo, { tipo: 'abrirSesion' }, pedido({ tipo: 'abrirSesion' }), T0 + 10 * 60_000);
     const claves = () => [...repo.mundos.get(mundoDe('u1'))!.proyecciones.keys()];
     const cand = claves().find((r) => r.includes('/candidaturas/'))!.split('/').pop()!;
-    await run(repo, { tipo: 'contratar', candidatoId: cand }, pedido({ tipo: 'contratar', candidatoId: cand }), T0 + 10 * 60_000);
+    await rrhhHace(repo, 'contratar', { candidatoId: cand }, T0 + 10 * 60_000);
     const ped = claves().find((r) => /\/pedidos\/|trabajos\//.test(r));
     const pedidoId = (ped ?? 'empresas/e-jugador/trabajos/ped-1').split('/').pop()!;
     const t = T0 + 10 * 60_000;

@@ -7,5 +7,3 @@ export const uidDeMundo = (mundoId: string): string | null => (mundoId.startsWit
 /** La empresa del jugador dentro de su mundo. */
 export const EMPRESA_DEL_JUGADOR = 'e-jugador';
 
-/** (propuesta) Puestos que se pueden publicar; el motor tiene la misma lista y un test las compara. */
-export const PUESTOS_CONTRATABLES = ['Piloto', 'Mecánico', 'Gerente de operaciones'] as const;

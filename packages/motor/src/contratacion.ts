@@ -25,8 +25,6 @@ export const CANDIDATURA = 'candidatura';
 export const CANDIDATO_SE_VA = 'candidato-se-va';
 export const AVISO_VENCE = 'aviso-vence';
 
-/** (propuesta) Puestos que la app ofrece mientras haya botones; el motor acepta cualquier puesto razonable: qué puestos tiene cada rubro lo deciden RRHH y el dueño hablando. */
-export const PUESTOS_CONTRATABLES = ['Piloto', 'Mecánico', 'Gerente de operaciones'] as const;
 const SEMANA_MS = 7 * 24 * 3_600_000;
 
 /** Un puesto es un texto corto y legible: letras, números, espacios y signos simples. */

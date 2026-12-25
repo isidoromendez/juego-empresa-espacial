@@ -1,4 +1,4 @@
-import { EMPRESA_DEL_JUGADOR, PUESTOS_CONTRATABLES, mundoDe, textoFechaJuego } from '@light-delay/modelo';
+import { EMPRESA_DEL_JUGADOR, mundoDe, textoFechaJuego } from '@light-delay/modelo';
 import { addDoc, collection, onSnapshot, orderBy, query, serverTimestamp, type Timestamp } from 'firebase/firestore';
 import { useEffect, useState } from 'react';
 import { ejecutar } from './api.js';
@@ -24,7 +24,7 @@ interface Nota {
 
 const base = (uid: string) => `mundos/${mundoDe(uid)}/empresas/${EMPRESA_DEL_JUGADOR}/legajos`;
 
-/** Pestaña Equipo: la lista de personas y, al tocar una, su legajo con notas fechadas (PR 2.5). */
+/** Pestaña Equipo: la lista de personas y, al tocar una, su legajo con notas fechadas (PR 2.5). Conseguir gente nueva no se hace desde acá: se le pide a quien corresponda (RRHH) hablando con esa persona. */
 export function Equipo({ uid }: { uid: string }) {
   const [personas, setPersonas] = useState<Persona[] | null>(null);
   const [abierta, setAbierta] = useState<string | null>(null);
@@ -72,186 +72,7 @@ export function Equipo({ uid }: { uid: string }) {
           </li>
         ))}
       </ul>
-      <Contratar uid={uid} />
     </>
-  );
-}
-
-interface Aviso {
-  id: string;
-  puesto: string;
-  estado: string;
-  esperados: number;
-  recibidos: number;
-}
-interface Candidatura {
-  id: string;
-  nombre: string;
-  puesto: string;
-  sueldoPedido: number;
-  informe: string | null;
-}
-
-const empresa = (uid: string) => `mundos/${mundoDe(uid)}/empresas/${EMPRESA_DEL_JUGADOR}`;
-
-/** Contratación (PR 5.1): publicar un aviso y ver cómo llegan los candidatos. */
-function Contratar({ uid }: { uid: string }) {
-  const [avisos, setAvisos] = useState<Aviso[]>([]);
-  const [candidatos, setCandidatos] = useState<Candidatura[]>([]);
-  const [publicando, setPublicando] = useState<string | null>(null);
-  const [pidiendo, setPidiendo] = useState<string | null>(null);
-  const [contratando, setContratando] = useState<string | null>(null);
-  const [confirmando, setConfirmando] = useState<string | null>(null);
-  const [confirmandoDescarte, setConfirmandoDescarte] = useState<string | null>(null);
-  const [descartando, setDescartando] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(
-    () =>
-      onSnapshot(
-        collection(db, `${empresa(uid)}/avisos`),
-        (q) =>
-          setAvisos(
-            q.docs.map((d) => ({
-              id: d.id,
-              puesto: String(d.get('puesto')),
-              estado: String(d.get('estado')),
-              esperados: Number(d.get('esperados')),
-              recibidos: Number(d.get('recibidos')),
-            })),
-          ),
-        () => setAvisos([]),
-      ),
-    [uid],
-  );
-  useEffect(
-    () =>
-      onSnapshot(
-        collection(db, `${empresa(uid)}/candidaturas`),
-        (q) =>
-          setCandidatos(
-            q.docs.map((d) => ({ id: d.id, nombre: String(d.get('nombre')), puesto: String(d.get('puesto')), sueldoPedido: Number(d.get('sueldoPedido')), informe: (d.get('informe') as string | null | undefined) ?? null })),
-          ),
-        () => setCandidatos([]),
-      ),
-    [uid],
-  );
-
-  async function publicar(puesto: string) {
-    setPublicando(puesto);
-    setError(null);
-    try {
-      await ejecutar({ tipo: 'publicarAviso', puesto });
-    } catch (e) {
-      setError(textoDeError(e, enLinea(), 'No pudimos publicar el aviso.'));
-    } finally {
-      setPublicando(null);
-    }
-  }
-
-  async function contratar(candidatoId: string) {
-    setContratando(candidatoId);
-    setError(null);
-    try {
-      await ejecutar({ tipo: 'contratar', candidatoId });
-    } catch (e) {
-      setError(textoDeError(e, enLinea(), 'No pudimos contratar.'));
-    } finally {
-      setContratando(null);
-      setConfirmando(null);
-    }
-  }
-
-  async function descartar(candidatoId: string) {
-    setDescartando(candidatoId);
-    setError(null);
-    try {
-      await ejecutar({ tipo: 'descartarCandidato', candidatoId });
-    } catch (e) {
-      setError(textoDeError(e, enLinea(), 'No pudimos descartar al candidato.'));
-    } finally {
-      setDescartando(null);
-      setConfirmandoDescarte(null);
-    }
-  }
-
-  async function pedirInforme(candidatoId: string) {
-    setPidiendo(candidatoId);
-    setError(null);
-    try {
-      await ejecutar({ tipo: 'pedirInforme', candidatoId });
-    } catch (e) {
-      setError(textoDeError(e, enLinea(), 'No pudimos pedir el informe.'));
-    } finally {
-      setPidiendo(null);
-    }
-  }
-
-  const abiertos = new Set(avisos.filter((a) => a.estado === 'abierto').map((a) => a.puesto));
-  return (
-    <section className="bloque" aria-label="Contratar">
-      <h3 className="subtitulo">Contratar</h3>
-      <p className="vacio">Publicá un aviso: con el tiempo se postulan tres candidatos.</p>
-      <div className="opciones" style={{ marginTop: 12 }}>
-        {PUESTOS_CONTRATABLES.map((puesto) => (
-          <button key={puesto} type="button" className="opcion" disabled={abiertos.has(puesto) || publicando !== null} onClick={() => void publicar(puesto)}>
-            <span className="opcion-titulo">{puesto}</span>
-            <span className="opcion-detalle">{abiertos.has(puesto) ? 'Aviso abierto' : publicando === puesto ? 'Publicando…' : 'Publicar aviso'}</span>
-          </button>
-        ))}
-      </div>
-      {error && <p className="error">{error}</p>}
-      {avisos.some((a) => a.estado === 'abierto') && (
-        <ul className="lista" style={{ marginTop: 16 }}>
-          {avisos.filter((a) => a.estado === 'abierto').map((a) => (
-            <li key={a.id}>
-              <span>{a.puesto}</span> <span className="vacio">{a.recibidos} de {a.esperados} candidatos</span>
-            </li>
-          ))}
-        </ul>
-      )}
-      {candidatos.length > 0 && (
-        <>
-          <h3 className="subtitulo" style={{ marginTop: 16 }}>Candidatos</h3>
-          <ul className="lista">
-            {candidatos.map((c) => (
-              <li key={c.id}>
-                <span>{c.nombre}</span> <span className="vacio">{c.puesto} · pide {textoCreditos(c.sueldoPedido)} por mes</span>
-                {c.informe ? (
-                  <p className="informe"><span className="etiqueta">Informe de RRHH</span> {c.informe}</p>
-                ) : (
-                  <button type="button" className="boton" disabled={pidiendo !== null} onClick={() => void pedirInforme(c.id)}>
-                    {pidiendo === c.id ? 'Pidiendo…' : 'Pedir informe a RRHH'}
-                  </button>
-                )}
-                {confirmando === c.id ? (
-                  <p className="informe">
-                    Contratar a {c.nombre} por {textoCreditos(c.sueldoPedido)} por mes. Los demás candidatos de este aviso se descartan.{' '}
-                    <button type="button" className="boton" disabled={contratando !== null} onClick={() => void contratar(c.id)}>
-                      {contratando === c.id ? 'Contratando…' : 'Confirmar'}
-                    </button>{' '}
-                    <button type="button" className="boton" onClick={() => setConfirmando(null)}>Cancelar</button>
-                  </p>
-                ) : (
-                  <button type="button" className="boton" disabled={contratando !== null} onClick={() => setConfirmando(c.id)}>Contratar</button>
-                )}{' '}
-                {confirmandoDescarte === c.id ? (
-                  <p className="informe">
-                    Descartar a {c.nombre}: sale de la lista y no se puede deshacer.{' '}
-                    <button type="button" className="boton" disabled={descartando !== null} onClick={() => void descartar(c.id)}>
-                      {descartando === c.id ? 'Descartando…' : 'Confirmar'}
-                    </button>{' '}
-                    <button type="button" className="boton" onClick={() => setConfirmandoDescarte(null)}>Cancelar</button>
-                  </p>
-                ) : (
-                  <button type="button" className="boton" disabled={descartando !== null} onClick={() => setConfirmandoDescarte(c.id)}>Descartar</button>
-                )}
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
-    </section>
   );
 }
 
