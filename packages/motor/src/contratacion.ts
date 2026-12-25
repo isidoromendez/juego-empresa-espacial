@@ -297,6 +297,32 @@ export function despedir(
   };
 }
 
+/**
+ * Despedir lo decide un miembro despertado (a pedido de su jefe o jefa, o por su cuenta). El motor valida: que quien decide sea
+ * de la empresa, que no sea a sí mismo y que la persona a despedir trabaje ahí; la indemnización sale de la caja en el acto.
+ * Es irreversible: si conviene consultarlo antes con el jefe o la jefa lo decide quien lo propone, no una regla del motor.
+ */
+export function despedirDespierto(nucleo: Nucleo, empresaId: string, decisorId: string, personaId: string): ResultadoDeDecision {
+  if (!puedeActuarEn(nucleo.mundo, decisorId, empresaId)) return sinCambios(nucleo, 'Ese miembro no es de la empresa.');
+  if (decisorId === personaId) return sinCambios(nucleo, 'No podés despedirte a vos mismo.');
+  const p = nucleo.mundo.personas[personaId];
+  if (!p || p.candidatura) return sinCambios(nucleo, 'Esa persona no trabaja en la empresa.');
+  try {
+    const d = despedir(nucleo, empresaId, personaId);
+    return {
+      nucleo: d.nucleo,
+      salidas: [
+        ...(d.movimientos.length ? [{ tipo: 'movimientos', datos: { empresaId, enMs: nucleo.avanzadoHasta, movimientos: d.movimientos } }] : []),
+        { tipo: 'despido', datos: { empresaId, personaId, estado: 'despedido', texto: `Se despidió a ${p.nombre} (${p.puesto ?? 'sin puesto'}); se le pagó una indemnización de ${d.indemnizacion}.` } },
+      ],
+      aplicada: true,
+    };
+  } catch (e) {
+    if (e instanceof PersonalInvalido) return sinCambios(nucleo, e.message);
+    throw e;
+  }
+}
+
 /** Los candidatos de la empresa que todavía esperan respuesta. */
 export const candidatosDe = (mundo: DatosMundo, empresaId: string): readonly Persona[] =>
   Object.values(mundo.personas)

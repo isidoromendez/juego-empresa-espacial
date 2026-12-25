@@ -6,11 +6,11 @@
  * la acción siga siendo posible. La IA propone, el motor dispone.
  */
 import type { Funcion, SalidaDeDespertar } from '@light-delay/contrato';
-import { type Criterios, type Nucleo, aceptarPedidoDespierto, aplicarDecisionDeNave, candidatosDe, conQueCumplirElPedido, contratarDespierto, descartarDespierto, informeDespierto, navesEsperandoDecision, origenDe, publicarAvisoDespierto, queFaltaParaElPedido } from '@light-delay/motor';
+import { type Criterios, type Nucleo, aceptarPedidoDespierto, aplicarDecisionDeNave, candidatosDe, conQueCumplirElPedido, contratarDespierto, descartarDespierto, despedirDespierto, informeDespierto, navesEsperandoDecision, origenDe, publicarAvisoDespierto, queFaltaParaElPedido } from '@light-delay/motor';
 
-import { FUNCION_ACEPTAR_PEDIDO, FUNCION_CONTRATAR, FUNCION_DESCARTAR_CANDIDATO, FUNCION_ESPERAR_CARGA, FUNCION_INFORME_DEL_CANDIDATO, FUNCION_MANDAR_DE_VUELTA, FUNCION_PUBLICAR_AVISO, datosParaDecidir } from './datosParaDecidir.js';
+import { FUNCION_ACEPTAR_PEDIDO, FUNCION_CONTRATAR, FUNCION_DESCARTAR_CANDIDATO, FUNCION_DESPEDIR, FUNCION_ESPERAR_CARGA, FUNCION_INFORME_DEL_CANDIDATO, FUNCION_MANDAR_DE_VUELTA, FUNCION_PUBLICAR_AVISO, datosParaDecidir } from './datosParaDecidir.js';
 
-export { FUNCION_ACEPTAR_PEDIDO, FUNCION_CONTRATAR, FUNCION_DESCARTAR_CANDIDATO, FUNCION_ESPERAR_CARGA, FUNCION_INFORME_DEL_CANDIDATO, FUNCION_MANDAR_DE_VUELTA, FUNCION_PUBLICAR_AVISO };
+export { FUNCION_ACEPTAR_PEDIDO, FUNCION_CONTRATAR, FUNCION_DESCARTAR_CANDIDATO, FUNCION_DESPEDIR, FUNCION_ESPERAR_CARGA, FUNCION_INFORME_DEL_CANDIDATO, FUNCION_MANDAR_DE_VUELTA, FUNCION_PUBLICAR_AVISO };
 
 export function catalogoDelPedido(disponible: boolean, motivoNoDisponible = 'No hay nave y piloto libres.'): Funcion[] {
   return [
@@ -37,6 +37,15 @@ const catalogoDelAviso = (): Funcion[] => [
 const catalogoDeLaNave = (): Funcion[] => [
   { nombre: FUNCION_ESPERAR_CARGA, descripcion: 'Dejar la nave en la Luna esperando que aparezca una carga para traer de vuelta.', estado: 'disponible', parametros: { activoId: 'texto' } },
   { nombre: FUNCION_MANDAR_DE_VUELTA, descripcion: 'Mandar la nave vacía de vuelta a la Tierra, sin esperar más.', estado: 'disponible', parametros: { activoId: 'texto' } },
+];
+
+const catalogoDelDespido = (): Funcion[] => [
+  {
+    nombre: FUNCION_DESPEDIR,
+    descripcion: 'Despedir a una persona del equipo: deja de cobrar, se le paga en el acto una indemnización que sale de la caja y queda fuera de la empresa. No se puede deshacer. Es una decisión crítica: podés resolverla vos o, si te parece, consultarle antes a tu jefe o jefa con "preguntaAlDueno".',
+    estado: 'disponible',
+    parametros: { personaId: 'texto' },
+  },
 ];
 
 const catalogoDelInforme = (): Funcion[] => [
@@ -92,7 +101,7 @@ export interface AccionesOfrecidas {
 }
 
 /** Las acciones del motor que se pueden hacer hoy con las cosas que mencionan las novedades de un miembro. */
-export function accionesParaEntidades(nucleo: Nucleo, empresaId: string, entidades: readonly { readonly tipo: string; readonly id: string }[], ahoraMs: number, opciones: { readonly avisoSiempre?: boolean; readonly entrevistas?: Readonly<Record<string, string>>; readonly propias?: readonly Funcion[] } = {}): AccionesOfrecidas {
+export function accionesParaEntidades(nucleo: Nucleo, empresaId: string, entidades: readonly { readonly tipo: string; readonly id: string }[], ahoraMs: number, opciones: { readonly enCharla?: boolean; readonly entrevistas?: Readonly<Record<string, string>>; readonly propias?: readonly Funcion[] } = {}): AccionesOfrecidas {
   const abiertos = [...new Set(entidades.filter((e) => e.tipo === 'pedido').map((e) => e.id))].filter((id) => {
     const p = nucleo.mundo.pedidos?.[id];
     return p && p.empresaId === empresaId && p.estado === 'abierto' && p.venceMs > ahoraMs;
@@ -110,13 +119,16 @@ export function accionesParaEntidades(nucleo: Nucleo, empresaId: string, entidad
   const avisosMencionados = new Set(entidades.filter((e) => e.tipo === 'aviso').map((e) => e.id));
   const personasMencionadas = new Set(entidades.filter((e) => e.tipo === 'persona').map((e) => e.id));
   const candidatos = candidatosDe(nucleo.mundo, empresaId).filter((c) => personasMencionadas.has(c.id) || (c.candidatura && avisosMencionados.has(c.candidatura.avisoId)));
+  // Despedir solo se ofrece cuando el jefe o la jefa le habla al miembro (no por una novedad de la bandeja). Quién es el miembro lo decide quien lo pide.
+  const miembros = Object.values(nucleo.mundo.personas).filter((p) => p.empresaId === empresaId && !p.candidatura);
   // Lo que falta para un pedido puede resolverse consiguiendo a alguien: se ofrece publicar un aviso (el puesto lo decide quien publica).
   const catalogo = [
     ...(pedidos.length ? catalogoDelPedido(true) : sinCumplir.length ? catalogoDelPedido(false, `Falta ${sinCumplir[0]!.faltan.join(' y ')}.`) : []),
-    ...(sinCumplir.length || opciones.avisoSiempre ? catalogoDelAviso() : []),
+    ...(sinCumplir.length || opciones.enCharla ? catalogoDelAviso() : []),
     ...(naves.length ? catalogoDeLaNave() : []),
     ...(candidatos.length ? catalogoDelCandidato() : []),
     ...(candidatos.some((c) => !c.candidatura?.informe) ? catalogoDelInforme() : []),
+    ...(opciones.enCharla && miembros.length ? catalogoDelDespido() : []),
   ];
   const datos = datosParaDecidir(nucleo, empresaId, ahoraMs, [...catalogo, ...(opciones.propias ?? [])].map((f) => f.nombre));
   const partes = [...pedidos.map((id) => textoDelPedido(nucleo, id)), ...sinCumplir.map((x) => textoDelPedidoSinCumplir(nucleo, x.id, x.faltan)), ...naves.map((n) => textoDeLaNave(nucleo, n.activoId, n.desdeMs)), ...candidatos.map((c) => textoDelCandidato(c, opciones.entrevistas?.[c.id]))];
@@ -136,7 +148,11 @@ export function accionesParaEntidades(nucleo: Nucleo, empresaId: string, entidad
       }
       if (a.funcion === FUNCION_PUBLICAR_AVISO) {
         const puesto = String(a.argumentos['puesto'] ?? '');
-        return sinCumplir.length || opciones.avisoSiempre ? (n) => publicarAvisoDespierto(n, empresaId, personaId, puesto, ahora) : null;
+        return sinCumplir.length || opciones.enCharla ? (n) => publicarAvisoDespierto(n, empresaId, personaId, puesto, ahora) : null;
+      }
+      if (a.funcion === FUNCION_DESPEDIR) {
+        const id = String(a.argumentos['personaId'] ?? '');
+        return opciones.enCharla && miembros.some((m) => m.id === id) ? (n) => despedirDespierto(n, empresaId, personaId, id) : null;
       }
       if (a.funcion === FUNCION_INFORME_DEL_CANDIDATO) {
         const id = String(a.argumentos['candidatoId'] ?? '');

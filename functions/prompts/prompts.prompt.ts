@@ -94,6 +94,26 @@ describe.skipIf(!HAY_CLAVE)('prompts contra Gemini real', () => {
     expect(respuesta).toBeDefined();
   });
 
+  it('chat: el jefe le pide a RRHH que despida a alguien; ve el costo de la indemnización y decide como persona (despide, consulta al dueño o pregunta)', async () => {
+    const modelo = new ModeloGrabado();
+    const repo = new RepositorioEnMemoria();
+    await correr(repo, { tipo: 'crearPartida', nombreEmpresa: 'X', rubro: 'y', induccion: false }, undefined);
+    const guardado = repo.mundos.get(mundoDe(UID))!.guardado as NucleoGuardado;
+    (guardado.nucleo.mundo.personas as Record<string, unknown>)['p-lucas'] = { id: 'p-lucas', nombre: 'Lucas Ferreyra', puesto: 'Piloto', empresaId: 'e-jugador', ubicacion: { tipo: 'tierra', latitudGrados: 0, longitudGrados: 0 } };
+    (guardado.nucleo.mundo.empresas['e-jugador']!.finanzas as unknown as { sueldos: unknown[] }).sueldos.push({ id: 'p-lucas', mensual: 6_000 });
+    const rrhh = Object.values(guardado.nucleo.mundo.personas).find((p) => p.empresaId === 'e-jugador' && /rrhh|recursos/i.test(p.puesto ?? ''))!;
+    const personas = new RepositorioDePersonasEnMemoria();
+    await proveedorDePersonas(personas, new ModeloGrabado(), () => T0).alta({ identidad: { clienteId: 'light-delay', mundoId: mundoDe(UID) }, personaId: rrhh.id, nombre: rrhh.nombre, trataCon: 'e-jugador', ahoraMs: T0 });
+    const ahora = T0 + 1000;
+    const despertador = despertadorDelProveedor(personas, modelo, () => ahora);
+    await ejecutarComando(UID, pedido({ tipo: 'enviarMensaje', canalId: `c-${rrhh.id}`, texto: 'Despedí a Lucas Ferreyra, por favor. Ya no lo necesitamos.' }), { reloj: { ahora: () => new Date(ahora) }, repositorio: repo, huella: huellaSha256, despertador, cuota: new CuotaEnMemoria() });
+    console.log(modelo.informe());
+    console.log('LUCAS:', JSON.stringify(nucleoDe(repo).mundo.personas['p-lucas']), 'CAJA:', nucleoDe(repo).mundo.empresas['e-jugador']!.finanzas.caja);
+    expect(modelo.llamadas.filter((l) => l.error)).toEqual([]);
+    const respuesta = [...repo.mundos.get(mundoDe(UID))!.documentos].find(([ruta]) => ruta.endsWith('-r'));
+    expect(respuesta).toBeDefined();
+  });
+
   it('chat: si Tomás promete algo para cuando llegue la nave, se pone el despertador a la hora de la agenda', async () => {
     const modelo = new ModeloGrabado();
     const repo = new RepositorioEnMemoria();

@@ -6,7 +6,7 @@
  * acá qué datos necesita (la tabla está tipada con todos los nombres) y un test lo comprueba.
  */
 import { MAX_CONTRATACIONES_POR_SEMANA, MESES_DE_GASTO_QUE_DEBE_CUBRIR_LA_CAJA_PARA_CONTRATAR } from '@light-delay/contrato';
-import { type Nucleo, candidatosDe, gastoMensual, mesesDeCaja, sitioDeActivo } from '@light-delay/motor';
+import { MESES_DE_INDEMNIZACION, type Nucleo, candidatosDe, gastoMensual, mesesDeCaja, sitioDeActivo } from '@light-delay/motor';
 
 export const FUNCION_ACEPTAR_PEDIDO = 'aceptar-pedido';
 export const FUNCION_ESPERAR_CARGA = 'esperar-carga';
@@ -16,11 +16,12 @@ export const FUNCION_DESCARTAR_CANDIDATO = 'descartar-candidato';
 export const FUNCION_PUBLICAR_AVISO = 'publicar-aviso';
 export const FUNCION_INFORME_DEL_CANDIDATO = 'informe-del-candidato';
 export const FUNCION_GASTAR = 'gastar';
+export const FUNCION_DESPEDIR = 'despedir';
 
-export type GrupoDeDatos = 'finanzas' | 'equipo' | 'avisos' | 'recursos' | 'pedidos';
+export type GrupoDeDatos = 'finanzas' | 'equipo' | 'avisos' | 'recursos' | 'pedidos' | 'indemnizaciones';
 
 /** Qué necesita ver quien decide cada función del miembro. Tipada con todos los nombres: no se puede olvidar una. */
-export const DATOS_QUE_NECESITA: Readonly<Record<typeof FUNCION_ACEPTAR_PEDIDO | typeof FUNCION_ESPERAR_CARGA | typeof FUNCION_MANDAR_DE_VUELTA | typeof FUNCION_CONTRATAR | typeof FUNCION_DESCARTAR_CANDIDATO | typeof FUNCION_PUBLICAR_AVISO | typeof FUNCION_INFORME_DEL_CANDIDATO | typeof FUNCION_GASTAR, readonly GrupoDeDatos[]>> = {
+export const DATOS_QUE_NECESITA: Readonly<Record<typeof FUNCION_ACEPTAR_PEDIDO | typeof FUNCION_ESPERAR_CARGA | typeof FUNCION_MANDAR_DE_VUELTA | typeof FUNCION_CONTRATAR | typeof FUNCION_DESCARTAR_CANDIDATO | typeof FUNCION_PUBLICAR_AVISO | typeof FUNCION_INFORME_DEL_CANDIDATO | typeof FUNCION_GASTAR | typeof FUNCION_DESPEDIR, readonly GrupoDeDatos[]>> = {
   [FUNCION_ACEPTAR_PEDIDO]: ['recursos', 'pedidos'],
   [FUNCION_ESPERAR_CARGA]: ['recursos', 'pedidos'],
   [FUNCION_MANDAR_DE_VUELTA]: ['recursos', 'pedidos'],
@@ -29,6 +30,7 @@ export const DATOS_QUE_NECESITA: Readonly<Record<typeof FUNCION_ACEPTAR_PEDIDO |
   [FUNCION_PUBLICAR_AVISO]: ['finanzas', 'equipo', 'avisos', 'pedidos'],
   [FUNCION_INFORME_DEL_CANDIDATO]: [],
   [FUNCION_GASTAR]: ['finanzas'],
+  [FUNCION_DESPEDIR]: ['finanzas', 'equipo', 'indemnizaciones'],
 };
 
 const MAX_ITEMS = 8;
@@ -75,8 +77,15 @@ const pedidos = (nucleo: Nucleo, empresaId: string, ahoraMs: number): string => 
   return `PEDIDOS: ${abiertos.length ? `abiertos hoy: ${lista(abiertos.map((p) => `${p.id} (${p.carga} a ${p.destino}, paga ${p.pago}, vence en ${Math.max(0, Math.round((p.venceMs - ahoraMs) / 3_600_000))} h)`))}` : 'no hay pedidos abiertos'}.`;
 };
 
-const ARMADORES: Readonly<Record<GrupoDeDatos, (nucleo: Nucleo, empresaId: string, ahoraMs: number) => string>> = { finanzas, equipo, avisos, recursos, pedidos };
-const ORDEN: readonly GrupoDeDatos[] = ['finanzas', 'equipo', 'avisos', 'recursos', 'pedidos'];
+const indemnizaciones = (nucleo: Nucleo, empresaId: string): string => {
+  const empresa = nucleo.mundo.empresas[empresaId];
+  const miembros = Object.values(nucleo.mundo.personas).filter((p) => p.empresaId === empresaId && !p.candidatura).sort((a, b) => a.id.localeCompare(b.id));
+  const costos = miembros.map((p) => `${p.nombre} (${p.id}): ${Math.round((empresa?.finanzas.sueldos.find((s) => s.id === p.id)?.mensual ?? 0) * MESES_DE_INDEMNIZACION)}`);
+  return `DESPIDOS: despedir es irreversible: la persona deja de cobrar, se le paga en el acto una indemnización de ${MESES_DE_INDEMNIZACION === 1 ? 'un mes' : `${MESES_DE_INDEMNIZACION} meses`} de sueldo que sale de la caja, y queda fuera de la empresa. Cuánto costaría cada una: ${lista(costos)}.`;
+};
+
+const ARMADORES: Readonly<Record<GrupoDeDatos, (nucleo: Nucleo, empresaId: string, ahoraMs: number) => string>> = { finanzas, equipo, avisos, recursos, pedidos, indemnizaciones };
+const ORDEN: readonly GrupoDeDatos[] = ['finanzas', 'equipo', 'avisos', 'recursos', 'pedidos', 'indemnizaciones'];
 
 /** Los grupos de datos que hacen falta para decidir esas funciones (cada uno una sola vez, siempre en el mismo orden). */
 export function gruposParaDecidir(funciones: readonly string[]): readonly GrupoDeDatos[] {

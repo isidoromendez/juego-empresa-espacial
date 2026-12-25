@@ -1,12 +1,9 @@
 import { EMPRESA_DEL_JUGADOR, mundoDe, textoFechaJuego } from '@light-delay/modelo';
 import { addDoc, collection, onSnapshot, orderBy, query, serverTimestamp, type Timestamp } from 'firebase/firestore';
 import { useEffect, useState } from 'react';
-import { ejecutar } from './api.js';
 import { db } from './firebase.js';
 import { textoCreditos } from './mapa.js';
 import { MAXIMO_DE_NOTA, textoDeNota } from './notas.js';
-import { enLinea } from './conexion.js';
-import { textoDeError } from './errores.js';
 import { CanalAbierto, type DestinoDeCanal } from './Canales.js';
 
 interface Persona {
@@ -24,7 +21,7 @@ interface Nota {
 
 const base = (uid: string) => `mundos/${mundoDe(uid)}/empresas/${EMPRESA_DEL_JUGADOR}/legajos`;
 
-/** Pestaña Equipo: la lista de personas y, al tocar una, su legajo con notas fechadas (PR 2.5). Conseguir gente nueva no se hace desde acá: se le pide a quien corresponda (RRHH) hablando con esa persona. */
+/** Pestaña Equipo: la lista de personas y, al tocar una, su legajo con notas fechadas (PR 2.5). Conseguir gente nueva y despedir tampoco se hacen desde acá: se le pide a quien corresponda hablando con esa persona. Conseguir gente nueva no se hace desde acá: se le pide a quien corresponda (RRHH) hablando con esa persona. */
 export function Equipo({ uid }: { uid: string }) {
   const [personas, setPersonas] = useState<Persona[] | null>(null);
   const [abierta, setAbierta] = useState<string | null>(null);
@@ -81,8 +78,6 @@ function Legajo({ uid, persona, volver, hablar }: { uid: string; persona: Person
   const [texto, setTexto] = useState('');
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [confirma, setConfirma] = useState(false);
-  const [despidiendo, setDespidiendo] = useState(false);
   const ruta = `${base(uid)}/${persona.id}/notas`;
 
   useEffect(
@@ -102,18 +97,6 @@ function Legajo({ uid, persona, volver, hablar }: { uid: string; persona: Person
       ),
     [ruta],
   );
-
-  async function despedir() {
-    setDespidiendo(true);
-    setError(null);
-    try {
-      await ejecutar({ tipo: 'despedir', personaId: persona.id });
-      volver();
-    } catch (e) {
-      setError(textoDeError(e, enLinea(), 'No pudimos despedir.'));
-      setDespidiendo(false);
-    }
-  }
 
   const limpio = textoDeNota(texto);
 
@@ -147,20 +130,6 @@ function Legajo({ uid, persona, volver, hablar }: { uid: string; persona: Person
         <dt>Trato</dt>
         <dd>{persona.trato.length ? persona.trato.join(', ') : 'recién se conocen'}</dd>
       </dl>
-
-      <section className="bloque" aria-label="Despedir">
-        {confirma ? (
-          <p className="informe">
-            Despedir a {persona.nombre}. Se le paga un mes de sueldo ({textoCreditos(persona.sueldo)}) ahora y no se puede deshacer.{' '}
-            <button type="button" className="boton" disabled={despidiendo} onClick={() => void despedir()}>
-              {despidiendo ? 'Despidiendo…' : 'Confirmar'}
-            </button>{' '}
-            <button type="button" className="boton" onClick={() => setConfirma(false)}>Cancelar</button>
-          </p>
-        ) : (
-          <button type="button" className="boton" onClick={() => setConfirma(true)}>Despedir</button>
-        )}
-      </section>
 
       <section className="bloque" aria-label="Bitácora">
         <h3 className="subtitulo">Bitácora</h3>
