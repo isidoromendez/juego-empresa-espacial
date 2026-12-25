@@ -82,10 +82,10 @@ function PrimerosPasos({ uid, irA }: { uid: string; irA: (p: PestanaId) => void 
   const rrhh = a.rrhh ? `${a.rrhh}, de RRHH` : 'RRHH';
   const paso = !a.hayPiloto
     ? a.candidatos > 0
-      ? { texto: `Ya llegaron candidatos a piloto. Pedile un informe a ${rrhh} y contratá al que te cierre.`, boton: 'Ir a Equipo', ir: 'equipo' as const }
+      ? { texto: `Ya llegaron candidatos a piloto. Hablá con ${rrhh}: contale cuál te cierra y que lo contrate.`, boton: 'Ir a Equipo', ir: 'equipo' as const }
       : a.avisoAbierto
         ? { texto: 'El aviso para piloto está publicado. Los candidatos llegan en unos minutos.', boton: null, ir: null }
-        : { texto: 'Necesitás un piloto para tu primera nave. Publicá un aviso en Equipo.', boton: 'Ir a Equipo', ir: 'equipo' as const }
+        : { texto: `Necesitás un piloto para tu primera nave. Pedile a ${rrhh} que lo busque: se habla con ella o con él desde Equipo.`, boton: 'Ir a Equipo', ir: 'equipo' as const }
     : a.pedidosAbiertos > 0
       ? { texto: 'Ya tenés un piloto y un pedido esperando. Aceptalo en Operaciones y asignale la nave y el piloto.', boton: 'Ir a Operaciones', ir: 'operaciones' as const }
       : { texto: 'Ya tenés piloto. En un momento llega tu primer pedido.', boton: null, ir: null };

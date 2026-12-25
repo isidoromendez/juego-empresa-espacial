@@ -37,7 +37,7 @@ describe('los eventos alimentan la cola de avisos', () => {
 
   it('los candidatos nuevos se avisan y siguen quedando en la historia', async () => {
     const repo = await conPartida();
-    await run(repo, { tipo: 'publicarAviso', puesto: 'Piloto' });
+    await ejecutarComando('u1', pedido({ tipo: 'enviarMensaje', canalId: 'c-p-rrhh', texto: 'Buscá un piloto.' }), { reloj: { ahora: () => new Date(T0) }, repositorio: repo, huella: huellaSha256, despertador: new DespertadorFalso(() => ({ texto: 'Ya publiqué el aviso.', accion: { funcion: 'publicar-aviso', argumentos: { puesto: 'Piloto' } } })) });
     await run(repo, { tipo: 'abrirSesion' }, T0 + 48 * HORA);
     const nuevos = salida(repo).filter((s) => s.tipo === 'candidato-nuevo');
     expect(nuevos.length).toBeGreaterThan(0);
