@@ -1,5 +1,5 @@
 import { PedidoComando, type PlantillaDeRubro, type RespuestaComando, mundoDe } from '@light-delay/modelo';
-import { NOMBRE_PENDIENTE, type Criterios, type ResultadoDeDecision, type Nucleo, agendarDespertadorPropio, DecisionInvalida, normalizarEcosistema, type Ecosistema, decidir, EMPRESA_DEL_JUGADOR, PedidoInvalido, PersonalInvalido, aceptarPedido, despedir, type HechosDelInforme, type Json, RRHH_DEL_JUGADOR, guardarInforme, hechosDelInforme, informeBase, aplicarPropuestas, crearPartida, migrar, personaDeCanal, planificarMensaje, aQuienLeToca, empresaDeCanal, noLeidosDelCanal, marcarLeidoCanal, llegadaEntre, planificarContestacion, demoraSenialSegundos, UBICACION_DEL_JUGADOR, type MensajeDelEquipo } from '@light-delay/motor';
+import { NOMBRE_PENDIENTE, type Criterios, type ResultadoDeDecision, type Nucleo, agendarDespertadorPropio, DecisionInvalida, normalizarEcosistema, type Ecosistema, decidir, EMPRESA_DEL_JUGADOR, PedidoInvalido, PersonalInvalido, aceptarPedido, despedir, type Json, RRHH_DEL_JUGADOR, aplicarPropuestas, crearPartida, migrar, personaDeCanal, planificarMensaje, aQuienLeToca, empresaDeCanal, noLeidosDelCanal, marcarLeidoCanal, llegadaEntre, planificarContestacion, demoraSenialSegundos, UBICACION_DEL_JUGADOR, type MensajeDelEquipo } from '@light-delay/motor';
 import { MAX_DESPERTADOS_POR_MENSAJE_DE_CANAL, MAX_MENSAJES_SIN_LEER_POR_DESPERTAR, MAX_RESPONDEDORES_POR_MENSAJE_DE_CANAL, MAX_RONDAS_ENTRE_MIEMBROS_POR_MENSAJE_DE_CANAL } from '@light-delay/contrato';
 import type { AvisoPush, Notificador, RegistroDeAvisos } from '../puertos/avisos.js';
 import type { Huella } from '../puertos/huella.js';
@@ -12,7 +12,9 @@ import { operacionDeAvance } from './avance.js';
 import { itemParaAvisar, recortar } from './avisos.js';
 import { CONFIGURACION_POR_DEFECTO } from './configuracion.js';
 import { plantillaDesdeIA, plantillaGenerica, plantillaManual } from './plantillas.js';
-import { catalogoDeCharla, duenoDeCharla, FUNCION_GASTAR, INSTRUCCIONES_DE_CHARLA, INSTRUCCIONES_DE_BIENVENIDA, INSTRUCCIONES_DE_INFORME, novedadesDeBienvenida, novedadesDeInforme, MEMORIA_PERMITIDA, novedadesDeCharla, situacionDeLaEmpresa } from './charla.js';
+import { entrevistasDe } from './accionesDelMundo.js';
+import { catalogoDeCharla, duenoDeCharla, FUNCION_GASTAR, INSTRUCCIONES_DE_CHARLA, INSTRUCCIONES_DE_BIENVENIDA, INSTRUCCIONES_DE_DESPEGUE, novedadesDeBienvenida, novedadesDeDespegue, MEMORIA_PERMITIDA, novedadesDeCharla, situacionDeLaEmpresa } from './charla.js';
+
 import { anexosDeEventos } from './eventos.js';
 import { EsquemaPlantilla, FORMATO_PLANTILLA, SISTEMA_PLANTILLA, usuarioParaPlantilla, EsquemaEcosistema, FORMATO_ECOSISTEMA, SISTEMA_ECOSISTEMA, usuarioParaEcosistema, } from './contextoIA.js';
 import { MundoInexistente, crearEnUnidad, ejecutarEnUnidad } from './unidadDeTrabajo.js';
@@ -78,11 +80,6 @@ export const avisoDePrueba = (codigo: string): AvisoPush => ({
   enlace: '/?pestana=hoy',
   imagen: IMAGEN_DE_PRUEBA,
 });
-
-export const textoDelGancho = (duracionMs: number): string => {
-  const dias = Math.max(1, Math.round(duracionMs / 86_400_000));
-  return `Jefe, despegamos. Vamos rumbo a la Luna y llegamos en unos ${dias} día${dias === 1 ? '' : 's'}. Te escribo si pasa algo en el camino.`;
-};
 
 const aJson = (x: unknown): Json => JSON.parse(JSON.stringify(x)) as Json;
 
@@ -206,7 +203,7 @@ async function respuestaDeCharla(deps: Dependencias, uid: string, personaId: str
       ...(desde ? { deCompanero: desde.deNombre } : {}),
       ...(opciones.enCanalDeEmpresa ? { canalDeEmpresa: { noLeidos: noLeidosDelCanal(nucleo, personaId, delCanal, recibidoMs, MAX_MENSAJES_SIN_LEER_POR_DESPERTAR) } } : {}),
     };
-    const situacion = persona.empresaId ? situacionDeLaEmpresa(nucleo, persona.empresaId, ahoraMs) : undefined;
+    const situacion = persona.empresaId ? situacionDeLaEmpresa(nucleo, persona.empresaId, ahoraMs, await entrevistasDe(nucleo, persona.empresaId, deps.entrevistaDe, mundoDe(uid))) : undefined;
     const entrada = {
       identidad: { clienteId: 'light-delay', mundoId: mundoDe(uid) },
       personaId,
@@ -340,29 +337,6 @@ async function enviarAlCanalDeEmpresa(deps: Dependencias, uid: string, empresaId
   }
 }
 
-/** La jefa de RRHH escribe el informe (la despierta el proveedor); `null` si no hay proveedor, no hay cupo o falla (entonces va la plantilla). */
-async function informeDeRRHH(deps: Dependencias, uid: string, rrhhId: string, hechos: HechosDelInforme, idempotencia: string): Promise<{ texto: string } | null> {
-  const despertador = deps.despertador;
-  if (!despertador) return null;
-  const rrhh = await deps.repositorio.transaccion(mundoDe(uid), async (tx) => (await tx.leerNucleo())?.guardado).then((g) => (g ? migrar(g).mundo.personas[rrhhId] : undefined)).catch(() => undefined);
-  if (!rrhh) return null;
-  const entrada = {
-    identidad: { clienteId: 'light-delay', mundoId: mundoDe(uid) },
-    personaId: rrhhId,
-    duenoId: duenoDeCharla,
-    idempotencia: `informe-${idempotencia}`.slice(0, 64),
-    ahoraMs: deps.reloj.ahora().getTime(),
-    motivo: { tipo: 'mensaje-del-dueno' as const, origen: 'dueno' as const },
-    novedades: novedadesDeInforme(hechos),
-    rol: rrhh.puesto,
-    catalogo: [],
-    instruccionesDelJuego: INSTRUCCIONES_DE_INFORME,
-  };
-  const r = await conCupo(deps, uid, rrhhId, () => despertador.despertar(entrada));
-  const texto = r?.mensaje?.texto?.trim();
-  return texto ? { texto } : null;
-}
-
 /**
  * El miembro de RRHH, recién nacido del motor de miembros, se presenta con sus palabras (primera conversación de la inducción).
  * Sin texto fijo: si no hay proveedor, no hay cupo, todavía no nació o falla, no hay mensaje y la pantalla de inicio guía igual.
@@ -400,6 +374,46 @@ async function bienvenidaDeRRHH(deps: Dependencias, uid: string, idempotencia: s
     });
   } catch {
     // La bienvenida es un agregado: si algo falla, la partida ya está creada y la pantalla de inicio guía igual.
+  }
+}
+
+/**
+ * El piloto, al despegar en la primera sesión, le avisa a su jefe o jefa con sus palabras (el gancho de la inducción).
+ * Sin texto fijo: si no hay proveedor, no hay cupo, todavía no nació o falla, no hay mensaje y la partida sigue igual.
+ */
+async function despegueDelPiloto(deps: Dependencias, uid: string, idempotencia: string, ahoraMs: number, pedidoId: string, pilotoId: string, duracionMs: number): Promise<void> {
+  const despertador = deps.despertador;
+  if (!despertador) return;
+  const mundoId = mundoDe(uid);
+  const clave = `despegue-${idempotencia}`.slice(0, 64);
+  try {
+    const leido = await deps.repositorio.transaccion(mundoId, async (tx) => ({ comando: await tx.leerComando(clave), guardado: (await tx.leerNucleo())?.guardado }));
+    if (leido.comando || !leido.guardado) return;
+    const piloto = migrar(leido.guardado).mundo.personas[pilotoId];
+    if (!piloto) return;
+    const entrada = {
+      identidad: { clienteId: 'light-delay', mundoId },
+      personaId: pilotoId,
+      duenoId: duenoDeCharla,
+      idempotencia: clave,
+      ahoraMs,
+      motivo: { tipo: 'mensaje-del-dueno' as const, origen: 'dueno' as const },
+      novedades: novedadesDeDespegue(duracionMs),
+      rol: piloto.puesto,
+      catalogo: [],
+      instruccionesDelJuego: INSTRUCCIONES_DE_DESPEGUE,
+    };
+    const r = await conCupo(deps, uid, pilotoId, () => despertador.despertar(entrada));
+    const texto = r?.mensaje?.texto?.trim();
+    if (!texto) return;
+    await ejecutarEnUnidad(deps.repositorio, deps.huella, {
+      mundoId,
+      idempotencia: clave,
+      ahoraMs,
+      operacion: (n) => ({ nucleo: n, respuesta: { tipo: 'pedido-aceptado', pedidoId, llegadaMs: ahoraMs + duracionMs } satisfies RespuestaComando, anexos: [mensajeDePersona(`c-${pilotoId}`, `gancho-${pedidoId}`, texto, ahoraMs, 20_000), { datos: { tipo: 'uso-ia', enMs: ahoraMs, tarea: 'despegue' } }] }),
+    });
+  } catch {
+    // El aviso de despegue es un agregado: si algo falla, el envío ya está en camino.
   }
 }
 
@@ -510,35 +524,6 @@ export async function ejecutarComando(uid: string | undefined, datos: unknown, d
         throw e;
       }
     }
-    case 'pedirInforme': {
-      const mundoId = mundoDe(uid);
-      const leido = await deps.repositorio.transaccion(mundoId, async (tx) => ({ comando: await tx.leerComando(idempotencia), nucleo: await tx.leerNucleo() }));
-      if (!leido.nucleo) throw new ErrorDeComando('sin-partida', 'Todavía no creaste tu empresa.');
-      const nucleoLeido = migrar(leido.nucleo.guardado);
-      let hechos: HechosDelInforme;
-      try {
-        const entrevista = await deps.entrevistaDe?.(mundoId, cmd.candidatoId).catch(() => null);
-        hechos = hechosDelInforme(nucleoLeido, EMPRESA_DEL_JUGADOR, cmd.candidatoId, RRHH_DEL_JUGADOR.id, entrevista ?? null);
-      } catch (e) {
-        throw new ErrorDeComando('pedido-invalido', (e as Error).message);
-      }
-      const yaTiene = nucleoLeido.mundo.personas[cmd.candidatoId]?.candidatura?.informe;
-      // Si ya hay informe (o el comando ya se procesó) no se gasta IA.
-      const ia = yaTiene || leido.comando ? null : await informeDeRRHH(deps, uid, RRHH_DEL_JUGADOR.id, hechos, idempotencia);
-      const r = await ejecutarEnUnidad(deps.repositorio, deps.huella, {
-        mundoId,
-        idempotencia,
-        ahoraMs: ahora.getTime(),
-        operacion: (n) => {
-          const existente = n.mundo.personas[cmd.candidatoId]?.candidatura?.informe;
-          const texto = existente ?? ia?.texto ?? informeBase(hechos);
-          const respuesta: RespuestaComando = { tipo: 'informe', candidatoId: cmd.candidatoId, texto };
-          const anexos = ia && !existente ? [{ datos: { tipo: 'uso-ia', enMs: ahora.getTime(), tarea: 'informe' } }] : [];
-          return { nucleo: guardarInforme(n, cmd.candidatoId, texto), respuesta, anexos };
-        },
-      });
-      return r.respuesta as RespuestaComando;
-    }
     case 'decidir': {
       try {
         const r = await ejecutarEnUnidad(deps.repositorio, deps.huella, {
@@ -563,6 +548,7 @@ export async function ejecutarComando(uid: string | undefined, datos: unknown, d
       }
     }
     case 'aceptarPedido': {
+      let despegue: { pilotoId: string; duracionMs: number } | null = null;
       try {
         const r = await ejecutarEnUnidad(deps.repositorio, deps.huella, {
           mundoId: mundoDe(uid),
@@ -572,16 +558,18 @@ export async function ejecutarComando(uid: string | undefined, datos: unknown, d
             try {
               const enInduccion = n.mundo.fase === 'induccion';
               const a = aceptarPedido(n, EMPRESA_DEL_JUGADOR, cmd.pedidoId, cmd.activoId, cmd.pilotoId, ahora.getTime());
-              // El gancho de la primera sesión: el piloto avisa que despegó y cuánto falta.
+              // El gancho de la primera sesión: el piloto avisa que despegó con sus palabras (después, fuera de esta unidad).
               const pilotoDelViaje = a.nucleo.mundo.activos[cmd.activoId]?.pilotoId ?? cmd.pilotoId;
-              const anexos = enInduccion ? [mensajeDePersona(`c-${pilotoDelViaje}`, `gancho-${cmd.pedidoId}`, textoDelGancho(a.llegadaMs - ahora.getTime()), ahora.getTime(), 20_000)] : [];
-              return { nucleo: a.nucleo, respuesta: { tipo: 'pedido-aceptado', pedidoId: cmd.pedidoId, llegadaMs: a.llegadaMs } satisfies RespuestaComando, anexos };
+              if (enInduccion && pilotoDelViaje) despegue = { pilotoId: pilotoDelViaje, duracionMs: a.llegadaMs - ahora.getTime() };
+              return { nucleo: a.nucleo, respuesta: { tipo: 'pedido-aceptado', pedidoId: cmd.pedidoId, llegadaMs: a.llegadaMs } satisfies RespuestaComando };
             } catch (e) {
               if (e instanceof PedidoInvalido) throw new ErrorDeComando('pedido-invalido', e.message);
               throw e;
             }
           },
         });
+        const d = despegue as { pilotoId: string; duracionMs: number } | null;
+        if (d) await despegueDelPiloto(deps, uid, `${idempotencia}-${cmd.pedidoId}`, ahora.getTime(), cmd.pedidoId, d.pilotoId, d.duracionMs);
         return r.respuesta as RespuestaComando;
       } catch (e) {
         if (e instanceof MundoInexistente) throw new ErrorDeComando('sin-partida', 'Todavía no creaste tu empresa.');

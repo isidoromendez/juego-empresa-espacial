@@ -9,7 +9,8 @@ import { DespertadorFalso } from '../adaptadores/ia/despertadorFalso.js';
 import { CuotaEnMemoria } from '../adaptadores/memoria/cuotaEnMemoria.js';
 import type { Despertador } from '../puertos/despertador.js';
 import type { ModeloIA } from '../puertos/modeloIA.js';
-import { ejecutarComando, textoDelGancho } from './ejecutarComando.js';
+import { ejecutarComando } from './ejecutarComando.js';
+import { novedadesDeDespegue } from './charla.js';
 import type { NucleoGuardado, Pedido } from '@light-delay/motor';
 
 /**
@@ -394,56 +395,52 @@ describe('publicar un aviso (lo decide RRHH, ya no hay comando del dueño)', () 
   });
 });
 
-describe('informe de RRHH', () => {
+describe('informe del candidato (lo escribe RRHH por su cuenta)', () => {
   const candidatoDe = async (repo: RepositorioEnMemoria) => {
     await publicarAviso(repo, 'Piloto');
     await abrirDosVeces(repo);
     return [...repo.mundos.get(mundoDe('u1'))!.proyecciones.keys()].find((r) => r.includes('/candidaturas/'))!.split('/').pop()!;
   };
-  const deps = (repo: RepositorioEnMemoria, despertador?: Despertador) => ({ reloj: { ahora: () => new Date(T0 + 48 * 3_600_000) }, repositorio: repo, huella: huellaSha256, ...(despertador ? { despertador } : {}) });
-  const pedirInforme = (repo: RepositorioEnMemoria, candidatoId: string, despertador?: Despertador) =>
-    ejecutarComando('u1', pedido({ tipo: 'pedirInforme', candidatoId }), deps(repo, despertador));
+  const ms = T0 + 48 * 3_600_000;
 
-  it('sin proveedor sale el informe de plantilla, queda guardado en la candidatura y no se cambia después', async () => {
+  it('RRHH deja escrito su informe con sus palabras y queda en la candidatura, sin pisarse después', async () => {
     const repo = await conPartida();
     const id = await candidatoDe(repo);
-    const r = (await pedirInforme(repo, id)) as { tipo: string; texto: string };
-    expect(r.tipo).toBe('informe');
-    expect(r.texto.length).toBeGreaterThan(20);
+    await rrhhHace(repo, 'informe-del-candidato', { candidatoId: id, informe: 'Me cayó bien; llegó puntual y claro.' }, ms);
     const doc = repo.mundos.get(mundoDe('u1'))!.proyecciones.get(`empresas/e-jugador/candidaturas/${id}`) as { informe: string };
-    expect(doc.informe).toBe(r.texto);
+    expect(doc.informe).toBe('Me cayó bien; llegó puntual y claro.');
     expect(validarProyeccion(`empresas/e-jugador/candidaturas/${id}`, doc)).toEqual({ ok: true });
-    const otra = new DespertadorFalso(() => ({ texto: 'Otro informe distinto.' }));
-    const r2 = (await pedirInforme(repo, id, otra)) as { texto: string };
-    expect(r2.texto).toBe(r.texto);
-    expect(otra.entradas).toHaveLength(0); // ya había informe: no se despierta a nadie
+    await rrhhHace(repo, 'informe-del-candidato', { candidatoId: id, informe: 'Otro informe distinto del anterior.' }, ms + 1000);
+    expect((repo.mundos.get(mundoDe('u1'))!.proyecciones.get(`empresas/e-jugador/candidaturas/${id}`) as { informe: string }).informe).toBe('Me cayó bien; llegó puntual y claro.');
   });
 
-  it('con proveedor se usa lo que escribe la jefa de RRHH, y nunca le llegan rasgos ni defectos del candidato', async () => {
+  it('RRHH ve lo que se notó en la entrevista (nunca rasgos ni defectos) y la función solo se ofrece si falta algún informe', async () => {
     const repo = await conPartida();
-    const id = await candidatoDe(repo);
-    const despertador = new DespertadorFalso(() => ({ texto: 'Me cayó bien; llegó puntual y claro.' }));
-    const r = (await pedirInforme(repo, id, despertador)) as { texto: string };
-    expect(r.texto).toBe('Me cayó bien; llegó puntual y claro.');
+    await candidatoDe(repo);
+    const despertador = new DespertadorFalso(() => ({ texto: 'Lo miro y te cuento.' }));
+    const d = { reloj: { ahora: () => new Date(ms) }, repositorio: repo, huella: huellaSha256, despertador, entrevistaDe: async () => 'Habló mucho de sí mismo.' };
+    await ejecutarComando('u1', pedido({ tipo: 'enviarMensaje', canalId: 'c-p-rrhh', texto: '¿Qué te pareció?' }), d);
     const e = despertador.entradas[0]!;
-    expect(e.personaId).toBe('p-rrhh');
-    expect(e.motivo).toEqual({ tipo: 'mensaje-del-dueno', origen: 'dueno' });
-    expect(e.catalogo).toEqual([]);
-    expect(despertador.novedades[0]! + e.instruccionesDelJuego).not.toMatch(/temerario|rencoroso|desorganizado|vanidoso|mentiroso|impuntual/i);
-    expect(JSON.stringify(repo.mundos.get(mundoDe('u1'))!.anexos)).toContain('uso-ia');
+    expect(e.catalogo.map((f) => f.nombre)).toContain('informe-del-candidato');
+    const visto = JSON.stringify(e.novedades);
+    expect(visto).toContain('Habló mucho de sí mismo.');
+    expect(visto).toContain('Todavía no tiene informe');
+    expect(visto + e.instruccionesDelJuego).not.toMatch(/temerario|rencoroso|desorganizado|vanidoso|mentiroso|impuntual/i);
+    const todos = [...repo.mundos.get(mundoDe('u1'))!.proyecciones.keys()].filter((r) => r.includes('/candidaturas/')).map((r) => r.split('/').pop()!);
+    for (const [i, c] of todos.entries()) await rrhhHace(repo, 'informe-del-candidato', { candidatoId: c, informe: 'Me pareció algo ególatra, pero capaz.' }, ms + 1000 + i);
+    const despertador2 = new DespertadorFalso(() => ({ texto: 'Listo.' }));
+    await ejecutarComando('u1', pedido({ tipo: 'enviarMensaje', canalId: 'c-p-rrhh', texto: 'Gracias.' }), { ...d, reloj: { ahora: () => new Date(ms + 9000) }, despertador: despertador2 });
+    expect(despertador2.entradas[0]!.catalogo.map((f) => f.nombre)).not.toContain('informe-del-candidato');
+    expect(JSON.stringify(despertador2.entradas[0]!.novedades)).toContain('Informe que se hizo: Me pareció algo ególatra');
   });
 
-  it('si el proveedor falla o no contesta, sale la plantilla', async () => {
+  it('un candidato que no existe no cambia nada', async () => {
     const repo = await conPartida();
-    const id = await candidatoDe(repo);
-    const r = (await pedirInforme(repo, id, new DespertadorFalso(() => ({ texto: '' })))) as { texto: string };
-    expect(r.texto.length).toBeGreaterThan(20);
-  });
-
-  it('un candidato que no existe da error', async () => {
-    const repo = await conPartida();
-    await expect(pedirInforme(repo, 'p-c-av-9-1')).rejects.toMatchObject({ codigo: 'pedido-invalido' });
-    await expect(pedirInforme(repo, 'p-piloto')).rejects.toMatchObject({ codigo: 'pedido-invalido' });
+    await candidatoDe(repo);
+    await rrhhHace(repo, 'informe-del-candidato', { candidatoId: 'p-c-av-9-1', informe: 'Un informe de nadie en particular.' }, ms);
+    await rrhhHace(repo, 'informe-del-candidato', { candidatoId: 'p-piloto', informe: 'Un informe de un miembro.' }, ms + 1000);
+    const docs = [...repo.mundos.get(mundoDe('u1'))!.proyecciones.entries()].filter(([r]) => r.includes('/candidaturas/')).map(([, v]) => v as { informe?: string });
+    expect(docs.every((d) => !d.informe)).toBe(true);
   });
 });
 
@@ -619,28 +616,48 @@ describe('primera sesión: bienvenida de RRHH y gancho del piloto', () => {
     expect(repo.mundos.get(mundoDe('u1'))!.documentos.has('empresas/e-jugador/canales/c-p-rrhh/mensajes/bienvenida-rrhh')).toBe(false);
   });
 
-  it('al aceptar el primer envío de la inducción, el piloto avisa que despegó; fuera de la inducción no', async () => {
-    const repo = new RepositorioEnMemoria();
-    await run(repo, { tipo: 'crearPartida', nombreEmpresa: 'X', rubro: 'Logística', induccion: true });
-    await publicarAviso(repo, 'Piloto');
-    await run(repo, { tipo: 'abrirSesion' }, pedido({ tipo: 'abrirSesion' }), T0 + 10 * 60_000);
-    await run(repo, { tipo: 'abrirSesion' }, pedido({ tipo: 'abrirSesion' }), T0 + 10 * 60_000);
-    const claves = () => [...repo.mundos.get(mundoDe('u1'))!.proyecciones.keys()];
-    const cand = claves().find((r) => r.includes('/candidaturas/'))!.split('/').pop()!;
-    await rrhhHace(repo, 'contratar', { candidatoId: cand }, T0 + 10 * 60_000);
-    const ped = claves().find((r) => /\/pedidos\/|trabajos\//.test(r));
-    const pedidoId = (ped ?? 'empresas/e-jugador/trabajos/ped-1').split('/').pop()!;
-    const t = T0 + 10 * 60_000;
-    await run(repo, { tipo: 'aceptarPedido', pedidoId, activoId: 'a-nave', pilotoId: cand }, pedido({ tipo: 'aceptarPedido', pedidoId, activoId: 'a-nave', pilotoId: cand }), t);
+  it('al aceptar el primer envío de la inducción, el piloto avisa con sus palabras que despegó; sin proveedor no hay mensaje; fuera de la inducción no', async () => {
+    const preparar = async () => {
+      const repo = new RepositorioEnMemoria();
+      await run(repo, { tipo: 'crearPartida', nombreEmpresa: 'X', rubro: 'Logística', induccion: true });
+      await publicarAviso(repo, 'Piloto');
+      await run(repo, { tipo: 'abrirSesion' }, pedido({ tipo: 'abrirSesion' }), T0 + 10 * 60_000);
+      await run(repo, { tipo: 'abrirSesion' }, pedido({ tipo: 'abrirSesion' }), T0 + 10 * 60_000);
+      const claves = () => [...repo.mundos.get(mundoDe('u1'))!.proyecciones.keys()];
+      const cand = claves().find((r) => r.includes('/candidaturas/'))!.split('/').pop()!;
+      await rrhhHace(repo, 'contratar', { candidatoId: cand }, T0 + 10 * 60_000);
+      const ped = claves().find((r) => /\/pedidos\/|trabajos\//.test(r));
+      const pedidoId = (ped ?? 'empresas/e-jugador/trabajos/ped-1').split('/').pop()!;
+      return { repo, cand, pedidoId };
+    };
+    const aceptar = (repo: RepositorioEnMemoria, cand: string, pedidoId: string, despertador?: Despertador) =>
+      ejecutarComando('u1', pedido({ tipo: 'aceptarPedido', pedidoId, activoId: 'a-nave', pilotoId: cand }), { reloj: { ahora: () => new Date(T0 + 10 * 60_000) }, repositorio: repo, huella: huellaSha256, ...(despertador ? { despertador } : {}) });
+
+    const { repo, cand, pedidoId } = await preparar();
+    const despertador = new DespertadorFalso(() => ({ texto: 'Jefe, ya estamos en el aire; falta poco.' }));
+    await aceptar(repo, cand, pedidoId, despertador);
     const ruta = `empresas/e-jugador/canales/c-${cand}/mensajes/gancho-${pedidoId}`;
     const m = docs(repo).get(ruta) as { texto: string } | undefined;
-    expect(m?.texto).toMatch(/despegamos.*en unos \d+ días?/);
+    expect(m?.texto).toBe('Jefe, ya estamos en el aire; falta poco.');
     expect(validarProyeccion(ruta, m)).toEqual({ ok: true });
+    const e = despertador.entradas[0]!;
+    expect(e.personaId).toBe(cand);
+    expect(e.catalogo).toEqual([]);
+    expect(JSON.stringify(e.novedades)).toMatch(/Llegan en unos \d+ días?/);
+    expect(JSON.stringify(repo.mundos.get(mundoDe('u1'))!.anexos)).toContain('despegue');
+
+    const sin = await preparar();
+    await aceptar(sin.repo, sin.cand, sin.pedidoId);
+    expect(docs(sin.repo).has(`empresas/e-jugador/canales/c-${sin.cand}/mensajes/gancho-${sin.pedidoId}`)).toBe(false);
+
+    const roto = await preparar();
+    await aceptar(roto.repo, roto.cand, roto.pedidoId, new DespertadorFalso(() => { throw new Error('cae'); }));
+    expect(docs(roto.repo).has(`empresas/e-jugador/canales/c-${roto.cand}/mensajes/gancho-${roto.pedidoId}`)).toBe(false);
   });
 
-  it('el texto del gancho dice cuántos días faltan', () => {
-    expect(textoDelGancho(3 * 86_400_000)).toContain('en unos 3 días');
-    expect(textoDelGancho(10 * 3_600_000)).toContain('en unos 1 día.');
+  it('las novedades del despegue dicen cuántos días faltan', () => {
+    expect(JSON.stringify(novedadesDeDespegue(3 * 86_400_000))).toContain('unos 3 días');
+    expect(JSON.stringify(novedadesDeDespegue(10 * 3_600_000))).toContain('unos 1 día.');
   });
 });
 

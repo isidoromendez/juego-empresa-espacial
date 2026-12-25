@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { avanzarMundo } from './mundo.js';
-import { publicarAviso } from './contratacion.js';
-import { guardarInforme, hechosDelInforme, informeBase } from './informe.js';
+import { LARGO_MAXIMO_DEL_INFORME, informeDespierto, publicarAviso } from './contratacion.js';
+import { guardarInforme } from './informe.js';
 import { MIGRACIONES, RRHH_DEL_JUGADOR, VERSION_NUCLEO, guardable, migrar } from './nucleo.js';
 import { EMPRESA_DEL_JUGADOR, crearPartida } from './partida.js';
 import { EQUIPO_DE_PRUEBA } from './equipoDePrueba.js';
@@ -14,29 +14,26 @@ const conCandidatos = (semilla = 7) => {
   return { ...l, mundo: { ...l.mundo, personas: Object.fromEntries(Object.entries(l.mundo.personas).map(([id, p]) => [id, p.candidatura ? { ...p, candidatura: { ...p.candidatura, sueldoPedido: 6_000 } } : p])) } };
 };
 
-describe('informe de RRHH', () => {
-  it('junta los hechos del candidato y lo que se vio en la entrevista, sin opinar', () => {
+describe('informe del candidato', () => {
+  it('guardar no pisa un informe existente', () => {
     const n = conCandidatos();
     const c = Object.values(n.mundo.personas).find((p) => p.candidatura)!;
-    const h = hechosDelInforme(n, EMPRESA_DEL_JUGADOR, c.id, RRHH_DEL_JUGADOR.id, 'Llegó tarde a la entrevista.');
-    expect(h).toEqual({ candidato: c.nombre, puesto: c.puesto, sueldoPedido: c.candidatura!.sueldoPedido, entrevista: 'Llegó tarde a la entrevista.' });
-    expect(hechosDelInforme(n, EMPRESA_DEL_JUGADOR, c.id, RRHH_DEL_JUGADOR.id).entrevista).toBeNull();
-  });
-
-  it('el informe base solo cuenta los datos y no emite opinión; guardar no pisa un informe existente', () => {
-    const n = conCandidatos();
-    const c = Object.values(n.mundo.personas).find((p) => p.candidatura)!;
-    const h = hechosDelInforme(n, EMPRESA_DEL_JUGADOR, c.id, RRHH_DEL_JUGADOR.id, 'Llegó tarde.');
-    expect(informeBase(h)).toContain(c.nombre);
-    expect(informeBase(h)).not.toContain('Llegó tarde');
     const uno = guardarInforme(n, c.id, 'primero');
     expect(guardarInforme(uno, c.id, 'segundo').mundo.personas[c.id]!.candidatura!.informe).toBe('primero');
   });
 
-  it('rechaza candidatos inexistentes o de otra empresa', () => {
+  it('lo escribe un miembro de la empresa: se limpia, se acota y no se pisa; rechaza candidatos que no existen o vacíos', () => {
     const n = conCandidatos();
-    expect(() => hechosDelInforme(n, EMPRESA_DEL_JUGADOR, 'p-piloto', RRHH_DEL_JUGADOR.id)).toThrow();
-    expect(() => hechosDelInforme(n, 'e-orbital', 'p-c-av-1-1', RRHH_DEL_JUGADOR.id)).toThrow();
+    const c = Object.values(n.mundo.personas).find((p) => p.candidatura)!;
+    const r = informeDespierto(n, EMPRESA_DEL_JUGADOR, RRHH_DEL_JUGADOR.id, c.id, `  Me pareció   claro y puntual. ${'a'.repeat(900)}`);
+    expect(r.aplicada).toBe(true);
+    const texto = r.nucleo.mundo.personas[c.id]!.candidatura!.informe!;
+    expect(texto.startsWith('Me pareció claro y puntual.')).toBe(true);
+    expect(texto.length).toBe(LARGO_MAXIMO_DEL_INFORME);
+    expect(informeDespierto(r.nucleo, EMPRESA_DEL_JUGADOR, RRHH_DEL_JUGADOR.id, c.id, 'Otro informe distinto.').aplicada).toBe(false);
+    expect(informeDespierto(n, EMPRESA_DEL_JUGADOR, RRHH_DEL_JUGADOR.id, c.id, '  ').aplicada).toBe(false);
+    expect(informeDespierto(n, EMPRESA_DEL_JUGADOR, RRHH_DEL_JUGADOR.id, 'p-piloto', 'Un informe cualquiera.').aplicada).toBe(false);
+    expect(informeDespierto(n, EMPRESA_DEL_JUGADOR, 'p-nadie', c.id, 'Un informe cualquiera.').aplicada).toBe(false);
   });
 });
 

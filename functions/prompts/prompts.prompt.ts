@@ -18,7 +18,7 @@ import { despertarGerentes } from '../src/juego/aplicacion/gerenteDespierta.js';
 import { ClasificadorDecision2 } from '../src/juego/adaptadores/ia/clasificadorDecision2.js';
 import { interesDeArea } from '@light-delay/motor';
 import { despertarPorBandeja } from '../src/juego/aplicacion/bandejaDespierta.js';
-import { INSTRUCCIONES_DE_BIENVENIDA, duenoDeCharla, novedadesDeBienvenida } from '../src/juego/aplicacion/charla.js';
+import { INSTRUCCIONES_DE_BIENVENIDA, INSTRUCCIONES_DE_DESPEGUE, duenoDeCharla, novedadesDeBienvenida, novedadesDeDespegue } from '../src/juego/aplicacion/charla.js';
 import { BandejaDeEventosEnMemoria } from '../src/juego/adaptadores/memoria/bandejaDeEventosEnMemoria.js';
 import { RepositorioDePersonasEnMemoria } from '../src/personas/adaptadores/memoria/repositorioEnMemoria.js';
 import { type FichaDelProveedor, historialVacio, memoriaVacia } from '@light-delay/personas';
@@ -361,22 +361,50 @@ describe.skipIf(!HAY_CLAVE)('prompts contra Gemini real', () => {
     }
   });
 
-  it('informe: Marina cuenta lo que vio del candidato con sus palabras y sin nombrar defectos', async () => {
+  it('informe: RRHH ve a un candidato sin informe y decide como persona si deja escrito el suyo; sin nombrar defectos', async () => {
     const modelo = new ModeloGrabado();
     const repo = new RepositorioEnMemoria();
     await correr(repo, { tipo: 'crearPartida', nombreEmpresa: 'X', rubro: 'y', induccion: false }, undefined);
-    await correr(repo, { tipo: 'publicarAviso', puesto: 'Piloto' }, undefined);
-    await correr(repo, { tipo: 'abrirSesion' }, undefined, T0 + 48 * 3_600_000);
-    const candidato = Object.values(nucleoDe(repo).mundo.personas).find((p) => p.candidatura)!;
+    const guardado = repo.mundos.get(mundoDe(UID))!.guardado as NucleoGuardado;
+    (guardado.nucleo.mundo.personas as Record<string, unknown>)['p-c-av-1-1'] = { id: 'p-c-av-1-1', nombre: 'Valentina Paz', puesto: 'Piloto', empresaId: null, ubicacion: { tipo: 'tierra', latitudGrados: 0, longitudGrados: 0 }, candidatura: { avisoId: 'av-1', empresaId: 'e-jugador', sueldoPedido: 9_000 } };
+    const rrhh = Object.values(guardado.nucleo.mundo.personas).find((p) => p.empresaId === 'e-jugador' && /rrhh|recursos/i.test(p.puesto ?? ''))!;
     const personas = new RepositorioDePersonasEnMemoria();
-    await altasDelMundo(personas, repo);
-    const ahora = T0 + 49 * 3_600_000;
+    await proveedorDePersonas(personas, new ModeloGrabado(), () => T0).alta({ identidad: { clienteId: 'light-delay', mundoId: mundoDe(UID) }, personaId: rrhh.id, nombre: rrhh.nombre, trataCon: 'e-jugador', ahoraMs: T0 });
+    const ahora = T0 + 1000;
     const despertador = despertadorDelProveedor(personas, modelo, () => ahora);
-    const r = await ejecutarComando(UID, pedido({ tipo: 'pedirInforme', candidatoId: candidato.id }), { reloj: { ahora: () => new Date(ahora) }, repositorio: repo, huella: huellaSha256, despertador, cuota: new CuotaEnMemoria(), entrevistaDe: async () => 'Habló mucho de sí mismo y casi nada del equipo.' });
+    await ejecutarComando(UID, pedido({ tipo: 'enviarMensaje', canalId: `c-${rrhh.id}`, texto: 'Llegó una candidata para piloto. Contame qué te pareció.' }), { reloj: { ahora: () => new Date(ahora) }, repositorio: repo, huella: huellaSha256, despertador, cuota: new CuotaEnMemoria(), entrevistaDe: async () => 'Habló mucho de sí misma y casi nada del equipo.' });
     console.log(modelo.informe());
-    expect(r).toMatchObject({ tipo: 'informe' });
+    const informe = nucleoDe(repo).mundo.personas['p-c-av-1-1']?.candidatura?.informe;
+    console.log('INFORME GUARDADO:', JSON.stringify(informe));
     expect(modelo.llamadas.filter((l) => l.error)).toEqual([]);
-    expect(modelo.llamadas.length).toBe(1); // la escribió Marina, no la plantilla
-    expect((r as { texto: string }).texto).not.toMatch(/vanidoso|temerario|rencoroso|desorganizado|impuntual|mentiroso/i);
+    if (informe) expect(informe).not.toMatch(/vanidoso|temerario|rencoroso|desorganizado|impuntual|mentiroso/i);
+  });
+
+  it('despegue: el piloto le cuenta a su jefe con sus palabras que despegó, sin inventar carga ni cifras', async () => {
+    const modelo = new ModeloGrabado();
+    const personas = new RepositorioDePersonasEnMemoria();
+    const identidad = { clienteId: 'light-delay', mundoId: mundoDe(UID) };
+    await proveedorDePersonas(personas, modelo, () => T0).alta({ identidad, personaId: 'p-piloto', perfil: { puesto: 'Piloto', empresa: 'Astilleros del Sur', rubro: 'logística espacial', lugar: 'la base de lanzamiento de la empresa' }, trataCon: 'e-jugador', ahoraMs: T0 });
+    const r = await despertadorDelProveedor(personas, modelo, () => T0)
+      .despertar({
+        identidad,
+        personaId: 'p-piloto',
+        duenoId: duenoDeCharla,
+        idempotencia: 'despegue-prueba',
+        ahoraMs: T0,
+        motivo: { tipo: 'mensaje-del-dueno', origen: 'dueno' },
+        novedades: novedadesDeDespegue(3 * MS_POR_DIA),
+        rol: 'Piloto',
+        catalogo: [],
+        instruccionesDelJuego: INSTRUCCIONES_DE_DESPEGUE,
+      })
+      .catch((e: unknown) => {
+        console.log(modelo.informe());
+        throw e;
+      });
+    console.log(modelo.informe());
+    console.log('DESPEGUE:', JSON.stringify(r.mensaje?.texto));
+    expect(modelo.llamadas.filter((l) => l.error)).toEqual([]);
+    expect((r.mensaje?.texto ?? '').length).toBeGreaterThan(20);
   });
 });

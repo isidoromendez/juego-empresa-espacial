@@ -15,7 +15,6 @@ export const Comando = z.discriminatedUnion('tipo', [
   /** Escribe en un canal. El mensaje viaja a la velocidad de la luz hasta su destinatario. */
   z.object({ tipo: z.literal('enviarMensaje'), canalId: z.string().min(1).max(100), texto: z.string().trim().min(1).max(1000) }),
   /** Pide el informe de RRHH sobre un candidato (lo redacta la IA con lo que RRHH percibió). */
-  z.object({ tipo: z.literal('pedirInforme'), candidatoId: z.string().min(1).max(100) }),
   /** Elige una opción de una decisión abierta. */
   z.object({ tipo: z.literal('decidir'), decisionId: z.string().min(1).max(100), opcionId: z.string().min(1).max(100) }),
   /** Acepta un pedido de un cliente y le asigna una nave y un piloto: la nave sale ya. Si la nave sale de la Luna, el piloto es el que ya viene a bordo y `pilotoId` se omite. */
@@ -53,7 +52,6 @@ export const RespuestaComando = z.discriminatedUnion('tipo', [
   z.object({ tipo: z.literal('reloj-adelantado'), desfaseMs: z.number().int().min(0) }),
   z.object({ tipo: z.literal('push-probado'), dispositivos: z.number().int().min(0), enviados: z.number().int().min(0) }),
   z.object({ tipo: z.literal('despedido'), personaId: z.string().min(1), indemnizacion: z.number().min(0) }),
-  z.object({ tipo: z.literal('informe'), candidatoId: z.string().min(1), texto: z.string().min(1) }),
   z.object({
     tipo: z.literal('mensaje-enviado'),
     mensajeId: z.string().min(1),

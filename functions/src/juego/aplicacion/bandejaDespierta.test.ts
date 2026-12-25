@@ -244,7 +244,7 @@ describe('el miembro despertado por la bandeja contrata o descarta candidatos', 
     const repo = await conCandidato();
     const { d, entradas } = despertador(() => ({ accion: { funcion: 'contratar', argumentos: { candidatoId: 'p-c-av-1-1' } } }));
     await correr(repo, await conEntradas(delAviso), d);
-    expect(entradas[0]!.catalogo.map((f) => f.nombre)).toEqual(['contratar', 'descartar-candidato']);
+    expect(entradas[0]!.catalogo.map((f) => f.nombre)).toEqual(['contratar', 'descartar-candidato', 'informe-del-candidato']);
     expect(entradas[0]!.novedades.map((x) => x.texto).join('\n')).toContain('Valentina Paz');
     expect(nucleoDe(repo).mundo.personas['p-c-av-1-1']!.empresaId).toBe('e-jugador');
   });

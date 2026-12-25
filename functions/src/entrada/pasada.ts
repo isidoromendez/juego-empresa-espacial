@@ -1,4 +1,4 @@
-import { criteriosDe } from '@light-delay/personas';
+import { comoSeMostroEnLaEntrevista, criteriosDe } from '@light-delay/personas';
 import type { Firestore } from 'firebase-admin/firestore';
 import type { ClasificadorDeEventos } from '../juego/puertos/clasificadorDeEventos.js';
 import type { ModeloIA } from '../juego/puertos/modeloIA.js';
@@ -31,7 +31,7 @@ export async function correrPasada(db: Firestore, modelo: ModeloIA, reloj: Reloj
     undefined,
     undefined,
     { reloj, cuota, bandeja: new BandejaDeCasosFirestore(db, huellaSha256), reflexionador: reflexionadorDelProveedor(personas, modelo, ahora) },
-    { reloj, cuota, despertador: despertadorDelProveedor(personas, modelo, ahora), criteriosDe: (mundoId, personaId, ahoraMs) => personas.leer(mundoId, personaId).then((f) => (f ? criteriosDe(f.memoria, ahoraMs) : {})) },
+    { reloj, cuota, despertador: despertadorDelProveedor(personas, modelo, ahora), criteriosDe: (mundoId, personaId, ahoraMs) => personas.leer(mundoId, personaId).then((f) => (f ? criteriosDe(f.memoria, ahoraMs) : {})), entrevistaDe: async (mundoId, personaId) => { const f = await personas.leer(mundoId, personaId); return f ? comoSeMostroEnLaEntrevista(f.defectos) : null; } },
     clasificador ? { clasificador, cache: bandejaDeEventos, huella: huellaSha256, bandeja: bandejaDeEventos } : undefined,
   );
 }
