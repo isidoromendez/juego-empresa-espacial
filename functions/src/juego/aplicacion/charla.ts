@@ -94,7 +94,7 @@ export function novedadesDeCharla(nucleo: Nucleo, personaId: string, mensajeDelJ
   const sinLeer = (contexto.canalDeEmpresa?.noLeidos ?? []).map((m) => `${cuando(m.txMs)}${m.deId === 'jugador' ? 'Jefe' : m.deNombre}: ${m.texto}`);
   return [
     { origen: 'sistema', texto: `EMPRESA: ${empresa ? `${empresa.nombre} (${empresa.rubro})` : 'independiente'}.` },
-    ...(empresa && p?.empresaId ? [{ origen: 'sistema' as const, texto: agendaParaElMiembro(nucleo, p.empresaId, nucleo.avanzadoHasta).slice(0, 900) }] : []),
+    ...(empresa && p?.empresaId ? [{ origen: 'sistema' as const, texto: agendaParaElMiembro(nucleo, p.empresaId, nucleo.avanzadoHasta).slice(0, 1100) }] : []),
     { origen: 'sistema', texto: `HECHOS DEL MUNDO: ${hechosDelMundo(nucleo)}`.slice(0, 1800) },
     ...(situacion?.texto ? [{ origen: 'sistema' as const, texto: `SITUACIÓN DE LA EMPRESA (lo que hay para resolver hoy; se hace con "accion" y se cuenta en el mensaje): ${situacion.texto}`.slice(0, 1900) }] : []),
     ...(situacion?.datos ?? []).map((texto) => ({ origen: 'sistema' as const, texto: `DATOS PARA DECIDIR: ${texto}`.slice(0, 1900) })),
@@ -124,7 +124,15 @@ export function agendaParaElMiembro(nucleo: Nucleo, empresaId: string, ahoraMs: 
     .filter((e) => e.en > ahoraMs)
     .slice(0, 6)
     .map((e) => `${legible(e.tipo)} a las ${horaDeMensaje(e.en)} (pideDespertarEnMs: ${e.en})`);
-  return `AGENDA DE LA EMPRESA (hora de Buenos Aires): ${proximos.length ? proximos.join('; ') : 'no hay nada agendado'}. Si prometés hacer algo más tarde (por ejemplo cuando llegue una nave), pedí que te despierten con "pideDespertarEnMs" (el número exacto de la agenda, o la hora que elijas) y escribí en tu mensaje qué vas a hacer: es tu forma de acordarte. Nadie más te lo va a recordar.`;
+  return `${recordatorioDePromesas(ahoraMs)} AGENDA DE LA EMPRESA (hora de Buenos Aires): ${proximos.length ? proximos.join('; ') : 'no hay nada agendado'}.`;
+}
+
+/**
+ * Los datos para cumplir una promesa: la hora de ahora y cómo ponerse un despertador. Va primero para que nunca se corte.
+ * No dice cuándo ni si avisar: eso lo decide cada miembro; solo le da la forma de acordarse.
+ */
+export function recordatorioDePromesas(ahoraMs: number): string {
+  return `AHORA: ${horaDeMensaje(ahoraMs)} (hora de Buenos Aires; en ms: ${ahoraMs}). PROMESAS: si decís que vas a avisar o hacer algo más tarde ("te aviso", "después te cuento"), nadie más te lo va a recordar y sin despertador no lo vas a hacer: pedí que te despierten con "pideDespertarEnMs" (el número exacto de la agenda, o la hora que elijas sumándole a AHORA) y escribí en tu mensaje qué vas a hacer.`;
 }
 
 export const duenoDeCharla = EMPRESA_DEL_JUGADOR;
