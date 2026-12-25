@@ -249,6 +249,15 @@ describe('el miembro despertado por la bandeja contrata o descarta candidatos', 
     expect(nucleoDe(repo).mundo.personas['p-c-av-1-1']!.empresaId).toBe('e-jugador');
   });
 
+  it('si intenta contratar sin caja suficiente, el motor lo rechaza y el candidato sigue esperando', async () => {
+    const repo = await conCandidato();
+    (nucleoDe(repo).mundo.empresas['e-jugador']!.finanzas as { caja: number }).caja = 5000;
+    const { d } = despertador(() => ({ accion: { funcion: 'contratar', argumentos: { candidatoId: 'p-c-av-1-1' } } }));
+    await correr(repo, await conEntradas(delAviso), d);
+    expect(nucleoDe(repo).mundo.personas['p-c-av-1-1']!.empresaId).toBeNull();
+    expect(nucleoDe(repo).mundo.empresas['e-jugador']!.finanzas.sueldos.some((x) => x.id === 'p-c-av-1-1')).toBe(false);
+  });
+
   it('descartar lo saca; y no se le ofrece nada si lo que le llegó no trata de un candidato', async () => {
     const repo = await conCandidato();
     await correr(repo, await conEntradas(delAviso), despertador(() => ({ accion: { funcion: 'descartar-candidato', argumentos: { candidatoId: 'p-c-av-1-1' } } })).d);
