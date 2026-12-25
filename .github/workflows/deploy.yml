@@ -3,6 +3,9 @@ name: deploy
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - 'docs/**'
+      - '**/*.md'
 
 # Cada merge a main: mismas pruebas y, si el secreto FIREBASE_SERVICE_ACCOUNT_LIGHT_DELAY
 # existe, publica funciones y reglas de Firestore y después la PWA en https://light-delay.web.app.

@@ -2,6 +2,14 @@ name: ci
 
 on:
   pull_request:
+    paths-ignore:
+      - 'docs/**'
+      - '**/*.md'
+
+# Si se empuja otra vez al mismo PR, se cancela la corrida anterior (ahorra minutos de Actions).
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 
 # Cada PR: lint, build y tests; si el secreto FIREBASE_SERVICE_ACCOUNT_LIGHT_DELAY existe,
 # además publica un preview de la PWA (7 días) y comenta el link en el PR.
