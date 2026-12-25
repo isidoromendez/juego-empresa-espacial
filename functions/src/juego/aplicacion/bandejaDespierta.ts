@@ -80,7 +80,7 @@ export async function despertarPorBandeja(deps: DepsDeGerente, repo: Repositorio
           idempotencia: clave,
           ahoraMs,
           motivo: { tipo: 'bandeja', origen: 'sistema' },
-          novedades: [...entradas.map((e) => ({ origen: 'sistema' as const, texto: textoDeEntrada(e) })), ...(acciones.texto ? [{ origen: 'sistema' as const, texto: acciones.texto }] : [])],
+          novedades: [...entradas.map((e) => ({ origen: 'sistema' as const, texto: textoDeEntrada(e) })), ...(acciones.texto ? [{ origen: 'sistema' as const, texto: acciones.texto }] : []), ...acciones.datos.map((texto) => ({ origen: 'sistema' as const, texto: texto.slice(0, 1900) }))],
           rol: persona.puesto ?? 'miembro del equipo',
           catalogo: acciones.catalogo,
           instruccionesDelJuego: INSTRUCCIONES_DE_BANDEJA,

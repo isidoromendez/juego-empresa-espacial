@@ -713,7 +713,10 @@ describe('la charla le muestra al miembro la situación de la empresa y le ofrec
     expect(entrada.catalogo.map((f) => f.nombre)).toEqual(['gastar', 'aceptar-pedido', 'publicar-aviso']);
     expect(d.novedades[0]).toContain('SITUACIÓN DE LA EMPRESA');
     expect(d.novedades[0]).toContain('paga 39000 créditos');
-    expect(d.novedades[0]).toContain('No hay avisos abiertos');
+    expect(d.novedades[0]).toContain('AVISOS: no hay avisos abiertos');
+    // Cada acción que se le ofrece trae los datos que necesita para decidir (una sola vez cada grupo).
+    for (const g of ['FINANZAS:', 'EQUIPO:', 'RECURSOS:', 'PEDIDOS:']) expect(d.novedades[0]!.split(g)).toHaveLength(2);
+    expect(d.novedades[0]).toContain('DATOS PARA DECIDIR');
   });
 
   it('si decide aceptar el pedido, el motor lo aplica a su nombre y queda en el registro', async () => {
@@ -743,7 +746,7 @@ describe('la charla le muestra al miembro la situación de la empresa y le ofrec
     await hablar(repo, 'c-p-rrhh', d1);
     const d2 = new DespertadorFalso(() => ({ texto: 'Ahí estamos.' }));
     await hablar(repo, 'c-p-rrhh', d2, 'Contame cómo viene lo del aviso.');
-    expect(d2.novedades[0]).toContain('Avisos abiertos para conseguir gente: Piloto (llegaron 0 de 3)');
+    expect(d2.novedades[0]).toContain('AVISOS: abiertos para conseguir gente: Piloto (llegaron 0 de 3)');
   });
 
   it('en el canal de la empresa también: quien contesta puede actuar', async () => {

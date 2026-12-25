@@ -10,7 +10,9 @@ import { hechosDelMundo } from './contextoIA.js';
 import { legible } from './eventos.js';
 import { accionesParaEntidades, type AccionesOfrecidas } from './accionesDelMundo.js';
 
-export const FUNCION_GASTAR = 'gastar';
+import { FUNCION_GASTAR } from './datosParaDecidir.js';
+
+export { FUNCION_GASTAR };
 
 /** Las claves que el juego entiende de lo que el dueño le pide a un miembro (el motor las lee con `criteriosDe`/`costumbresDe`). */
 export const MEMORIA_PERMITIDA = { criterio: ['autonomia', 'pagoMaximoSinConsultar'], costumbre: ['parteCadaHoras', 'largoDelParte', 'tiempoDeRespuestaS'] } as const;
@@ -49,7 +51,7 @@ const MAX_COSAS_EN_LA_SITUACION = 5;
  * se puede hacer con eso: el mismo catálogo y las mismas validaciones que cuando algo le llega por su bandeja. Se deduce del
  * estado del mundo: no hay tabla de quién atiende qué. Quien actúa y si actúa lo decide cada miembro como persona.
  */
-export function situacionDeLaEmpresa(nucleo: Nucleo, empresaId: string, ahoraMs: number, entrevistas: Readonly<Record<string, string>> = {}): AccionesOfrecidas {
+export function situacionDeLaEmpresa(nucleo: Nucleo, empresaId: string, ahoraMs: number, entrevistas: Readonly<Record<string, string>> = {}, propias: readonly Funcion[] = []): AccionesOfrecidas {
   const pedidos = Object.values(nucleo.mundo.pedidos ?? {})
     .filter((p) => p.empresaId === empresaId && p.estado === 'abierto' && p.venceMs > ahoraMs)
     .sort((a, b) => a.id.localeCompare(b.id))
@@ -58,10 +60,8 @@ export function situacionDeLaEmpresa(nucleo: Nucleo, empresaId: string, ahoraMs:
   const candidatos = candidatosDe(nucleo.mundo, empresaId).slice(0, MAX_COSAS_EN_LA_SITUACION).map((c) => ({ tipo: 'persona', id: c.id }));
   const naves = navesEsperandoDecision(nucleo, empresaId).slice(0, MAX_COSAS_EN_LA_SITUACION).map((n) => ({ tipo: 'activo', id: n.activoId }));
   // En la charla, conseguir a alguien nuevo siempre se puede pedir (no hace falta que haya un pedido trabado).
-  const a = accionesParaEntidades(nucleo, empresaId, [...pedidos, ...candidatos, ...naves], ahoraMs, { avisoSiempre: true, entrevistas });
-  const avisos = Object.values(nucleo.mundo.avisos ?? {}).filter((x) => x.empresaId === empresaId && x.estado === 'abierto');
-  const deAvisos = avisos.length ? ` Avisos abiertos para conseguir gente: ${avisos.map((x) => `${x.puesto} (llegaron ${x.recibidos} de ${x.esperados})`).join('; ')}.` : ' No hay avisos abiertos.';
-  return { ...a, texto: `${a.texto || 'Hoy no hay pedidos, candidatos ni naves esperando una decisión.'}${deAvisos} Si la empresa necesita sumar a alguien, se puede publicar un aviso con "accion" (el puesto lo elegís vos).` };
+  const a = accionesParaEntidades(nucleo, empresaId, [...pedidos, ...candidatos, ...naves], ahoraMs, { avisoSiempre: true, entrevistas, propias });
+  return { ...a, texto: `${a.texto || 'Hoy no hay pedidos, candidatos ni naves esperando una decisión.'} Si la empresa necesita sumar a alguien, se puede publicar un aviso con "accion" (el puesto lo elegís vos).` };
 }
 
 const CABECERA_SIN_LEER = 'LO QUE TODAVÍA NO HABÍAS LEÍDO DEL CANAL (con la hora en que se escribió cada mensaje; usalo para tener contexto):';
@@ -97,6 +97,7 @@ export function novedadesDeCharla(nucleo: Nucleo, personaId: string, mensajeDelJ
     ...(empresa && p?.empresaId ? [{ origen: 'sistema' as const, texto: agendaParaElMiembro(nucleo, p.empresaId, nucleo.avanzadoHasta).slice(0, 900) }] : []),
     { origen: 'sistema', texto: `HECHOS DEL MUNDO: ${hechosDelMundo(nucleo, personaId)}`.slice(0, 1800) },
     ...(situacion?.texto ? [{ origen: 'sistema' as const, texto: `SITUACIÓN DE LA EMPRESA (lo que hay para resolver hoy; se hace con "accion" y se cuenta en el mensaje): ${situacion.texto}`.slice(0, 1900) }] : []),
+    ...(situacion?.datos ?? []).map((texto) => ({ origen: 'sistema' as const, texto: `DATOS PARA DECIDIR: ${texto}`.slice(0, 1900) })),
     ...(contexto.escritoMs !== undefined && contexto.recibidoMs !== undefined
       ? [{ origen: 'sistema' as const, texto: `HORARIOS (hora de Buenos Aires): ${contexto.deCompanero ? `tu compañero ${contexto.deCompanero}` : 'tu jefe'} escribió el mensaje a las ${horaDeMensaje(contexto.escritoMs)} y a vos te llegó a las ${horaDeMensaje(contexto.recibidoMs)}.` }]
       : []),
