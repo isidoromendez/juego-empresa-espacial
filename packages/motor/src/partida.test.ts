@@ -71,17 +71,17 @@ describe('las personas las crea el proveedor', () => {
   it('la empresa nueva empieza solo con RRHH, que nace del motor de miembros: sin nombre ni rasgos escritos, con puesto, empresa y rubro para que el proveedor lo cree', () => {
     const n = crearPartida({ semilla: 3, ahoraMs: Date.parse('2026-12-12T00:00:00Z'), duenoUid: 'u', nombreEmpresa: 'Astilleros', rubro: 'cultivo en órbita' });
     const delJugador = Object.values(n.mundo.personas).filter((p) => p.empresaId === 'e-jugador');
-    expect(delJugador.map((p) => p.id)).toEqual(['p-rrhh']);
+    expect(delJugador.map((p) => p.id)).toEqual(['p-1']);
     expect(delJugador[0]).toMatchObject({ nombre: NOMBRE_PENDIENTE, puesto: expect.stringMatching(new RegExp(PUESTOS_DEL_PRIMER_MIEMBRO.join('|'))) });
-    const alta = (n.mundo.altasPendientes ?? []).find((a) => a.personaId === 'p-rrhh')!;
+    const alta = (n.mundo.altasPendientes ?? []).find((a) => a.personaId === 'p-1')!;
     expect(alta.nombre).toBeUndefined();
     expect(alta.rasgos).toBeUndefined();
     expect(alta.perfil).toMatchObject({ puesto: delJugador[0]!.puesto, empresa: 'Astilleros', rubro: 'cultivo en órbita' });
-    expect(n.mundo.empresas['e-jugador']!.finanzas.sueldos.map((s) => s.id)).toEqual(['p-rrhh']);
+    expect(n.mundo.empresas['e-jugador']!.finanzas.sueldos.map((s) => s.id)).toEqual(['p-1']);
   });
 
   it('el cargo del primer miembro se sortea entre los de apoyo: no siempre sale el mismo y con la misma semilla sale igual', () => {
-    const puesto = (semilla: number) => Object.values(crearPartida({ semilla, ahoraMs: 0, duenoUid: 'u', nombreEmpresa: 'X', rubro: 'y' }).mundo.personas).find((p) => p.id === 'p-rrhh')!.puesto;
+    const puesto = (semilla: number) => Object.values(crearPartida({ semilla, ahoraMs: 0, duenoUid: 'u', nombreEmpresa: 'X', rubro: 'y' }).mundo.personas).find((p) => p.id === 'p-1')!.puesto;
     const salidos = new Set(Array.from({ length: 40 }, (_, i) => puesto(i + 1)));
     expect(salidos.size).toBeGreaterThan(3);
     for (const p of salidos) expect(PUESTOS_DEL_PRIMER_MIEMBRO).toContain(p);
@@ -129,7 +129,7 @@ describe('primera sesión (inducción)', () => {
     const n = nueva();
     expect(n.mundo.fase).toBe('induccion');
     expect(n.mundo.personas['p-piloto']).toBeUndefined();
-    expect(n.mundo.personas['p-rrhh']).toBeDefined();
+    expect(n.mundo.personas['p-1']).toBeDefined();
     const r = avanzarMundo(n, ahora + 2 * 60_000).nucleo;
     const p = Object.values(pedidosDe(r.mundo));
     expect(p).toHaveLength(1);

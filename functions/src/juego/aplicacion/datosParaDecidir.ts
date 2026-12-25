@@ -28,7 +28,7 @@ export const DATOS_QUE_NECESITA: Readonly<Record<typeof FUNCION_ACEPTAR_PEDIDO |
   [FUNCION_CONTRATAR]: ['finanzas', 'equipo', 'avisos'],
   [FUNCION_DESCARTAR_CANDIDATO]: ['avisos'],
   [FUNCION_PUBLICAR_AVISO]: ['finanzas', 'equipo', 'avisos', 'pedidos'],
-  [FUNCION_INFORME_DEL_CANDIDATO]: [],
+  [FUNCION_INFORME_DEL_CANDIDATO]: ['avisos'],
   [FUNCION_GASTAR]: ['finanzas'],
   [FUNCION_DESPEDIR]: ['finanzas', 'equipo', 'indemnizaciones'],
 };
@@ -57,9 +57,9 @@ const equipo = (nucleo: Nucleo, empresaId: string, ahoraMs: number): string => {
 
 const avisos = (nucleo: Nucleo, empresaId: string): string => {
   const abiertos = Object.values(nucleo.mundo.avisos ?? {}).filter((a) => a.empresaId === empresaId && a.estado === 'abierto');
-  const esperando = candidatosDe(nucleo.mundo, empresaId).length;
+  const candidatos = candidatosDe(nucleo.mundo, empresaId).map((c) => `${c.nombre} (${c.id}; ${c.puesto.toLowerCase()}; pide ${c.candidatura!.sueldoPedido} por mes; ${c.candidatura!.informe ? `informe escrito: "${c.candidatura!.informe.slice(0, 300)}"` : 'todavía sin informe'})`);
   const base = abiertos.length ? `AVISOS: abiertos para conseguir gente: ${lista(abiertos.map((a) => `${a.puesto} (llegaron ${a.recibidos} de ${a.esperados})`))}.` : 'AVISOS: no hay avisos abiertos.';
-  return `${base} Candidatos esperando una respuesta: ${esperando}.`;
+  return `${base} Candidatos esperando una respuesta: ${candidatos.length ? lista(candidatos) : 'ninguno'}.`;
 };
 
 const recursos = (nucleo: Nucleo, empresaId: string): string => {

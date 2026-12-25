@@ -209,7 +209,7 @@ describe('el miembro despertado por la bandeja puede actuar sobre lo que le lleg
 
   it('de dos miembros que actúan sobre lo mismo gana el primero y el motor rechaza al segundo', async () => {
     const repo = await conPedido();
-    const bandeja = await conEntradas(delPedido, { ...delPedido, personaId: 'p-rrhh', eventoId: 'ev1' });
+    const bandeja = await conEntradas(delPedido, { ...delPedido, personaId: 'p-1', eventoId: 'ev1' });
     const { d, entradas } = despertador(() => ({ accion: { funcion: 'aceptar-pedido', argumentos: { pedidoId: 'ped-x' } } }));
     await correr(repo, bandeja, d);
     expect(entradas.length).toBe(2);

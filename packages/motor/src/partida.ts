@@ -12,7 +12,7 @@ import { type Ecosistema, ecosistemaPorDefecto } from './ecosistema.js';
 import { BASE_SELENE, PUERTO_ESPACIAL } from './lugares.js';
 import { asegurarAgenda } from './mundo.js';
 import { areaDelRol } from './altas.js';
-import { type AltaPendiente, type DatosMundo, type Empresa, type Nucleo, type Persona, PUESTOS_DEL_PRIMER_MIEMBRO, RRHH_DEL_JUGADOR, crearNucleoVacio, nuevaEmpresa } from './nucleo.js';
+import { type AltaPendiente, type DatosMundo, type Empresa, type Nucleo, type Persona, ID_DEL_PRIMER_MIEMBRO, PUESTOS_DEL_PRIMER_MIEMBRO, SUELDO_DEL_PRIMER_MIEMBRO, crearNucleoVacio, nuevaEmpresa } from './nucleo.js';
 import { siguienteMatricula } from './matricula.js';
 import { NOMBRE_PENDIENTE } from './contratacion.js';
 
@@ -73,7 +73,7 @@ export function crearPartida(p: ParametrosPartida): Nucleo {
     finanzas: {
       ...elegirDiaDePagoSueldos(base.finanzas, 1),
       sueldos: [
-        { id: RRHH_DEL_JUGADOR.id, mensual: RRHH_DEL_JUGADOR.sueldoMensual },
+        { id: ID_DEL_PRIMER_MIEMBRO, mensual: SUELDO_DEL_PRIMER_MIEMBRO },
         ...(p.equipoInicial ?? []).map((s) => ({ id: s.id, mensual: s.sueldoMensual ?? PARAMETROS_ECONOMIA.sueldoComun })),
       ],
       alquileres: [{ id: 'a-nave', mensual: PARAMETROS_ECONOMIA.alquilerNaveChica }],
@@ -82,9 +82,9 @@ export function crearPartida(p: ParametrosPartida): Nucleo {
   for (const s of p.equipoInicial ?? []) personas[s.id] = nuevaPersona(s, EMPRESA_DEL_JUGADOR);
   // El primer miembro nace del motor de miembros: el mundo solo dice para qué puesto, en qué empresa y de qué rubro; el proveedor le da nombre, historia y rasgos. El cargo se sortea (con un azar aparte, para no mover el del mundo).
   const puestoDelPrimero = PUESTOS_DEL_PRIMER_MIEMBRO[enteroEntre(nuevoAzar(p.semilla), 0, PUESTOS_DEL_PRIMER_MIEMBRO.length - 1).valor]!;
-  personas[RRHH_DEL_JUGADOR.id] = { id: RRHH_DEL_JUGADOR.id, nombre: NOMBRE_PENDIENTE, puesto: puestoDelPrimero, empresaId: EMPRESA_DEL_JUGADOR, ubicacion: KOUROU };
+  personas[ID_DEL_PRIMER_MIEMBRO] = { id: ID_DEL_PRIMER_MIEMBRO, nombre: NOMBRE_PENDIENTE, puesto: puestoDelPrimero, empresaId: EMPRESA_DEL_JUGADOR, ubicacion: KOUROU };
   altas.push({
-    personaId: RRHH_DEL_JUGADOR.id,
+    personaId: ID_DEL_PRIMER_MIEMBRO,
     perfil: { puesto: puestoDelPrimero, empresa: p.nombreEmpresa, rubro: p.rubro, lugar: 'la base de lanzamiento de la empresa' },
     trataCon: EMPRESA_DEL_JUGADOR,
     ...areaDelRol(puestoDelPrimero, p.nombreEmpresa, p.rubro),
@@ -118,6 +118,7 @@ export function crearPartida(p: ParametrosPartida): Nucleo {
     },
     contadorMatriculas: mat.contador,
     altasPendientes: altas,
+    primerMiembroId: ID_DEL_PRIMER_MIEMBRO,
     ...(p.induccion ? { fase: 'induccion' as const } : {}),
   };
   const inicial: Estado<DatosMundo> = crearNucleoVacio(p.semilla, p.ahoraMs);

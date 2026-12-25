@@ -13,7 +13,7 @@ describe('datos para decidir', () => {
   it('cada grupo aparece una sola vez y siempre en el mismo orden, sin importar el orden de las funciones', () => {
     expect(gruposParaDecidir(['publicar-aviso', 'contratar', 'gastar'])).toEqual(['finanzas', 'equipo', 'avisos', 'pedidos']);
     expect(gruposParaDecidir(['gastar', 'contratar', 'publicar-aviso'])).toEqual(['finanzas', 'equipo', 'avisos', 'pedidos']);
-    expect(gruposParaDecidir(['informe-del-candidato'])).toEqual([]);
+    expect(gruposParaDecidir(['informe-del-candidato'])).toEqual(['avisos']);
     expect(gruposParaDecidir(['una-funcion-que-no-existe'])).toEqual([]);
   });
 
@@ -24,7 +24,7 @@ describe('datos para decidir', () => {
     expect(todo).toMatch(/^FINANZAS: hay \d+ créditos en caja y el gasto mensual \(sueldos y alquileres\) es \d+/m);
     expect(todo).toContain('exige que la caja cubra un mes de gastos');
     expect(todo).toMatch(/EQUIPO: .*En la última semana se contrató a 0 personas \(el sistema permite hasta 5 por semana\)/);
-    expect(todo).toContain('AVISOS: no hay avisos abiertos. Candidatos esperando una respuesta: 0.');
+    expect(todo).toContain('AVISOS: no hay avisos abiertos. Candidatos esperando una respuesta: ninguno.');
     expect(todo).toMatch(/RECURSOS: naves: .*Gente libre para pilotear: /);
     expect(todo).toContain('PEDIDOS: no hay pedidos abiertos.');
     expect(textos).toHaveLength(5);
@@ -54,5 +54,15 @@ describe('datos para decidir', () => {
     const a = accionesParaEntidades(n, EMPRESA_DEL_JUGADOR, [], T0, { enCharla: true });
     expect(a.catalogo.map((f) => f.nombre)).toEqual(['publicar-aviso', 'despedir']);
     expect(a.datos.map((d) => d.split(':')[0])).toEqual(['FINANZAS', 'EQUIPO', 'AVISOS', 'PEDIDOS', 'DESPIDOS']);
+  });
+
+  it('los candidatos (con su id, lo que piden y el informe) le llegan a cualquier miembro que pueda decidir sobre ellos, no a un id fijo', () => {
+    const n = nucleo();
+    const conCandidato = {
+      ...n,
+      mundo: { ...n.mundo, personas: { ...n.mundo.personas, 'p-c-1': { id: 'p-c-1', nombre: 'Valentina Paz', puesto: 'Piloto', empresaId: null, ubicacion: n.mundo.personas['p-1']!.ubicacion, candidatura: { avisoId: 'av-1', empresaId: EMPRESA_DEL_JUGADOR, sueldoPedido: 7_000, informe: 'Me cayó bien.' } } } },
+    } as ReturnType<typeof nucleo>;
+    const texto = datosParaDecidir(conCandidato, EMPRESA_DEL_JUGADOR, T0, ['informe-del-candidato']).join(' ');
+    expect(texto).toContain('Valentina Paz (p-c-1; piloto; pide 7000 por mes; informe escrito: "Me cayó bien.")');
   });
 });

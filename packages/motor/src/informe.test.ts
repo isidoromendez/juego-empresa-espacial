@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { avanzarMundo } from './mundo.js';
 import { LARGO_MAXIMO_DEL_INFORME, informeDespierto, publicarAviso } from './contratacion.js';
 import { guardarInforme } from './informe.js';
-import { MIGRACIONES, RRHH_DEL_JUGADOR, VERSION_NUCLEO, guardable, migrar } from './nucleo.js';
+import { ID_DEL_PRIMER_MIEMBRO, MIGRACIONES, RRHH_DEL_JUGADOR, VERSION_NUCLEO, guardable, migrar } from './nucleo.js';
 import { EMPRESA_DEL_JUGADOR, crearPartida } from './partida.js';
 import { EQUIPO_DE_PRUEBA } from './equipoDePrueba.js';
 
@@ -25,14 +25,14 @@ describe('informe del candidato', () => {
   it('lo escribe un miembro de la empresa: se limpia, se acota y no se pisa; rechaza candidatos que no existen o vacíos', () => {
     const n = conCandidatos();
     const c = Object.values(n.mundo.personas).find((p) => p.candidatura)!;
-    const r = informeDespierto(n, EMPRESA_DEL_JUGADOR, RRHH_DEL_JUGADOR.id, c.id, `  Me pareció   claro y puntual. ${'a'.repeat(900)}`);
+    const r = informeDespierto(n, EMPRESA_DEL_JUGADOR, ID_DEL_PRIMER_MIEMBRO, c.id, `  Me pareció   claro y puntual. ${'a'.repeat(900)}`);
     expect(r.aplicada).toBe(true);
     const texto = r.nucleo.mundo.personas[c.id]!.candidatura!.informe!;
     expect(texto.startsWith('Me pareció claro y puntual.')).toBe(true);
     expect(texto.length).toBe(LARGO_MAXIMO_DEL_INFORME);
     expect(informeDespierto(r.nucleo, EMPRESA_DEL_JUGADOR, RRHH_DEL_JUGADOR.id, c.id, 'Otro informe distinto.').aplicada).toBe(false);
-    expect(informeDespierto(n, EMPRESA_DEL_JUGADOR, RRHH_DEL_JUGADOR.id, c.id, '  ').aplicada).toBe(false);
-    expect(informeDespierto(n, EMPRESA_DEL_JUGADOR, RRHH_DEL_JUGADOR.id, 'p-piloto', 'Un informe cualquiera.').aplicada).toBe(false);
+    expect(informeDespierto(n, EMPRESA_DEL_JUGADOR, ID_DEL_PRIMER_MIEMBRO, c.id, '  ').aplicada).toBe(false);
+    expect(informeDespierto(n, EMPRESA_DEL_JUGADOR, ID_DEL_PRIMER_MIEMBRO, 'p-piloto', 'Un informe cualquiera.').aplicada).toBe(false);
     expect(informeDespierto(n, EMPRESA_DEL_JUGADOR, 'p-nadie', c.id, 'Un informe cualquiera.').aplicada).toBe(false);
   });
 });

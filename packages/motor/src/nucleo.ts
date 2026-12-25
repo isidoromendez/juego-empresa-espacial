@@ -173,6 +173,8 @@ export interface DatosMundo {
   readonly decisiones?: Readonly<Record<string, Decision>>;
   /** Personas que esperan para darse de alta en el proveedor (etapa 4g). Con tope: lo más viejo se descarta. */
   readonly altasPendientes?: readonly AltaPendiente[];
+  /** La primera persona del equipo (la que nace con la empresa y es la puerta para empezar). Es un dato: nada la busca por un id fijo. */
+  readonly primerMiembroId?: string;
   /** Lo que le pasó a cada miembro y todavía no llegó a su historial (que es del proveedor de personas): la capa de entrada lo lleva y lo saca de acá. Con tope: lo más viejo se descarta (etapa 4f). */
   readonly hechosPendientes?: readonly HechoPendiente[];
   /** Miembros a los que les llegó la hora de mandar su parte y todavía no lo escribieron: se los despierta y ellos deciden qué decir y cuándo volver (etapa 4c). */
@@ -317,8 +319,8 @@ export const MIGRACIONES: Readonly<Record<number, Migracion>> = {
 };
 
 /**
- * RRHH de la empresa del jugador. En una partida nueva nace del motor de miembros (sin nombre ni rasgos escritos acá): solo se fijan su id,
- * su puesto y lo que cobra. El nombre y los rasgos de este objeto son únicamente de los mundos viejos, que la recibieron en la migración 2 → 3.
+ * La jefa de RRHH de los mundos viejos, que la recibieron en la migración 2 → 3. Las partidas nuevas ya no la usan: su primer miembro
+ * nace del motor de miembros (ver `ID_DEL_PRIMER_MIEMBRO`) y el código no lo busca por este id.
  */
 export const RRHH_DEL_JUGADOR = {
   id: 'p-rrhh',
@@ -331,8 +333,11 @@ export const RRHH_DEL_JUGADOR = {
 /**
  * El primer miembro de una partida nueva es una persona de apoyo, no de un área: es la puerta para empezar a trabajar y puede
  * ocuparse de cualquier ámbito de la empresa. El cargo se sortea al crear la partida (decidido por Isidoro, 25/12/2026).
- * Su id interno sigue siendo `p-rrhh` (RRHH_DEL_JUGADOR): es solo un identificador y no se ve.
+ * Su id es genérico (`ID_DEL_PRIMER_MIEMBRO`) y el mundo guarda cuál es en `primerMiembroId`: el código no lo busca por un id fijo.
  */
+export const ID_DEL_PRIMER_MIEMBRO = 'p-1';
+/** Lo que cobra por mes el primer miembro de una partida nueva. */
+export const SUELDO_DEL_PRIMER_MIEMBRO = 6_000;
 export const PUESTOS_DEL_PRIMER_MIEMBRO = ['Ayudante', 'Asistente', 'Secretario', 'Secretaria', 'Colaborador', 'Colaboradora'] as const;
 
 function esObjeto(x: unknown): x is Record<string, unknown> {

@@ -33,6 +33,8 @@ export const LegajoProyectado = z.strictObject({
   sueldo: z.number().min(0),
   /** La relación con el dueño, en palabras (nunca números). */
   trato: z.array(z.string()),
+  /** Es la primera persona del equipo (la puerta para empezar); solo está en su legajo. */
+  primero: z.literal(true).optional(),
 });
 
 export const AvisoProyectado = z.strictObject({

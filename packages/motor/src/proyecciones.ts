@@ -109,7 +109,7 @@ export function proyectar(nucleo: Nucleo): readonly Proyeccion[] {
       const sueldo = empresa?.finanzas.sueldos.find((s) => s.id === p.id)?.mensual ?? 0;
       salida.push({
         ruta: `empresas/${p.empresaId}/legajos/${p.id}`,
-        datos: { nombre: p.nombre, puesto: p.puesto, sueldo, trato: [...(p.trato ?? [])] },
+        datos: { nombre: p.nombre, puesto: p.puesto, sueldo, trato: [...(p.trato ?? [])], ...(nucleo.mundo.primerMiembroId === p.id ? { primero: true } : {}) },
       });
     }
   }

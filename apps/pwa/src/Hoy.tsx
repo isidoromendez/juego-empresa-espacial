@@ -42,7 +42,7 @@ function PrimerosPasos({ uid, irA }: { uid: string; irA: (p: PestanaId) => void 
     const base = `mundos/${mundoDe(uid)}/empresas/${EMPRESA_DEL_JUGADOR}`;
     const cambiar = (c: Partial<Avance>) => setA((x) => ({ rrhh: null, hayPiloto: false, avisoAbierto: false, candidatos: 0, pedidosAbiertos: 0, yaSalioUnEnvio: false, ...x, ...c }));
     const bajas = [
-      onSnapshot(collection(db, `${base}/legajos`), (q) => cambiar({ hayPiloto: q.docs.some((d) => d.get('puesto') === 'Piloto'), rrhh: q.docs.find((d) => d.id === 'p-rrhh')?.get('nombre') ?? null }), () => undefined),
+      onSnapshot(collection(db, `${base}/legajos`), (q) => cambiar({ hayPiloto: q.docs.some((d) => d.get('puesto') === 'Piloto'), rrhh: q.docs.find((d) => d.get('primero') === true)?.get('nombre') ?? null }), () => undefined),
       onSnapshot(collection(db, `${base}/avisos`), (q) => cambiar({ avisoAbierto: q.docs.some((d) => d.get('puesto') === 'Piloto' && d.get('estado') === 'abierto') }), () => undefined),
       onSnapshot(collection(db, `${base}/candidaturas`), (q) => cambiar({ candidatos: q.docs.filter((d) => d.get('puesto') === 'Piloto').length }), () => undefined),
       onSnapshot(
