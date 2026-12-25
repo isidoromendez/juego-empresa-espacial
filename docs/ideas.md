@@ -1,6 +1,6 @@
 # Ideas para próximas versiones
 
-Lista viva. Isidoro tira las ideas de a una y Claude las organiza acá, para decidir en cada versión cuáles se implementan. **Todo lo de este documento es idea o propuesta: nada está decidido** hasta que Isidoro lo confirme (las decisiones van en [decisiones.md](decisiones.md); los pendientes de trabajo, como issues en GitHub). Última limpieza y recategorización: 20/12/2026; puesta al día del estado de las ideas 2 y 14 y alta de la 17: 25/12/2026.
+Lista viva. Isidoro tira las ideas de a una y Claude las organiza acá, para decidir en cada versión cuáles se implementan. **Todo lo de este documento es idea o propuesta: nada está decidido** hasta que Isidoro lo confirme (las decisiones van en [decisiones.md](decisiones.md); los pendientes de trabajo, como issues en GitHub). Última limpieza y recategorización: 20/12/2026; puesta al día del estado de las ideas 2 y 14 y alta de la 17 y la 18: 25/12/2026.
 
 Cómo se anota cada idea: **Qué es**, **Por qué**, **Cómo encaja** (con la arquitectura aprobada), **Costo o riesgo** y **Estado**.
 
@@ -17,6 +17,7 @@ Cómo se anota cada idea: **Qué es**, **Por qué**, **Cómo encaja** (con la ar
 | 7 | [Lineamientos del dueño para la empresa](#7-lineamientos-del-dueño-para-la-empresa) | 13/12/2026 | propuesta básica para el MVP |
 | 2 | [Onboarding guiado por un miembro del equipo](#2-onboarding-guiado-por-un-miembro-del-equipo) | 13/12/2026 | en marcha (lo guía el primer miembro; falta pulirlo con jugadores) |
 | 15 | [Rostro para los miembros del equipo](#15-rostro-para-los-miembros-del-equipo) | 18/12/2026 | idea |
+| 18 | [Qué pasa cuando el calendario rechaza el despertador de un miembro](#18-qué-pasa-cuando-el-calendario-rechaza-el-despertador-de-un-miembro) | 25/12/2026 | idea |
 
 ### El mundo y la economía (ciencia dura)
 
@@ -255,3 +256,12 @@ Es una propuesta de orden, no una decisión sobre cada idea: cada una se confirm
 - **A resolver (propuesta de Claude):** quién habla con el banco (el que decide la contratación, o quien lleva las cuentas, según el miembro), qué condiciones tiene el crédito (interés, plazo, tope) con ciencia dura de economía simple, y qué pasa si no se paga.
 - **Costo o riesgo:** medio a alto, porque toca la economía, que Isidoro dejó en pausa a propósito.
 - **Estado:** idea. Hasta que exista, el tope de caja para contratar se queda como está.
+
+## 18. Qué pasa cuando el calendario rechaza el despertador de un miembro
+
+- **Qué es:** cuando un miembro promete algo más tarde y pide un despertador con `pideDespertarEnMs`, el calendario lo acepta o lo rechaza ([calendario.ts](../packages/motor/src/calendario.ts), `agendarDespertadorPropio`). Rechaza si la hora no es a futuro, si está demasiado lejos, si el miembro ya tiene demasiados despertadores pendientes o si ya tiene otro muy cerca de esa hora. Hoy el rechazo es **silencioso**: el miembro no se entera, dijo "te aviso" y nadie lo va a despertar. Es la consecuencia de la prueba del 25/12/2026, cuando se le dio a los miembros la hora y la regla de ponerse un despertador cuando prometen algo (charla y bandeja).
+- **Por qué:** una promesa que no se cumple por un detalle del calendario se siente igual que un asistente que se olvida, y el dueño no tiene cómo distinguirlo. Va con el eje central: que el miembro sepa su situación para decidir como persona.
+- **Cómo encaja (propuesta de Claude):** darle al miembro el dato, no una regla. Cuando el calendario rechaza, el motivo que ya devuelve (`ResultadoDeDespertador.motivo`) vuelve al miembro en su próximo despertar como un dato para decidir ("tu despertador de las 13:00 no se agendó: ya tenés uno a las 12:50"), y en el mismo pedido ya se le muestran sus despertadores pendientes (hoy los ve como compromisos). Qué hace con eso (pedir otra hora, juntar las dos cosas, avisarle al jefe que no va a llegar) depende del miembro.
+- **A resolver:** (1) si el rechazo despierta al miembro en el momento o solo queda anotado para la próxima vez que se despierte por otra cosa (si lo despierta, hay que cuidar el costo de IA y el tope de despertares); (2) si los topes actuales (cantidad de pendientes y separación mínima) están bien o hay que revisarlos; (3) si un rechazo por "demasiado lejos" o "en el pasado" se le corrige solo con el dato o merece otra cosa.
+- **Costo o riesgo:** bajo a medio. Toca la charla, la bandeja y el despertar del miembro, y cambia prompts, así que hay que correr los dos circuitos (tests y Gemini real).
+- **Estado:** idea. No cambia nada decidido.
