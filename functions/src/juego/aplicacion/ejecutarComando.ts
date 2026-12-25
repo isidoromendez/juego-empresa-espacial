@@ -1,5 +1,5 @@
 import { PedidoComando, type PlantillaDeRubro, type RespuestaComando, mundoDe } from '@light-delay/modelo';
-import { NOMBRE_PENDIENTE, type Criterios, type ResultadoDeDecision, type Nucleo, agendarDespertadorPropio, DecisionInvalida, normalizarEcosistema, type Ecosistema, decidir, EMPRESA_DEL_JUGADOR, pedidosDe, type Json, RRHH_DEL_JUGADOR, aplicarPropuestas, crearPartida, migrar, personaDeCanal, planificarMensaje, aQuienLeToca, empresaDeCanal, noLeidosDelCanal, marcarLeidoCanal, llegadaEntre, planificarContestacion, demoraSenialSegundos, UBICACION_DEL_JUGADOR, type MensajeDelEquipo } from '@light-delay/motor';
+import { NOMBRE_PENDIENTE, type Criterios, type ResultadoDeDecision, type Nucleo, agendarDespertadorPropio, DecisionInvalida, normalizarEcosistema, type Ecosistema, decidir, EMPRESA_DEL_JUGADOR, pedidosDe, type Json, aplicarPropuestas, crearPartida, migrar, personaDeCanal, planificarMensaje, aQuienLeToca, empresaDeCanal, noLeidosDelCanal, marcarLeidoCanal, llegadaEntre, planificarContestacion, demoraSenialSegundos, UBICACION_DEL_JUGADOR, type MensajeDelEquipo } from '@light-delay/motor';
 import { MAX_DESPERTADOS_POR_MENSAJE_DE_CANAL, MAX_MENSAJES_SIN_LEER_POR_DESPERTAR, MAX_RESPONDEDORES_POR_MENSAJE_DE_CANAL, MAX_RONDAS_ENTRE_MIEMBROS_POR_MENSAJE_DE_CANAL } from '@light-delay/contrato';
 import type { AvisoPush, Notificador, RegistroDeAvisos } from '../puertos/avisos.js';
 import type { Huella } from '../puertos/huella.js';
@@ -354,11 +354,13 @@ async function bienvenidaDelPrimerMiembro(deps: Dependencias, uid: string, idemp
   try {
     const leido = await deps.repositorio.transaccion(mundoId, async (tx) => ({ comando: await tx.leerComando(clave), guardado: (await tx.leerNucleo())?.guardado }));
     if (leido.comando || !leido.guardado) return;
-    const rrhh = migrar(leido.guardado).mundo.personas[RRHH_DEL_JUGADOR.id];
-    if (!rrhh || rrhh.nombre === NOMBRE_PENDIENTE) return; // todavía no nació: se presentará cuando el jefe le escriba
+    const mundoLeido = migrar(leido.guardado).mundo;
+    const primeroId = mundoLeido.primerMiembroId;
+    const rrhh = primeroId ? mundoLeido.personas[primeroId] : undefined;
+    if (!primeroId || !rrhh || rrhh.nombre === NOMBRE_PENDIENTE) return; // todavía no nació: se presentará cuando el jefe le escriba
     const entrada = {
       identidad: { clienteId: 'light-delay', mundoId },
-      personaId: RRHH_DEL_JUGADOR.id,
+      personaId: primeroId,
       duenoId: duenoDeCharla,
       idempotencia: clave,
       ahoraMs,
@@ -368,14 +370,14 @@ async function bienvenidaDelPrimerMiembro(deps: Dependencias, uid: string, idemp
       catalogo: [],
       instruccionesDelJuego: INSTRUCCIONES_DE_BIENVENIDA,
     };
-    const r = await conCupo(deps, uid, RRHH_DEL_JUGADOR.id, () => despertador.despertar(entrada));
+    const r = await conCupo(deps, uid, primeroId, () => despertador.despertar(entrada));
     const texto = r?.mensaje?.texto?.trim();
     if (!texto) return;
     await ejecutarEnUnidad(deps.repositorio, deps.huella, {
       mundoId,
       idempotencia: clave,
       ahoraMs,
-      operacion: (n) => ({ nucleo: n, respuesta: { tipo: 'partida-creada', mundoId } satisfies RespuestaComando, anexos: [mensajeDePersona(`c-${RRHH_DEL_JUGADOR.id}`, 'bienvenida-rrhh', texto, ahoraMs, 10_000), { datos: { tipo: 'uso-ia', enMs: ahoraMs, tarea: 'bienvenida' } }] }),
+      operacion: (n) => ({ nucleo: n, respuesta: { tipo: 'partida-creada', mundoId } satisfies RespuestaComando, anexos: [mensajeDePersona(`c-${primeroId}`, 'bienvenida-rrhh', texto, ahoraMs, 10_000), { datos: { tipo: 'uso-ia', enMs: ahoraMs, tarea: 'bienvenida' } }] }),
     });
   } catch {
     // La bienvenida es un agregado: si algo falla, la partida ya está creada y la pantalla de inicio guía igual.

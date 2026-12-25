@@ -25,9 +25,9 @@ describe('lo que se le cuenta a la persona en la charla', () => {
   });
 
   it('los hechos incluyen los avisos publicados y cuántos candidatos llegaron', () => {
-    expect(texto(n(), 'p-rrhh')).toContain('Contratación: no hay avisos publicados.');
+    expect(texto(n(), 'p-1')).toContain('Contratación: no hay avisos publicados.');
     const conAviso = publicarAviso(n(), 'e-jugador', 'Piloto', 0).nucleo;
-    expect(texto(conAviso, 'p-rrhh')).toContain('aviso de piloto abierto (0 de 3 candidatos recibidos)');
+    expect(texto(conAviso, 'p-1')).toContain('aviso de piloto abierto (0 de 3 candidatos recibidos)');
   });
 
   it('la conversación reciente se limita y va antes del mensaje de ahora', () => {

@@ -133,16 +133,16 @@ describe('contratar y despedir', () => {
   it('un miembro despide a otro: indemnización de la caja, baja del gasto, queda registrado; no a sí mismo ni a un candidato ni a alguien de afuera', () => {
     const n = partida();
     const antes = gastoMensual(fin(n));
-    const r = despedirDespierto(n, EMPRESA_DEL_JUGADOR, 'p-rrhh', 'p-piloto');
+    const r = despedirDespierto(n, EMPRESA_DEL_JUGADOR, 'p-1', 'p-piloto');
     expect(r.aplicada).toBe(true);
     expect(r.nucleo.mundo.personas['p-piloto']!.empresaId).toBeNull();
     expect(gastoMensual(fin(r.nucleo))).toBe(antes - 6_000);
     expect(fin(r.nucleo).caja).toBe(fin(n).caja - 6_000);
     expect(r.salidas.map((x) => x.tipo)).toEqual(['movimientos', 'despido']);
     expect(despedirDespierto(n, EMPRESA_DEL_JUGADOR, 'p-piloto', 'p-piloto').aplicada).toBe(false);
-    expect(despedirDespierto(n, EMPRESA_DEL_JUGADOR, 'p-rrhh', 'p-selene').aplicada).toBe(false);
+    expect(despedirDespierto(n, EMPRESA_DEL_JUGADOR, 'p-1', 'p-selene').aplicada).toBe(false);
     expect(despedirDespierto(n, EMPRESA_DEL_JUGADOR, 'p-selene', 'p-piloto').aplicada).toBe(false);
-    expect(despedirDespierto(r.nucleo, EMPRESA_DEL_JUGADOR, 'p-rrhh', 'p-piloto').aplicada).toBe(false);
+    expect(despedirDespierto(r.nucleo, EMPRESA_DEL_JUGADOR, 'p-1', 'p-piloto').aplicada).toBe(false);
   });
 
   it('no se puede despedir a quien no trabaja en la empresa', () => {

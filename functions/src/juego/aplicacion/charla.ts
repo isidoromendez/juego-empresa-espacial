@@ -95,7 +95,7 @@ export function novedadesDeCharla(nucleo: Nucleo, personaId: string, mensajeDelJ
   return [
     { origen: 'sistema', texto: `EMPRESA: ${empresa ? `${empresa.nombre} (${empresa.rubro})` : 'independiente'}.` },
     ...(empresa && p?.empresaId ? [{ origen: 'sistema' as const, texto: agendaParaElMiembro(nucleo, p.empresaId, nucleo.avanzadoHasta).slice(0, 900) }] : []),
-    { origen: 'sistema', texto: `HECHOS DEL MUNDO: ${hechosDelMundo(nucleo, personaId)}`.slice(0, 1800) },
+    { origen: 'sistema', texto: `HECHOS DEL MUNDO: ${hechosDelMundo(nucleo)}`.slice(0, 1800) },
     ...(situacion?.texto ? [{ origen: 'sistema' as const, texto: `SITUACIÓN DE LA EMPRESA (lo que hay para resolver hoy; se hace con "accion" y se cuenta en el mensaje): ${situacion.texto}`.slice(0, 1900) }] : []),
     ...(situacion?.datos ?? []).map((texto) => ({ origen: 'sistema' as const, texto: `DATOS PARA DECIDIR: ${texto}`.slice(0, 1900) })),
     ...(contexto.escritoMs !== undefined && contexto.recibidoMs !== undefined
