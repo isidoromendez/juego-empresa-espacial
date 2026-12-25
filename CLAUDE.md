@@ -22,7 +22,7 @@ Monorepo con npm workspaces (Node 22, TypeScript estricto). Hoy tiene `packages/
 - `npm run build`: compila los paquetes y la PWA.
 - `npm run dev -w @light-delay/pwa`: PWA en desarrollo.
 - Un PR por ítem del plan, con la plantilla de `.github/pull_request_template.md`. CI en verde antes de mergear.
-- **Minutos de GitHub Actions (25/12/2026, Isidoro):** el plan está casi agotado y se renueva el 1 de enero. Minimizar el uso: probar todo en local (`npm run lint`, `npm test`, `npm run build`) antes de empujar; juntar cambios en menos PRs; no correr `probar-prompts` salvo que cambie un prompt o su esquema; los cambios solo de `docs/` o `.md` no disparan `ci` ni `deploy` (`paths-ignore`).
+- **Ahorro permanente de minutos de GitHub Actions (Isidoro, 25/12/2026: "hazlo siempre", no solo hasta que se renueve el plan):** minimizar siempre el uso. Probar todo en local (`npm run lint`, `npm test`, `npm run build`) antes de empujar; juntar cambios en menos PRs; no correr `probar-prompts` salvo que cambie un prompt o su esquema; los cambios solo de `docs/` o `.md` no disparan `ci` ni `deploy` (`paths-ignore`); un push nuevo a un PR cancela la corrida anterior.
 - El motor no importa Firebase ni usa reloj o azar globales: todo entra por parámetros.
 - Las funciones se empaquetan con esbuild en `functions/lib/index.cjs` (incluye `modelo`; solo `firebase-*` quedan afuera). Por eso `functions/package.json` no lista paquetes del monorepo: Firebase instala en la nube con npm, que no los conoce.
 
