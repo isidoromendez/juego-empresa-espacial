@@ -26,6 +26,11 @@ service cloud.firestore {
       }
       match /idempotencia/{k} { allow read, write: if false; }
     }
+    // administradores/{mail}: la lista de quienes pueden usar la aplicación de administración (un documento por mail, en minúsculas,
+    // que se carga a mano desde la consola) y auditoriaAdmin/{id}: el registro de cada consulta que hicieron. Solo el servidor.
+    match /administradores/{mail} { allow read, write: if false; }
+    match /auditoriaAdmin/{id} { allow read, write: if false; }
+
     match /respaldos/{m} {
       allow read, write: if false;
       match /copias/{t} { allow read, write: if false; }

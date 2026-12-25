@@ -1,0 +1,29 @@
+import { HttpsError, onCall } from 'firebase-functions/v2/https';
+import { AdministracionFirestore } from '../juego/adaptadores/firestore/administracionFirestore.js';
+import { baseDeDatos } from '../juego/adaptadores/firestore/baseDeDatos.js';
+import { BandejaDeEventosFirestore } from '../juego/adaptadores/firestore/bandejaDeEventosFirestore.js';
+import { RepositorioFirestore } from '../juego/adaptadores/firestore/repositorioFirestore.js';
+import { consultarAdministracion } from '../juego/aplicacion/administracion.js';
+import { ErrorDeComando } from '../juego/aplicacion/ejecutarComando.js';
+
+/**
+ * Consultas de solo lectura de la aplicación de administración (idea 10). Solo contesta si el mail de quien llama (verificado,
+ * ingresando con Google) está en `administradores/`. App Check obligatorio, como `comando`. No usa IA ni modifica el mundo.
+ */
+export const administracion = onCall({ region: 'us-central1', enforceAppCheck: true, memory: '256MiB', timeoutSeconds: 30, concurrency: 20, minInstances: 0 }, async (peticion) => {
+  const db = baseDeDatos();
+  const token = peticion.auth?.token;
+  try {
+    return await consultarAdministracion(
+      { reloj: { ahora: () => new Date() }, repositorio: new RepositorioFirestore(db), administracion: new AdministracionFirestore(db), bandeja: new BandejaDeEventosFirestore(db) },
+      { uid: peticion.auth?.uid, email: token?.email, emailVerificado: token?.email_verified === true, proveedor: token?.firebase?.sign_in_provider },
+      peticion.data,
+    );
+  } catch (e) {
+    if (e instanceof ErrorDeComando) {
+      const codigo = { 'no-autenticado': 'unauthenticated', 'pedido-invalido': 'invalid-argument', 'sin-partida': 'not-found', 'no-permitido': 'permission-denied' } as const;
+      throw new HttpsError(codigo[e.codigo], e.message);
+    }
+    throw e;
+  }
+});

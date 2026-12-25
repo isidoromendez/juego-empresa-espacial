@@ -150,3 +150,5 @@ export const ESPERA_MAXIMA_DEL_CANDIDATO_DIAS = 5;
 /** Cotas absurdas del sueldo que pide un candidato (créditos por mes): dentro de ellas el motor no corrige; fuera de ellas se rompen las cuentas. */
 export const SUELDO_PEDIDO_MINIMO = 100;
 export const SUELDO_PEDIDO_MAXIMO = 500_000;
+/** Cuántos mundos como máximo devuelve la consulta de administración. */
+export const MAX_MUNDOS_EN_LA_LISTA = 100;
