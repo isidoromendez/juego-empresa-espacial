@@ -51,7 +51,7 @@ const MAX_COSAS_EN_LA_SITUACION = 5;
  * se puede hacer con eso: el mismo catálogo y las mismas validaciones que cuando algo le llega por su bandeja. Se deduce del
  * estado del mundo: no hay tabla de quién atiende qué. Quien actúa y si actúa lo decide cada miembro como persona.
  */
-export function situacionDeLaEmpresa(nucleo: Nucleo, empresaId: string, ahoraMs: number, entrevistas: Readonly<Record<string, string>> = {}, propias: readonly Funcion[] = []): AccionesOfrecidas {
+export function situacionDeLaEmpresa(nucleo: Nucleo, empresaId: string, ahoraMs: number, entrevistas: Readonly<Record<string, string>> = {}, propias: readonly Funcion[] = [], personaId?: string): AccionesOfrecidas {
   const pedidos = Object.values(nucleo.mundo.pedidos ?? {})
     .filter((p) => p.empresaId === empresaId && p.estado === 'abierto' && p.venceMs > ahoraMs)
     .sort((a, b) => a.id.localeCompare(b.id))
@@ -60,7 +60,7 @@ export function situacionDeLaEmpresa(nucleo: Nucleo, empresaId: string, ahoraMs:
   const candidatos = candidatosDe(nucleo.mundo, empresaId).slice(0, MAX_COSAS_EN_LA_SITUACION).map((c) => ({ tipo: 'persona', id: c.id }));
   const naves = navesEsperandoDecision(nucleo, empresaId).slice(0, MAX_COSAS_EN_LA_SITUACION).map((n) => ({ tipo: 'activo', id: n.activoId }));
   // En la charla, conseguir a alguien nuevo siempre se puede pedir (no hace falta que haya un pedido trabado).
-  const a = accionesParaEntidades(nucleo, empresaId, [...pedidos, ...candidatos, ...naves], ahoraMs, { enCharla: true, entrevistas, propias });
+  const a = accionesParaEntidades(nucleo, empresaId, [...pedidos, ...candidatos, ...naves], ahoraMs, { enCharla: true, entrevistas, propias, ...(personaId ? { personaId } : {}) });
   return { ...a, texto: `${a.texto || 'Hoy no hay pedidos, candidatos ni naves esperando una decisión.'} Si la empresa necesita sumar a alguien, se puede publicar un aviso con "accion" (el puesto lo elegís vos).` };
 }
 

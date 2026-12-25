@@ -44,6 +44,15 @@ export function calendarioVisible(nucleo: Nucleo, empresaId: string): readonly E
 export const despertadoresDe = (nucleo: Nucleo, personaId: string): readonly EventoAgendado[] =>
   nucleo.agenda.filter((e) => e.tipo === PARTE_DEL_MIEMBRO && (e.datos as { personaId?: string } | undefined)?.personaId === personaId);
 
+/** Lo que un miembro se anotó para acordarse: sus despertadores a futuro que tienen una nota. */
+export const compromisosDe = (nucleo: Nucleo, personaId: string, ahoraMs: number): readonly { readonly en: number; readonly nota: string }[] =>
+  despertadoresDe(nucleo, personaId)
+    .flatMap((e) => {
+      const nota = (e.datos as { nota?: string } | undefined)?.nota;
+      return nota && e.en > ahoraMs ? [{ en: e.en, nota }] : [];
+    })
+    .sort((a, b) => a.en - b.en);
+
 export interface ResultadoDeDespertador {
   readonly nucleo: Nucleo;
   readonly agendado: boolean;

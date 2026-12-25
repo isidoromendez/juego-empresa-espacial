@@ -35,7 +35,7 @@ function textoDelParte(nucleo: Nucleo, empresaId: string, desdeMs: number, hasta
   const pedidos = cumplibles.length
     ? ` Pedidos abiertos que hoy se podrían cumplir (si te parece, aceptá uno con "aceptar-pedido"): ${cumplibles.slice(0, 5).map((p) => `${p.id} (${p.carga} de ${p.cliente}, ${p.kg} kg, a ${p.destino}, paga ${p.pago} créditos)`).join('; ')}.`
     : '';
-  const recordatorio = nota ? ` Pediste que te despertaran para esto. Te anotaste: "${nota}".` : '';
+  const recordatorio = nota ? ` Pediste que te despertaran para esto. Te anotaste: "${nota}". Mirá si todavía se puede cumplir; si ya no se puede, avisale a tu jefe o jefa con tus palabras.` : '';
   return `Te toca mandarle tu parte a tu jefe o jefa.${recordatorio} ${hechosParaElParte(nucleo, empresaId, desdeMs, hastaMs)}${pedidos} Escribí el parte con tus palabras, del largo y con el detalle que te parezca (si no hay nada que contar, podés decirlo corto), y pedí que te despierten cuando quieras mandar el próximo.`;
 }
 

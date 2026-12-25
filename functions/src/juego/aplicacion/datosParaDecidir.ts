@@ -6,7 +6,7 @@
  * acá qué datos necesita (la tabla está tipada con todos los nombres) y un test lo comprueba.
  */
 import { MAX_CONTRATACIONES_POR_SEMANA, MESES_DE_GASTO_QUE_DEBE_CUBRIR_LA_CAJA_PARA_CONTRATAR } from '@light-delay/contrato';
-import { MESES_DE_INDEMNIZACION, type Nucleo, candidatosDe, gastoMensual, mesesDeCaja, sitioDeActivo } from '@light-delay/motor';
+import { MESES_DE_INDEMNIZACION, compromisosDe, type Nucleo, candidatosDe, gastoMensual, mesesDeCaja, sitioDeActivo } from '@light-delay/motor';
 
 export const FUNCION_ACEPTAR_PEDIDO = 'aceptar-pedido';
 export const FUNCION_ESPERAR_CARGA = 'esperar-carga';
@@ -94,6 +94,19 @@ export function gruposParaDecidir(funciones: readonly string[]): readonly GrupoD
 }
 
 /** Lo que se le cuenta a quien puede ejecutar esas funciones, para que decida con los datos en la mano. */
-export function datosParaDecidir(nucleo: Nucleo, empresaId: string, ahoraMs: number, funciones: readonly string[]): readonly string[] {
-  return gruposParaDecidir(funciones).map((g) => ARMADORES[g](nucleo, empresaId, ahoraMs)).filter((t) => t !== '');
+export function datosParaDecidir(nucleo: Nucleo, empresaId: string, ahoraMs: number, funciones: readonly string[], personaId?: string): readonly string[] {
+  const deLaEmpresa = gruposParaDecidir(funciones).map((g) => ARMADORES[g](nucleo, empresaId, ahoraMs)).filter((t) => t !== '');
+  const propios = personaId ? compromisos(nucleo, personaId, ahoraMs) : '';
+  return propios ? [propios, ...deLaEmpresa] : deLaEmpresa;
 }
+
+/**
+ * Lo que la persona se anotó para acordarse (sus despertadores con nota), sea cual sea la función que use: el compromiso es suyo
+ * y es quien tiene que ver si todavía se puede cumplir. Si ya no se puede, avisarle al jefe o a la jefa es cosa suya.
+ */
+const compromisos = (nucleo: Nucleo, personaId: string, ahoraMs: number): string => {
+  const mios = compromisosDe(nucleo, personaId, ahoraMs);
+  if (!mios.length) return '';
+  const hora = (ms: number) => new Date(ms).toLocaleString('es-AR', { timeZone: 'America/Argentina/Buenos_Aires', dateStyle: 'short', timeStyle: 'short' });
+  return `COMPROMISOS: te anotaste para acordarte: ${lista(mios.slice(0, 5).map((c) => `"${c.nota.slice(0, 160)}" (te despiertan el ${hora(c.en)})`))}. Si alguno ya no se puede cumplir, avisale a tu jefe o jefa.`;
+};
