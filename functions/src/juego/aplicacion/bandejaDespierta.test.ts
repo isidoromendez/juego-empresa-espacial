@@ -246,6 +246,7 @@ describe('el miembro despertado por la bandeja contrata o descarta candidatos', 
     await correr(repo, await conEntradas(delAviso), d);
     expect(entradas[0]!.catalogo.map((f) => f.nombre)).toEqual(['contratar', 'descartar-candidato', 'informe-del-candidato']);
     expect(entradas[0]!.novedades.map((x) => x.texto).join('\n')).toContain('Valentina Paz');
+    expect(entradas[0]!.novedades.map((x) => x.texto).join('\n')).toMatch(/Finanzas de la empresa: hay \d+ créditos en caja y el gasto mensual/);
     expect(nucleoDe(repo).mundo.personas['p-c-av-1-1']!.empresaId).toBe('e-jugador');
   });
 
