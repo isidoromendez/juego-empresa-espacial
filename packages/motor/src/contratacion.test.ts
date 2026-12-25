@@ -93,6 +93,15 @@ describe('contratar y despedir', () => {
     expect(rutas.some((x) => x.includes('/candidaturas/'))).toBe(false);
   });
 
+  it('no se contrata si la caja no cubre un mes de gastos con el nuevo sueldo; con justo lo necesario sí', () => {
+    const { n, ids } = lista();
+    const sueldo = n.mundo.personas[ids[0]!]!.candidatura!.sueldoPedido!;
+    const conCaja = (caja: number) => ({ ...n, mundo: { ...n.mundo, empresas: { ...n.mundo.empresas, [EMPRESA_DEL_JUGADOR]: { ...n.mundo.empresas[EMPRESA_DEL_JUGADOR]!, finanzas: { ...fin(n), caja } } } } });
+    const gasto = gastoMensual(fin(n)) + sueldo;
+    expect(() => contratar(conCaja(gasto - 1), EMPRESA_DEL_JUGADOR, ids[0]!)).toThrow(/caja no alcanza/);
+    expect(contratar(conCaja(gasto), EMPRESA_DEL_JUGADOR, ids[0]!).sueldo).toBe(sueldo);
+  });
+
   it('al contratar, el alta lleva lo que le importa por su puesto', () => {
     const { n, ids } = lista();
     const r = contratar(n, EMPRESA_DEL_JUGADOR, ids[0]!);

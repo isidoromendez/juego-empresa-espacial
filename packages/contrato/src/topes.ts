@@ -130,6 +130,11 @@ export const MAX_ESPERA_DE_DESPERTAR_DE_BANDEJA_MS = 6 * HORA_MS;
 /** Contratación (propuesta): avisos abiertos a la vez por empresa y contrataciones por semana. Topes duros del motor, valgan lo que valgan las decisiones de un miembro. */
 export const MAX_AVISOS_ABIERTOS_POR_EMPRESA = 3;
 export const MAX_CONTRATACIONES_POR_SEMANA = 5;
+/**
+ * Para contratar, la caja tiene que alcanzar al menos para pagar un mes de todos los sueldos y alquileres, incluido el
+ * nuevo. Es un tope duro por ahora: cuando haya banco se levanta (crédito o hablar con alguien del banco). (decidido por Isidoro, 25/12/2026)
+ */
+export const MESES_DE_GASTO_QUE_DEBE_CUBRIR_LA_CAJA_PARA_CONTRATAR = 1;
 export const LARGO_MAXIMO_DE_PUESTO = 40;
 
 /**

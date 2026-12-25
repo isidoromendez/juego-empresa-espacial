@@ -6,7 +6,7 @@
  */
 import { type Manejador, type NuevoEvento, agendar } from './agenda.js';
 import { type EstadoAzar, enteroEntre } from '@light-delay/comun';
-import { type Movimiento, PARAMETROS_ECONOMIA } from './economia.js';
+import { type Movimiento, PARAMETROS_ECONOMIA, gastoMensual } from './economia.js';
 import type { AltaPendiente, Aviso, DatosMundo, Nucleo, Persona } from './nucleo.js';
 import { areaDelRol, pedirAlta } from './altas.js';
 import { guardarInforme } from './informe.js';
@@ -17,6 +17,7 @@ import {
   MAX_CANDIDATOS_ESPERANDO_POR_EMPRESA,
   MAX_CANDIDATOS_POR_AVISO,
   MAX_CONTRATACIONES_POR_SEMANA,
+  MESES_DE_GASTO_QUE_DEBE_CUBRIR_LA_CAJA_PARA_CONTRATAR,
   VENCIMIENTO_DE_AVISO_DIAS,
 } from '@light-delay/contrato';
 import type { ResultadoDeDecision } from './operaciones.js';
@@ -200,6 +201,10 @@ export function contratar(nucleo: Nucleo, empresaId: string, candidatoId: string
   if (recientes.length >= MAX_CONTRATACIONES_POR_SEMANA) throw new PersonalInvalido('Ya se contrató a demasiada gente esta semana.');
   const { avisoId, sueldoPedido } = c.candidatura;
   if (sueldoPedido === undefined) throw new PersonalInvalido('Ese candidato todavía no terminó de presentarse.');
+  const gastoConElNuevo = gastoMensual(empresa.finanzas) + sueldoPedido;
+  if (empresa.finanzas.caja < gastoConElNuevo * MESES_DE_GASTO_QUE_DEBE_CUBRIR_LA_CAJA_PARA_CONTRATAR) {
+    throw new PersonalInvalido(`La caja no alcanza para sumar ese sueldo: hay ${Math.round(empresa.finanzas.caja)} y un mes de gastos con esa persona sería ${Math.round(gastoConElNuevo)}.`);
+  }
   const { candidatura: _quitada, ...sinCandidatura } = c;
   void _quitada;
   const contratado: Persona = { ...sinCandidatura, empresaId };
