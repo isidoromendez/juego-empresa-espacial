@@ -9,7 +9,7 @@ import { RegistroFirestore } from '../juego/adaptadores/firestore/registroFirest
 import { RepositorioConProveedor } from './repositorioConProveedor.js';
 import { RepositorioDePersonasFirestore } from '../personas/adaptadores/firestore/repositorioFirestore.js';
 import { RepositorioFirestore } from '../juego/adaptadores/firestore/repositorioFirestore.js';
-import { comoSeMostroEnLaEntrevista, costumbresDe } from '@light-delay/personas';
+import { comoSeMostroEnLaEntrevista, costumbresDe, criteriosDe } from '@light-delay/personas';
 import { despertadorDelProveedor, proveedorDePersonas } from './despertadorDelProveedor.js';
 import { huellaSha256 } from '../juego/adaptadores/huella/sha256.js';
 import { RelojConDesfase, esCuentaDePrueba, guardarDesfase, leerDesfase } from './relojDePrueba.js';
@@ -53,6 +53,7 @@ export const comando = onCall(
           return f ? comoSeMostroEnLaEntrevista(f.defectos) : null;
         },
         costumbresDe: (mundoId, personaId, ahoraMs) => personas.leer(mundoId, personaId).then((f) => (f ? costumbresDe(f.memoria, ahoraMs) : {})),
+        criteriosDe: (mundoId, personaId, ahoraMs) => personas.leer(mundoId, personaId).then((f) => (f ? criteriosDe(f.memoria, ahoraMs) : {})),
         modelo,
         despertador: despertadorDelProveedor(personas, modelo, ahora),
       });

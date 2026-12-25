@@ -5,9 +5,10 @@
  * lleva con el dueño y qué recuerda lo sabe el proveedor; el motor valida lo que la persona propone.
  */
 import type { EntradaDeDespertar, Funcion } from '@light-delay/contrato';
-import { AUTORIDAD_DE_GASTO, EMPRESA_DEL_JUGADOR, calendarioVisible, type HechosDelInforme, type MensajeDelEquipo, type Nucleo } from '@light-delay/motor';
+import { AUTORIDAD_DE_GASTO, EMPRESA_DEL_JUGADOR, calendarioVisible, candidatosDe, navesEsperandoDecision, type HechosDelInforme, type MensajeDelEquipo, type Nucleo } from '@light-delay/motor';
 import { hechosDelMundo } from './contextoIA.js';
 import { legible } from './eventos.js';
+import { accionesParaEntidades, type AccionesOfrecidas } from './accionesDelMundo.js';
 
 export const FUNCION_GASTAR = 'gastar';
 
@@ -40,6 +41,29 @@ export function catalogoDeCharla(puesto: string): Funcion[] {
   ];
 }
 
+/** Cuántas cosas de cada tipo se le cuentan a la vez: lo demás se ve después (el motor tiene sus propios topes). */
+const MAX_COSAS_EN_LA_SITUACION = 5;
+
+/**
+ * Lo que hay hoy para resolver en la empresa (pedidos abiertos, candidatos esperando, naves en la Luna sin decisión) y lo que
+ * se puede hacer con eso: el mismo catálogo y las mismas validaciones que cuando algo le llega por su bandeja. Se deduce del
+ * estado del mundo: no hay tabla de quién atiende qué. Quien actúa y si actúa lo decide cada miembro como persona.
+ */
+export function situacionDeLaEmpresa(nucleo: Nucleo, empresaId: string, ahoraMs: number): AccionesOfrecidas {
+  const pedidos = Object.values(nucleo.mundo.pedidos ?? {})
+    .filter((p) => p.empresaId === empresaId && p.estado === 'abierto' && p.venceMs > ahoraMs)
+    .sort((a, b) => a.id.localeCompare(b.id))
+    .slice(0, MAX_COSAS_EN_LA_SITUACION)
+    .map((p) => ({ tipo: 'pedido', id: p.id }));
+  const candidatos = candidatosDe(nucleo.mundo, empresaId).slice(0, MAX_COSAS_EN_LA_SITUACION).map((c) => ({ tipo: 'persona', id: c.id }));
+  const naves = navesEsperandoDecision(nucleo, empresaId).slice(0, MAX_COSAS_EN_LA_SITUACION).map((n) => ({ tipo: 'activo', id: n.activoId }));
+  // En la charla, conseguir a alguien nuevo siempre se puede pedir (no hace falta que haya un pedido trabado).
+  const a = accionesParaEntidades(nucleo, empresaId, [...pedidos, ...candidatos, ...naves], ahoraMs, { avisoSiempre: true });
+  const avisos = Object.values(nucleo.mundo.avisos ?? {}).filter((x) => x.empresaId === empresaId && x.estado === 'abierto');
+  const deAvisos = avisos.length ? ` Avisos abiertos para conseguir gente: ${avisos.map((x) => `${x.puesto} (llegaron ${x.recibidos} de ${x.esperados})`).join('; ')}.` : ' No hay avisos abiertos.';
+  return { ...a, texto: `${a.texto || 'Hoy no hay pedidos, candidatos ni naves esperando una decisión.'}${deAvisos} Si la empresa necesita sumar a alguien, se puede publicar un aviso con "accion" (el puesto lo elegís vos).` };
+}
+
 const CABECERA_SIN_LEER = 'LO QUE TODAVÍA NO HABÍAS LEÍDO DEL CANAL (con la hora en que se escribió cada mensaje; usalo para tener contexto):';
 
 /** La hora de un instante, como la ven en la Tierra (hora de Buenos Aires), para que cada mensaje diga cuándo fue. */
@@ -60,7 +84,7 @@ export interface ContextoDeCharla {
 }
 
 /** Lo que se le cuenta a la persona además de lo que ella ya sabe de sí misma: los hechos del mundo y la charla de hasta ahora. */
-export function novedadesDeCharla(nucleo: Nucleo, personaId: string, mensajeDelJugador: string, recientes: readonly { readonly de: 'jugador' | 'persona'; readonly texto: string; readonly txMs?: number }[], contexto: ContextoDeCharla = {}): EntradaDeDespertar['novedades'] {
+export function novedadesDeCharla(nucleo: Nucleo, personaId: string, mensajeDelJugador: string, recientes: readonly { readonly de: 'jugador' | 'persona'; readonly texto: string; readonly txMs?: number }[], contexto: ContextoDeCharla = {}, situacion?: AccionesOfrecidas): EntradaDeDespertar['novedades'] {
   const p = nucleo.mundo.personas[personaId];
   const empresa = p?.empresaId ? nucleo.mundo.empresas[p.empresaId] : undefined;
   const cuando = (ms: number | undefined): string => (ms === undefined ? '' : `[${horaDeMensaje(ms)}] `);
@@ -72,6 +96,7 @@ export function novedadesDeCharla(nucleo: Nucleo, personaId: string, mensajeDelJ
     { origen: 'sistema', texto: `EMPRESA: ${empresa ? `${empresa.nombre} (${empresa.rubro})` : 'independiente'}.` },
     ...(empresa && p?.empresaId ? [{ origen: 'sistema' as const, texto: agendaParaElMiembro(nucleo, p.empresaId, nucleo.avanzadoHasta).slice(0, 900) }] : []),
     { origen: 'sistema', texto: `HECHOS DEL MUNDO: ${hechosDelMundo(nucleo, personaId)}`.slice(0, 1800) },
+    ...(situacion?.texto ? [{ origen: 'sistema' as const, texto: `SITUACIÓN DE LA EMPRESA (lo que hay para resolver hoy; se hace con "accion" y se cuenta en el mensaje): ${situacion.texto}`.slice(0, 1900) }] : []),
     ...(contexto.escritoMs !== undefined && contexto.recibidoMs !== undefined
       ? [{ origen: 'sistema' as const, texto: `HORARIOS (hora de Buenos Aires): ${contexto.deCompanero ? `tu compañero ${contexto.deCompanero}` : 'tu jefe'} escribió el mensaje a las ${horaDeMensaje(contexto.escritoMs)} y a vos te llegó a las ${horaDeMensaje(contexto.recibidoMs)}.` }]
       : []),

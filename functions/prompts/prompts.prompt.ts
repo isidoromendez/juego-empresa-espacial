@@ -77,6 +77,23 @@ describe.skipIf(!HAY_CLAVE)('prompts contra Gemini real', () => {
     expect(respuesta).toBeDefined();
   });
 
+  it('chat: el jefe le pide a RRHH que consiga a alguien y la charla le ofrece publicar un aviso; decide como persona (publica, pregunta o pide detalles)', async () => {
+    const modelo = new ModeloGrabado();
+    const repo = new RepositorioEnMemoria();
+    await correr(repo, { tipo: 'crearPartida', nombreEmpresa: 'X', rubro: 'y', induccion: false }, undefined);
+    const rrhh = Object.values(nucleoDe(repo).mundo.personas).find((p) => p.empresaId === 'e-jugador' && /rrhh|recursos/i.test(p.puesto ?? ''))!;
+    const personas = new RepositorioDePersonasEnMemoria();
+    await proveedorDePersonas(personas, new ModeloGrabado(), () => T0).alta({ identidad: { clienteId: 'light-delay', mundoId: mundoDe(UID) }, personaId: rrhh.id, nombre: rrhh.nombre, trataCon: 'e-jugador', ahoraMs: T0 });
+    const ahora = T0 + 1000;
+    const despertador = despertadorDelProveedor(personas, modelo, () => ahora);
+    await ejecutarComando(UID, pedido({ tipo: 'enviarMensaje', canalId: `c-${rrhh.id}`, texto: 'Necesito sumar a alguien que sepa pilotear una nave. Ocupate de buscarlo.' }), { reloj: { ahora: () => new Date(ahora) }, repositorio: repo, huella: huellaSha256, despertador, cuota: new CuotaEnMemoria() });
+    console.log(modelo.informe());
+    console.log('AVISOS:', JSON.stringify(nucleoDe(repo).mundo.avisos ?? {}));
+    expect(modelo.llamadas.filter((l) => l.error)).toEqual([]);
+    const respuesta = [...repo.mundos.get(mundoDe(UID))!.documentos].find(([ruta]) => ruta.endsWith('-r'));
+    expect(respuesta).toBeDefined();
+  });
+
   it('chat: si Tomás promete algo para cuando llegue la nave, se pone el despertador a la hora de la agenda', async () => {
     const modelo = new ModeloGrabado();
     const repo = new RepositorioEnMemoria();

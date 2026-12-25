@@ -10,6 +10,7 @@ import { CuotaEnMemoria } from '../adaptadores/memoria/cuotaEnMemoria.js';
 import type { Despertador } from '../puertos/despertador.js';
 import type { ModeloIA } from '../puertos/modeloIA.js';
 import { ejecutarComando, textoDelGancho } from './ejecutarComando.js';
+import type { NucleoGuardado, Pedido } from '@light-delay/motor';
 
 /**
  * Como en producción, donde el proveedor de personas da de alta a cada candidato y este decide cuánto pide: al leer el mundo, a los
@@ -658,5 +659,65 @@ describe('probar push', () => {
     expect(await t.correr()).toEqual({ tipo: 'push-probado', dispositivos: 0, enviados: 0 });
     expect(t.enviados).toHaveLength(0);
     await expect(ejecutarComando('u1', pedido({ tipo: 'probarPush', codigo: 'x y' }), { reloj: { ahora: () => new Date(T0) }, repositorio: new RepositorioEnMemoria(), huella: huellaSha256 })).rejects.toThrow();
+  });
+});
+
+describe('la charla le muestra al miembro la situación de la empresa y le ofrece las mismas funciones (etapa C)', () => {
+  const nucleoDe = (repo: RepositorioEnMemoria) => (repo.mundos.get(mundoDe('u1'))!.guardado as NucleoGuardado).nucleo;
+  const conPedido = async () => {
+    const repo = await conPartida();
+    const pedido: Pedido = { id: 'ped-x', empresaId: 'e-jugador', clienteId: 'e-selene', cliente: 'Selene', carga: 'Repuestos', kg: 300, origen: 'tierra', destino: 'luna', pago: 39_000, venceMs: T0 + 40 * 3_600_000, estado: 'abierto' };
+    (nucleoDe(repo).mundo as { pedidos?: unknown }).pedidos = { 'ped-x': pedido };
+    return repo;
+  };
+  const hablar = (repo: RepositorioEnMemoria, canalId: string, despertador: Despertador, texto = '¿Cómo viene todo?') =>
+    ejecutarComando('u1', pedido({ tipo: 'enviarMensaje', canalId, texto }), { reloj: { ahora: () => new Date(T0) }, repositorio: repo, huella: huellaSha256, despertador });
+
+  it('se le cuenta lo que hay para resolver y se le ofrecen las funciones del juego, sin que el motor haya elegido a nadie', async () => {
+    const repo = await conPedido();
+    const d = new DespertadorFalso(() => ({ texto: 'Lo miro.' }));
+    await hablar(repo, 'c-p-rrhh', d);
+    const entrada = d.entradas[0]!;
+    expect(entrada.catalogo.map((f) => f.nombre)).toEqual(['gastar', 'aceptar-pedido', 'publicar-aviso']);
+    expect(d.novedades[0]).toContain('SITUACIÓN DE LA EMPRESA');
+    expect(d.novedades[0]).toContain('paga 39000 créditos');
+    expect(d.novedades[0]).toContain('No hay avisos abiertos');
+  });
+
+  it('si decide aceptar el pedido, el motor lo aplica a su nombre y queda en el registro', async () => {
+    const repo = await conPedido();
+    const d = new DespertadorFalso(() => ({ texto: 'Listo, lo acepté.', accion: { funcion: 'aceptar-pedido', argumentos: { pedidoId: 'ped-x' } } }));
+    await hablar(repo, 'c-p-rrhh', d);
+    expect(nucleoDe(repo).mundo.pedidos!['ped-x']).toMatchObject({ estado: 'en-curso', decididoPor: 'p-rrhh' });
+  });
+
+  it('si el jefe le pide conseguir a alguien, puede publicar un aviso aunque no haya ningún pedido trabado; el motor valida', async () => {
+    const repo = await conPartida();
+    const d = new DespertadorFalso(() => ({ texto: 'Ya publiqué el aviso.', accion: { funcion: 'publicar-aviso', argumentos: { puesto: 'Ingeniero de sistemas' } } }));
+    await hablar(repo, 'c-p-rrhh', d, 'Necesito sumar a alguien de sistemas.');
+    expect(d.entradas[0]!.catalogo.map((f) => f.nombre)).toContain('publicar-aviso');
+    expect(Object.values(nucleoDe(repo).mundo.avisos ?? {})).toMatchObject([{ puesto: 'Ingeniero de sistemas', estado: 'abierto' }]);
+    expect([...docs(repo).keys()].some((k) => k.startsWith('eventos/'))).toBe(true);
+    const otra = await conPartida();
+    await hablar(otra, 'c-p-rrhh', new DespertadorFalso(() => ({ texto: 'Hecho.', accion: { funcion: 'publicar-aviso', argumentos: { puesto: '   ' } } })));
+    expect(Object.keys(nucleoDe(otra).mundo.avisos ?? {})).toEqual([]);
+  });
+
+  it('una función que no se le ofreció no se aplica, y con un aviso abierto se le cuenta cuál es', async () => {
+    const repo = await conPartida();
+    await hablar(repo, 'c-p-rrhh', new DespertadorFalso(() => ({ texto: 'Dale.', accion: { funcion: 'contratar', argumentos: { candidatoId: 'p-x' } } })));
+    expect(Object.keys(nucleoDe(repo).mundo.avisos ?? {})).toEqual([]);
+    const d1 = new DespertadorFalso(() => ({ texto: 'Publicado.', accion: { funcion: 'publicar-aviso', argumentos: { puesto: 'Piloto' } } }));
+    await hablar(repo, 'c-p-rrhh', d1);
+    const d2 = new DespertadorFalso(() => ({ texto: 'Ahí estamos.' }));
+    await hablar(repo, 'c-p-rrhh', d2, 'Contame cómo viene lo del aviso.');
+    expect(d2.novedades[0]).toContain('Avisos abiertos para conseguir gente: Piloto (llegaron 0 de 3)');
+  });
+
+  it('en el canal de la empresa también: quien contesta puede actuar', async () => {
+    const repo = await conPartida();
+    const d = new DespertadorFalso(() => ({ texto: 'Publico el aviso.', accion: { funcion: 'publicar-aviso', argumentos: { puesto: 'Piloto' } } }));
+    await ejecutarComando('u1', pedido({ tipo: 'enviarMensaje', canalId: 'ce-e-jugador', texto: 'RRHH, conseguime un piloto.' }), { reloj: { ahora: () => new Date(T0) }, repositorio: repo, huella: huellaSha256, despertador: d });
+    expect(Object.values(nucleoDe(repo).mundo.avisos ?? {}).some((a) => a.puesto === 'Piloto')).toBe(true);
   });
 });

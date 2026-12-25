@@ -1,5 +1,5 @@
 import { PedidoComando, type PlantillaDeRubro, type RespuestaComando, mundoDe } from '@light-delay/modelo';
-import { AvisoInvalido, NOMBRE_PENDIENTE, type Nucleo, agendarDespertadorPropio, DecisionInvalida, normalizarEcosistema, type Ecosistema, decidir, EMPRESA_DEL_JUGADOR, PedidoInvalido, PersonalInvalido, aceptarPedido, contratar, descartarCandidato, despedir, type HechosDelInforme, type Json, RRHH_DEL_JUGADOR, guardarInforme, hechosDelInforme, informeBase, publicarAviso, aplicarPropuestas, crearPartida, migrar, personaDeCanal, planificarMensaje, aQuienLeToca, empresaDeCanal, noLeidosDelCanal, marcarLeidoCanal, llegadaEntre, planificarContestacion, demoraSenialSegundos, UBICACION_DEL_JUGADOR, type MensajeDelEquipo } from '@light-delay/motor';
+import { AvisoInvalido, NOMBRE_PENDIENTE, type Criterios, type ResultadoDeDecision, type Nucleo, agendarDespertadorPropio, DecisionInvalida, normalizarEcosistema, type Ecosistema, decidir, EMPRESA_DEL_JUGADOR, PedidoInvalido, PersonalInvalido, aceptarPedido, contratar, descartarCandidato, despedir, type HechosDelInforme, type Json, RRHH_DEL_JUGADOR, guardarInforme, hechosDelInforme, informeBase, publicarAviso, aplicarPropuestas, crearPartida, migrar, personaDeCanal, planificarMensaje, aQuienLeToca, empresaDeCanal, noLeidosDelCanal, marcarLeidoCanal, llegadaEntre, planificarContestacion, demoraSenialSegundos, UBICACION_DEL_JUGADOR, type MensajeDelEquipo } from '@light-delay/motor';
 import { MAX_DESPERTADOS_POR_MENSAJE_DE_CANAL, MAX_MENSAJES_SIN_LEER_POR_DESPERTAR, MAX_RESPONDEDORES_POR_MENSAJE_DE_CANAL, MAX_RONDAS_ENTRE_MIEMBROS_POR_MENSAJE_DE_CANAL } from '@light-delay/contrato';
 import type { AvisoPush, Notificador, RegistroDeAvisos } from '../puertos/avisos.js';
 import type { Huella } from '../puertos/huella.js';
@@ -12,7 +12,8 @@ import { operacionDeAvance } from './avance.js';
 import { itemParaAvisar, recortar } from './avisos.js';
 import { CONFIGURACION_POR_DEFECTO } from './configuracion.js';
 import { plantillaDesdeIA, plantillaGenerica, plantillaManual } from './plantillas.js';
-import { catalogoDeCharla, duenoDeCharla, FUNCION_GASTAR, INSTRUCCIONES_DE_CHARLA, INSTRUCCIONES_DE_BIENVENIDA, INSTRUCCIONES_DE_INFORME, novedadesDeBienvenida, novedadesDeInforme, MEMORIA_PERMITIDA, novedadesDeCharla } from './charla.js';
+import { catalogoDeCharla, duenoDeCharla, FUNCION_GASTAR, INSTRUCCIONES_DE_CHARLA, INSTRUCCIONES_DE_BIENVENIDA, INSTRUCCIONES_DE_INFORME, novedadesDeBienvenida, novedadesDeInforme, MEMORIA_PERMITIDA, novedadesDeCharla, situacionDeLaEmpresa } from './charla.js';
+import { anexosDeEventos } from './eventos.js';
 import { EsquemaPlantilla, FORMATO_PLANTILLA, SISTEMA_PLANTILLA, usuarioParaPlantilla, EsquemaEcosistema, FORMATO_ECOSISTEMA, SISTEMA_ECOSISTEMA, usuarioParaEcosistema, } from './contextoIA.js';
 import { MundoInexistente, crearEnUnidad, ejecutarEnUnidad } from './unidadDeTrabajo.js';
 
@@ -32,6 +33,8 @@ export class ErrorDeComando extends Error {
 export interface Dependencias {
   /** Los hábitos de una persona (por ahora, cuánto tarda en contestar). Sin esto, se usa el tiempo de base. */
   costumbresDe?: (mundoId: string, personaId: string, ahoraMs: number) => Promise<{ readonly tiempoDeRespuestaS?: number }>;
+  /** Lo que el dueño le pidió a una persona sobre cómo decidir (por ejemplo hasta cuánto acepta sin consultar). Sin esto, no hay criterios. */
+  criteriosDe?: (mundoId: string, personaId: string, ahoraMs: number) => Promise<Criterios>;
   reloj: Reloj;
   repositorio: RepositorioMundo;
   huella: Huella;
@@ -143,6 +146,8 @@ export async function conCupo<T>(deps: Pick<Dependencias, 'reloj' | 'cuota' | 'c
 /** Lo que contestó la persona en la charla: su mensaje y, si lo hubo, el gasto que propuso. */
 interface RespuestaDeCharla {
   readonly texto: string;
+  /** Lo que la persona decidió hacer con una de las funciones del juego (aceptar un pedido, publicar un aviso…): lo aplica el motor, que valida. */
+  readonly hacer?: (n: Nucleo) => ResultadoDeDecision;
   readonly gasto?: { readonly monto: number; readonly concepto: string };
   /** Cuándo pidió que lo despierten (se lo acepta o rechaza el calendario). */
   readonly despertarEnMs?: number;
@@ -201,6 +206,7 @@ async function respuestaDeCharla(deps: Dependencias, uid: string, personaId: str
       ...(desde ? { deCompanero: desde.deNombre } : {}),
       ...(opciones.enCanalDeEmpresa ? { canalDeEmpresa: { noLeidos: noLeidosDelCanal(nucleo, personaId, delCanal, recibidoMs, MAX_MENSAJES_SIN_LEER_POR_DESPERTAR) } } : {}),
     };
+    const situacion = persona.empresaId ? situacionDeLaEmpresa(nucleo, persona.empresaId, ahoraMs) : undefined;
     const entrada = {
       identidad: { clienteId: 'light-delay', mundoId: mundoDe(uid) },
       personaId,
@@ -208,9 +214,9 @@ async function respuestaDeCharla(deps: Dependencias, uid: string, personaId: str
       idempotencia: `charla-${opciones.claveDelProveedor ?? idempotencia}`.slice(0, 64),
       ahoraMs,
       motivo: desde ? { tipo: 'mensaje-de-canal' as const, origen: 'tercero' as const } : { tipo: 'mensaje-del-dueno' as const, origen: 'dueno' as const },
-      novedades: novedadesDeCharla(nucleo, personaId, texto, previo.recientes, contexto),
+      novedades: novedadesDeCharla(nucleo, personaId, texto, previo.recientes, contexto, situacion),
       rol: persona.puesto,
-      catalogo: catalogoDeCharla(persona.puesto),
+      catalogo: [...catalogoDeCharla(persona.puesto), ...(situacion?.catalogo ?? [])],
       memoriaPermitida: { criterio: [...MEMORIA_PERMITIDA.criterio], costumbre: [...MEMORIA_PERMITIDA.costumbre] },
       instruccionesDelJuego: INSTRUCCIONES_DE_CHARLA,
     };
@@ -220,7 +226,9 @@ async function respuestaDeCharla(deps: Dependencias, uid: string, personaId: str
     if (!r || !mensaje) return null;
     const g = r.accion?.funcion === FUNCION_GASTAR ? r.accion.argumentos : undefined;
     const monto = g ? Number(g['monto']) : NaN;
-    return { texto: mensaje, ...(r.pideDespertarEnMs !== undefined ? { despertarEnMs: r.pideDespertarEnMs } : {}), ...(g && Number.isFinite(monto) ? { gasto: { monto, concepto: String(g['concepto'] ?? 'gasto').slice(0, 80) } } : {}) };
+    const criterios: Criterios = (await deps.criteriosDe?.(mundoDe(uid), personaId, ahoraMs).catch(() => undefined)) ?? {};
+    const hacer = situacion?.aplicar(r, personaId, ahoraMs, criterios) ?? undefined;
+    return { texto: mensaje, ...(hacer ? { hacer } : {}), ...(r.pideDespertarEnMs !== undefined ? { despertarEnMs: r.pideDespertarEnMs } : {}), ...(g && Number.isFinite(monto) ? { gasto: { monto, concepto: String(g['concepto'] ?? 'gasto').slice(0, 80) } } : {}) };
   } catch {
     return null;
   }
@@ -252,7 +260,7 @@ async function enviarAlCanalDeEmpresa(deps: Dependencias, uid: string, empresaId
     planes.set(m.id, p.plan);
   }
 
-  interface Contestacion { readonly personaId: string; readonly nombre: string; readonly texto: string; readonly gasto?: { monto: number; concepto: string }; readonly despertarEnMs?: number; readonly recibidoMs: number; readonly envioMs: number; readonly llegadaAlJefeMs: number; readonly demoraAlJefeMs: number }
+  interface Contestacion { readonly personaId: string; readonly nombre: string; readonly texto: string; readonly gasto?: { monto: number; concepto: string }; readonly hacer?: (n: Nucleo) => ResultadoDeDecision; readonly despertarEnMs?: number; readonly recibidoMs: number; readonly envioMs: number; readonly llegadaAlJefeMs: number; readonly demoraAlJefeMs: number }
   const contestaciones: Contestacion[] = [];
   const despertados = new Set<string>();
   /** Quiénes leyeron de verdad (hasta cuándo): si la IA falló o no hubo cupo, no leyeron nada y lo no leído les sigue esperando. */
@@ -278,7 +286,7 @@ async function enviarAlCanalDeEmpresa(deps: Dependencias, uid: string, empresaId
       const p0 = planes.get(t.id)!;
       const envioMs = plan ? plan.envioMs : p0.respuesta.envioMs;
       const llegadaAlJefeMs = plan ? plan.llegadaAlJefeMs : p0.respuesta.llegadaMs;
-      contestaciones.push({ personaId: t.id, nombre: m.nombre, texto: r.texto, ...(r.gasto ? { gasto: r.gasto } : {}), ...(r.despertarEnMs !== undefined ? { despertarEnMs: r.despertarEnMs } : {}), recibidoMs: t.recibidoMs, envioMs, llegadaAlJefeMs, demoraAlJefeMs: llegadaAlJefeMs - envioMs });
+      contestaciones.push({ personaId: t.id, nombre: m.nombre, texto: r.texto, ...(r.gasto ? { gasto: r.gasto } : {}), ...(r.hacer ? { hacer: r.hacer } : {}), ...(r.despertarEnMs !== undefined ? { despertarEnMs: r.despertarEnMs } : {}), recibidoMs: t.recibidoMs, envioMs, llegadaAlJefeMs, demoraAlJefeMs: llegadaAlJefeMs - envioMs });
       enLaTanda.push({ deId: t.id, deNombre: m.nombre, texto: r.texto, txMs: envioMs });
       if (ronda < MAX_RONDAS_ENTRE_MIEMBROS_POR_MENSAJE_DE_CANAL) {
         for (const otro of aQuienLeToca(leido, empresaId, r.texto, MAX_RESPONDEDORES_POR_MENSAJE_DE_CANAL)) {
@@ -307,16 +315,22 @@ async function enviarAlCanalDeEmpresa(deps: Dependencias, uid: string, empresaId
         const marcas = ['visibleDesde'];
         const anexos: Anexo[] = [{ ruta: `${ruta}/${idempotencia}`, datos: { de: 'jugador', texto, txMs: ms, rxMs, ackMs, demoraMs, visibleDesde: ms }, marcasDeTiempo: marcas }];
         const salida: ReturnType<typeof itemParaAvisar>[] = [];
+        const eventosDeLoHecho: Anexo[] = [];
         for (const c of contestaciones) {
           const validadas = c.gasto ? aplicarPropuestas(nucleo, c.personaId, [{ tipo: 'gastar', monto: c.gasto.monto, concepto: c.gasto.concepto }]) : null;
           if (validadas) nucleo = validadas.nucleo;
+          const hecha = c.hacer?.(nucleo);
+          if (hecha?.aplicada) {
+            nucleo = hecha.nucleo;
+            eventosDeLoHecho.push(...anexosDeEventos(hecha.salidas, ms, nucleo)); // lo que hizo sobre el mundo es un hecho y queda en el registro
+          }
           nucleo = conDespertadorPropio(nucleo, c.personaId, c.despertarEnMs, c.texto, ms);
           anexos.push({ datos: { tipo: 'uso-ia', enMs: ms, personaId: c.personaId, aplicadas: aJson(validadas?.aplicadas ?? []), rechazadas: aJson(validadas?.rechazadas ?? []) } });
           anexos.push({ ruta: `${ruta}/${idempotencia}-r-${c.personaId}`, datos: { de: 'persona', deId: c.personaId, deNombre: c.nombre, texto: c.texto, txMs: c.envioMs, rxMs: c.llegadaAlJefeMs, ackMs: c.llegadaAlJefeMs, demoraMs: c.demoraAlJefeMs, visibleDesde: c.llegadaAlJefeMs }, marcasDeTiempo: marcas });
           salida.push(itemParaAvisar('mensaje-de-persona', { canalId, nombre: c.nombre, texto: recortar(c.texto) }, ms, ms, c.llegadaAlJefeMs));
         }
         const respuesta: RespuestaComando = { tipo: 'mensaje-enviado', mensajeId: idempotencia, demoraMs, txMs: ms, rxMs, ackMs };
-        return { nucleo, respuesta, anexos, salida };
+        return { nucleo, respuesta, anexos: [...anexos, ...eventosDeLoHecho], salida, ...(eventosDeLoHecho.length ? { eventosNuevos: true } : {}) };
       },
     });
     return r.respuesta as RespuestaComando;
@@ -472,13 +486,18 @@ export async function ejecutarComando(uid: string | undefined, datos: unknown, d
             const mio = { de: 'jugador', texto: cmd.texto, txMs: p.plan.txMs, rxMs: p.plan.rxMs, ackMs: p.plan.ackMs, demoraMs: base.demoraMs, visibleDesde: p.plan.txMs };
             const suyo = texto === null ? null : { de: 'persona', texto, txMs: p.plan.respuesta.envioMs, rxMs: p.plan.respuesta.llegadaMs, ackMs: p.plan.respuesta.llegadaMs, demoraMs: base.demoraMs, visibleDesde: p.plan.respuesta.llegadaMs };
             const respuesta: RespuestaComando = { tipo: 'mensaje-enviado', mensajeId: idempotencia, demoraMs: p.plan.demoraMs, txMs: p.plan.txMs, rxMs: p.plan.rxMs, ackMs: p.plan.ackMs };
+            const hecha = ia?.hacer?.(validadas ? validadas.nucleo : { ...n, azar: p.azar });
+            const base0 = hecha?.aplicada ? hecha.nucleo : validadas ? validadas.nucleo : { ...n, azar: p.azar };
+            const eventosDeLoHecho = hecha?.aplicada ? anexosDeEventos(hecha.salidas, ms, base0) : []; // lo que hizo sobre el mundo es un hecho y queda en el registro
             return {
-              nucleo: conDespertadorPropio(validadas ? validadas.nucleo : { ...n, azar: p.azar }, personaId, ia?.despertarEnMs, texto ?? '', ms),
+              nucleo: conDespertadorPropio(base0, personaId, ia?.despertarEnMs, texto ?? '', ms),
+              ...(eventosDeLoHecho.length ? { eventosNuevos: true } : {}),
               respuesta,
               anexos: [
                 ...(ia ? [{ datos: { tipo: 'uso-ia', enMs: ms, personaId, aplicadas: aJson(validadas?.aplicadas ?? []), rechazadas: aJson(validadas?.rechazadas ?? []) } }] : []),
                 { ruta: `${ruta}/${idempotencia}`, datos: mio, marcasDeTiempo: base.marcasDeTiempo },
                 ...(suyo ? [{ ruta: `${ruta}/${idempotencia}-r`, datos: suyo, marcasDeTiempo: base.marcasDeTiempo }] : []),
+                ...eventosDeLoHecho,
               ],
               // La respuesta se avisa cuando llega (demora de señal), si para entonces la persona no la vio.
               salida: texto === null ? [] : [itemParaAvisar('mensaje-de-persona', { canalId: cmd.canalId, nombre: persona.nombre, texto: recortar(texto) }, ms, ms, p.plan.respuesta.llegadaMs)],
