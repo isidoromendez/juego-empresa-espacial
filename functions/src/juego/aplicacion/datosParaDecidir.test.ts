@@ -40,7 +40,7 @@ describe('datos para decidir', () => {
     const ofrecidas = [
       ...catalogoDeCharla('Responsable de RRHH'),
       ...catalogoDelPedido(true),
-      ...accionesParaEntidades(n, EMPRESA_DEL_JUGADOR, [], T0, { avisoSiempre: true }).catalogo,
+      ...accionesParaEntidades(n, EMPRESA_DEL_JUGADOR, [], T0, { enCharla: true }).catalogo,
     ].map((f) => f.nombre);
     expect(ofrecidas.length).toBeGreaterThanOrEqual(3);
     // Y toda constante FUNCION_* que exporten los módulos que arman acciones.
@@ -51,8 +51,8 @@ describe('datos para decidir', () => {
 
   it('se le suman a lo que se le cuenta por la bandeja: el catálogo que se ofrece trae sus datos y se ven una sola vez', () => {
     const n = nucleo();
-    const a = accionesParaEntidades(n, EMPRESA_DEL_JUGADOR, [], T0, { avisoSiempre: true });
-    expect(a.catalogo.map((f) => f.nombre)).toEqual(['publicar-aviso']);
-    expect(a.datos.map((d) => d.split(':')[0])).toEqual(['FINANZAS', 'EQUIPO', 'AVISOS', 'PEDIDOS']);
+    const a = accionesParaEntidades(n, EMPRESA_DEL_JUGADOR, [], T0, { enCharla: true });
+    expect(a.catalogo.map((f) => f.nombre)).toEqual(['publicar-aviso', 'despedir']);
+    expect(a.datos.map((d) => d.split(':')[0])).toEqual(['FINANZAS', 'EQUIPO', 'AVISOS', 'PEDIDOS', 'DESPIDOS']);
   });
 });

@@ -1,5 +1,5 @@
 import { PedidoComando, type PlantillaDeRubro, type RespuestaComando, mundoDe } from '@light-delay/modelo';
-import { NOMBRE_PENDIENTE, type Criterios, type ResultadoDeDecision, type Nucleo, agendarDespertadorPropio, DecisionInvalida, normalizarEcosistema, type Ecosistema, decidir, EMPRESA_DEL_JUGADOR, PedidoInvalido, PersonalInvalido, aceptarPedido, despedir, type Json, RRHH_DEL_JUGADOR, aplicarPropuestas, crearPartida, migrar, personaDeCanal, planificarMensaje, aQuienLeToca, empresaDeCanal, noLeidosDelCanal, marcarLeidoCanal, llegadaEntre, planificarContestacion, demoraSenialSegundos, UBICACION_DEL_JUGADOR, type MensajeDelEquipo } from '@light-delay/motor';
+import { NOMBRE_PENDIENTE, type Criterios, type ResultadoDeDecision, type Nucleo, agendarDespertadorPropio, DecisionInvalida, normalizarEcosistema, type Ecosistema, decidir, EMPRESA_DEL_JUGADOR, PedidoInvalido, aceptarPedido, type Json, RRHH_DEL_JUGADOR, aplicarPropuestas, crearPartida, migrar, personaDeCanal, planificarMensaje, aQuienLeToca, empresaDeCanal, noLeidosDelCanal, marcarLeidoCanal, llegadaEntre, planificarContestacion, demoraSenialSegundos, UBICACION_DEL_JUGADOR, type MensajeDelEquipo } from '@light-delay/motor';
 import { MAX_DESPERTADOS_POR_MENSAJE_DE_CANAL, MAX_MENSAJES_SIN_LEER_POR_DESPERTAR, MAX_RESPONDEDORES_POR_MENSAJE_DE_CANAL, MAX_RONDAS_ENTRE_MIEMBROS_POR_MENSAJE_DE_CANAL } from '@light-delay/contrato';
 import type { AvisoPush, Notificador, RegistroDeAvisos } from '../puertos/avisos.js';
 import type { Huella } from '../puertos/huella.js';
@@ -570,29 +570,6 @@ export async function ejecutarComando(uid: string | undefined, datos: unknown, d
         });
         const d = despegue as { pilotoId: string; duracionMs: number } | null;
         if (d) await despegueDelPiloto(deps, uid, `${idempotencia}-${cmd.pedidoId}`, ahora.getTime(), cmd.pedidoId, d.pilotoId, d.duracionMs);
-        return r.respuesta as RespuestaComando;
-      } catch (e) {
-        if (e instanceof MundoInexistente) throw new ErrorDeComando('sin-partida', 'Todavía no creaste tu empresa.');
-        throw e;
-      }
-    }
-    case 'despedir': {
-      try {
-        const r = await ejecutarEnUnidad(deps.repositorio, deps.huella, {
-          mundoId: mundoDe(uid),
-          idempotencia,
-          ahoraMs: ahora.getTime(),
-          operacion: (n) => {
-            try {
-              const d = despedir(n, EMPRESA_DEL_JUGADOR, cmd.personaId);
-              const anexos = d.movimientos.length ? [{ datos: { tipo: 'movimientos', empresaId: EMPRESA_DEL_JUGADOR, enMs: ahora.getTime(), movimientos: aJson(d.movimientos) } }] : [];
-              return { nucleo: d.nucleo, respuesta: { tipo: 'despedido', personaId: cmd.personaId, indemnizacion: d.indemnizacion } satisfies RespuestaComando, anexos };
-            } catch (e) {
-              if (e instanceof PersonalInvalido) throw new ErrorDeComando('pedido-invalido', e.message);
-              throw e;
-            }
-          },
-        });
         return r.respuesta as RespuestaComando;
       } catch (e) {
         if (e instanceof MundoInexistente) throw new ErrorDeComando('sin-partida', 'Todavía no creaste tu empresa.');

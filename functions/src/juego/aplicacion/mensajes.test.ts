@@ -479,14 +479,17 @@ describe('contratar, descartar (los decide RRHH) y despedir (comando)', () => {
     expect(gasto(repo)).toBe(antes);
   });
 
-  it('despedir: baja el gasto, se paga la indemnización y desaparece el legajo', async () => {
+  it('despedir (lo decide RRHH en la charla): baja el gasto, se paga la indemnización y desaparece el legajo; no a sí misma ni a un desconocido', async () => {
     const repo = await conPartida();
     const antes = gasto(repo);
-    const r = (await run(repo, { tipo: 'despedir', personaId: 'p-piloto' })) as { tipo: string; indemnizacion: number };
-    expect(r).toMatchObject({ tipo: 'despedido', indemnizacion: 6_000 });
+    const legajo = () => repo.mundos.get(mundoDe('u1'))!.proyecciones.has('empresas/e-jugador/legajos/p-piloto');
+    await rrhhHace(repo, 'despedir', { personaId: 'nadie' }, T0 + 1_000);
+    await rrhhHace(repo, 'despedir', { personaId: 'p-rrhh' }, T0 + 2_000);
+    expect(gasto(repo)).toBe(antes);
+    expect(legajo()).toBe(true);
+    await rrhhHace(repo, 'despedir', { personaId: 'p-piloto' }, T0 + 3_000);
     expect(gasto(repo)).toBe(antes - 6_000);
-    expect(repo.mundos.get(mundoDe('u1'))!.proyecciones.has('empresas/e-jugador/legajos/p-piloto')).toBe(false);
-    await expect(run(repo, { tipo: 'despedir', personaId: 'p-piloto' })).rejects.toMatchObject({ codigo: 'pedido-invalido' });
+    expect(legajo()).toBe(false);
   });
 });
 
@@ -710,7 +713,7 @@ describe('la charla le muestra al miembro la situación de la empresa y le ofrec
     const d = new DespertadorFalso(() => ({ texto: 'Lo miro.' }));
     await hablar(repo, 'c-p-rrhh', d);
     const entrada = d.entradas[0]!;
-    expect(entrada.catalogo.map((f) => f.nombre)).toEqual(['gastar', 'aceptar-pedido', 'publicar-aviso']);
+    expect(entrada.catalogo.map((f) => f.nombre)).toEqual(['gastar', 'aceptar-pedido', 'publicar-aviso', 'despedir']);
     expect(d.novedades[0]).toContain('SITUACIÓN DE LA EMPRESA');
     expect(d.novedades[0]).toContain('paga 39000 créditos');
     expect(d.novedades[0]).toContain('AVISOS: no hay avisos abiertos');

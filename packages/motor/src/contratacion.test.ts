@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { avanzarMundo } from './mundo.js';
-import { mercadoLaboral, NOMBRE_PENDIENTE, AvisoInvalido, CANDIDATOS_POR_AVISO, PersonalInvalido, avisosDe, candidatosDe, contratar, contratarDespierto, descartarCandidato, descartarDespierto, despedir, publicarAviso, publicarAvisoDespierto } from './contratacion.js';
+import { mercadoLaboral, NOMBRE_PENDIENTE, AvisoInvalido, CANDIDATOS_POR_AVISO, PersonalInvalido, avisosDe, candidatosDe, contratar, contratarDespierto, despedirDespierto, descartarCandidato, descartarDespierto, despedir, publicarAviso, publicarAvisoDespierto } from './contratacion.js';
 import { gastoMensual } from './economia.js';
 import type { Persona } from './nucleo.js';
 import { EMPRESA_DEL_JUGADOR, crearPartida } from './partida.js';
@@ -128,6 +128,21 @@ describe('contratar y despedir', () => {
     const rutas = proyectar(r.nucleo).map((x) => x.ruta);
     expect(rutas).not.toContain(`empresas/${EMPRESA_DEL_JUGADOR}/legajos/p-piloto`);
     expect(rutas).not.toContain(`empresas/${EMPRESA_DEL_JUGADOR}/canales/c-p-piloto`);
+  });
+
+  it('un miembro despide a otro: indemnización de la caja, baja del gasto, queda registrado; no a sí mismo ni a un candidato ni a alguien de afuera', () => {
+    const n = partida();
+    const antes = gastoMensual(fin(n));
+    const r = despedirDespierto(n, EMPRESA_DEL_JUGADOR, 'p-rrhh', 'p-piloto');
+    expect(r.aplicada).toBe(true);
+    expect(r.nucleo.mundo.personas['p-piloto']!.empresaId).toBeNull();
+    expect(gastoMensual(fin(r.nucleo))).toBe(antes - 6_000);
+    expect(fin(r.nucleo).caja).toBe(fin(n).caja - 6_000);
+    expect(r.salidas.map((x) => x.tipo)).toEqual(['movimientos', 'despido']);
+    expect(despedirDespierto(n, EMPRESA_DEL_JUGADOR, 'p-piloto', 'p-piloto').aplicada).toBe(false);
+    expect(despedirDespierto(n, EMPRESA_DEL_JUGADOR, 'p-rrhh', 'p-selene').aplicada).toBe(false);
+    expect(despedirDespierto(n, EMPRESA_DEL_JUGADOR, 'p-selene', 'p-piloto').aplicada).toBe(false);
+    expect(despedirDespierto(r.nucleo, EMPRESA_DEL_JUGADOR, 'p-rrhh', 'p-piloto').aplicada).toBe(false);
   });
 
   it('no se puede despedir a quien no trabaja en la empresa', () => {
