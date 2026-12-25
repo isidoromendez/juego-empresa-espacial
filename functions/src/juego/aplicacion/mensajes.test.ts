@@ -633,28 +633,30 @@ describe('primera sesión: bienvenida de RRHH y gancho del piloto', () => {
       const pedidoId = (ped ?? 'empresas/e-jugador/trabajos/ped-1').split('/').pop()!;
       return { repo, cand, pedidoId };
     };
-    const aceptar = (repo: RepositorioEnMemoria, cand: string, pedidoId: string, despertador?: Despertador) =>
-      ejecutarComando('u1', pedido({ tipo: 'aceptarPedido', pedidoId, activoId: 'a-nave', pilotoId: cand }), { reloj: { ahora: () => new Date(T0 + 10 * 60_000) }, repositorio: repo, huella: huellaSha256, ...(despertador ? { despertador } : {}) });
+    // El dueño le pide a RRHH que acepte el pedido (RRHH decide usar la función); después el piloto escribe lo suyo.
+    const aceptar = (repo: RepositorioEnMemoria, cand: string, pedidoId: string, delPiloto: (e: { personaId: string }) => { texto?: string }) => {
+      const despertador = new DespertadorFalso((e) => (e.personaId === 'p-rrhh' ? { texto: 'Listo, jefe.', accion: { funcion: 'aceptar-pedido', argumentos: { pedidoId } } } : delPiloto(e)));
+      return ejecutarComando('u1', pedido({ tipo: 'enviarMensaje', canalId: 'c-p-rrhh', texto: 'Aceptá el pedido, por favor.' }), { reloj: { ahora: () => new Date(T0 + 10 * 60_000) }, repositorio: repo, huella: huellaSha256, despertador }).then(() => despertador);
+    };
 
     const { repo, cand, pedidoId } = await preparar();
-    const despertador = new DespertadorFalso(() => ({ texto: 'Jefe, ya estamos en el aire; falta poco.' }));
-    await aceptar(repo, cand, pedidoId, despertador);
+    const despertador = await aceptar(repo, cand, pedidoId, () => ({ texto: 'Jefe, ya estamos en el aire; falta poco.' }));
     const ruta = `empresas/e-jugador/canales/c-${cand}/mensajes/gancho-${pedidoId}`;
     const m = docs(repo).get(ruta) as { texto: string } | undefined;
     expect(m?.texto).toBe('Jefe, ya estamos en el aire; falta poco.');
     expect(validarProyeccion(ruta, m)).toEqual({ ok: true });
-    const e = despertador.entradas[0]!;
+    const e = despertador.entradas.find((x) => x.personaId === cand)!;
     expect(e.personaId).toBe(cand);
     expect(e.catalogo).toEqual([]);
     expect(JSON.stringify(e.novedades)).toMatch(/Llegan en unos \d+ días?/);
     expect(JSON.stringify(repo.mundos.get(mundoDe('u1'))!.anexos)).toContain('despegue');
 
     const sin = await preparar();
-    await aceptar(sin.repo, sin.cand, sin.pedidoId);
+    await aceptar(sin.repo, sin.cand, sin.pedidoId, () => ({}));
     expect(docs(sin.repo).has(`empresas/e-jugador/canales/c-${sin.cand}/mensajes/gancho-${sin.pedidoId}`)).toBe(false);
 
     const roto = await preparar();
-    await aceptar(roto.repo, roto.cand, roto.pedidoId, new DespertadorFalso(() => { throw new Error('cae'); }));
+    await aceptar(roto.repo, roto.cand, roto.pedidoId, () => { throw new Error('cae'); });
     expect(docs(roto.repo).has(`empresas/e-jugador/canales/c-${roto.cand}/mensajes/gancho-${roto.pedidoId}`)).toBe(false);
   });
 

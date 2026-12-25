@@ -1,5 +1,5 @@
 import { PedidoComando, type PlantillaDeRubro, type RespuestaComando, mundoDe } from '@light-delay/modelo';
-import { NOMBRE_PENDIENTE, type Criterios, type ResultadoDeDecision, type Nucleo, agendarDespertadorPropio, DecisionInvalida, normalizarEcosistema, type Ecosistema, decidir, EMPRESA_DEL_JUGADOR, PedidoInvalido, aceptarPedido, type Json, RRHH_DEL_JUGADOR, aplicarPropuestas, crearPartida, migrar, personaDeCanal, planificarMensaje, aQuienLeToca, empresaDeCanal, noLeidosDelCanal, marcarLeidoCanal, llegadaEntre, planificarContestacion, demoraSenialSegundos, UBICACION_DEL_JUGADOR, type MensajeDelEquipo } from '@light-delay/motor';
+import { NOMBRE_PENDIENTE, type Criterios, type ResultadoDeDecision, type Nucleo, agendarDespertadorPropio, DecisionInvalida, normalizarEcosistema, type Ecosistema, decidir, EMPRESA_DEL_JUGADOR, pedidosDe, type Json, RRHH_DEL_JUGADOR, aplicarPropuestas, crearPartida, migrar, personaDeCanal, planificarMensaje, aQuienLeToca, empresaDeCanal, noLeidosDelCanal, marcarLeidoCanal, llegadaEntre, planificarContestacion, demoraSenialSegundos, UBICACION_DEL_JUGADOR, type MensajeDelEquipo } from '@light-delay/motor';
 import { MAX_DESPERTADOS_POR_MENSAJE_DE_CANAL, MAX_MENSAJES_SIN_LEER_POR_DESPERTAR, MAX_RESPONDEDORES_POR_MENSAJE_DE_CANAL, MAX_RONDAS_ENTRE_MIEMBROS_POR_MENSAJE_DE_CANAL } from '@light-delay/contrato';
 import type { AvisoPush, Notificador, RegistroDeAvisos } from '../puertos/avisos.js';
 import type { Huella } from '../puertos/huella.js';
@@ -296,6 +296,7 @@ async function enviarAlCanalDeEmpresa(deps: Dependencias, uid: string, empresaId
   }
 
   try {
+    const despegues: Despegue[] = [];
     const r = await ejecutarEnUnidad(deps.repositorio, deps.huella, {
       mundoId,
       idempotencia,
@@ -316,7 +317,10 @@ async function enviarAlCanalDeEmpresa(deps: Dependencias, uid: string, empresaId
         for (const c of contestaciones) {
           const validadas = c.gasto ? aplicarPropuestas(nucleo, c.personaId, [{ tipo: 'gastar', monto: c.gasto.monto, concepto: c.gasto.concepto }]) : null;
           if (validadas) nucleo = validadas.nucleo;
+          const antes = nucleo;
           const hecha = c.hacer?.(nucleo);
+          const d = despegueDeLoHecho(antes, hecha, ms);
+          if (d) despegues.push(d);
           if (hecha?.aplicada) {
             nucleo = hecha.nucleo;
             eventosDeLoHecho.push(...anexosDeEventos(hecha.salidas, ms, nucleo)); // lo que hizo sobre el mundo es un hecho y queda en el registro
@@ -330,6 +334,7 @@ async function enviarAlCanalDeEmpresa(deps: Dependencias, uid: string, empresaId
         return { nucleo, respuesta, anexos: [...anexos, ...eventosDeLoHecho], salida, ...(eventosDeLoHecho.length ? { eventosNuevos: true } : {}) };
       },
     });
+    for (const d of despegues) await despegueDelPiloto(deps, uid, `${idempotencia}-${d.pedidoId}`, ms, d.pedidoId, d.pilotoId, d.duracionMs);
     return r.respuesta as RespuestaComando;
   } catch (e) {
     if (e instanceof MundoInexistente) throw new ErrorDeComando('sin-partida', 'Todavía no creaste tu empresa.');
@@ -377,6 +382,17 @@ async function bienvenidaDeRRHH(deps: Dependencias, uid: string, idempotencia: s
   }
 }
 
+/** Si en la inducción un miembro aceptó un pedido, el piloto que sale avisará que despegó (el gancho de la primera sesión). */
+interface Despegue { readonly pedidoId: string; readonly pilotoId: string; readonly duracionMs: number }
+function despegueDeLoHecho(antes: Nucleo, hecha: ResultadoDeDecision | undefined, ahoraMs: number): Despegue | null {
+  if (!hecha?.aplicada || antes.mundo.fase !== 'induccion') return null;
+  const s = hecha.salidas.find((x) => x.tipo === 'resolvio-un-miembro' && (x.datos as { que?: string }).que === 'acepto-pedido');
+  const pedidoId = (s?.datos as { pedidoId?: string } | undefined)?.pedidoId;
+  const pedido = pedidoId ? pedidosDe(hecha.nucleo.mundo)[pedidoId] : undefined;
+  if (!pedidoId || !pedido?.pilotoId || pedido.llegadaMs === undefined) return null;
+  return { pedidoId, pilotoId: pedido.pilotoId, duracionMs: pedido.llegadaMs - ahoraMs };
+}
+
 /**
  * El piloto, al despegar en la primera sesión, le avisa a su jefe o jefa con sus palabras (el gancho de la inducción).
  * Sin texto fijo: si no hay proveedor, no hay cupo, todavía no nació o falla, no hay mensaje y la partida sigue igual.
@@ -410,7 +426,7 @@ async function despegueDelPiloto(deps: Dependencias, uid: string, idempotencia: 
       mundoId,
       idempotencia: clave,
       ahoraMs,
-      operacion: (n) => ({ nucleo: n, respuesta: { tipo: 'pedido-aceptado', pedidoId, llegadaMs: ahoraMs + duracionMs } satisfies RespuestaComando, anexos: [mensajeDePersona(`c-${pilotoId}`, `gancho-${pedidoId}`, texto, ahoraMs, 20_000), { datos: { tipo: 'uso-ia', enMs: ahoraMs, tarea: 'despegue' } }] }),
+      operacion: (n) => ({ nucleo: n, respuesta: { tipo: 'partida-creada', mundoId } satisfies RespuestaComando, anexos: [mensajeDePersona(`c-${pilotoId}`, `gancho-${pedidoId}`, texto, ahoraMs, 20_000), { datos: { tipo: 'uso-ia', enMs: ahoraMs, tarea: 'despegue' } }] }),
     });
   } catch {
     // El aviso de despegue es un agregado: si algo falla, el envío ya está en camino.
@@ -481,6 +497,7 @@ export async function ejecutarComando(uid: string | undefined, datos: unknown, d
       const ms = ahora.getTime();
       const habito = personaId ? (await deps.costumbresDe?.(mundoDe(uid), personaId, ms).catch(() => undefined))?.tiempoDeRespuestaS : undefined;
       const ia = personaId ? await respuestaDeCharla(deps, uid, personaId, cmd.canalId, cmd.texto, idempotencia) : null;
+      const despegues: Despegue[] = [];
       try {
         const r = await ejecutarEnUnidad(deps.repositorio, deps.huella, {
           mundoId: mundoDe(uid),
@@ -501,6 +518,8 @@ export async function ejecutarComando(uid: string | undefined, datos: unknown, d
             const suyo = texto === null ? null : { de: 'persona', texto, txMs: p.plan.respuesta.envioMs, rxMs: p.plan.respuesta.llegadaMs, ackMs: p.plan.respuesta.llegadaMs, demoraMs: base.demoraMs, visibleDesde: p.plan.respuesta.llegadaMs };
             const respuesta: RespuestaComando = { tipo: 'mensaje-enviado', mensajeId: idempotencia, demoraMs: p.plan.demoraMs, txMs: p.plan.txMs, rxMs: p.plan.rxMs, ackMs: p.plan.ackMs };
             const hecha = ia?.hacer?.(validadas ? validadas.nucleo : { ...n, azar: p.azar });
+            const d = despegueDeLoHecho(n, hecha, ms);
+            if (d) despegues.push(d);
             const base0 = hecha?.aplicada ? hecha.nucleo : validadas ? validadas.nucleo : { ...n, azar: p.azar };
             const eventosDeLoHecho = hecha?.aplicada ? anexosDeEventos(hecha.salidas, ms, base0) : []; // lo que hizo sobre el mundo es un hecho y queda en el registro
             return {
@@ -518,6 +537,7 @@ export async function ejecutarComando(uid: string | undefined, datos: unknown, d
             };
           },
         });
+        for (const d of despegues) await despegueDelPiloto(deps, uid, `${idempotencia}-${d.pedidoId}`, ms, d.pedidoId, d.pilotoId, d.duracionMs);
         return r.respuesta as RespuestaComando;
       } catch (e) {
         if (e instanceof MundoInexistente) throw new ErrorDeComando('sin-partida', 'Todavía no creaste tu empresa.');
@@ -541,35 +561,6 @@ export async function ejecutarComando(uid: string | undefined, datos: unknown, d
             }
           },
         });
-        return r.respuesta as RespuestaComando;
-      } catch (e) {
-        if (e instanceof MundoInexistente) throw new ErrorDeComando('sin-partida', 'Todavía no creaste tu empresa.');
-        throw e;
-      }
-    }
-    case 'aceptarPedido': {
-      let despegue: { pilotoId: string; duracionMs: number } | null = null;
-      try {
-        const r = await ejecutarEnUnidad(deps.repositorio, deps.huella, {
-          mundoId: mundoDe(uid),
-          idempotencia,
-          ahoraMs: ahora.getTime(),
-          operacion: (n) => {
-            try {
-              const enInduccion = n.mundo.fase === 'induccion';
-              const a = aceptarPedido(n, EMPRESA_DEL_JUGADOR, cmd.pedidoId, cmd.activoId, cmd.pilotoId, ahora.getTime());
-              // El gancho de la primera sesión: el piloto avisa que despegó con sus palabras (después, fuera de esta unidad).
-              const pilotoDelViaje = a.nucleo.mundo.activos[cmd.activoId]?.pilotoId ?? cmd.pilotoId;
-              if (enInduccion && pilotoDelViaje) despegue = { pilotoId: pilotoDelViaje, duracionMs: a.llegadaMs - ahora.getTime() };
-              return { nucleo: a.nucleo, respuesta: { tipo: 'pedido-aceptado', pedidoId: cmd.pedidoId, llegadaMs: a.llegadaMs } satisfies RespuestaComando };
-            } catch (e) {
-              if (e instanceof PedidoInvalido) throw new ErrorDeComando('pedido-invalido', e.message);
-              throw e;
-            }
-          },
-        });
-        const d = despegue as { pilotoId: string; duracionMs: number } | null;
-        if (d) await despegueDelPiloto(deps, uid, `${idempotencia}-${cmd.pedidoId}`, ahora.getTime(), cmd.pedidoId, d.pilotoId, d.duracionMs);
         return r.respuesta as RespuestaComando;
       } catch (e) {
         if (e instanceof MundoInexistente) throw new ErrorDeComando('sin-partida', 'Todavía no creaste tu empresa.');

@@ -220,7 +220,7 @@ const textoHoras = (ms: number): string => {
 
 const EN_EL_SITIO = { tierra: 'la Tierra', luna: 'la Luna' } as const;
 
-/** Pedidos de clientes (PR 6.1): se aceptan eligiendo una nave que esté en el origen y, si sale de la Tierra, un piloto libre. */
+/** Pedidos de clientes: acá se miran; los acepta quien corresponda del equipo (el gerente, según lo que le pidas). */
 function DetalleDeOperacion({ t, naves, pilotos, ahora, cerrar }: { t: Trabajo; naves: Nave[]; pilotos: Piloto[]; ahora: number; cerrar: () => void }) {
   const nave = naves.find((n) => n.id === t.activoId);
   const piloto = pilotos.find((p) => p.id === t.pilotoId);
@@ -252,11 +252,6 @@ function DetalleDeOperacion({ t, naves, pilotos, ahora, cerrar }: { t: Trabajo; 
 function Pedidos({ uid, naves, ahora }: { uid: string; naves: Nave[]; ahora: number }) {
   const [trabajos, setTrabajos] = useState<Trabajo[]>([]);
   const [pilotos, setPilotos] = useState<Piloto[]>([]);
-  const [eligiendo, setEligiendo] = useState<string | null>(null);
-  const [nave, setNave] = useState('');
-  const [piloto, setPiloto] = useState('');
-  const [enviando, setEnviando] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const [detalle, setDetalle] = useState<string | null>(null);
   const base = `mundos/${mundoDe(uid)}/empresas/${EMPRESA_DEL_JUGADOR}`;
 
@@ -294,21 +289,6 @@ function Pedidos({ uid, naves, ahora }: { uid: string; naves: Nave[]; ahora: num
 
   const abiertos = trabajos.filter((t) => t.estado === 'abierto' && t.venceMs > ahora);
   const enCurso = trabajos.filter((t) => t.estado === 'en-curso');
-  const ocupados = new Set(enCurso.map((t) => t.pilotoId));
-  const libres = pilotos.filter((p) => !ocupados.has(p.id));
-
-  async function aceptar(pedidoId: string, conPiloto: boolean) {
-    setEnviando(true);
-    setError(null);
-    try {
-      await ejecutar({ tipo: 'aceptarPedido', pedidoId, activoId: nave, ...(conPiloto ? { pilotoId: piloto } : {}) });
-      setEligiendo(null);
-    } catch (e) {
-      setError(textoDeError(e, enLinea(), 'No se pudo aceptar el pedido.'));
-    } finally {
-      setEnviando(false);
-    }
-  }
 
   return (
     <section className="bloque" aria-label="Pedidos">
@@ -316,9 +296,6 @@ function Pedidos({ uid, naves, ahora }: { uid: string; naves: Nave[]; ahora: num
       {abiertos.length === 0 && <p className="vacio">Ninguno por ahora. Los clientes escriben cada tanto.</p>}
       <ul className="lista">
         {abiertos.map((t) => {
-          // La nave tiene que estar en el origen. Desde la Luna el piloto es el que ya viene a bordo.
-          const naveLibres = naves.filter((n) => n.lugar === t.origen);
-          const pideElPiloto = t.origen === 'tierra';
           return (
           <li key={t.id} className="pedido">
             <div>
@@ -327,49 +304,10 @@ function Pedidos({ uid, naves, ahora }: { uid: string; naves: Nave[]; ahora: num
             <div className="vacio">
               {t.cliente} · paga {textoCreditos(t.pago)} · vence en {textoHoras(t.venceMs - ahora)}
             </div>
-            {eligiendo === t.id ? (
-              <div className="formulario">
-                {naveLibres.length === 0 || (pideElPiloto && libres.length === 0) ? (
-                  <p className="vacio">{naveLibres.length === 0 ? `No hay ninguna nave libre en ${EN_EL_SITIO[t.origen]}.` : 'No hay ningún piloto libre.'}</p>
-                ) : (
-                  <>
-                    <label className="campo">
-                      <span className="etiqueta">Nave</span>
-                      <select className="entrada" value={nave} onChange={(e) => setNave(e.target.value)}>
-                        <option value="">Elegí una nave</option>
-                        {naveLibres.map((n) => (
-                          <option key={n.id} value={n.id}>{n.matricula} · {n.modelo}</option>
-                        ))}
-                      </select>
-                    </label>
-                    {pideElPiloto && (
-                      <label className="campo">
-                        <span className="etiqueta">Piloto</span>
-                        <select className="entrada" value={piloto} onChange={(e) => setPiloto(e.target.value)}>
-                          <option value="">Elegí un piloto</option>
-                          {libres.map((p) => (
-                            <option key={p.id} value={p.id}>{p.nombre}</option>
-                          ))}
-                        </select>
-                      </label>
-                    )}
-                    <button type="button" className="boton" disabled={enviando || !nave || (pideElPiloto && !piloto)} onClick={() => void aceptar(t.id, pideElPiloto)}>
-                      {enviando ? 'Enviando…' : 'Aceptar y despachar'}
-                    </button>
-                  </>
-                )}
-                <button type="button" className="boton" onClick={() => setEligiendo(null)}>Cancelar</button>
-              </div>
-            ) : (
-              <button type="button" className="boton" onClick={() => { setEligiendo(t.id); setNave(naveLibres[0]?.id ?? ''); setPiloto(libres[0]?.id ?? ''); setError(null); }}>
-                Aceptar…
-              </button>
-            )}
           </li>
           );
         })}
       </ul>
-      {error && <p role="alert" className="error">{error}</p>}
       {enCurso.length > 0 && (
         <>
           <h3 className="subtitulo">En curso</h3>
