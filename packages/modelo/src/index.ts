@@ -5,3 +5,4 @@ export * from './proyecciones.js';
 export * from './mundo.js';
 export * from './tiempo.js';
 export * from './telemetria.js';
+export * from './administracion.js';
