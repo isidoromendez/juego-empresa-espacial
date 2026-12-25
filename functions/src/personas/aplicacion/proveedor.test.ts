@@ -16,7 +16,8 @@ function armar(respuestas: unknown[] = [{}]) {
   const modelo: ModeloDeLenguaje = {
     generar: (p) => {
       pedidos.push(p);
-      return Promise.resolve(respuestas[Math.min(i++, respuestas.length - 1)]);
+      const r = respuestas[Math.min(i++, respuestas.length - 1)];
+      return r instanceof Error ? Promise.reject(r) : Promise.resolve(r);
     },
   };
   let n = 0;
@@ -173,6 +174,24 @@ describe('proveedor de personas', () => {
     const s = await proveedor.despertar(despertar(personaId));
     expect(s.mensaje).toBeUndefined();
     expect(repo.registros.get(`m-a/${personaId}`)![0]!.descartes).toEqual(['reintento-por-salida-invalida', 'salida-invalida']);
+  });
+
+  it('si el modelo contesta en prosa (no es JSON), se la pide una vez más y se queda con la buena', async () => {
+    const { proveedor, personaId, repo, pedidos } = await conPersona([new Error('La IA no devolvió JSON'), { mensaje: { para: 'jefe', texto: 'Ahora sí.' } }]);
+    const antes = pedidos.length;
+    const s = await proveedor.despertar(despertar(personaId));
+    expect(s.mensaje?.texto).toBe('Ahora sí.');
+    expect(pedidos.length - antes).toBe(2);
+    expect(repo.registros.get(`m-a/${personaId}`)![0]!.descartes).toEqual(['reintento-por-salida-invalida']);
+  });
+
+  it('si el reintento también falla, el error se propaga (no se insiste más) y la próxima llamada con la misma clave vuelve a intentar', async () => {
+    const { proveedor, personaId, pedidos } = await conPersona([new Error('La IA no devolvió JSON'), new Error('La IA no devolvió JSON otra vez'), { mensaje: { para: 'jefe', texto: 'Tarde.' } }]);
+    const antes = pedidos.length;
+    const e = despertar(personaId);
+    await expect(proveedor.despertar(e)).rejects.toThrow('otra vez');
+    expect(pedidos.length - antes).toBe(2);
+    expect((await proveedor.despertar(e)).mensaje?.texto).toBe('Tarde.');
   });
 
   it('limita los despertares por hora', async () => {

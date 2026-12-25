@@ -334,15 +334,27 @@ export class ProveedorDePersonas {
     });
   }
 
-  /** Le pide la salida al modelo y, si no pasa el esquema (una clave mal escrita), se la vuelve a pedir hasta el tope de reintentos. */
+  /**
+   * Le pide la salida al modelo y, si no pasa el esquema (una clave mal escrita) o ni siquiera es JSON (el modelo a veces
+   * contesta en prosa), se la vuelve a pedir hasta el tope de reintentos. Si el último intento también falla por no ser
+   * JSON, el error se propaga como antes.
+   */
   private async generarValida<T>(generar: () => Promise<unknown>, validar: (bruta: unknown) => z.ZodSafeParseResult<T>): Promise<{ p: z.ZodSafeParseResult<T>; reintentos: number }> {
-    let p = validar(await generar());
     let reintentos = 0;
-    while (!p.success && reintentos < MAX_REINTENTOS_POR_SALIDA_INVALIDA) {
+    for (;;) {
+      let p: z.ZodSafeParseResult<T> | undefined;
+      let fallo: unknown;
+      try {
+        p = validar(await generar());
+      } catch (e) {
+        fallo = e;
+      }
+      if (p?.success || reintentos >= MAX_REINTENTOS_POR_SALIDA_INVALIDA) {
+        if (p) return { p, reintentos };
+        throw fallo;
+      }
       reintentos++;
-      p = validar(await generar());
     }
-    return { p, reintentos };
   }
 
   async despertar(entrada: unknown): Promise<SalidaDeDespertar> {
