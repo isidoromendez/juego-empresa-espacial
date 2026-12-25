@@ -17,7 +17,7 @@
 import { PARTE_DEL_MIEMBRO, agendarDespertadorPropio } from './calendario.js';
 import { verificarAceptacion } from './errores.js';
 import { type Manejador, type NuevoEvento, type Salida, agendar } from './agenda.js';
-import { type Criterios, PARTE_POR_DEFECTO_HORAS, REVISION_DE_NAVE_MS, esGerenteDeOperaciones, gerenteDe } from './gerencia.js';
+import { type Criterios, PARTE_POR_DEFECTO_HORAS, REVISION_DE_NAVE_MS, gerenteDe } from './gerencia.js';
 import type { DatosMundo, Nucleo, Pedido, Persona } from './nucleo.js';
 import { DECISION_DE_NAVE, REGRESO_DE_NAVE, REGRESO_MS, REVISION_DE_PEDIDO, PedidoInvalido, aceptarPedido, origenDe, pedidosDe } from './pedidos.js';
 import { sitioDeActivo } from './rutas.js';
@@ -200,7 +200,7 @@ export function eventoDeParteInicial(nucleo: Nucleo, empresaId: string): NuevoEv
 export const manejadorParteDelMiembro: Manejador<DatosMundo> = ({ mundo, evento, azar }) => {
   const { empresaId, personaId, desdeMs, nota } = evento.datos as { empresaId: string; personaId: string; desdeMs: number; nota?: string };
   const g = mundo.personas[personaId];
-  if (!g || g.empresaId !== empresaId || !esGerenteDeOperaciones(g) || !mundo.empresas[empresaId]) return { mundo, azar }; // si cambió el gerente, `asegurarAgenda` agenda el del nuevo
+  if (!g || g.empresaId !== empresaId || !mundo.empresas[empresaId]) return { mundo, azar }; // cualquier miembro puede pedir que lo despierten; si ya no es de la empresa, no hay a quién despertar
   return { mundo: { ...mundo, despertadores: { ...(mundo.despertadores ?? {}), [personaId]: { empresaId, desdeMs, hastaMs: evento.en, ...(nota ? { nota } : {}) } } }, azar };
 };
 

@@ -6,6 +6,7 @@ import type { Nucleo, Pedido } from './nucleo.js';
 import { crearPartida } from './partida.js';
 import { aceptarPedido, DESCARGA_MS, origenDe, PEDIDO_VENCE, pedidosDe, REVISION_DE_PEDIDO } from './pedidos.js';
 import { PARTE_DEL_MIEMBRO } from './calendario.js';
+import { agendarDespertadorPropio } from './calendario.js';
 import { aplicarMensajeDeMiembro, aplicarParteDelMiembro, despertadoresPendientes, hechosParaElParte, aplicarDecisionDeNave, aplicarDecisionDelGerente, navesEsperandoDecision, puedeActuarEn } from './operaciones.js';
 import { hechosDe } from './resultados.js';
 import type { HechoPendiente } from './nucleo.js';
@@ -248,6 +249,13 @@ describe('el parte del gerente', () => {
     // Mientras no lo escriba no se agenda otro parte.
     expect(r.nucleo.agenda.some((e) => e.tipo === PARTE_DEL_MIEMBRO)).toBe(false);
     expect(avanzarMundo(r.nucleo, T0 + 80 * HORA).nucleo.agenda.some((e) => e.tipo === PARTE_DEL_MIEMBRO)).toBe(false);
+  });
+
+  it('el despertador propio lo atiende el motor para cualquier miembro de la empresa, no solo para el gerente (con su nota)', () => {
+    const n = conGerente({});
+    const { nucleo } = agendarDespertadorPropio(n, 'p-piloto', 'e-jugador', T0 + 3 * HORA, T0, T0, 'Avisarle al jefe cuando salga la nave');
+    const r = avanzarMundo(nucleo, T0 + 4 * HORA);
+    expect(despertadoresPendientes(r.nucleo)).toEqual(expect.arrayContaining([expect.objectContaining({ personaId: 'p-piloto', nota: 'Avisarle al jefe cuando salga la nave' })]));
   });
 
   it('cuando lo escribe, sale como novedad informativa con sus palabras y se agenda el parte para cuando él pidió', () => {

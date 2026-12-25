@@ -1,4 +1,4 @@
-import { EMPRESA_DEL_JUGADOR, crearPartida } from '@light-delay/motor';
+import { EMPRESA_DEL_JUGADOR, agendarDespertadorPropio, crearPartida } from '@light-delay/motor';
 import { describe, expect, it } from 'vitest';
 import { catalogoDeCharla, FUNCION_GASTAR as GASTAR_DE_CHARLA } from './charla.js';
 import { DATOS_QUE_NECESITA, FUNCION_GASTAR, datosParaDecidir, gruposParaDecidir } from './datosParaDecidir.js';
@@ -64,5 +64,15 @@ describe('datos para decidir', () => {
     } as ReturnType<typeof nucleo>;
     const texto = datosParaDecidir(conCandidato, EMPRESA_DEL_JUGADOR, T0, ['informe-del-candidato']).join(' ');
     expect(texto).toContain('Valentina Paz (p-c-1; piloto; pide 7000 por mes; informe escrito: "Me cayó bien.")');
+  });
+
+  it('cada persona ve sus propios compromisos (las notas de sus despertadores) con cualquier función; los de otro no', () => {
+    const n = nucleo();
+    const { nucleo: con } = agendarDespertadorPropio(n, 'p-1', EMPRESA_DEL_JUGADOR, T0 + 5 * 3_600_000, T0, T0, 'Avisarle al jefe cuando llegue la nave');
+    const suyos = datosParaDecidir(con, EMPRESA_DEL_JUGADOR, T0, ['gastar'], 'p-1');
+    expect(suyos[0]).toContain('COMPROMISOS: te anotaste para acordarte: "Avisarle al jefe cuando llegue la nave"');
+    expect(suyos[0]).toContain('avisale a tu jefe o jefa');
+    expect(datosParaDecidir(con, EMPRESA_DEL_JUGADOR, T0, ['gastar'], 'p-orbital').some((d) => d.startsWith('COMPROMISOS'))).toBe(false);
+    expect(datosParaDecidir(con, EMPRESA_DEL_JUGADOR, T0 + 6 * 3_600_000, ['gastar'], 'p-1').some((d) => d.startsWith('COMPROMISOS'))).toBe(false); // ya venció: no es un compromiso a futuro
   });
 });

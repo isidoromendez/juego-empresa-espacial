@@ -202,6 +202,24 @@ describe.skipIf(!HAY_CLAVE)('prompts contra Gemini real', () => {
     expect(hechos).toBe(1);
   });
 
+  it('compromisos: un miembro que se anotó avisar cuando un pedido salga recibe que venció; ve su compromiso y decide como persona si avisa al jefe', async () => {
+    const modelo = new ModeloGrabado();
+    const repo = new RepositorioEnMemoria();
+    await correr(repo, { tipo: 'crearPartida', nombreEmpresa: 'X', rubro: 'y', induccion: false }, undefined);
+    const guardado = repo.mundos.get(mundoDe(UID))!.guardado as NucleoGuardado;
+    (guardado.nucleo.mundo as { pedidos?: unknown }).pedidos = {
+      'ped-x': { id: 'ped-x', empresaId: 'e-jugador', clienteId: 'e-selene', cliente: 'Selene', carga: 'Repuestos', kg: 300, origen: 'tierra', destino: 'luna', pago: 39_000, venceMs: T0 - 1000, estado: 'vencido' },
+    };
+    (guardado.nucleo as { agenda: unknown[] }).agenda.push({ id: 'ev-nota', orden: 9998, en: T0 + 4 * 3_600_000, tipo: 'parte-del-miembro', datos: { empresaId: 'e-jugador', personaId: 'p-1', desdeMs: T0, nota: 'Avisarle al jefe cuando salga la nave con los repuestos de Selene' } });
+    const personas = new RepositorioDePersonasEnMemoria();
+    const miembro = guardado.nucleo.mundo.personas['p-1']!;
+    await proveedorDePersonas(personas, new ModeloGrabado(), () => T0).alta({ identidad: { clienteId: 'light-delay', mundoId: mundoDe(UID) }, personaId: miembro.id, nombre: miembro.nombre, trataCon: 'e-jugador', ahoraMs: T0 });
+    await despertarPor(repo, personas, modelo, 'p-1', { tipo: 'pedido-vencido', texto: 'Venció sin cumplirse el pedido de Selene (Repuestos, 39000 créditos): faltaba piloto', entidad: { tipo: 'pedido', id: 'ped-x' } }, T0 + 1000);
+    console.log(modelo.informe());
+    console.log('LO QUE DIJO:', JSON.stringify(repo.mundos.get(mundoDe(UID))!.anexos));
+    expect(modelo.llamadas.filter((l) => l.error)).toEqual([]);
+  });
+
   it('bandeja con acciones: RRHH recibe un pedido que no se puede cumplir porque falta quien pilotee, y decide como persona (aviso, consulta o nada)', async () => {
     const modelo = new ModeloGrabado();
     const repo = new RepositorioEnMemoria();

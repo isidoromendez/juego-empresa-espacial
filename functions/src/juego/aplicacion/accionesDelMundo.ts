@@ -101,7 +101,7 @@ export interface AccionesOfrecidas {
 }
 
 /** Las acciones del motor que se pueden hacer hoy con las cosas que mencionan las novedades de un miembro. */
-export function accionesParaEntidades(nucleo: Nucleo, empresaId: string, entidades: readonly { readonly tipo: string; readonly id: string }[], ahoraMs: number, opciones: { readonly enCharla?: boolean; readonly entrevistas?: Readonly<Record<string, string>>; readonly propias?: readonly Funcion[] } = {}): AccionesOfrecidas {
+export function accionesParaEntidades(nucleo: Nucleo, empresaId: string, entidades: readonly { readonly tipo: string; readonly id: string }[], ahoraMs: number, opciones: { readonly enCharla?: boolean; readonly entrevistas?: Readonly<Record<string, string>>; readonly propias?: readonly Funcion[]; readonly personaId?: string } = {}): AccionesOfrecidas {
   const abiertos = [...new Set(entidades.filter((e) => e.tipo === 'pedido').map((e) => e.id))].filter((id) => {
     const p = nucleo.mundo.pedidos?.[id];
     return p && p.empresaId === empresaId && p.estado === 'abierto' && p.venceMs > ahoraMs;
@@ -130,7 +130,7 @@ export function accionesParaEntidades(nucleo: Nucleo, empresaId: string, entidad
     ...(candidatos.some((c) => !c.candidatura?.informe) ? catalogoDelInforme() : []),
     ...(opciones.enCharla && miembros.length ? catalogoDelDespido() : []),
   ];
-  const datos = datosParaDecidir(nucleo, empresaId, ahoraMs, [...catalogo, ...(opciones.propias ?? [])].map((f) => f.nombre));
+  const datos = datosParaDecidir(nucleo, empresaId, ahoraMs, [...catalogo, ...(opciones.propias ?? [])].map((f) => f.nombre), opciones.personaId);
   const partes = [...pedidos.map((id) => textoDelPedido(nucleo, id)), ...sinCumplir.map((x) => textoDelPedidoSinCumplir(nucleo, x.id, x.faltan)), ...naves.map((n) => textoDeLaNave(nucleo, n.activoId, n.desdeMs)), ...candidatos.map((c) => textoDelCandidato(c, opciones.entrevistas?.[c.id]))];
   const texto = partes.length
     ? `Con lo que te llegó, hoy se puede actuar así. ${partes.join(' ')} Si es parte de tu trabajo y te parece conveniente, hacelo con una acción. Si dudás de si te toca, o de si tu jefe o jefa lo querría, preguntale con "preguntaAlDueno" antes de actuar.`

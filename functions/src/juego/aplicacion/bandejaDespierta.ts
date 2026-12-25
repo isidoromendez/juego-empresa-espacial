@@ -72,7 +72,7 @@ export async function despertarPorBandeja(deps: DepsDeGerente, repo: Repositorio
           global = true;
         }
         const clave = `bandeja-${personaId}-${hasta}`.slice(0, 64);
-        const acciones = accionesParaEntidades(nucleo, persona.empresaId, entradas.flatMap((e) => (e.entidad ? [e.entidad] : [])), ahoraMs, { entrevistas: await entrevistasDe(nucleo, persona.empresaId, deps.entrevistaDe, mundoId) });
+        const acciones = accionesParaEntidades(nucleo, persona.empresaId, entradas.flatMap((e) => (e.entidad ? [e.entidad] : [])), ahoraMs, { entrevistas: await entrevistasDe(nucleo, persona.empresaId, deps.entrevistaDe, mundoId), personaId });
         const salida = await deps.despertador.despertar({
           identidad: { clienteId: CLIENTE, mundoId },
           personaId,
