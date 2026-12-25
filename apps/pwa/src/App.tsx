@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useVersionNueva } from './actualizacion.js';
 import { Cargando } from './Cargando.js';
 import { useEnLinea } from './conexion.js';
 import { Ajustes } from './Ajustes.js';
@@ -51,6 +52,7 @@ function Consola({ uid }: { uid: string }) {
   useRelojDelMundo(uid);
   usePonerAlDia();
   const enLinea = useEnLinea();
+  const { hayNueva, recargar } = useVersionNueva();
   const nombreDeEmpresa = useNombreDeEmpresa(uid);
   const cabecera = textoDeCabecera(nombreDeEmpresa);
   const pestana = PESTANAS.find((p) => p.id === activa) ?? PESTANAS[0];
@@ -68,6 +70,12 @@ function Consola({ uid }: { uid: string }) {
         </button>
       </header>
 
+      {hayNueva && (
+        <p className="sin-conexion" role="status">
+          Hay una versión nueva.{' '}
+          <button type="button" className="boton" onClick={recargar}>Recargar</button>
+        </p>
+      )}
       {!enLinea && <p className="sin-conexion" role="status">Sin conexión: ves lo último que se guardó. Los pedidos y mensajes se pueden enviar cuando vuelva.</p>}
 
       <main className="contenido" id={`panel-${pestana.id}`} role="tabpanel" aria-labelledby={`tab-${pestana.id}`}>

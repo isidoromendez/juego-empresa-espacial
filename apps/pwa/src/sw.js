@@ -4,7 +4,10 @@ import { cleanupOutdatedCaches, precacheAndRoute } from 'workbox-precaching';
 cleanupOutdatedCaches();
 precacheAndRoute(self.__WB_MANIFEST);
 
-self.skipWaiting();
+// La versión nueva espera hasta que la persona toque "Recargar" en el cartel (la app manda este mensaje).
+self.addEventListener('message', (e) => {
+  if (e.data?.type === 'SKIP_WAITING') self.skipWaiting();
+});
 self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
 
 /** FCM manda mensajes de solo datos (titulo, texto, etiqueta, enlace); acá se arma la notificación. */

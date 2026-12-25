@@ -7,6 +7,7 @@ import { Diagnostico } from './Diagnostico.js';
 import { db } from './firebase.js';
 import { salir } from './sesion.js';
 import { Temas } from './Temas.js';
+import { VERSION_DE_LA_APP } from './version.js';
 
 interface Props {
   uid: string;
@@ -60,6 +61,10 @@ function AjustesDelJuego({ uid, ir }: { uid: string; ir: Props['ir'] }) {
         <div className="formulario">
           <button type="button" className="boton" onClick={() => void salir()}>Salir</button>
         </div>
+      </section>
+      <section className="bloque" aria-label="Versión">
+        <h3 className="subtitulo">Versión</h3>
+        <p>{VERSION_DE_LA_APP}</p>
       </section>
     </>
   );
