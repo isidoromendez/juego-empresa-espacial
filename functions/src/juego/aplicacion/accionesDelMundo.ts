@@ -6,7 +6,7 @@
  * la acción siga siendo posible. La IA propone, el motor dispone.
  */
 import type { Funcion, SalidaDeDespertar } from '@light-delay/contrato';
-import { type Criterios, type Nucleo, aceptarPedidoDespierto, aplicarDecisionDeNave, candidatosDe, conQueCumplirElPedido, contratarDespierto, descartarDespierto, informeDespierto, navesEsperandoDecision, origenDe, publicarAvisoDespierto, queFaltaParaElPedido } from '@light-delay/motor';
+import { type Criterios, type Nucleo, aceptarPedidoDespierto, aplicarDecisionDeNave, candidatosDe, conQueCumplirElPedido, contratarDespierto, descartarDespierto, gastoMensual, informeDespierto, navesEsperandoDecision, origenDe, publicarAvisoDespierto, queFaltaParaElPedido } from '@light-delay/motor';
 
 export const FUNCION_ACEPTAR_PEDIDO = 'aceptar-pedido';
 export const FUNCION_ESPERAR_CARGA = 'esperar-carga';
@@ -42,6 +42,12 @@ const catalogoDeLaNave = (): Funcion[] => [
   { nombre: FUNCION_ESPERAR_CARGA, descripcion: 'Dejar la nave en la Luna esperando que aparezca una carga para traer de vuelta.', estado: 'disponible', parametros: { activoId: 'texto' } },
   { nombre: FUNCION_MANDAR_DE_VUELTA, descripcion: 'Mandar la nave vacía de vuelta a la Tierra, sin esperar más.', estado: 'disponible', parametros: { activoId: 'texto' } },
 ];
+
+/** Para decidir si se suma a alguien hay que saber con qué cuenta la empresa: caja y gasto mensual. Es información, no una regla (el tope duro lo pone el motor). */
+function textoDeLasFinanzas(nucleo: Nucleo, empresaId: string): string {
+  const f = nucleo.mundo.empresas[empresaId]?.finanzas;
+  return f ? `Finanzas de la empresa: hay ${Math.round(f.caja)} créditos en caja y el gasto mensual (sueldos y alquileres) es ${Math.round(gastoMensual(f))}.` : '';
+}
 
 const catalogoDelInforme = (): Funcion[] => [
   {
@@ -120,7 +126,7 @@ export function accionesParaEntidades(nucleo: Nucleo, empresaId: string, entidad
     ...(candidatos.length ? catalogoDelCandidato() : []),
     ...(candidatos.some((c) => !c.candidatura?.informe) ? catalogoDelInforme() : []),
   ];
-  const partes = [...pedidos.map((id) => textoDelPedido(nucleo, id)), ...sinCumplir.map((x) => textoDelPedidoSinCumplir(nucleo, x.id, x.faltan)), ...naves.map((n) => textoDeLaNave(nucleo, n.activoId, n.desdeMs)), ...candidatos.map((c) => textoDelCandidato(c, opciones.entrevistas?.[c.id]))];
+  const partes = [...pedidos.map((id) => textoDelPedido(nucleo, id)), ...sinCumplir.map((x) => textoDelPedidoSinCumplir(nucleo, x.id, x.faltan)), ...naves.map((n) => textoDeLaNave(nucleo, n.activoId, n.desdeMs)), ...(candidatos.length ? [textoDeLasFinanzas(nucleo, empresaId)] : []), ...candidatos.map((c) => textoDelCandidato(c, opciones.entrevistas?.[c.id]))];
   const texto = partes.length
     ? `Con lo que te llegó, hoy se puede actuar así. ${partes.join(' ')} Si es parte de tu trabajo y te parece conveniente, hacelo con una acción. Si dudás de si te toca, o de si tu jefe o jefa lo querría, preguntale con "preguntaAlDueno" antes de actuar.`
     : '';
