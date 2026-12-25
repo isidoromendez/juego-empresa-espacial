@@ -181,6 +181,12 @@ export interface DatosMundo {
   readonly despertadores?: Readonly<Record<string, DespertadorPendiente>>;
 }
 
+/** Una tarea que se sumó a un despertador que ya existía: lo que prometió el miembro y para qué hora lo había pedido. */
+export interface TareaSumada {
+  readonly pedidaMs: number;
+  readonly nota: string;
+}
+
 export interface DespertadorPendiente {
   readonly empresaId: string;
   /** Desde cuándo cuenta el parte (el anterior). */
@@ -189,6 +195,8 @@ export interface DespertadorPendiente {
   readonly hastaMs: number;
   /** Lo que el miembro se anotó al pedir que lo despertaran (con sus palabras), para acordarse de qué había prometido. */
   readonly nota?: string;
+  /** Las otras tareas que se le sumaron a este despertador (el calendario las junta en el más cercano). */
+  readonly tambien?: readonly TareaSumada[];
 }
 
 /** Reloj, azar, contador de eventos, agenda y datos del mundo. */

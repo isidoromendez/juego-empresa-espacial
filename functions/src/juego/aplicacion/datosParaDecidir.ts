@@ -108,5 +108,5 @@ const compromisos = (nucleo: Nucleo, personaId: string, ahoraMs: number): string
   const mios = compromisosDe(nucleo, personaId, ahoraMs);
   if (!mios.length) return '';
   const hora = (ms: number) => new Date(ms).toLocaleString('es-AR', { timeZone: 'America/Argentina/Buenos_Aires', dateStyle: 'short', timeStyle: 'short' });
-  return `COMPROMISOS: te anotaste para acordarte: ${lista(mios.slice(0, 5).map((c) => `"${c.nota.slice(0, 160)}" (te despiertan el ${hora(c.en)})`))}. Si alguno ya no se puede cumplir, avisale a tu jefe o jefa.`;
+  return `COMPROMISOS: te anotaste para acordarte: ${lista(mios.slice(0, 5).map((c) => `"${c.nota.slice(0, 160)}" (te despiertan el ${hora(c.en)}${c.pedidaMs !== undefined ? `; lo habías pedido para el ${hora(c.pedidaMs)}` : ''})`))}. Si alguno ya no se puede cumplir, avisale a tu jefe o jefa.`;
 };

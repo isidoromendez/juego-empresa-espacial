@@ -18,7 +18,7 @@ import { PARTE_DEL_MIEMBRO, agendarDespertadorPropio } from './calendario.js';
 import { verificarAceptacion } from './errores.js';
 import { type Manejador, type NuevoEvento, type Salida, agendar } from './agenda.js';
 import { type Criterios, PARTE_POR_DEFECTO_HORAS, REVISION_DE_NAVE_MS, gerenteDe } from './gerencia.js';
-import type { DatosMundo, Nucleo, Pedido, Persona } from './nucleo.js';
+import type { DatosMundo, Nucleo, Pedido, Persona, TareaSumada } from './nucleo.js';
 import { DECISION_DE_NAVE, REGRESO_DE_NAVE, REGRESO_MS, REVISION_DE_PEDIDO, PedidoInvalido, aceptarPedido, origenDe, pedidosDe } from './pedidos.js';
 import { sitioDeActivo } from './rutas.js';
 
@@ -198,10 +198,10 @@ export function eventoDeParteInicial(nucleo: Nucleo, empresaId: string): NuevoEv
 
 /** A la hora del parte el motor no escribe nada: deja anotado que el miembro tiene que ser despertado. */
 export const manejadorParteDelMiembro: Manejador<DatosMundo> = ({ mundo, evento, azar }) => {
-  const { empresaId, personaId, desdeMs, nota } = evento.datos as { empresaId: string; personaId: string; desdeMs: number; nota?: string };
+  const { empresaId, personaId, desdeMs, nota, tambien } = evento.datos as { empresaId: string; personaId: string; desdeMs: number; nota?: string; tambien?: readonly TareaSumada[] };
   const g = mundo.personas[personaId];
   if (!g || g.empresaId !== empresaId || !mundo.empresas[empresaId]) return { mundo, azar }; // cualquier miembro puede pedir que lo despierten; si ya no es de la empresa, no hay a quién despertar
-  return { mundo: { ...mundo, despertadores: { ...(mundo.despertadores ?? {}), [personaId]: { empresaId, desdeMs, hastaMs: evento.en, ...(nota ? { nota } : {}) } } }, azar };
+  return { mundo: { ...mundo, despertadores: { ...(mundo.despertadores ?? {}), [personaId]: { empresaId, desdeMs, hastaMs: evento.en, ...(nota ? { nota } : {}), ...(tambien?.length ? { tambien } : {}) } } }, azar };
 };
 
 export interface DespertadorDeMiembro {
@@ -210,6 +210,7 @@ export interface DespertadorDeMiembro {
   readonly desdeMs: number;
   readonly hastaMs: number;
   readonly nota?: string;
+  readonly tambien?: readonly TareaSumada[];
 }
 
 /** Los miembros a los que les llegó la hora de mandar su parte y todavía no lo escribieron. */

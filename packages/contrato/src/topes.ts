@@ -21,6 +21,8 @@ export const MAX_DESPERTARES_POR_PERSONA_POR_HORA = 12;
 export const MAX_ADELANTO_DE_DESPERTADOR_DIAS = 90;
 /** Cuántos despertadores propios puede tener pendientes un miembro. */
 export const MAX_DESPERTADORES_PENDIENTES_POR_MIEMBRO = 3;
+/** Cuántas tareas más se le pueden sumar a un mismo despertador (el calendario las junta en el más cercano cuando no hay lugar para otro). */
+export const MAX_TAREAS_SUMADAS_POR_DESPERTADOR = 5;
 /** Separación mínima entre dos despertadores del mismo miembro. */
 export const MIN_SEPARACION_DE_DESPERTADORES_MS = 10 * 60_000;
 /** A cuántos miembros, como máximo, se despierta por un mensaje en el canal de la empresa. */
