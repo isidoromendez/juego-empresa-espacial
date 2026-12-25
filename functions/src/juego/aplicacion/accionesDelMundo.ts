@@ -82,7 +82,7 @@ export interface AccionesOfrecidas {
 }
 
 /** Las acciones del motor que se pueden hacer hoy con las cosas que mencionan las novedades de un miembro. */
-export function accionesParaEntidades(nucleo: Nucleo, empresaId: string, entidades: readonly { readonly tipo: string; readonly id: string }[], ahoraMs: number): AccionesOfrecidas {
+export function accionesParaEntidades(nucleo: Nucleo, empresaId: string, entidades: readonly { readonly tipo: string; readonly id: string }[], ahoraMs: number, opciones: { readonly avisoSiempre?: boolean } = {}): AccionesOfrecidas {
   const abiertos = [...new Set(entidades.filter((e) => e.tipo === 'pedido').map((e) => e.id))].filter((id) => {
     const p = nucleo.mundo.pedidos?.[id];
     return p && p.empresaId === empresaId && p.estado === 'abierto' && p.venceMs > ahoraMs;
@@ -103,7 +103,7 @@ export function accionesParaEntidades(nucleo: Nucleo, empresaId: string, entidad
   // Lo que falta para un pedido puede resolverse consiguiendo a alguien: se ofrece publicar un aviso (el puesto lo decide quien publica).
   const catalogo = [
     ...(pedidos.length ? catalogoDelPedido(true) : sinCumplir.length ? catalogoDelPedido(false, `Falta ${sinCumplir[0]!.faltan.join(' y ')}.`) : []),
-    ...(sinCumplir.length ? catalogoDelAviso() : []),
+    ...(sinCumplir.length || opciones.avisoSiempre ? catalogoDelAviso() : []),
     ...(naves.length ? catalogoDeLaNave() : []),
     ...(candidatos.length ? catalogoDelCandidato() : []),
   ];
@@ -123,7 +123,7 @@ export function accionesParaEntidades(nucleo: Nucleo, empresaId: string, entidad
       }
       if (a.funcion === FUNCION_PUBLICAR_AVISO) {
         const puesto = String(a.argumentos['puesto'] ?? '');
-        return sinCumplir.length ? (n) => publicarAvisoDespierto(n, empresaId, personaId, puesto, ahora) : null;
+        return sinCumplir.length || opciones.avisoSiempre ? (n) => publicarAvisoDespierto(n, empresaId, personaId, puesto, ahora) : null;
       }
       if (a.funcion === FUNCION_CONTRATAR || a.funcion === FUNCION_DESCARTAR_CANDIDATO) {
         const id = String(a.argumentos['candidatoId'] ?? '');
