@@ -49,8 +49,9 @@ describe('el miembro se despierta por lo que le llegó a su bandeja', () => {
     expect(await correr(repo, bandeja, d)).toBe(1);
     expect(entradas).toHaveLength(1);
     expect(entradas[0]).toMatchObject({ personaId: G, duenoId: 'e-jugador', motivo: { tipo: 'bandeja', origen: 'sistema' }, catalogo: [] });
-    expect(entradas[0]!.novedades.map((n) => n.texto)).toEqual([textoDeEntrada(entrada('ev1', 0)), textoDeEntrada(entrada('ev2', 0))]);
-    expect(entradas[0]!.novedades[0]!.texto).toContain('los pedidos nuevos');
+    expect(entradas[0]!.novedades[0]!.texto).toContain('PROMESAS'); // primero, para que nunca se corte
+    expect(entradas[0]!.novedades.slice(1).map((n) => n.texto)).toEqual([textoDeEntrada(entrada('ev1', 0)), textoDeEntrada(entrada('ev2', 0))]);
+    expect(entradas[0]!.novedades[1]!.texto).toContain('los pedidos nuevos');
     expect(entradas[0]!.instruccionesDelJuego).toContain('anotarInteres');
     expect(await correr(repo, bandeja, d)).toBe(0); // ya se le contó
     expect(entradas).toHaveLength(1);
@@ -114,9 +115,9 @@ describe('el miembro se despierta por lo que le llegó a su bandeja', () => {
     const bandeja = await conEntradas(...Array.from({ length: 13 }, (_, i) => entrada(`ev${String(i).padStart(2, '0')}`, T0 - 20_000 + i)));
     const { d, entradas } = despertador();
     expect(await correr(repo, bandeja, d)).toBe(1);
-    expect(entradas[0]!.novedades).toHaveLength(10);
+    expect(entradas[0]!.novedades).toHaveLength(11);
     expect(await correr(repo, bandeja, d)).toBe(1);
-    expect(entradas[1]!.novedades).toHaveLength(3);
+    expect(entradas[1]!.novedades).toHaveLength(4);
     expect(await correr(repo, bandeja, d)).toBe(0);
   });
 
@@ -227,6 +228,20 @@ describe('el miembro despertado por la bandeja puede actuar sobre lo que le lleg
     await correr(repo, bandeja, d);
     expect(entradas[0]!.catalogo.map((f) => f.nombre)).toEqual(['esperar-carga', 'mandar-de-vuelta']);
     expect(JSON.stringify(nucleoDe(repo).agenda)).toContain('regreso-de-nave');
+  });
+});
+
+describe('el miembro despertado por la bandeja promete avisar más tarde', () => {
+  it('se le da la hora y cómo ponerse un despertador, y si lo pide queda agendado con lo que dijo de nota', async () => {
+    const repo = await mundo();
+    const bandeja = await conEntradas(entrada('ev1', T0 - 1000, { tipo: 'decision-de-nave', entidad: { tipo: 'activo', id: 'x' } }));
+    const cuando = T0 + 2 * 3_600_000;
+    const { d, entradas } = despertador(() => ({ mensaje: { para: 'e-jugador', texto: 'Cuando termine con el informe te aviso.' }, pideDespertarEnMs: cuando }));
+    await correr(repo, bandeja, d);
+    expect(entradas[0]!.novedades.map((n) => n.texto).join(' ')).toContain('PROMESAS');
+    const agenda = JSON.stringify((repo.mundos.get(M)!.guardado as NucleoGuardado).nucleo.agenda);
+    expect(agenda).toContain(String(cuando));
+    expect(agenda).toContain('Cuando termine con el informe te aviso.');
   });
 });
 

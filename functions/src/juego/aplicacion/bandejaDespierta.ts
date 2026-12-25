@@ -12,13 +12,14 @@
  */
 import { MAX_DESPERTARES_DE_BANDEJA_POR_PASADA, MAX_ENTRADAS_POR_DESPERTAR_DE_BANDEJA, MAX_ESPERA_DE_DESPERTAR_DE_BANDEJA_MS, type EntradaDeBandeja } from '@light-delay/contrato';
 import { uidDeMundo } from '@light-delay/modelo';
-import { type Criterios, type Nucleo, type ResultadoDeDecision, aplicarMensajeDeMiembro, migrar } from '@light-delay/motor';
+import { type Criterios, type Nucleo, type ResultadoDeDecision, agendarDespertadorPropio, aplicarMensajeDeMiembro, migrar } from '@light-delay/motor';
 import type { BandejaDeEventos } from '../puertos/bandejaDeEventos.js';
 import type { Huella } from '../puertos/huella.js';
 import type { RepositorioMundo } from '../puertos/repositorioMundo.js';
 import { CONFIGURACION_POR_DEFECTO } from './configuracion.js';
 import type { DepsDeGerente } from './gerenteDespierta.js';
 import { accionesParaEntidades, entrevistasDe } from './accionesDelMundo.js';
+import { recordatorioDePromesas } from './charla.js';
 import { anexosDeEventos } from './eventos.js';
 import { anexoDeNovedad } from './novedades.js';
 import { ejecutarEnUnidad } from './unidadDeTrabajo.js';
@@ -80,7 +81,7 @@ export async function despertarPorBandeja(deps: DepsDeGerente, repo: Repositorio
           idempotencia: clave,
           ahoraMs,
           motivo: { tipo: 'bandeja', origen: 'sistema' },
-          novedades: [...entradas.map((e) => ({ origen: 'sistema' as const, texto: textoDeEntrada(e) })), ...(acciones.texto ? [{ origen: 'sistema' as const, texto: acciones.texto }] : []), ...acciones.datos.map((texto) => ({ origen: 'sistema' as const, texto: texto.slice(0, 1900) }))],
+          novedades: [{ origen: 'sistema' as const, texto: recordatorioDePromesas(ahoraMs) }, ...entradas.map((e) => ({ origen: 'sistema' as const, texto: textoDeEntrada(e) })), ...(acciones.texto ? [{ origen: 'sistema' as const, texto: acciones.texto }] : []), ...acciones.datos.map((texto) => ({ origen: 'sistema' as const, texto: texto.slice(0, 1900) }))],
           rol: persona.puesto ?? 'miembro del equipo',
           catalogo: acciones.catalogo,
           instruccionesDelJuego: INSTRUCCIONES_DE_BANDEJA,
@@ -88,7 +89,8 @@ export async function despertarPorBandeja(deps: DepsDeGerente, repo: Repositorio
         const dijo = salida.preguntaAlDueno?.pregunta ?? salida.mensaje?.texto;
         const criterios: Criterios = (await deps.criteriosDe?.(mundoId, personaId, ahoraMs).catch(() => undefined)) ?? {};
         const actuar = acciones.aplicar(salida, personaId, ahoraMs, criterios);
-        if (dijo || actuar) {
+        const pideEnMs = salida.pideDespertarEnMs;
+        if (dijo || actuar || pideEnMs !== undefined) {
           const esPregunta = salida.preguntaAlDueno !== undefined;
           await ejecutarEnUnidad(repo, huella, {
             mundoId,
@@ -99,7 +101,9 @@ export async function despertarPorBandeja(deps: DepsDeGerente, repo: Repositorio
               const base = hecha?.aplicada ? hecha.nucleo : n;
               const r = dijo ? aplicarMensajeDeMiembro(base, personaId, { texto: dijo, esPregunta }, ahoraMs) : undefined;
               const salidas = [...(hecha?.aplicada ? hecha.salidas : []), ...(r?.salidas ?? [])];
-              const nucleoFinal = r?.nucleo ?? base;
+              const conReloj = r?.nucleo ?? base;
+              // Si prometió algo, el calendario decide si acepta su despertador (a futuro, con lugar y separado de los otros); lo que dijo queda de nota.
+              const nucleoFinal = pideEnMs !== undefined ? agendarDespertadorPropio(conReloj, personaId, persona.empresaId!, pideEnMs, ahoraMs, ahoraMs, dijo ?? '').nucleo : conReloj;
               const anexos = salidas.flatMap((s, i) => {
                 const a = anexoDeNovedad(s, ahoraMs, i, nucleoFinal);
                 return a ? [a] : [];

@@ -49,7 +49,8 @@ describe('lo que se le cuenta a la persona en la charla', () => {
     expect(t).toContain('AGENDA DE LA EMPRESA');
     expect(t).toContain('Regreso de nave a las');
     expect(t).toContain(`pideDespertarEnMs: ${base.avanzadoHasta + 3_600_000}`);
-    expect(t).toContain('Nadie más te lo va a recordar');
+    expect(t).toContain('nadie más te lo va a recordar');
+    expect(t).toContain('AHORA:');
   });
 });
 
