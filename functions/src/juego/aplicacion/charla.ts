@@ -139,7 +139,7 @@ export const INSTRUCCIONES_DE_BIENVENIDA = [
 export function novedadesDeBienvenida(empresa: string, rubro: string): EntradaDeDespertar['novedades'] {
   return [
     { origen: 'sistema', texto: `EMPRESA: ${empresa}. Rubro: ${rubro}. Recién se creó y tu jefe o jefa entra por primera vez; todavía no te escribió nada: el primer mensaje lo mandás vos.` },
-    { origen: 'sistema', texto: 'EQUIPO: por ahora sos la única persona de la empresa, además de tu jefe o jefa. Para sumar gente, tu jefe o jefa publica un aviso del puesto que hace falta en la pantalla Equipo (todavía no podés publicarlo vos).' },
+    { origen: 'sistema', texto: 'EQUIPO: por ahora sos la única persona de la empresa, además de tu jefe o jefa. Sumar gente es parte de tu trabajo: cuando tu jefe o jefa te diga que hace falta alguien, vos publicás el aviso del puesto y evaluás a los candidatos.' },
   ];
 }
 
