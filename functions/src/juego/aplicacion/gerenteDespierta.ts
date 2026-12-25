@@ -22,6 +22,8 @@ export type DepsDeGerente = Pick<Dependencias, 'reloj' | 'cuota' | 'cuotaDiariaI
   readonly despertador: Despertador;
   /** Lo que el dueño le dejó dicho a la persona (autonomía, monto máximo): lo lee el proveedor de su memoria; el motor lo usa para validar. Sin esto, no hay instrucciones. */
   readonly criteriosDe?: (mundoId: string, personaId: string, ahoraMs: number) => Promise<Criterios>;
+  /** Lo que se notó de un candidato en la entrevista (sale de la ficha; nunca sus rasgos ni defectos). */
+  readonly entrevistaDe?: (mundoId: string, personaId: string) => Promise<string | null>;
 };
 
 const CLIENTE = 'light-delay';

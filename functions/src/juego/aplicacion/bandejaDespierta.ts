@@ -18,7 +18,7 @@ import type { Huella } from '../puertos/huella.js';
 import type { RepositorioMundo } from '../puertos/repositorioMundo.js';
 import { CONFIGURACION_POR_DEFECTO } from './configuracion.js';
 import type { DepsDeGerente } from './gerenteDespierta.js';
-import { accionesParaEntidades } from './accionesDelMundo.js';
+import { accionesParaEntidades, entrevistasDe } from './accionesDelMundo.js';
 import { anexosDeEventos } from './eventos.js';
 import { anexoDeNovedad } from './novedades.js';
 import { ejecutarEnUnidad } from './unidadDeTrabajo.js';
@@ -72,7 +72,7 @@ export async function despertarPorBandeja(deps: DepsDeGerente, repo: Repositorio
           global = true;
         }
         const clave = `bandeja-${personaId}-${hasta}`.slice(0, 64);
-        const acciones = accionesParaEntidades(nucleo, persona.empresaId, entradas.flatMap((e) => (e.entidad ? [e.entidad] : [])), ahoraMs);
+        const acciones = accionesParaEntidades(nucleo, persona.empresaId, entradas.flatMap((e) => (e.entidad ? [e.entidad] : [])), ahoraMs, { entrevistas: await entrevistasDe(nucleo, persona.empresaId, deps.entrevistaDe, mundoId) });
         const salida = await deps.despertador.despertar({
           identidad: { clienteId: CLIENTE, mundoId },
           personaId,

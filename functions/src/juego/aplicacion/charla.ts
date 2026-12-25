@@ -5,7 +5,7 @@
  * lleva con el dueño y qué recuerda lo sabe el proveedor; el motor valida lo que la persona propone.
  */
 import type { EntradaDeDespertar, Funcion } from '@light-delay/contrato';
-import { AUTORIDAD_DE_GASTO, EMPRESA_DEL_JUGADOR, calendarioVisible, candidatosDe, navesEsperandoDecision, type HechosDelInforme, type MensajeDelEquipo, type Nucleo } from '@light-delay/motor';
+import { AUTORIDAD_DE_GASTO, EMPRESA_DEL_JUGADOR, calendarioVisible, candidatosDe, navesEsperandoDecision, type MensajeDelEquipo, type Nucleo } from '@light-delay/motor';
 import { hechosDelMundo } from './contextoIA.js';
 import { legible } from './eventos.js';
 import { accionesParaEntidades, type AccionesOfrecidas } from './accionesDelMundo.js';
@@ -49,7 +49,7 @@ const MAX_COSAS_EN_LA_SITUACION = 5;
  * se puede hacer con eso: el mismo catálogo y las mismas validaciones que cuando algo le llega por su bandeja. Se deduce del
  * estado del mundo: no hay tabla de quién atiende qué. Quien actúa y si actúa lo decide cada miembro como persona.
  */
-export function situacionDeLaEmpresa(nucleo: Nucleo, empresaId: string, ahoraMs: number): AccionesOfrecidas {
+export function situacionDeLaEmpresa(nucleo: Nucleo, empresaId: string, ahoraMs: number, entrevistas: Readonly<Record<string, string>> = {}): AccionesOfrecidas {
   const pedidos = Object.values(nucleo.mundo.pedidos ?? {})
     .filter((p) => p.empresaId === empresaId && p.estado === 'abierto' && p.venceMs > ahoraMs)
     .sort((a, b) => a.id.localeCompare(b.id))
@@ -58,7 +58,7 @@ export function situacionDeLaEmpresa(nucleo: Nucleo, empresaId: string, ahoraMs:
   const candidatos = candidatosDe(nucleo.mundo, empresaId).slice(0, MAX_COSAS_EN_LA_SITUACION).map((c) => ({ tipo: 'persona', id: c.id }));
   const naves = navesEsperandoDecision(nucleo, empresaId).slice(0, MAX_COSAS_EN_LA_SITUACION).map((n) => ({ tipo: 'activo', id: n.activoId }));
   // En la charla, conseguir a alguien nuevo siempre se puede pedir (no hace falta que haya un pedido trabado).
-  const a = accionesParaEntidades(nucleo, empresaId, [...pedidos, ...candidatos, ...naves], ahoraMs, { avisoSiempre: true });
+  const a = accionesParaEntidades(nucleo, empresaId, [...pedidos, ...candidatos, ...naves], ahoraMs, { avisoSiempre: true, entrevistas });
   const avisos = Object.values(nucleo.mundo.avisos ?? {}).filter((x) => x.empresaId === empresaId && x.estado === 'abierto');
   const deAvisos = avisos.length ? ` Avisos abiertos para conseguir gente: ${avisos.map((x) => `${x.puesto} (llegaron ${x.recibidos} de ${x.esperados})`).join('; ')}.` : ' No hay avisos abiertos.';
   return { ...a, texto: `${a.texto || 'Hoy no hay pedidos, candidatos ni naves esperando una decisión.'}${deAvisos} Si la empresa necesita sumar a alguien, se puede publicar un aviso con "accion" (el puesto lo elegís vos).` };
@@ -128,12 +128,6 @@ export function agendaParaElMiembro(nucleo: Nucleo, empresaId: string, ahoraMs: 
 
 export const duenoDeCharla = EMPRESA_DEL_JUGADOR;
 
-export const INSTRUCCIONES_DE_INFORME = [
-  'Tu jefe o jefa te pidió un informe sobre un candidato que entrevistaste, en un juego de gestión de una empresa espacial. Escribilo en el campo "mensaje" (para: el id de tu jefe o jefa), en castellano rioplatense, en primera persona, en 2 a 4 frases.',
-  'Usá SOLO los datos de las novedades. En la ENTREVISTA figura lo que se vio del candidato, si hubo algo. Lo que notás y lo que te llama la atención depende de quién sos: contalo con tus palabras, como una impresión y no como un hecho, o decí que no notaste nada preocupante.',
-  'No inventes experiencia, empresas anteriores, títulos ni cifras. No nombres defectos ni rasgos que no estén en la entrevista. No hagas nada más que escribir el informe.',
-].join('\n');
-
 export const INSTRUCCIONES_DE_BIENVENIDA = [
   'Es tu primer contacto con tu jefe o jefa, que recién creó su empresa en un juego de gestión de una empresa espacial. Escribí tu mensaje en el campo "mensaje" (para: el id de tu jefe o jefa), en castellano rioplatense, en primera persona, en 2 a 4 frases.',
   'Presentate con tu nombre y tu puesto, con tus palabras y a tu manera, y decile qué ves de la empresa según las novedades. Usá SOLO esos datos: no inventes clientes, cifras, equipos ni antecedentes de la empresa. No des órdenes ni prometas lo que no te toca.',
@@ -148,11 +142,13 @@ export function novedadesDeBienvenida(empresa: string, rubro: string): EntradaDe
   ];
 }
 
-/** Lo que se le cuenta a la jefa de RRHH para su informe: el pedido del jefe y lo que se vio del candidato. Nunca rasgos ni defectos. */
-export function novedadesDeInforme(h: HechosDelInforme): EntradaDeDespertar['novedades'] {
-  return [
-    { origen: 'sistema', texto: `CANDIDATO: ${h.candidato}. Puesto: ${h.puesto}. Pide ${h.sueldoPedido} por mes.` },
-    { origen: 'sistema', texto: `ENTREVISTA: ${h.entrevista ?? 'nada especial'}` },
-    { origen: 'dueno', texto: `Contame qué te pareció ${h.candidato}.` },
-  ];
+export const INSTRUCCIONES_DE_DESPEGUE = [
+  'Acabás de despegar con la nave de la empresa en tu primer viaje, en un juego de gestión de una empresa espacial. Escribile a tu jefe o jefa en el campo "mensaje" (para: el id de tu jefe o jefa), en castellano rioplatense, en primera persona, en 1 a 3 frases.',
+  'Contale que despegaste y cuánto falta para llegar, con tus palabras y a tu manera. Usá SOLO los datos de las novedades: no inventes carga, cifras ni problemas del viaje. No pidas nada ni prometas lo que no te toca. No hagas nada más que escribir ese mensaje.',
+].join('\n');
+
+/** Lo que se le cuenta al piloto que despega: a dónde va y cuánto tarda. Nada de rasgos. */
+export function novedadesDeDespegue(duracionMs: number): EntradaDeDespertar['novedades'] {
+  const dias = Math.max(1, Math.round(duracionMs / 86_400_000));
+  return [{ origen: 'sistema', texto: `VIAJE: despegaste de la Tierra rumbo a la Luna con un envío de la empresa. Llegan en unos ${dias} día${dias === 1 ? '' : 's'}.` }];
 }

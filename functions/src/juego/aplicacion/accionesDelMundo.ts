@@ -6,7 +6,7 @@
  * la acción siga siendo posible. La IA propone, el motor dispone.
  */
 import type { Funcion, SalidaDeDespertar } from '@light-delay/contrato';
-import { type Criterios, type Nucleo, aceptarPedidoDespierto, aplicarDecisionDeNave, candidatosDe, conQueCumplirElPedido, contratarDespierto, descartarDespierto, navesEsperandoDecision, origenDe, publicarAvisoDespierto, queFaltaParaElPedido } from '@light-delay/motor';
+import { type Criterios, type Nucleo, aceptarPedidoDespierto, aplicarDecisionDeNave, candidatosDe, conQueCumplirElPedido, contratarDespierto, descartarDespierto, informeDespierto, navesEsperandoDecision, origenDe, publicarAvisoDespierto, queFaltaParaElPedido } from '@light-delay/motor';
 
 export const FUNCION_ACEPTAR_PEDIDO = 'aceptar-pedido';
 export const FUNCION_ESPERAR_CARGA = 'esperar-carga';
@@ -14,6 +14,7 @@ export const FUNCION_MANDAR_DE_VUELTA = 'mandar-de-vuelta';
 export const FUNCION_CONTRATAR = 'contratar';
 export const FUNCION_DESCARTAR_CANDIDATO = 'descartar-candidato';
 export const FUNCION_PUBLICAR_AVISO = 'publicar-aviso';
+export const FUNCION_INFORME_DEL_CANDIDATO = 'informe-del-candidato';
 
 export function catalogoDelPedido(disponible: boolean, motivoNoDisponible = 'No hay nave y piloto libres.'): Funcion[] {
   return [
@@ -42,14 +43,25 @@ const catalogoDeLaNave = (): Funcion[] => [
   { nombre: FUNCION_MANDAR_DE_VUELTA, descripcion: 'Mandar la nave vacía de vuelta a la Tierra, sin esperar más.', estado: 'disponible', parametros: { activoId: 'texto' } },
 ];
 
+const catalogoDelInforme = (): Funcion[] => [
+  {
+    nombre: FUNCION_INFORME_DEL_CANDIDATO,
+    descripcion: 'Dejar escrito tu informe sobre un candidato que todavía no tiene uno, con tus palabras y tu criterio: qué impresión te dio y qué recomendás. Queda en su ficha y lo puede leer quien decida contratarlo.',
+    estado: 'disponible',
+    parametros: { candidatoId: 'texto', informe: 'texto' },
+  },
+];
+
 const catalogoDelCandidato = (): Funcion[] => [
   { nombre: FUNCION_CONTRATAR, descripcion: 'Contratar al candidato: pasa a trabajar en la empresa con el sueldo que pide, que se suma al gasto mensual. Los demás candidatos de ese aviso quedan descartados.', estado: 'disponible', parametros: { candidatoId: 'texto' } },
   { nombre: FUNCION_DESCARTAR_CANDIDATO, descripcion: 'Descartar al candidato: no cuesta nada y el aviso sigue con los otros.', estado: 'disponible', parametros: { candidatoId: 'texto' } },
 ];
 
-export function textoDelCandidato(c: { readonly id: string; readonly nombre: string; readonly puesto?: string; readonly candidatura?: { readonly sueldoPedido?: number | undefined; readonly informe?: string | undefined } }): string {
-  const informe = c.candidatura?.informe ? ` Informe que se hizo: ${c.candidatura.informe}` : '';
-  return `Candidato ${c.nombre} (${c.id}) para ${c.puesto ?? 'un puesto'}: pide ${c.candidatura?.sueldoPedido ?? '?'} créditos por mes.${informe}`;
+export function textoDelCandidato(c: { readonly id: string; readonly nombre: string; readonly puesto?: string; readonly candidatura?: { readonly sueldoPedido?: number | undefined; readonly informe?: string | undefined } }, entrevista?: string | null): string {
+  // Del candidato solo se cuenta lo que se vio en la entrevista (nunca sus rasgos ni defectos): qué opina de eso lo decide quien lo evalúa.
+  const visto = !c.candidatura?.informe && entrevista ? ` En la entrevista se notó: ${entrevista}` : '';
+  const informe = c.candidatura?.informe ? ` Informe que se hizo: ${c.candidatura.informe}` : ' Todavía no tiene informe.';
+  return `Candidato ${c.nombre} (${c.id}) para ${c.puesto ?? 'un puesto'}: pide ${c.candidatura?.sueldoPedido ?? '?'} créditos por mes.${visto}${informe}`;
 }
 
 /** Un pedido abierto que hoy no se puede cumplir: se cuenta qué recursos faltan (sin decir qué puesto los cubre). */
@@ -82,7 +94,7 @@ export interface AccionesOfrecidas {
 }
 
 /** Las acciones del motor que se pueden hacer hoy con las cosas que mencionan las novedades de un miembro. */
-export function accionesParaEntidades(nucleo: Nucleo, empresaId: string, entidades: readonly { readonly tipo: string; readonly id: string }[], ahoraMs: number, opciones: { readonly avisoSiempre?: boolean } = {}): AccionesOfrecidas {
+export function accionesParaEntidades(nucleo: Nucleo, empresaId: string, entidades: readonly { readonly tipo: string; readonly id: string }[], ahoraMs: number, opciones: { readonly avisoSiempre?: boolean; readonly entrevistas?: Readonly<Record<string, string>> } = {}): AccionesOfrecidas {
   const abiertos = [...new Set(entidades.filter((e) => e.tipo === 'pedido').map((e) => e.id))].filter((id) => {
     const p = nucleo.mundo.pedidos?.[id];
     return p && p.empresaId === empresaId && p.estado === 'abierto' && p.venceMs > ahoraMs;
@@ -106,8 +118,9 @@ export function accionesParaEntidades(nucleo: Nucleo, empresaId: string, entidad
     ...(sinCumplir.length || opciones.avisoSiempre ? catalogoDelAviso() : []),
     ...(naves.length ? catalogoDeLaNave() : []),
     ...(candidatos.length ? catalogoDelCandidato() : []),
+    ...(candidatos.some((c) => !c.candidatura?.informe) ? catalogoDelInforme() : []),
   ];
-  const partes = [...pedidos.map((id) => textoDelPedido(nucleo, id)), ...sinCumplir.map((x) => textoDelPedidoSinCumplir(nucleo, x.id, x.faltan)), ...naves.map((n) => textoDeLaNave(nucleo, n.activoId, n.desdeMs)), ...candidatos.map((c) => textoDelCandidato(c))];
+  const partes = [...pedidos.map((id) => textoDelPedido(nucleo, id)), ...sinCumplir.map((x) => textoDelPedidoSinCumplir(nucleo, x.id, x.faltan)), ...naves.map((n) => textoDeLaNave(nucleo, n.activoId, n.desdeMs)), ...candidatos.map((c) => textoDelCandidato(c, opciones.entrevistas?.[c.id]))];
   const texto = partes.length
     ? `Con lo que te llegó, hoy se puede actuar así. ${partes.join(' ')} Si es parte de tu trabajo y te parece conveniente, hacelo con una acción. Si dudás de si te toca, o de si tu jefe o jefa lo querría, preguntale con "preguntaAlDueno" antes de actuar.`
     : '';
@@ -125,6 +138,11 @@ export function accionesParaEntidades(nucleo: Nucleo, empresaId: string, entidad
         const puesto = String(a.argumentos['puesto'] ?? '');
         return sinCumplir.length || opciones.avisoSiempre ? (n) => publicarAvisoDespierto(n, empresaId, personaId, puesto, ahora) : null;
       }
+      if (a.funcion === FUNCION_INFORME_DEL_CANDIDATO) {
+        const id = String(a.argumentos['candidatoId'] ?? '');
+        const informe = String(a.argumentos['informe'] ?? '');
+        return candidatos.some((c) => c.id === id) ? (n) => informeDespierto(n, empresaId, personaId, id, informe) : null;
+      }
       if (a.funcion === FUNCION_CONTRATAR || a.funcion === FUNCION_DESCARTAR_CANDIDATO) {
         const id = String(a.argumentos['candidatoId'] ?? '');
         if (!candidatos.some((c) => c.id === id)) return null;
@@ -137,4 +155,11 @@ export function accionesParaEntidades(nucleo: Nucleo, empresaId: string, entidad
       return null;
     },
   };
+}
+
+/** Lo que se notó en la entrevista de cada candidato de la empresa (como mucho unos pocos): barato, sale de la ficha. Lo que falle se omite. */
+export async function entrevistasDe(nucleo: Nucleo, empresaId: string, entrevistaDe: ((mundoId: string, personaId: string) => Promise<string | null>) | undefined, mundoId: string): Promise<Record<string, string>> {
+  if (!entrevistaDe) return {};
+  const hechas = await Promise.all(candidatosDe(nucleo.mundo, empresaId).slice(0, 5).map(async (c) => [c.id, await entrevistaDe(mundoId, c.id).catch(() => null)] as const));
+  return Object.fromEntries(hechas.flatMap(([id, t]) => (t ? [[id, t]] : [])));
 }

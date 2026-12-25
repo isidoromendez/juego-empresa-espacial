@@ -31,7 +31,7 @@ export function hechosDelMundo(nucleo: Nucleo, personaId?: string): string {
   const candidatos = personaId === RRHH_DEL_JUGADOR.id ? Object.values(nucleo.mundo.personas)
     .filter((c) => c.candidatura?.empresaId === EMPRESA_DEL_JUGADOR && c.candidatura.sueldoPedido !== undefined)
     .sort((a, b) => a.id.localeCompare(b.id))
-    .map((c) => `${c.nombre} (${c.puesto.toLowerCase()}, pide ${c.candidatura!.sueldoPedido} por mes; ${c.candidatura!.informe ? `tu informe al jefe: "${c.candidatura!.informe.slice(0, 300)}"` : 'todavía no te pidió el informe, así que no tenés una impresión para contar'})`) : [];
+    .map((c) => `${c.nombre} (${c.puesto.toLowerCase()}, pide ${c.candidatura!.sueldoPedido} por mes; ${c.candidatura!.informe ? `tu informe al jefe: "${c.candidatura!.informe.slice(0, 300)}"` : 'todavía no escribiste tu informe sobre esa persona'})`) : [];
   const postulantes = candidatos.length ? ` Candidatos en la lista del jefe: ${candidatos.join('; ')}.` : '';
   return `${flota}. ${contratacion}${postulantes} No hay otros cargueros, lanzamientos ni cargas programados en este momento.`;
 }

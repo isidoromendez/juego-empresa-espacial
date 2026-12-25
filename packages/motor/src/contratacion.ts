@@ -9,6 +9,7 @@ import { type EstadoAzar, enteroEntre } from '@light-delay/comun';
 import { type Movimiento, PARAMETROS_ECONOMIA } from './economia.js';
 import type { AltaPendiente, Aviso, DatosMundo, Nucleo, Persona } from './nucleo.js';
 import { areaDelRol, pedirAlta } from './altas.js';
+import { guardarInforme } from './informe.js';
 import {
   ESPERA_MAXIMA_DEL_CANDIDATO_DIAS,
   LARGO_MAXIMO_DE_PUESTO,
@@ -322,6 +323,19 @@ export function descartarDespierto(nucleo: Nucleo, empresaId: string, personaId:
     if (e instanceof PersonalInvalido) return sinCambios(nucleo, e.message);
     throw e;
   }
+}
+
+/** El informe sobre un candidato lo escribe un miembro despertado con sus palabras. El motor valida: que sea de la empresa, que el candidato exista y no tenga ya uno, y un largo razonable. */
+export const LARGO_MAXIMO_DEL_INFORME = 600;
+export function informeDespierto(nucleo: Nucleo, empresaId: string, personaId: string, candidatoId: string, texto: string): ResultadoDeDecision {
+  if (!puedeActuarEn(nucleo.mundo, personaId, empresaId)) return sinCambios(nucleo, 'Ese miembro no es de la empresa.');
+  const c = nucleo.mundo.personas[candidatoId];
+  if (!c?.candidatura || c.candidatura.empresaId !== empresaId) return sinCambios(nucleo, 'Ese candidato no existe.');
+  if (c.candidatura.informe !== undefined) return sinCambios(nucleo, 'Ese candidato ya tiene un informe.');
+  const limpio = texto.replace(/\s+/g, ' ').trim().slice(0, LARGO_MAXIMO_DEL_INFORME);
+  if (limpio.length < 10) return sinCambios(nucleo, 'El informe quedó vacío.');
+  const guardado = guardarInforme(nucleo, candidatoId, limpio);
+  return { nucleo: guardado, salidas: [], aplicada: guardado !== nucleo };
 }
 
 /** Publicar un aviso lo decide un miembro despertado. El motor valida lo de siempre (puesto razonable, un aviso por puesto, tope de avisos). */
