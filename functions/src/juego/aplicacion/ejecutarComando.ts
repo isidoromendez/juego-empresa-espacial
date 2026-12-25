@@ -343,10 +343,10 @@ async function enviarAlCanalDeEmpresa(deps: Dependencias, uid: string, empresaId
 }
 
 /**
- * El miembro de RRHH, recién nacido del motor de miembros, se presenta con sus palabras (primera conversación de la inducción).
+ * El primer miembro (ayudante, asistente…), recién nacido del motor de miembros, se presenta con sus palabras (primera conversación de la inducción).
  * Sin texto fijo: si no hay proveedor, no hay cupo, todavía no nació o falla, no hay mensaje y la pantalla de inicio guía igual.
  */
-async function bienvenidaDeRRHH(deps: Dependencias, uid: string, idempotencia: string, ahoraMs: number, nombreEmpresa: string, rubro: string): Promise<void> {
+async function bienvenidaDelPrimerMiembro(deps: Dependencias, uid: string, idempotencia: string, ahoraMs: number, nombreEmpresa: string, rubro: string): Promise<void> {
   const despertador = deps.despertador;
   if (!despertador) return;
   const mundoId = mundoDe(uid);
@@ -591,7 +591,7 @@ export async function ejecutarComando(uid: string | undefined, datos: unknown, d
         }),
         respuesta,
       });
-      if (cmd.induccion ?? true) await bienvenidaDeRRHH(deps, uid, idempotencia, ahora.getTime(), cmd.nombreEmpresa, cmd.rubro);
+      if (cmd.induccion ?? true) await bienvenidaDelPrimerMiembro(deps, uid, idempotencia, ahora.getTime(), cmd.nombreEmpresa, cmd.rubro);
       return r.respuesta as RespuestaComando;
     }
     default: {

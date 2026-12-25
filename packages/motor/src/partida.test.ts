@@ -3,7 +3,7 @@ import { migrar } from './nucleo.js';
 import { crearPartida } from './partida.js';
 import { proyectar } from './proyecciones.js';
 import { NOMBRE_PENDIENTE } from './contratacion.js';
-import { PUESTO_DE_RRHH } from './nucleo.js';
+import { PUESTOS_DEL_PRIMER_MIEMBRO } from './nucleo.js';
 import { EQUIPO_DE_PRUEBA, GERENTE_DE_PRUEBA } from './equipoDePrueba.js';
 
 const P = { semilla: 7, ahoraMs: Date.parse('2026-12-12T00:00:00Z'), duenoUid: 'u1', nombreEmpresa: 'Astilleros del Plata', rubro: 'turismo espacial' };
@@ -72,12 +72,20 @@ describe('las personas las crea el proveedor', () => {
     const n = crearPartida({ semilla: 3, ahoraMs: Date.parse('2026-12-12T00:00:00Z'), duenoUid: 'u', nombreEmpresa: 'Astilleros', rubro: 'cultivo en órbita' });
     const delJugador = Object.values(n.mundo.personas).filter((p) => p.empresaId === 'e-jugador');
     expect(delJugador.map((p) => p.id)).toEqual(['p-rrhh']);
-    expect(delJugador[0]).toMatchObject({ nombre: NOMBRE_PENDIENTE, puesto: PUESTO_DE_RRHH });
+    expect(delJugador[0]).toMatchObject({ nombre: NOMBRE_PENDIENTE, puesto: expect.stringMatching(new RegExp(PUESTOS_DEL_PRIMER_MIEMBRO.join('|'))) });
     const alta = (n.mundo.altasPendientes ?? []).find((a) => a.personaId === 'p-rrhh')!;
     expect(alta.nombre).toBeUndefined();
     expect(alta.rasgos).toBeUndefined();
-    expect(alta.perfil).toMatchObject({ puesto: PUESTO_DE_RRHH, empresa: 'Astilleros', rubro: 'cultivo en órbita' });
+    expect(alta.perfil).toMatchObject({ puesto: delJugador[0]!.puesto, empresa: 'Astilleros', rubro: 'cultivo en órbita' });
     expect(n.mundo.empresas['e-jugador']!.finanzas.sueldos.map((s) => s.id)).toEqual(['p-rrhh']);
+  });
+
+  it('el cargo del primer miembro se sortea entre los de apoyo: no siempre sale el mismo y con la misma semilla sale igual', () => {
+    const puesto = (semilla: number) => Object.values(crearPartida({ semilla, ahoraMs: 0, duenoUid: 'u', nombreEmpresa: 'X', rubro: 'y' }).mundo.personas).find((p) => p.id === 'p-rrhh')!.puesto;
+    const salidos = new Set(Array.from({ length: 40 }, (_, i) => puesto(i + 1)));
+    expect(salidos.size).toBeGreaterThan(3);
+    for (const p of salidos) expect(PUESTOS_DEL_PRIMER_MIEMBRO).toContain(p);
+    expect(puesto(7)).toBe(puesto(7));
   });
 
   it('la partida no sortea rasgos ni relaciones: pide altas, sin rasgos escritos para nadie', () => {

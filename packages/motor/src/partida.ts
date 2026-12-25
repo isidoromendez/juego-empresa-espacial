@@ -4,6 +4,7 @@
  * confianza, más dos empresas simuladas. Es una función pura: la semilla, la
  * hora y el dueño entran por parámetros, así la misma entrada da el mismo mundo.
  */
+import { enteroEntre, nuevoAzar } from '@light-delay/comun';
 import { PARAMETROS_ECONOMIA, elegirDiaDePagoSueldos } from './economia.js';
 import { type Estado } from './agenda.js';
 import type { Ubicacion } from './espacio.js';
@@ -11,7 +12,7 @@ import { type Ecosistema, ecosistemaPorDefecto } from './ecosistema.js';
 import { BASE_SELENE, PUERTO_ESPACIAL } from './lugares.js';
 import { asegurarAgenda } from './mundo.js';
 import { areaDelRol } from './altas.js';
-import { type AltaPendiente, type DatosMundo, type Empresa, type Nucleo, type Persona, PUESTO_DE_RRHH, RRHH_DEL_JUGADOR, crearNucleoVacio, nuevaEmpresa } from './nucleo.js';
+import { type AltaPendiente, type DatosMundo, type Empresa, type Nucleo, type Persona, PUESTOS_DEL_PRIMER_MIEMBRO, RRHH_DEL_JUGADOR, crearNucleoVacio, nuevaEmpresa } from './nucleo.js';
 import { siguienteMatricula } from './matricula.js';
 import { NOMBRE_PENDIENTE } from './contratacion.js';
 
@@ -26,7 +27,7 @@ export interface ParametrosPartida {
   readonly induccion?: boolean;
   /**
    * Gente de la empresa del jugador escrita a mano, solo para pruebas y herramientas. Una partida de verdad no la usa: la empresa empieza
-   * solo con RRHH, que nace del motor de miembros, y el resto del equipo se consigue contratando.
+   * solo con su ayudante (o asistente, secretaria…), que nace del motor de miembros, y el resto del equipo se consigue contratando.
    */
   readonly equipoInicial?: readonly Semilla[];
   /** Nombres del ecosistema (los pone la IA); si falta, salen de una lista por semilla. */
@@ -79,13 +80,14 @@ export function crearPartida(p: ParametrosPartida): Nucleo {
     },
   };
   for (const s of p.equipoInicial ?? []) personas[s.id] = nuevaPersona(s, EMPRESA_DEL_JUGADOR);
-  // RRHH nace del motor de miembros: el mundo solo dice para qué puesto, en qué empresa y de qué rubro; el proveedor le da nombre, historia y rasgos.
-  personas[RRHH_DEL_JUGADOR.id] = { id: RRHH_DEL_JUGADOR.id, nombre: NOMBRE_PENDIENTE, puesto: PUESTO_DE_RRHH, empresaId: EMPRESA_DEL_JUGADOR, ubicacion: KOUROU };
+  // El primer miembro nace del motor de miembros: el mundo solo dice para qué puesto, en qué empresa y de qué rubro; el proveedor le da nombre, historia y rasgos. El cargo se sortea (con un azar aparte, para no mover el del mundo).
+  const puestoDelPrimero = PUESTOS_DEL_PRIMER_MIEMBRO[enteroEntre(nuevoAzar(p.semilla), 0, PUESTOS_DEL_PRIMER_MIEMBRO.length - 1).valor]!;
+  personas[RRHH_DEL_JUGADOR.id] = { id: RRHH_DEL_JUGADOR.id, nombre: NOMBRE_PENDIENTE, puesto: puestoDelPrimero, empresaId: EMPRESA_DEL_JUGADOR, ubicacion: KOUROU };
   altas.push({
     personaId: RRHH_DEL_JUGADOR.id,
-    perfil: { puesto: PUESTO_DE_RRHH, empresa: p.nombreEmpresa, rubro: p.rubro, lugar: 'la base de lanzamiento de la empresa' },
+    perfil: { puesto: puestoDelPrimero, empresa: p.nombreEmpresa, rubro: p.rubro, lugar: 'la base de lanzamiento de la empresa' },
     trataCon: EMPRESA_DEL_JUGADOR,
-    ...areaDelRol(PUESTO_DE_RRHH, p.nombreEmpresa, p.rubro),
+    ...areaDelRol(puestoDelPrimero, p.nombreEmpresa, p.rubro),
   });
 
   const ecoNombres = p.ecosistema ?? ecosistemaPorDefecto(p.semilla);

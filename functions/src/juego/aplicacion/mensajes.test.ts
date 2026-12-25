@@ -11,7 +11,7 @@ import type { Despertador } from '../puertos/despertador.js';
 import type { ModeloIA } from '../puertos/modeloIA.js';
 import { ejecutarComando } from './ejecutarComando.js';
 import { novedadesDeDespegue } from './charla.js';
-import type { NucleoGuardado, Pedido } from '@light-delay/motor';
+import { PUESTOS_DEL_PRIMER_MIEMBRO, type NucleoGuardado, type Pedido } from '@light-delay/motor';
 
 /**
  * Como en producción, donde el proveedor de personas da de alta a cada candidato y este decide cuánto pide: al leer el mundo, a los
@@ -593,7 +593,7 @@ describe('primera sesión: bienvenida de RRHH y gancho del piloto', () => {
     expect(m).toMatchObject({ de: 'persona', texto: 'Hola, jefe. Soy Renata, de RRHH. Por ahora estamos solos.' });
     expect(m.visibleDesde).toBeGreaterThan(T0);
     expect(validarProyeccion(ruta, m)).toEqual({ ok: true });
-    expect(despertador.entradas[0]!.rol).toBe('Responsable de RRHH');
+    expect(PUESTOS_DEL_PRIMER_MIEMBRO).toContain(despertador.entradas[0]!.rol as never);
     expect(despertador.novedades[0]).toContain('Astilleros');
     expect(despertador.novedades[0]).toContain('única persona');
     expect(despertador.novedades[0]).not.toMatch(/piloto/i); // el mundo no le dice qué puesto hace falta: lo deduce RRHH
