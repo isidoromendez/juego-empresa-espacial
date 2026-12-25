@@ -6,15 +6,11 @@
  * la acción siga siendo posible. La IA propone, el motor dispone.
  */
 import type { Funcion, SalidaDeDespertar } from '@light-delay/contrato';
-import { type Criterios, type Nucleo, aceptarPedidoDespierto, aplicarDecisionDeNave, candidatosDe, conQueCumplirElPedido, contratarDespierto, descartarDespierto, gastoMensual, informeDespierto, navesEsperandoDecision, origenDe, publicarAvisoDespierto, queFaltaParaElPedido } from '@light-delay/motor';
+import { type Criterios, type Nucleo, aceptarPedidoDespierto, aplicarDecisionDeNave, candidatosDe, conQueCumplirElPedido, contratarDespierto, descartarDespierto, informeDespierto, navesEsperandoDecision, origenDe, publicarAvisoDespierto, queFaltaParaElPedido } from '@light-delay/motor';
 
-export const FUNCION_ACEPTAR_PEDIDO = 'aceptar-pedido';
-export const FUNCION_ESPERAR_CARGA = 'esperar-carga';
-export const FUNCION_MANDAR_DE_VUELTA = 'mandar-de-vuelta';
-export const FUNCION_CONTRATAR = 'contratar';
-export const FUNCION_DESCARTAR_CANDIDATO = 'descartar-candidato';
-export const FUNCION_PUBLICAR_AVISO = 'publicar-aviso';
-export const FUNCION_INFORME_DEL_CANDIDATO = 'informe-del-candidato';
+import { FUNCION_ACEPTAR_PEDIDO, FUNCION_CONTRATAR, FUNCION_DESCARTAR_CANDIDATO, FUNCION_ESPERAR_CARGA, FUNCION_INFORME_DEL_CANDIDATO, FUNCION_MANDAR_DE_VUELTA, FUNCION_PUBLICAR_AVISO, datosParaDecidir } from './datosParaDecidir.js';
+
+export { FUNCION_ACEPTAR_PEDIDO, FUNCION_CONTRATAR, FUNCION_DESCARTAR_CANDIDATO, FUNCION_ESPERAR_CARGA, FUNCION_INFORME_DEL_CANDIDATO, FUNCION_MANDAR_DE_VUELTA, FUNCION_PUBLICAR_AVISO };
 
 export function catalogoDelPedido(disponible: boolean, motivoNoDisponible = 'No hay nave y piloto libres.'): Funcion[] {
   return [
@@ -42,12 +38,6 @@ const catalogoDeLaNave = (): Funcion[] => [
   { nombre: FUNCION_ESPERAR_CARGA, descripcion: 'Dejar la nave en la Luna esperando que aparezca una carga para traer de vuelta.', estado: 'disponible', parametros: { activoId: 'texto' } },
   { nombre: FUNCION_MANDAR_DE_VUELTA, descripcion: 'Mandar la nave vacía de vuelta a la Tierra, sin esperar más.', estado: 'disponible', parametros: { activoId: 'texto' } },
 ];
-
-/** Para decidir si se suma a alguien hay que saber con qué cuenta la empresa: caja y gasto mensual. Es información, no una regla (el tope duro lo pone el motor). */
-function textoDeLasFinanzas(nucleo: Nucleo, empresaId: string): string {
-  const f = nucleo.mundo.empresas[empresaId]?.finanzas;
-  return f ? `Finanzas de la empresa: hay ${Math.round(f.caja)} créditos en caja y el gasto mensual (sueldos y alquileres) es ${Math.round(gastoMensual(f))}.` : '';
-}
 
 const catalogoDelInforme = (): Funcion[] => [
   {
@@ -95,12 +85,14 @@ export interface AccionesOfrecidas {
   readonly catalogo: Funcion[];
   /** Lo que se le cuenta al miembro de lo que puede hacer (vacío si no hay nada). */
   readonly texto: string;
+  /** Los datos que necesita para decidir esas acciones (uno por grupo; ver `datosParaDecidir`). */
+  readonly datos: readonly string[];
   /** Lo que el motor aplica con lo que propuso, o `null` si no propuso ninguna acción de las ofrecidas. */
   readonly aplicar: (salida: SalidaDeDespertar, personaId: string, ahoraMs: number, criterios: Criterios) => ((n: Nucleo) => ReturnType<typeof aceptarPedidoDespierto>) | null;
 }
 
 /** Las acciones del motor que se pueden hacer hoy con las cosas que mencionan las novedades de un miembro. */
-export function accionesParaEntidades(nucleo: Nucleo, empresaId: string, entidades: readonly { readonly tipo: string; readonly id: string }[], ahoraMs: number, opciones: { readonly avisoSiempre?: boolean; readonly entrevistas?: Readonly<Record<string, string>> } = {}): AccionesOfrecidas {
+export function accionesParaEntidades(nucleo: Nucleo, empresaId: string, entidades: readonly { readonly tipo: string; readonly id: string }[], ahoraMs: number, opciones: { readonly avisoSiempre?: boolean; readonly entrevistas?: Readonly<Record<string, string>>; readonly propias?: readonly Funcion[] } = {}): AccionesOfrecidas {
   const abiertos = [...new Set(entidades.filter((e) => e.tipo === 'pedido').map((e) => e.id))].filter((id) => {
     const p = nucleo.mundo.pedidos?.[id];
     return p && p.empresaId === empresaId && p.estado === 'abierto' && p.venceMs > ahoraMs;
@@ -126,13 +118,15 @@ export function accionesParaEntidades(nucleo: Nucleo, empresaId: string, entidad
     ...(candidatos.length ? catalogoDelCandidato() : []),
     ...(candidatos.some((c) => !c.candidatura?.informe) ? catalogoDelInforme() : []),
   ];
-  const partes = [...pedidos.map((id) => textoDelPedido(nucleo, id)), ...sinCumplir.map((x) => textoDelPedidoSinCumplir(nucleo, x.id, x.faltan)), ...naves.map((n) => textoDeLaNave(nucleo, n.activoId, n.desdeMs)), ...(candidatos.length ? [textoDeLasFinanzas(nucleo, empresaId)] : []), ...candidatos.map((c) => textoDelCandidato(c, opciones.entrevistas?.[c.id]))];
+  const datos = datosParaDecidir(nucleo, empresaId, ahoraMs, [...catalogo, ...(opciones.propias ?? [])].map((f) => f.nombre));
+  const partes = [...pedidos.map((id) => textoDelPedido(nucleo, id)), ...sinCumplir.map((x) => textoDelPedidoSinCumplir(nucleo, x.id, x.faltan)), ...naves.map((n) => textoDeLaNave(nucleo, n.activoId, n.desdeMs)), ...candidatos.map((c) => textoDelCandidato(c, opciones.entrevistas?.[c.id]))];
   const texto = partes.length
     ? `Con lo que te llegó, hoy se puede actuar así. ${partes.join(' ')} Si es parte de tu trabajo y te parece conveniente, hacelo con una acción. Si dudás de si te toca, o de si tu jefe o jefa lo querría, preguntale con "preguntaAlDueno" antes de actuar.`
     : '';
   return {
     catalogo,
     texto,
+    datos,
     aplicar: (salida, personaId, ahora, criterios) => {
       const a = salida.accion;
       if (!a) return null;

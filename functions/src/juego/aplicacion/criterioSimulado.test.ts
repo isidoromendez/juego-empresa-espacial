@@ -40,7 +40,8 @@ describe.each([60_000, 45_000])('criterio de monto del dueño (%i), en semanas s
     let ahora = T0;
     const despertador: Despertador = {
       despertar: (e) => {
-        const texto = e.novedades.map((n) => n.texto).join('\n');
+        // Solo lo que describe la situación: los datos para decidir (FINANZAS, RECURSOS...) no son la cosa a resolver.
+        const texto = e.novedades.filter((n) => !/^(FINANZAS|EQUIPO|AVISOS|RECURSOS|PEDIDOS):/.test(n.texto)).map((n) => n.texto).join('\n');
         const nave = /\((a-[\w-]+)\)/.exec(texto);
         if (nave) return Promise.resolve({ idempotencia: e.idempotencia, accion: { funcion: 'esperar-carga', argumentos: { activoId: nave[1]! } } });
         const dePedido = /paga (\d+) créditos/.exec(texto);

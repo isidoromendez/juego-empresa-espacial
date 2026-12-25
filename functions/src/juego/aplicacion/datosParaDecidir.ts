@@ -1,0 +1,90 @@
+/**
+ * Los datos que un miembro necesita ver para decidir bien una acción (patrón de Isidoro, 25/12/2026): **el motor da la
+ * información y los límites; la persona decide**. Cada función del miembro declara acá qué grupos de datos necesita, y quien
+ * arma lo que se le cuenta (bandeja, charla) muestra esos grupos, cada uno una sola vez, cuando se le ofrece la función.
+ * Nunca se cuentan rasgos ni defectos de nadie, solo hechos del mundo. Agregar una función del miembro obliga a declarar
+ * acá qué datos necesita (la tabla está tipada con todos los nombres) y un test lo comprueba.
+ */
+import { MAX_CONTRATACIONES_POR_SEMANA, MESES_DE_GASTO_QUE_DEBE_CUBRIR_LA_CAJA_PARA_CONTRATAR } from '@light-delay/contrato';
+import { type Nucleo, candidatosDe, gastoMensual, mesesDeCaja, sitioDeActivo } from '@light-delay/motor';
+
+export const FUNCION_ACEPTAR_PEDIDO = 'aceptar-pedido';
+export const FUNCION_ESPERAR_CARGA = 'esperar-carga';
+export const FUNCION_MANDAR_DE_VUELTA = 'mandar-de-vuelta';
+export const FUNCION_CONTRATAR = 'contratar';
+export const FUNCION_DESCARTAR_CANDIDATO = 'descartar-candidato';
+export const FUNCION_PUBLICAR_AVISO = 'publicar-aviso';
+export const FUNCION_INFORME_DEL_CANDIDATO = 'informe-del-candidato';
+export const FUNCION_GASTAR = 'gastar';
+
+export type GrupoDeDatos = 'finanzas' | 'equipo' | 'avisos' | 'recursos' | 'pedidos';
+
+/** Qué necesita ver quien decide cada función del miembro. Tipada con todos los nombres: no se puede olvidar una. */
+export const DATOS_QUE_NECESITA: Readonly<Record<typeof FUNCION_ACEPTAR_PEDIDO | typeof FUNCION_ESPERAR_CARGA | typeof FUNCION_MANDAR_DE_VUELTA | typeof FUNCION_CONTRATAR | typeof FUNCION_DESCARTAR_CANDIDATO | typeof FUNCION_PUBLICAR_AVISO | typeof FUNCION_INFORME_DEL_CANDIDATO | typeof FUNCION_GASTAR, readonly GrupoDeDatos[]>> = {
+  [FUNCION_ACEPTAR_PEDIDO]: ['recursos', 'pedidos'],
+  [FUNCION_ESPERAR_CARGA]: ['recursos', 'pedidos'],
+  [FUNCION_MANDAR_DE_VUELTA]: ['recursos', 'pedidos'],
+  [FUNCION_CONTRATAR]: ['finanzas', 'equipo', 'avisos'],
+  [FUNCION_DESCARTAR_CANDIDATO]: ['avisos'],
+  [FUNCION_PUBLICAR_AVISO]: ['finanzas', 'equipo', 'avisos', 'pedidos'],
+  [FUNCION_INFORME_DEL_CANDIDATO]: [],
+  [FUNCION_GASTAR]: ['finanzas'],
+};
+
+const MAX_ITEMS = 8;
+const nombreDe = (nucleo: Nucleo, id: string): string => nucleo.mundo.personas[id]?.nombre ?? id;
+const lista = (items: readonly string[]): string => (items.length > MAX_ITEMS ? `${items.slice(0, MAX_ITEMS).join('; ')}; y ${items.length - MAX_ITEMS} más` : items.join('; '));
+
+const finanzas = (nucleo: Nucleo, empresaId: string): string => {
+  const f = nucleo.mundo.empresas[empresaId]?.finanzas;
+  if (!f) return '';
+  const meses = mesesDeCaja(f);
+  const alcance = Number.isFinite(meses) ? `, que alcanza para ${meses.toFixed(1)} meses de gastos` : '';
+  const cubrir = MESES_DE_GASTO_QUE_DEBE_CUBRIR_LA_CAJA_PARA_CONTRATAR;
+  return `FINANZAS: hay ${Math.round(f.caja)} créditos en caja y el gasto mensual (sueldos y alquileres) es ${Math.round(gastoMensual(f))}${alcance}. Para contratar, el sistema exige que la caja cubra ${cubrir === 1 ? 'un mes' : `${cubrir} meses`} de gastos con el sueldo nuevo incluido.`;
+};
+
+const equipo = (nucleo: Nucleo, empresaId: string, ahoraMs: number): string => {
+  const empresa = nucleo.mundo.empresas[empresaId];
+  const miembros = Object.values(nucleo.mundo.personas).filter((p) => p.empresaId === empresaId && !p.candidatura).sort((a, b) => a.id.localeCompare(b.id));
+  const sueldos = new Map((empresa?.finanzas.sueldos ?? []).map((s) => [s.id, s.mensual]));
+  const quienes = miembros.map((p) => `${p.nombre} (${p.puesto ?? 'sin puesto'}${sueldos.has(p.id) ? `, cobra ${sueldos.get(p.id)}` : ''})`);
+  const semana = (nucleo.mundo.contrataciones ?? []).filter((t) => t > ahoraMs - 7 * 86_400_000).length;
+  return `EQUIPO: ${quienes.length ? lista(quienes) : 'nadie todavía'}. En la última semana se contrató a ${semana} persona${semana === 1 ? '' : 's'} (el sistema permite hasta ${MAX_CONTRATACIONES_POR_SEMANA} por semana).`;
+};
+
+const avisos = (nucleo: Nucleo, empresaId: string): string => {
+  const abiertos = Object.values(nucleo.mundo.avisos ?? {}).filter((a) => a.empresaId === empresaId && a.estado === 'abierto');
+  const esperando = candidatosDe(nucleo.mundo, empresaId).length;
+  const base = abiertos.length ? `AVISOS: abiertos para conseguir gente: ${lista(abiertos.map((a) => `${a.puesto} (llegaron ${a.recibidos} de ${a.esperados})`))}.` : 'AVISOS: no hay avisos abiertos.';
+  return `${base} Candidatos esperando una respuesta: ${esperando}.`;
+};
+
+const recursos = (nucleo: Nucleo, empresaId: string): string => {
+  const naves = Object.values(nucleo.mundo.activos).filter((a) => a.empresaId === empresaId).sort((a, b) => a.id.localeCompare(b.id));
+  const donde = (sitio: string | null): string => (sitio === 'tierra' ? 'en la Tierra' : sitio === 'luna' ? 'en la Luna' : 'viajando o en mantenimiento');
+  const deNaves = naves.map((a) => `${a.matricula} (${a.id}): ${donde(sitioDeActivo(a))}${a.pilotoId ? `, con ${nombreDe(nucleo, a.pilotoId)} a bordo` : ', sin piloto asignado'}`);
+  const ocupados = new Set(naves.flatMap((a) => (a.pilotoId ? [a.pilotoId] : [])));
+  // Hoy el motor busca a quien pilotea por el puesto "Piloto" (a sacar cuando los puestos salgan de la plantilla del rubro).
+  const libres = Object.values(nucleo.mundo.personas).filter((p) => p.empresaId === empresaId && !p.candidatura && p.puesto === 'Piloto' && !ocupados.has(p.id)).map((p) => p.nombre);
+  return `RECURSOS: ${naves.length ? `naves: ${lista(deNaves)}` : 'la empresa no tiene naves'}. Gente libre para pilotear: ${libres.length ? libres.join(', ') : 'nadie'}.`;
+};
+
+const pedidos = (nucleo: Nucleo, empresaId: string, ahoraMs: number): string => {
+  const abiertos = Object.values(nucleo.mundo.pedidos ?? {}).filter((p) => p.empresaId === empresaId && p.estado === 'abierto' && p.venceMs > ahoraMs).sort((a, b) => a.id.localeCompare(b.id));
+  return `PEDIDOS: ${abiertos.length ? `abiertos hoy: ${lista(abiertos.map((p) => `${p.id} (${p.carga} a ${p.destino}, paga ${p.pago}, vence en ${Math.max(0, Math.round((p.venceMs - ahoraMs) / 3_600_000))} h)`))}` : 'no hay pedidos abiertos'}.`;
+};
+
+const ARMADORES: Readonly<Record<GrupoDeDatos, (nucleo: Nucleo, empresaId: string, ahoraMs: number) => string>> = { finanzas, equipo, avisos, recursos, pedidos };
+const ORDEN: readonly GrupoDeDatos[] = ['finanzas', 'equipo', 'avisos', 'recursos', 'pedidos'];
+
+/** Los grupos de datos que hacen falta para decidir esas funciones (cada uno una sola vez, siempre en el mismo orden). */
+export function gruposParaDecidir(funciones: readonly string[]): readonly GrupoDeDatos[] {
+  const pedidos = new Set(funciones.flatMap((f) => DATOS_QUE_NECESITA[f as keyof typeof DATOS_QUE_NECESITA] ?? []));
+  return ORDEN.filter((g) => pedidos.has(g));
+}
+
+/** Lo que se le cuenta a quien puede ejecutar esas funciones, para que decida con los datos en la mano. */
+export function datosParaDecidir(nucleo: Nucleo, empresaId: string, ahoraMs: number, funciones: readonly string[]): readonly string[] {
+  return gruposParaDecidir(funciones).map((g) => ARMADORES[g](nucleo, empresaId, ahoraMs)).filter((t) => t !== '');
+}

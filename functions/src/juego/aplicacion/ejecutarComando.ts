@@ -203,7 +203,7 @@ async function respuestaDeCharla(deps: Dependencias, uid: string, personaId: str
       ...(desde ? { deCompanero: desde.deNombre } : {}),
       ...(opciones.enCanalDeEmpresa ? { canalDeEmpresa: { noLeidos: noLeidosDelCanal(nucleo, personaId, delCanal, recibidoMs, MAX_MENSAJES_SIN_LEER_POR_DESPERTAR) } } : {}),
     };
-    const situacion = persona.empresaId ? situacionDeLaEmpresa(nucleo, persona.empresaId, ahoraMs, await entrevistasDe(nucleo, persona.empresaId, deps.entrevistaDe, mundoDe(uid))) : undefined;
+    const situacion = persona.empresaId ? situacionDeLaEmpresa(nucleo, persona.empresaId, ahoraMs, await entrevistasDe(nucleo, persona.empresaId, deps.entrevistaDe, mundoDe(uid)), catalogoDeCharla(persona.puesto)) : undefined;
     const entrada = {
       identidad: { clienteId: 'light-delay', mundoId: mundoDe(uid) },
       personaId,
