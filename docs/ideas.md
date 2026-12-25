@@ -6,6 +6,8 @@ Cómo se anota cada idea: **Qué es**, **Por qué**, **Cómo encaja** (con la ar
 
 **Estados:** `idea` (sin evaluar a fondo), `propuesta` (tiene diseño propuesto, falta la confirmación), `en marcha` (parte ya está hecha; se dice cuál), `elegida para vX` y `descartada`. Los números de las ideas son fijos: otros documentos enlazan por número y título, así que no se renumeran ni se cambian los títulos.
 
+Las ideas que necesitan multijugador no están en este índice: van aparte, al final, en el [backlog de la etapa multijugador](#backlog-de-la-etapa-multijugador).
+
 ## Índice por categoría
 
 ### El equipo y los agentes (el eje central del juego)
@@ -266,3 +268,32 @@ Es una propuesta de orden, no una decisión sobre cada idea: cada una se confirm
 - **A resolver (detalles de la implementación):** (1) el tope de largo de las notas cuando se juntan varias; (2) si los topes actuales (cantidad de pendientes y separación mínima) siguen teniendo sentido con esta regla; (3) los rechazos sin arreglo (hora en el pasado o demasiado lejos): cómo le vuelven al miembro.
 - **Costo o riesgo:** bajo a medio. Toca la charla, la bandeja y el despertar del miembro, y cambia prompts, así que hay que correr los dos circuitos (tests y Gemini real).
 - **Estado:** hecha el 25/12/2026, como la decidió Isidoro. Cuando no hay lugar para otro despertador o ya hay uno muy cerca, el calendario suma la tarea al despertador más cercano en el tiempo (anterior o posterior); el miembro, al despertarse, ve todas las tareas con la hora que había pedido para cada una, y también las ve en sus compromisos. Topes: hasta 5 tareas sumadas por despertador (más allá de eso sí se rechaza, con el motivo). Un pedido sin nota no suma nada, porque ya lo van a despertar. Los rechazos sin arreglo (hora en el pasado o demasiado lejos) siguen siendo silenciosos: queda para después hacer que vuelvan al miembro como dato.
+
+## Backlog de la etapa multijugador
+
+Isidoro (25/12/2026): estas son ideas **para la etapa multijugador**; es otro backlog, aparte del de arriba, y **no se puede hacer ahora**. Nada de esto está decidido como diseño. Se numeran M1, M2… para no mezclarse con las ideas de la lista principal.
+
+El objetivo de fondo que planteó Isidoro: que un jugador pueda ganar plata real (cripto u otra moneda) participando en un mercado del juego. La investigación previa (casos, estudios, modelos de pago y marco legal) está en el Proyecto de Claude "Juego Espacial", documento `claude/investigacion-ganancias-reales.md`.
+
+### M1. Pagar a los jugadores que crean naves, bases y modelos de negocio
+
+- **Qué es (Isidoro):** un jugador crea una nave, una base orbital o un modelo de negocio, otros jugadores lo compran, y el creador gana cada vez que se vende.
+- **Por qué:** el creador cobra porque otro compra lo que hizo, no por un sorteo ni por un ranking. Es el modelo que más plata movió en la investigación (Roblox, Second Life).
+- **Cómo encaja (propuesta de Claude):** las creaciones son datos con autor, no código, y el motor valida sus límites. Catálogo compartido entre mundos. La venta es en plata real (si se paga con CR ficticios no hay de dónde pagarle al creador) y se reparte entre el creador y el juego (ejemplo, sin decidir: 70 % y 30 %).
+- **Estado:** idea.
+
+### M2. Crear una empresa que otro jugador pueda comprar
+
+- **Qué es (Isidoro):** si a alguien le va bien, puede comprar una empresa que ya funciona, y quien la creó gana dinero por haberla creado.
+- **A resolver (propuesta de Claude):** si se vende **una copia para arrancar** (estructura, equipo y forma de trabajar, sin caja para retirar, sin reventa y sin los chats del creador) o **esa** empresa, con su equipo y su historia. Lo segundo es más atractivo y más delicado: algo que rinde y se puede revender empieza a parecer una inversión.
+- **Estado:** idea.
+
+### A resolver para M1 y M2 (propuesta de Claude)
+
+- **Con qué se paga:** plata real directa o una moneda comprada. Para empezar, plata real directa y sin saldo retirable para el comprador.
+- **Cómo cobra el creador:** por cada venta (lo que planteó Isidoro) o, como alternativa, un reparto de la suscripción según el uso del catálogo.
+- **Choque con lo ya decidido:** hoy la monetización es gratis con límite más suscripción y **sin vender ventajas** ([decisiones.md](decisiones.md)). Si una nave comprada rinde más, rompe eso: tendría que diferenciarse por diseño o estilo, o con pros y contras equivalentes.
+- **Abuso:** contenido copiado o generado en masa y compras truchas para cobrar la regalía. Revisar antes de publicar y demorar el pago.
+- **Demanda:** cobran pocos, los que hacen cosas que otros quieren.
+- **Legal, impuestos y cobros (no es asesoramiento legal):** antes de mover plata real, consulta con abogado y contador. Hay que verificar identidad y facturar los pagos a creadores, mirar la Ley 27.834 de juego online (sin reglamentar al 25/12/2026) y elegir un medio de cobro y de pago que lo permita.
+- **Para tener en cuenta desde antes (sin construir nada todavía):** que naves, bases y empresas se modelen como datos con autor, para no rehacerlas después.
