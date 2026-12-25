@@ -357,7 +357,7 @@ async function bienvenidaDeRRHH(deps: Dependencias, uid: string, idempotencia: s
       duenoId: duenoDeCharla,
       idempotencia: clave,
       ahoraMs,
-      motivo: { tipo: 'mensaje-del-dueno' as const, origen: 'dueno' as const },
+      motivo: { tipo: 'bandeja' as const, origen: 'sistema' as const }, // no hay un mensaje del jefe: lo despierta el juego
       novedades: novedadesDeBienvenida(nombreEmpresa, rubro),
       rol: rrhh.puesto,
       catalogo: [],
@@ -397,7 +397,7 @@ async function despegueDelPiloto(deps: Dependencias, uid: string, idempotencia: 
       duenoId: duenoDeCharla,
       idempotencia: clave,
       ahoraMs,
-      motivo: { tipo: 'mensaje-del-dueno' as const, origen: 'dueno' as const },
+      motivo: { tipo: 'bandeja' as const, origen: 'sistema' as const }, // no hay un mensaje del jefe: lo despierta el juego
       novedades: novedadesDeDespegue(duracionMs),
       rol: piloto.puesto,
       catalogo: [],

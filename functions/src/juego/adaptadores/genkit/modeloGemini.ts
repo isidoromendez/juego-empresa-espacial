@@ -27,7 +27,7 @@ export class ModeloGemini implements ModeloIA {
       return { ai: genkit({ plugins: [googleAI({ apiKey: this.claveApi() })] }), googleAI };
     })();
     return (await this.ai) as {
-      ai: { generate(o: unknown): Promise<{ text: string; usage?: { inputTokens?: number; outputTokens?: number } }> };
+      ai: { generate(o: unknown): Promise<{ text: string; finishReason?: string; usage?: { inputTokens?: number; outputTokens?: number } }> };
       googleAI: { model(nombre: string): unknown };
     };
   }
@@ -41,15 +41,15 @@ export class ModeloGemini implements ModeloIA {
       prompt: pedido.usuario,
       config: { maxOutputTokens: pedido.limiteTokensSalida, temperature: 0.8 },
     });
-    const salida = pedido.esquema.parse(extraerJson(r.text));
+    const salida = pedido.esquema.parse(extraerJson(r.text, r.finishReason));
     return { salida, uso: { modelo: this.modelo, tokensEntrada: r.usage?.inputTokens ?? 0, tokensSalida: r.usage?.outputTokens ?? 0, ms: Date.now() - t0 } };
   }
 }
 
 /** El modelo a veces envuelve el JSON en un bloque de código: se toma desde la primera llave hasta la última. */
-export function extraerJson(texto: string): unknown {
+export function extraerJson(texto: string, motivoDeCorte?: string): unknown {
   const a = texto.indexOf('{');
   const b = texto.lastIndexOf('}');
-  if (a < 0 || b <= a) throw new Error('La IA no devolvió JSON');
+  if (a < 0 || b <= a) throw new Error(`La IA no devolvió JSON (${texto.trim() ? `empieza con: ${JSON.stringify(texto.trim().slice(0, 120))}` : 'la respuesta vino vacía'}${motivoDeCorte ? `; la IA cortó por: ${motivoDeCorte}` : ''})`);
   return JSON.parse(texto.slice(a, b + 1));
 }
