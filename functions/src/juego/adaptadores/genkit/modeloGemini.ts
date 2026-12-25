@@ -27,7 +27,7 @@ export class ModeloGemini implements ModeloIA {
       return { ai: genkit({ plugins: [googleAI({ apiKey: this.claveApi() })] }), googleAI };
     })();
     return (await this.ai) as {
-      ai: { generate(o: unknown): Promise<{ text: string; usage?: { inputTokens?: number; outputTokens?: number } }> };
+      ai: { generate(o: unknown): Promise<{ text: string; finishReason?: string; usage?: { inputTokens?: number; outputTokens?: number } }> };
       googleAI: { model(nombre: string): unknown };
     };
   }

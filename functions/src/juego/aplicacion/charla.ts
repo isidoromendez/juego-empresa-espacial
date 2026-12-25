@@ -138,7 +138,7 @@ export const INSTRUCCIONES_DE_BIENVENIDA = [
 /** Lo que se le cuenta a un miembro recién nacido para que se presente: la empresa y cómo está el equipo. Nada de rasgos. */
 export function novedadesDeBienvenida(empresa: string, rubro: string): EntradaDeDespertar['novedades'] {
   return [
-    { origen: 'sistema', texto: `EMPRESA: ${empresa}. Rubro: ${rubro}. Recién se creó y tu jefe o jefa entra por primera vez.` },
+    { origen: 'sistema', texto: `EMPRESA: ${empresa}. Rubro: ${rubro}. Recién se creó y tu jefe o jefa entra por primera vez; todavía no te escribió nada: el primer mensaje lo mandás vos.` },
     { origen: 'sistema', texto: 'EQUIPO: por ahora sos la única persona de la empresa, además de tu jefe o jefa. Para sumar gente, tu jefe o jefa publica un aviso del puesto que hace falta en la pantalla Equipo (todavía no podés publicarlo vos).' },
   ];
 }
@@ -151,5 +151,5 @@ export const INSTRUCCIONES_DE_DESPEGUE = [
 /** Lo que se le cuenta al piloto que despega: a dónde va y cuánto tarda. Nada de rasgos. */
 export function novedadesDeDespegue(duracionMs: number): EntradaDeDespertar['novedades'] {
   const dias = Math.max(1, Math.round(duracionMs / 86_400_000));
-  return [{ origen: 'sistema', texto: `VIAJE: despegaste de la Tierra rumbo a la Luna con un envío de la empresa. Llegan en unos ${dias} día${dias === 1 ? '' : 's'}.` }];
+  return [{ origen: 'sistema', texto: `VIAJE: despegaste de la Tierra rumbo a la Luna con un envío de la empresa. Llegan en unos ${dias} día${dias === 1 ? '' : 's'}. Tu jefe o jefa no te escribió nada: el aviso lo mandás vos por tu cuenta.` }];
 }
