@@ -24,7 +24,7 @@ const textoHoraTierra = (ms: number): string =>
 const NOMBRE_PENDIENTE = 'Persona nueva';
 
 interface Avance {
-  /** Nombre de quien lleva RRHH, `null` si no está, o el pendiente si todavía no se presentó. */
+  /** Nombre de tu primer miembro (ayudante, asistente…), `null` si no está, o el pendiente si todavía no se presentó. */
   rrhh: string | null;
   hayPiloto: boolean;
   avisoAbierto: boolean;
@@ -42,7 +42,7 @@ function PrimerosPasos({ uid, irA }: { uid: string; irA: (p: PestanaId) => void 
     const base = `mundos/${mundoDe(uid)}/empresas/${EMPRESA_DEL_JUGADOR}`;
     const cambiar = (c: Partial<Avance>) => setA((x) => ({ rrhh: null, hayPiloto: false, avisoAbierto: false, candidatos: 0, pedidosAbiertos: 0, yaSalioUnEnvio: false, ...x, ...c }));
     const bajas = [
-      onSnapshot(collection(db, `${base}/legajos`), (q) => cambiar({ hayPiloto: q.docs.some((d) => d.get('puesto') === 'Piloto'), rrhh: q.docs.find((d) => /rrhh/i.test(String(d.get('puesto'))))?.get('nombre') ?? null }), () => undefined),
+      onSnapshot(collection(db, `${base}/legajos`), (q) => cambiar({ hayPiloto: q.docs.some((d) => d.get('puesto') === 'Piloto'), rrhh: q.docs.find((d) => d.id === 'p-rrhh')?.get('nombre') ?? null }), () => undefined),
       onSnapshot(collection(db, `${base}/avisos`), (q) => cambiar({ avisoAbierto: q.docs.some((d) => d.get('puesto') === 'Piloto' && d.get('estado') === 'abierto') }), () => undefined),
       onSnapshot(collection(db, `${base}/candidaturas`), (q) => cambiar({ candidatos: q.docs.filter((d) => d.get('puesto') === 'Piloto').length }), () => undefined),
       onSnapshot(
@@ -60,11 +60,11 @@ function PrimerosPasos({ uid, irA }: { uid: string; irA: (p: PestanaId) => void 
 
   if (!a || a.yaSalioUnEnvio) return null;
   if (a.rrhh === NOMBRE_PENDIENTE) {
-    // El equipo recién nace: RRHH se presenta apenas el motor de miembros le da nombre e historia; si tarda, se reintenta con un toque.
+    // El equipo recién nace: tu ayudante se presenta apenas el motor de miembros le da nombre e historia; si tarda, se reintenta con un toque.
     return (
       <section className="bloque" aria-label="Armando tu equipo">
         <h3 className="subtitulo">Armando tu equipo</h3>
-        <p>Tu persona de RRHH se está presentando. Es la que te ayuda a conseguir a los demás.</p>
+        <p>Tu ayudante se está presentando. Es la primera persona de tu equipo y la que te ayuda a empezar.</p>
         <button
           type="button"
           className="boton"
@@ -79,7 +79,7 @@ function PrimerosPasos({ uid, irA }: { uid: string; irA: (p: PestanaId) => void 
       </section>
     );
   }
-  const rrhh = a.rrhh ? `${a.rrhh}, de RRHH` : 'RRHH';
+  const rrhh = a.rrhh ?? 'tu ayudante';
   const paso = !a.hayPiloto
     ? a.candidatos > 0
       ? { texto: `Ya llegaron candidatos a piloto. Hablá con ${rrhh}: contale cuál te cierra y que lo contrate.`, boton: 'Ir a Equipo', ir: 'equipo' as const }
@@ -87,7 +87,7 @@ function PrimerosPasos({ uid, irA }: { uid: string; irA: (p: PestanaId) => void 
         ? { texto: 'El aviso para piloto está publicado. Los candidatos llegan en unos minutos.', boton: null, ir: null }
         : { texto: `Necesitás un piloto para tu primera nave. Pedile a ${rrhh} que lo busque: se habla con ella o con él desde Equipo.`, boton: 'Ir a Equipo', ir: 'equipo' as const }
     : a.pedidosAbiertos > 0
-      ? { texto: 'Ya tenés un piloto y un pedido esperando. Aceptalo en Operaciones y asignale la nave y el piloto.', boton: 'Ir a Operaciones', ir: 'operaciones' as const }
+      ? { texto: 'Ya tenés un piloto y un pedido esperando. Pedile a quien corresponda del equipo que lo acepte: se habla desde Equipo.', boton: 'Ir a Equipo', ir: 'equipo' as const }
       : { texto: 'Ya tenés piloto. En un momento llega tu primer pedido.', boton: null, ir: null };
   return (
     <section className="bloque" aria-label="Primeros pasos">

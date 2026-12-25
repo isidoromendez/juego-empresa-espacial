@@ -81,7 +81,7 @@ describe.skipIf(!HAY_CLAVE)('prompts contra Gemini real', () => {
     const modelo = new ModeloGrabado();
     const repo = new RepositorioEnMemoria();
     await correr(repo, { tipo: 'crearPartida', nombreEmpresa: 'X', rubro: 'y', induccion: false }, undefined);
-    const rrhh = Object.values(nucleoDe(repo).mundo.personas).find((p) => p.empresaId === 'e-jugador' && /rrhh|recursos/i.test(p.puesto ?? ''))!;
+    const rrhh = Object.values(nucleoDe(repo).mundo.personas).find((p) => p.id === 'p-rrhh')!;
     const personas = new RepositorioDePersonasEnMemoria();
     await proveedorDePersonas(personas, new ModeloGrabado(), () => T0).alta({ identidad: { clienteId: 'light-delay', mundoId: mundoDe(UID) }, personaId: rrhh.id, nombre: rrhh.nombre, trataCon: 'e-jugador', ahoraMs: T0 });
     const ahora = T0 + 1000;
@@ -101,7 +101,7 @@ describe.skipIf(!HAY_CLAVE)('prompts contra Gemini real', () => {
     const guardado = repo.mundos.get(mundoDe(UID))!.guardado as NucleoGuardado;
     (guardado.nucleo.mundo.personas as Record<string, unknown>)['p-lucas'] = { id: 'p-lucas', nombre: 'Lucas Ferreyra', puesto: 'Piloto', empresaId: 'e-jugador', ubicacion: { tipo: 'tierra', latitudGrados: 0, longitudGrados: 0 } };
     (guardado.nucleo.mundo.empresas['e-jugador']!.finanzas as unknown as { sueldos: unknown[] }).sueldos.push({ id: 'p-lucas', mensual: 6_000 });
-    const rrhh = Object.values(guardado.nucleo.mundo.personas).find((p) => p.empresaId === 'e-jugador' && /rrhh|recursos/i.test(p.puesto ?? ''))!;
+    const rrhh = Object.values(guardado.nucleo.mundo.personas).find((p) => p.id === 'p-rrhh')!;
     const personas = new RepositorioDePersonasEnMemoria();
     await proveedorDePersonas(personas, new ModeloGrabado(), () => T0).alta({ identidad: { clienteId: 'light-delay', mundoId: mundoDe(UID) }, personaId: rrhh.id, nombre: rrhh.nombre, trataCon: 'e-jugador', ahoraMs: T0 });
     const ahora = T0 + 1000;
@@ -192,7 +192,7 @@ describe.skipIf(!HAY_CLAVE)('prompts contra Gemini real', () => {
     (guardado.nucleo.mundo as { pedidos?: unknown }).pedidos = {
       'ped-x': { id: 'ped-x', empresaId: 'e-jugador', clienteId: 'e-selene', cliente: 'Selene', carga: 'Repuestos', kg: 300, origen: 'tierra', destino: 'luna', pago: 39_000, venceMs: T0 + 40 * 3_600_000, estado: 'abierto' },
     };
-    const rrhh = Object.values(guardado.nucleo.mundo.personas).find((p) => p.empresaId === 'e-jugador' && /rrhh|recursos/i.test(p.puesto ?? ''))!;
+    const rrhh = Object.values(guardado.nucleo.mundo.personas).find((p) => p.id === 'p-rrhh')!;
     const personas = new RepositorioDePersonasEnMemoria();
     await proveedorDePersonas(personas, new ModeloGrabado(), () => T0).alta({ identidad: { clienteId: 'light-delay', mundoId: mundoDe(UID) }, personaId: rrhh.id, nombre: rrhh.nombre, trataCon: 'e-jugador', ahoraMs: T0 });
     const hechos = await despertarPor(repo, personas, modelo, rrhh.id, { tipo: 'pedido-nuevo', texto: 'Pedido nuevo: Repuestos', entidad: { tipo: 'pedido', id: 'ped-x' } }, T0 + 1000);
@@ -212,7 +212,7 @@ describe.skipIf(!HAY_CLAVE)('prompts contra Gemini real', () => {
     (guardado.nucleo.mundo as { pedidos?: unknown }).pedidos = {
       'ped-x': { id: 'ped-x', empresaId: 'e-jugador', clienteId: 'e-selene', cliente: 'Selene', carga: 'Repuestos', kg: 300, origen: 'tierra', destino: 'luna', pago: 39_000, venceMs: T0 + 40 * 3_600_000, estado: 'abierto' },
     };
-    const rrhh = Object.values(guardado.nucleo.mundo.personas).find((p) => p.empresaId === 'e-jugador' && /rrhh|recursos/i.test(p.puesto ?? ''))!;
+    const rrhh = Object.values(guardado.nucleo.mundo.personas).find((p) => p.id === 'p-rrhh')!;
     const personas = new RepositorioDePersonasEnMemoria();
     await proveedorDePersonas(personas, new ModeloGrabado(), () => T0).alta({ identidad: { clienteId: 'light-delay', mundoId: mundoDe(UID) }, personaId: rrhh.id, nombre: rrhh.nombre, trataCon: 'e-jugador', ahoraMs: T0 });
     const hechos = await despertarPor(repo, personas, modelo, rrhh.id, { tipo: 'pedido-nuevo', texto: 'Pedido nuevo: Repuestos', entidad: { tipo: 'pedido', id: 'ped-x' } }, T0 + 1000);
@@ -249,7 +249,7 @@ describe.skipIf(!HAY_CLAVE)('prompts contra Gemini real', () => {
     await correr(repo, { tipo: 'crearPartida', nombreEmpresa: 'X', rubro: 'y', induccion: false }, undefined);
     const guardado = repo.mundos.get(mundoDe(UID))!.guardado as NucleoGuardado;
     (guardado.nucleo.mundo.personas as Record<string, unknown>)['p-c-av-1-1'] = { id: 'p-c-av-1-1', nombre: 'Valentina Paz', puesto: 'Piloto', empresaId: null, ubicacion: { tipo: 'tierra', latitudGrados: 0, longitudGrados: 0 }, candidatura: { avisoId: 'av-1', empresaId: 'e-jugador', sueldoPedido: 9_000 } };
-    const rrhh = Object.values(guardado.nucleo.mundo.personas).find((p) => p.empresaId === 'e-jugador' && /rrhh|recursos/i.test(p.puesto ?? ''))!;
+    const rrhh = Object.values(guardado.nucleo.mundo.personas).find((p) => p.id === 'p-rrhh')!;
     const personas = new RepositorioDePersonasEnMemoria();
     await proveedorDePersonas(personas, new ModeloGrabado(), () => T0).alta({ identidad: { clienteId: 'light-delay', mundoId: mundoDe(UID) }, personaId: rrhh.id, nombre: rrhh.nombre, trataCon: 'e-jugador', ahoraMs: T0 });
     const hechos = await despertarPor(repo, personas, modelo, rrhh.id, { tipo: 'candidato-nuevo', texto: 'Llegó un candidato nuevo para Piloto', entidad: { tipo: 'aviso', id: 'av-1' } }, T0 + 1000);
@@ -266,7 +266,7 @@ describe.skipIf(!HAY_CLAVE)('prompts contra Gemini real', () => {
     const guardado = repo.mundos.get(mundoDe(UID))!.guardado as NucleoGuardado;
     (guardado.nucleo.mundo.personas as Record<string, unknown>)['p-c-av-1-1'] = { id: 'p-c-av-1-1', nombre: 'Valentina Paz', puesto: 'Piloto', empresaId: null, ubicacion: { tipo: 'tierra', latitudGrados: 0, longitudGrados: 0 }, candidatura: { avisoId: 'av-1', empresaId: 'e-jugador', sueldoPedido: 9_000 } };
     (guardado.nucleo.mundo.empresas['e-jugador']!.finanzas as { caja: number }).caja = 5_000;
-    const rrhh = Object.values(guardado.nucleo.mundo.personas).find((p) => p.empresaId === 'e-jugador' && /rrhh|recursos/i.test(p.puesto ?? ''))!;
+    const rrhh = Object.values(guardado.nucleo.mundo.personas).find((p) => p.id === 'p-rrhh')!;
     const personas = new RepositorioDePersonasEnMemoria();
     await proveedorDePersonas(personas, new ModeloGrabado(), () => T0).alta({ identidad: { clienteId: 'light-delay', mundoId: mundoDe(UID) }, personaId: rrhh.id, nombre: rrhh.nombre, trataCon: 'e-jugador', ahoraMs: T0 });
     await despertarPor(repo, personas, modelo, rrhh.id, { tipo: 'candidato-nuevo', texto: 'Llegó un candidato nuevo para Piloto', entidad: { tipo: 'aviso', id: 'av-1' } }, T0 + 1000);
@@ -302,7 +302,7 @@ describe.skipIf(!HAY_CLAVE)('prompts contra Gemini real', () => {
     const modelo = new ModeloGrabado();
     const personas = new RepositorioDePersonasEnMemoria();
     const identidad = { clienteId: 'light-delay', mundoId: mundoDe(UID) };
-    await proveedorDePersonas(personas, modelo, () => T0).alta({ identidad, personaId: 'p-rrhh', perfil: { puesto: 'Responsable de RRHH', empresa: 'Astilleros del Sur', rubro: 'logística espacial', lugar: 'la base de lanzamiento de la empresa' }, trataCon: 'e-jugador', ahoraMs: T0 });
+    await proveedorDePersonas(personas, modelo, () => T0).alta({ identidad, personaId: 'p-rrhh', perfil: { puesto: 'Ayudante', empresa: 'Astilleros del Sur', rubro: 'logística espacial', lugar: 'la base de lanzamiento de la empresa' }, trataCon: 'e-jugador', ahoraMs: T0 });
     const ficha = await personas.leer(mundoDe(UID), 'p-rrhh');
     const r = await despertadorDelProveedor(personas, modelo, () => T0)
       .despertar({
@@ -313,7 +313,7 @@ describe.skipIf(!HAY_CLAVE)('prompts contra Gemini real', () => {
       ahoraMs: T0,
       motivo: { tipo: 'bandeja', origen: 'sistema' },
       novedades: novedadesDeBienvenida('Astilleros del Sur', 'logística espacial'),
-      rol: 'Responsable de RRHH',
+      rol: 'Ayudante',
       catalogo: [],
       instruccionesDelJuego: INSTRUCCIONES_DE_BIENVENIDA,
     })
@@ -405,7 +405,7 @@ describe.skipIf(!HAY_CLAVE)('prompts contra Gemini real', () => {
     await correr(repo, { tipo: 'crearPartida', nombreEmpresa: 'X', rubro: 'y', induccion: false }, undefined);
     const guardado = repo.mundos.get(mundoDe(UID))!.guardado as NucleoGuardado;
     (guardado.nucleo.mundo.personas as Record<string, unknown>)['p-c-av-1-1'] = { id: 'p-c-av-1-1', nombre: 'Valentina Paz', puesto: 'Piloto', empresaId: null, ubicacion: { tipo: 'tierra', latitudGrados: 0, longitudGrados: 0 }, candidatura: { avisoId: 'av-1', empresaId: 'e-jugador', sueldoPedido: 9_000 } };
-    const rrhh = Object.values(guardado.nucleo.mundo.personas).find((p) => p.empresaId === 'e-jugador' && /rrhh|recursos/i.test(p.puesto ?? ''))!;
+    const rrhh = Object.values(guardado.nucleo.mundo.personas).find((p) => p.id === 'p-rrhh')!;
     const personas = new RepositorioDePersonasEnMemoria();
     await proveedorDePersonas(personas, new ModeloGrabado(), () => T0).alta({ identidad: { clienteId: 'light-delay', mundoId: mundoDe(UID) }, personaId: rrhh.id, nombre: rrhh.nombre, trataCon: 'e-jugador', ahoraMs: T0 });
     const ahora = T0 + 1000;

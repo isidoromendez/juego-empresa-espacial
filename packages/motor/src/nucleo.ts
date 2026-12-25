@@ -328,8 +328,12 @@ export const RRHH_DEL_JUGADOR = {
   sueldoMensual: 6_000,
 } as const;
 
-/** El puesto con el que nace el RRHH de una partida nueva (sin género: quién es lo decide el motor de miembros). */
-export const PUESTO_DE_RRHH = 'Responsable de RRHH';
+/**
+ * El primer miembro de una partida nueva es una persona de apoyo, no de un área: es la puerta para empezar a trabajar y puede
+ * ocuparse de cualquier ámbito de la empresa. El cargo se sortea al crear la partida (decidido por Isidoro, 25/12/2026).
+ * Su id interno sigue siendo `p-rrhh` (RRHH_DEL_JUGADOR): es solo un identificador y no se ve.
+ */
+export const PUESTOS_DEL_PRIMER_MIEMBRO = ['Ayudante', 'Asistente', 'Secretario', 'Secretaria', 'Colaborador', 'Colaboradora'] as const;
 
 function esObjeto(x: unknown): x is Record<string, unknown> {
   return typeof x === 'object' && x !== null && !Array.isArray(x);

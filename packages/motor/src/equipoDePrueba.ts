@@ -1,6 +1,6 @@
 /**
  * Gente escrita a mano para pruebas y herramientas (se pasa como `equipoInicial` a `crearPartida`). Una partida de verdad no la usa:
- * la empresa empieza solo con RRHH, que nace del motor de miembros, y el resto se consigue contratando.
+ * la empresa empieza solo con su ayudante, que nace del motor de miembros, y el resto se consigue contratando.
  */
 import type { Semilla } from './partida.js';
 

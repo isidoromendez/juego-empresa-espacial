@@ -14,7 +14,7 @@ export const Comando = z.discriminatedUnion('tipo', [
   z.object({ tipo: z.literal('abrirSesion') }),
   /** Escribe en un canal. El mensaje viaja a la velocidad de la luz hasta su destinatario. */
   z.object({ tipo: z.literal('enviarMensaje'), canalId: z.string().min(1).max(100), texto: z.string().trim().min(1).max(1000) }),
-  /** Pide el informe de RRHH sobre un candidato (lo redacta la IA con lo que RRHH percibió). */
+  /** Pide el informe sobre un candidato. */
   /** Elige una opción de una decisión abierta. */
   z.object({ tipo: z.literal('decidir'), decisionId: z.string().min(1).max(100), opcionId: z.string().min(1).max(100) }),
   /** Acepta un pedido de un cliente y le asigna una nave y un piloto: la nave sale ya. Si la nave sale de la Luna, el piloto es el que ya viene a bordo y `pilotoId` se omite. */
