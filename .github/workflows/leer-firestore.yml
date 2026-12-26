@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       ruta:
-        description: 'Documento o colección, ej. mundos/m-wsZfs0Z7BdhLqWuwc2kAcgkEkcb2/nucleo/actual'
+        description: 'Documento o colección, ej. mundos/m-UID_DEL_JUGADOR/nucleo/actual'
         required: true
       filtro:
         description: 'Opcional: camino con puntos dentro de nucleo/actual.datos, ej. mundo.empresas'
