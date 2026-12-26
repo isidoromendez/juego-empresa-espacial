@@ -76,7 +76,7 @@ describe('abrirSesion', () => {
     await run(repo, T0 + 5 * DIA, { tipo: 'abrirSesion' });
     const meta = repo.mundos.get(mundoDe('u1'))!.meta;
     expect(meta.ultimaAperturaMs).toBe(T0 + 5 * DIA);
-    expect(meta.proximoEventoMs).toBeGreaterThan(T0 + 5 * DIA);
+    expect(meta.proximoEventoMs).not.toBeNull(); // queda para el segundo plano: el próximo evento o un despertador vencido que espera a su miembro
   });
 });
 
@@ -117,6 +117,6 @@ describe('segundo plano', () => {
     await run(repo, T0, crear);
     await run(repo, T0 + 100 * DIA, { tipo: 'abrirSesion' });
     expect(proximoSueldo(repo)).toBeGreaterThan(T0 + 100 * DIA); // tres meses de sueldos pagados
-    expect(await mundosParaAvanzar(repo, T0 + 100 * DIA + 1000)).toEqual([]); // ya está al día
+    expect(await mundosParaAvanzar(repo, T0 + 100 * DIA + 1000)).toHaveLength(1); // los eventos están al día; solo falta despertar al gerente por su parte vencido
   });
 });
