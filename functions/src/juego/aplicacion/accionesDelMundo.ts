@@ -6,7 +6,7 @@
  * la acción siga siendo posible. La IA propone, el motor dispone.
  */
 import type { Funcion, SalidaDeDespertar } from '@light-delay/contrato';
-import { type Criterios, type Nucleo, aceptarPedidoDespierto, cargarCombustibleDespierto, aplicarDecisionDeNave, candidatosDe, conQueCumplirElPedido, contratarDespierto, descartarDespierto, despedirDespierto, informeDespierto, navesEsperandoDecision, origenDe, publicarAvisoDespierto, queFaltaParaElPedido, sitioDeActivo } from '@light-delay/motor';
+import { type Criterios, type Nucleo, calculoDeSalidaDeNave, aceptarPedidoDespierto, cargarCombustibleDespierto, aplicarDecisionDeNave, candidatosDe, conQueCumplirElPedido, contratarDespierto, descartarDespierto, despedirDespierto, informeDespierto, navesEsperandoDecision, origenDe, publicarAvisoDespierto, queFaltaParaElPedido, sitioDeActivo } from '@light-delay/motor';
 
 import { FUNCION_ACEPTAR_PEDIDO, FUNCION_CONTRATAR, FUNCION_DESCARTAR_CANDIDATO, FUNCION_CARGAR_COMBUSTIBLE, FUNCION_DESPEDIR, FUNCION_ESPERAR_CARGA, FUNCION_INFORME_DEL_CANDIDATO, FUNCION_MANDAR_DE_VUELTA, FUNCION_PUBLICAR_AVISO, datosParaDecidir } from './datosParaDecidir.js';
 
@@ -90,7 +90,12 @@ export function textoDelPedido(nucleo: Nucleo, pedidoId: string): string {
   const p = nucleo.mundo.pedidos?.[pedidoId];
   if (!p) return `Hay un pedido nuevo (${pedidoId}).`;
   const horas = Math.max(0, Math.round((p.venceMs - nucleo.avanzadoHasta) / 3_600_000));
-  return `El pedido ${p.id}: ${p.carga} de ${p.cliente}, ${p.kg} kg, de ${origenDe(p)} a ${p.destino}, paga ${p.pago} créditos y vence en ${horas} horas. Hay una nave y un piloto libres para cumplirlo.`;
+  // La calculadora de salidas, ya consultada: lo que el vuelo gastaría con la nave que lo cumpliría.
+  const con = conQueCumplirElPedido(nucleo.mundo, pedidoId);
+  const nave = con ? nucleo.mundo.activos[con.activoId] : undefined;
+  const calculo = nave ? calculoDeSalidaDeNave(nave, origenDe(p), p.destino, p.kg, nucleo.avanzadoHasta) : undefined;
+  const gasto = calculo ? ` Según la calculadora de salidas, el vuelo pide ${Math.round(calculo.deltaVMs)} m/s de delta V y unos ${calculo.combustibleNecesarioKg} kg de combustible (la nave tiene ${Math.round(calculo.combustibleABordoKg)} kg a bordo).` : '';
+  return `El pedido ${p.id}: ${p.carga} de ${p.cliente}, ${p.kg} kg, de ${origenDe(p)} a ${p.destino}, paga ${p.pago} créditos y vence en ${horas} horas. Hay una nave y un piloto libres para cumplirlo.${gasto}`;
 }
 
 export function textoDeLaNave(nucleo: Nucleo, activoId: string, desdeMs: number | undefined): string {

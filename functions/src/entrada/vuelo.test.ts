@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { TOTAL_DE_CREDITOS_DEL_MUNDO } from '@light-delay/contrato';
 import { aceptarPedido, avanzarMundo, cargarCombustibleDespierto, crearPartida, guardable, origenDe, pedidosDe, type Nucleo } from '@light-delay/motor';
+import { textoDelPedido } from '../juego/aplicacion/accionesDelMundo.js';
 import { RepositorioEnMemoria } from '../juego/adaptadores/memoria/repositorioEnMemoria.js';
 import { RepositorioDeOrganizacionesEnMemoria } from '../organizaciones/index.js';
 import { ProveedorDeActivos, RepositorioDeActivosEnMemoria } from '../activos/index.js';
@@ -107,5 +108,21 @@ describe('vuelo y combustible entre el motor y los proveedores', () => {
     // Repetir lecturas no vuelve a cobrar.
     await leer(a);
     expect((await leer(a)).mundo.empresas['e-jugador']!.finanzas.caja).toBe(des.mundo.empresas['e-jugador']!.finanzas.caja);
+  });
+
+  it('al ofrecerle un pedido, el miembro ya ve lo que gastaría el vuelo (la calculadora de salidas)', async () => {
+    const a = armar();
+    await leer(a);
+    let texto = '';
+    for (let t = T0 + 6 * HORA; t < T0 + 10 * 24 * HORA && !texto; t += 6 * HORA) {
+      await cambiar(a, `mira-${t}`, (n) => {
+        const x = avanzarMundo(n, t).nucleo;
+        const p = Object.values(pedidosDe(x.mundo)).find((q) => q.estado === 'abierto' && origenDe(q) === 'tierra');
+        if (p) texto = textoDelPedido(x, p.id);
+        return x;
+      });
+    }
+    expect(texto).toMatch(/calculadora de salidas/);
+    expect(texto).toMatch(/kg de combustible/);
   });
 });
