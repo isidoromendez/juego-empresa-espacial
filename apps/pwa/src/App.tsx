@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { PantallaAdmin } from './Administracion.js';
+import { useEffect, useState } from 'react';
 import { useVersionNueva } from './actualizacion.js';
 import { Cargando } from './Cargando.js';
 import { useEnLinea } from './conexion.js';
@@ -42,6 +43,12 @@ export function App() {
 }
 
 function Consola({ uid }: { uid: string }) {
+  const [esAdmin, setEsAdmin] = useState(() => location.hash === '#admin');
+  useEffect(() => {
+    const alCambiar = () => setEsAdmin(location.hash === '#admin');
+    addEventListener('hashchange', alCambiar);
+    return () => removeEventListener('hashchange', alCambiar);
+  }, []);
   const [activa, setActivaPestana] = useState<PestanaId>(() => pestanaDeLaDireccion(location.search));
   // Ajustes (engranaje de la cabecera). `#diagnostico` en la dirección abre directo el diagnóstico.
   const [ajustes, setAjustes] = useState<PantallaDeAjustes | null>(() => pantallaDeLaDireccion(location.hash));
@@ -57,6 +64,7 @@ function Consola({ uid }: { uid: string }) {
   const cabecera = textoDeCabecera(nombreDeEmpresa);
   const pestana = PESTANAS.find((p) => p.id === activa) ?? PESTANAS[0];
 
+  if (esAdmin) return <PantallaAdmin />;
   return (
     <div className="consola">
       <header className="cabecera">

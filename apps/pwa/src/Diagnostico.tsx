@@ -1,6 +1,5 @@
 import { collection, limit, onSnapshot, query } from 'firebase/firestore';
 import { useEffect, useState } from 'react';
-import { Administracion } from './Administracion.js';
 import { ejecutar } from './api.js';
 import { tiemposDeArranque } from './arranque.js';
 import { type UsoDelDia, resumir, textoDeCosto, usoDeDocumento } from './costoIA.js';
@@ -164,7 +163,7 @@ export function Diagnostico({ uid }: { uid: string }) {
       <pre className="diagnostico">{salida}</pre>
       <ProbarPush />
       {new URLSearchParams(location.search).get('reloj') === '1' && <AdelantarReloj />}
-      {new URLSearchParams(location.search).get('admin') === '1' && <Administracion />}
+      <p><a className="boton" href="#admin" onClick={() => { location.hash = 'admin'; }}>Abrir administración</a></p>
       <TiemposDeArranque />
       <CostoDeIA uid={uid} />
     </>

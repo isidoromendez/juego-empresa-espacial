@@ -1,5 +1,5 @@
 import type { Firestore } from 'firebase-admin/firestore';
-import type { PuertoDeAdministracion, RegistroDeConsultaAdmin, ResumenDeMundo } from '../../puertos/administracion.js';
+import type { MensajeDeCanalAdmin, PuertoDeAdministracion, RegistroDeConsultaAdmin, ResumenDeMundo } from '../../puertos/administracion.js';
 
 /**
  * Administradores: `administradores/{mail en minúsculas}` (se carga a mano desde la consola; un documento cualquiera alcanza).
@@ -24,5 +24,20 @@ export class AdministracionFirestore implements PuertoDeAdministracion {
       const apertura = d.get('ultimaAperturaMs') as number | undefined;
       return { mundoId: d.id, ...(typeof proximo === 'number' ? { proximoEventoMs: proximo } : {}), ...(typeof apertura === 'number' ? { ultimaAperturaMs: apertura } : {}) };
     });
+  }
+
+  async mensajesDelCanal(mundoId: string, canalId: string, limite: number): Promise<readonly MensajeDeCanalAdmin[]> {
+    const q = await this.db.collection(`mundos/${mundoId}/empresas/e-jugador/canales/${canalId}/mensajes`).orderBy('txMs', 'desc').limit(limite).get();
+    return q.docs.map((d) => ({
+      de: String(d.get('de') ?? '?'),
+      texto: String(d.get('texto') ?? ''),
+      txMs: Number(d.get('txMs') ?? 0),
+      ...(typeof d.get('rxMs') === 'number' ? { rxMs: d.get('rxMs') as number } : {}),
+    }));
+  }
+
+  async eliminarMundo(mundoId: string): Promise<void> {
+    if (!mundoId || mundoId.includes('/')) throw new Error('Id de mundo inválido.');
+    await this.db.recursiveDelete(this.db.doc(`mundos/${mundoId}`));
   }
 }

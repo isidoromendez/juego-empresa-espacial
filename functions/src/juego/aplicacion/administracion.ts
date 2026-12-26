@@ -1,13 +1,13 @@
 /**
- * Consultas de solo lectura para administradores (idea 10, primera rebanada). Se llama desde la función `administracion`.
+ * Consultas para administradores (idea 10). Se llama desde la función `administracion`. Todo es de solo lectura salvo eliminar un mundo.
  * Quien consulta tiene que ser un administrador: su mail, verificado por Google, está en la lista que se carga a mano.
- * Cada consulta queda registrada (también las que se niegan). No modifica nada del mundo.
+ * Cada consulta queda registrada (también las que se niegan). Eliminar un mundo exige escribir su id como confirmación.
  */
-import { ConsultaAdmin, type MiembroAdmin, type RespuestaAdmin } from '@light-delay/modelo';
+import { ConsultaAdmin, type MiembroAdmin, type RespuestaAdmin, type SeccionAdmin } from '@light-delay/modelo';
 import { MAX_MUNDOS_EN_LA_LISTA } from '@light-delay/contrato';
-import { despertadoresDe, migrar, type Nucleo } from '@light-delay/motor';
+import { despertadoresDe, idDeCanal, migrar, pedidosDe, type Nucleo } from '@light-delay/motor';
 import type { BandejaDeEventos } from '../puertos/bandejaDeEventos.js';
-import type { PuertoDeAdministracion } from '../puertos/administracion.js';
+import type { FichasParaAdministracion, PuertoDeAdministracion } from '../puertos/administracion.js';
 import type { RepositorioMundo } from '../puertos/repositorioMundo.js';
 import { ErrorDeComando } from './ejecutarComando.js';
 
@@ -26,8 +26,16 @@ export interface DependenciasDeAdministracion {
   readonly reloj: { ahora(): Date };
   readonly repositorio: RepositorioMundo;
   readonly administracion: PuertoDeAdministracion;
-  readonly bandeja?: Pick<BandejaDeEventos, 'miembrosConEntradasSinVer'>;
+  readonly bandeja?: Pick<BandejaDeEventos, 'miembrosConEntradasSinVer' | 'entradasDe'>;
+  readonly fichas?: FichasParaAdministracion;
 }
+
+const ZONA = 'America/Argentina/Buenos_Aires';
+export const horaDeAdmin = (ms: number): string => new Date(ms).toLocaleString('es-AR', { timeZone: ZONA, dateStyle: 'short', timeStyle: 'medium' });
+const json = (v: unknown): string => JSON.stringify(v, null, 2) ?? 'undefined';
+const MAX_ENTRADAS_DE_BANDEJA = 30;
+const MAX_MENSAJES_DE_CHARLA = 30;
+const MAX_EVENTOS_DE_AGENDA = 20;
 
 export async function consultarAdministracion(deps: DependenciasDeAdministracion, quien: QuienConsulta, pedido: unknown): Promise<RespuestaAdmin> {
   if (!quien.uid) throw new ErrorDeComando('no-autenticado', 'Tenés que ingresar.');
@@ -41,11 +49,107 @@ export async function consultarAdministracion(deps: DependenciasDeAdministracion
   if (!parseado.success) throw new ErrorDeComando('pedido-invalido', 'Consulta inválida.');
   const consulta = parseado.data;
   if (consulta.tipo === 'mundos') return { tipo: 'mundos', mundos: [...(await deps.administracion.listarMundos(MAX_MUNDOS_EN_LA_LISTA))] };
+  if (consulta.tipo === 'eliminar-mundo') {
+    if (consulta.confirmacion !== consulta.mundoId) throw new ErrorDeComando('pedido-invalido', 'Para eliminar el mundo hay que escribir su id completo como confirmación.');
+    await deps.administracion.eliminarMundo(consulta.mundoId);
+    await deps.fichas?.eliminarMundo(consulta.mundoId);
+    return { tipo: 'mundo-eliminado', mundoId: consulta.mundoId };
+  }
   const guardado = await deps.repositorio.transaccion(consulta.mundoId, (tx) => tx.leerNucleo());
   if (!guardado) throw new ErrorDeComando('sin-partida', 'Ese mundo no existe.');
   const nucleo = migrar(guardado.guardado);
-  const conEntradas = new Set(await (deps.bandeja?.miembrosConEntradasSinVer(consulta.mundoId, MAX_MIEMBROS_CON_ENTRADAS) ?? Promise.resolve([])).catch(() => []));
-  return { tipo: 'miembros', mundoId: consulta.mundoId, ahoraMs: enMs, avanzadoHastaMs: nucleo.avanzadoHasta, miembros: [...miembrosDe(nucleo, conEntradas)] };
+  if (consulta.tipo === 'mundo') {
+    const conEntradas = new Set(await (deps.bandeja?.miembrosConEntradasSinVer(consulta.mundoId, MAX_MIEMBROS_CON_ENTRADAS) ?? Promise.resolve([])).catch(() => []));
+    return { tipo: 'mundo', mundoId: consulta.mundoId, ahoraMs: enMs, avanzadoHastaMs: nucleo.avanzadoHasta, secciones: [...seccionesDelMundo(nucleo)], miembros: [...miembrosDe(nucleo, conEntradas)] };
+  }
+  const persona = nucleo.mundo.personas[consulta.personaId];
+  if (!persona) throw new ErrorDeComando('sin-partida', 'Ese miembro no existe en el mundo.');
+  const secciones: SeccionAdmin[] = [...seccionesDeBase(nucleo, consulta.personaId)];
+  const delProveedor = await deps.fichas?.secciones(consulta.mundoId, consulta.personaId, enMs).catch(() => undefined);
+  if (delProveedor) secciones.push(...delProveedor);
+  else secciones.push({ titulo: 'Ficha del proveedor', filas: [{ valor: 'No hay ficha en el proveedor de personas para este miembro.' }] });
+  const entradas = await (deps.bandeja?.entradasDe(consulta.mundoId, consulta.personaId, 0, 5_000) ?? Promise.resolve([])).catch(() => []);
+  const ultimas = entradas.slice(-MAX_ENTRADAS_DE_BANDEJA).reverse();
+  secciones.push({
+    titulo: `Bandeja de eventos (últimas ${ultimas.length} de ${entradas.length})`,
+    filas: ultimas.length
+      ? ultimas.map((e) => ({ etiqueta: `${horaDeAdmin(e.enMs)} · ${e.tipo} · ${e.via}`, valor: `${e.texto} (motivo: ${e.motivo})` }))
+      : [{ valor: 'Sin entradas.' }],
+  });
+  const mensajes = await deps.administracion.mensajesDelCanal(consulta.mundoId, idDeCanal(consulta.personaId), MAX_MENSAJES_DE_CHARLA).catch(() => []);
+  secciones.push({
+    titulo: `Charla con el jefe (últimos ${mensajes.length})`,
+    filas: mensajes.length ? [...mensajes].reverse().map((m) => ({ etiqueta: `${horaDeAdmin(m.txMs)} · ${m.de}${m.rxMs ? ` · llega ${horaDeAdmin(m.rxMs)}` : ''}`, valor: m.texto })) : [{ valor: 'Sin mensajes.' }],
+  });
+  secciones.push({
+    titulo: 'Datos crudos (JSON)',
+    filas: [
+      { etiqueta: 'Persona en el núcleo del mundo', valor: json(persona) },
+      { etiqueta: 'Despertador vencido (mundo.despertadores)', valor: json(nucleo.mundo.despertadores?.[consulta.personaId] ?? null) },
+      { etiqueta: 'Despertadores a futuro (agenda)', valor: json(despertadoresDe(nucleo, consulta.personaId)) },
+      { etiqueta: `Entradas de bandeja (${entradas.length}, las últimas ${ultimas.length})`, valor: json(ultimas) },
+    ],
+  });
+  return { tipo: 'miembro', mundoId: consulta.mundoId, personaId: consulta.personaId, nombre: persona.nombre, secciones };
+}
+
+/** Datos de base de la persona según el mundo: lo que es de la empresa y del entorno (el puesto, el sueldo y la ubicación no los guarda el proveedor). */
+function seccionesDeBase(nucleo: Nucleo, personaId: string): readonly SeccionAdmin[] {
+  const p = nucleo.mundo.personas[personaId]!;
+  const empresa = p.empresaId ? nucleo.mundo.empresas[p.empresaId] : undefined;
+  const sueldo = empresa?.finanzas.sueldos.find((s) => s.id === personaId);
+  const filas = [
+    { etiqueta: 'Nombre', valor: p.nombre },
+    { etiqueta: 'Id', valor: p.id },
+    { etiqueta: 'Puesto', valor: p.puesto },
+    { etiqueta: 'Empresa', valor: empresa ? `${empresa.nombre} (${empresa.id})` : p.empresaId ?? 'ninguna (candidato o independiente)' },
+    ...(sueldo ? [{ etiqueta: 'Sueldo mensual', valor: `${sueldo.mensual} créditos` }] : []),
+    { etiqueta: 'Ubicación', valor: json(p.ubicacion) },
+    ...(p.trato?.length ? [{ etiqueta: 'Trato con el dueño (lo que ve el modelo)', valor: p.trato.join('; ') }] : []),
+    ...(p.candidatura ? [{ etiqueta: 'Candidatura', valor: json(p.candidatura) }] : []),
+    ...(p.intereses?.length ? [{ etiqueta: `Intereses de la bandeja (${p.intereses.length}, versión ${p.versionDeIntereses ?? '-'})`, valor: json(p.intereses) }] : []),
+    ...(p.leidoCanalMs ? [{ etiqueta: 'Leyó el canal hasta', valor: horaDeAdmin(p.leidoCanalMs) }] : []),
+  ];
+  return [{ titulo: 'Datos de base', filas }];
+}
+
+/** Resumen del mundo: dónde está el reloj, las empresas, los pedidos, los activos y lo que viene en la agenda. */
+export function seccionesDelMundo(nucleo: Nucleo): readonly SeccionAdmin[] {
+  const m = nucleo.mundo;
+  const porEstado = (xs: readonly { estado: string }[]): string => {
+    const cuenta: Record<string, number> = {};
+    for (const x of xs) cuenta[x.estado] = (cuenta[x.estado] ?? 0) + 1;
+    return Object.entries(cuenta).map(([k, v]) => `${k}: ${v}`).join(', ') || 'ninguno';
+  };
+  const agenda = [...nucleo.agenda].sort((a, b) => a.en - b.en);
+  return [
+    {
+      titulo: 'Mundo',
+      filas: [
+        { etiqueta: 'Avanzado hasta', valor: horaDeAdmin(nucleo.avanzadoHasta) },
+        { etiqueta: 'Personas', valor: String(Object.keys(m.personas).length) },
+        { etiqueta: 'Eventos en la agenda', valor: String(agenda.length) },
+      ],
+    },
+    {
+      titulo: 'Empresas',
+      filas: Object.values(m.empresas).map((e) => ({
+        etiqueta: `${e.nombre} (${e.id})`,
+        valor: `rubro ${e.rubro}; ${e.duenoUid ? 'del jugador' : 'simulada'}; caja ${Math.round(e.finanzas.caja)}; sueldos ${e.finanzas.sueldos.length}; paga el día ${e.finanzas.diaPagoSueldos}`,
+      })),
+    },
+    {
+      titulo: 'Pedidos y activos',
+      filas: [
+        { etiqueta: 'Pedidos', valor: porEstado(Object.values(pedidosDe(m))) },
+        { etiqueta: 'Activos', valor: porEstado(Object.values(m.activos)) },
+      ],
+    },
+    {
+      titulo: `Próximos eventos de la agenda (${Math.min(agenda.length, MAX_EVENTOS_DE_AGENDA)} de ${agenda.length})`,
+      filas: agenda.slice(0, MAX_EVENTOS_DE_AGENDA).map((e) => ({ etiqueta: horaDeAdmin(e.en), valor: e.tipo })),
+    },
+  ];
 }
 
 /** Los miembros de las empresas del mundo (no los candidatos), con lo que tienen pendiente. */

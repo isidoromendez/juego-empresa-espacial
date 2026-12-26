@@ -5,9 +5,10 @@ import { BandejaDeEventosFirestore } from '../juego/adaptadores/firestore/bandej
 import { RepositorioFirestore } from '../juego/adaptadores/firestore/repositorioFirestore.js';
 import { consultarAdministracion } from '../juego/aplicacion/administracion.js';
 import { ErrorDeComando } from '../juego/aplicacion/ejecutarComando.js';
+import { FichasParaAdministracionFirestore } from './fichasAdmin.js';
 
 /**
- * Consultas de solo lectura de la aplicación de administración (idea 10). Solo contesta si el mail de quien llama (verificado,
+ * Consultas de la aplicación de administración (idea 10; solo lectura, salvo eliminar un mundo con confirmación). Solo contesta si el mail de quien llama (verificado,
  * ingresando con Google) está en `administradores/`. App Check obligatorio, como `comando`. No usa IA ni modifica el mundo.
  */
 export const administracion = onCall({ region: 'us-central1', enforceAppCheck: true, memory: '256MiB', timeoutSeconds: 30, concurrency: 20, minInstances: 0 }, async (peticion) => {
@@ -15,7 +16,7 @@ export const administracion = onCall({ region: 'us-central1', enforceAppCheck: t
   const token = peticion.auth?.token;
   try {
     return await consultarAdministracion(
-      { reloj: { ahora: () => new Date() }, repositorio: new RepositorioFirestore(db), administracion: new AdministracionFirestore(db), bandeja: new BandejaDeEventosFirestore(db) },
+      { reloj: { ahora: () => new Date() }, repositorio: new RepositorioFirestore(db), administracion: new AdministracionFirestore(db), bandeja: new BandejaDeEventosFirestore(db), fichas: new FichasParaAdministracionFirestore(db) },
       { uid: peticion.auth?.uid, email: token?.email, emailVerificado: token?.email_verified === true, proveedor: token?.firebase?.sign_in_provider },
       peticion.data,
     );
