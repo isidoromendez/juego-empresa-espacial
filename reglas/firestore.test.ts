@@ -81,14 +81,14 @@ describe('mundos', () => {
     const db = como('ana');
     await assertFails(getDoc(doc(db, 'mundos/m1/empresas/e1/canales/c1/mensajes/futuro')));
     await env.withSecurityRulesDisabled(async (ctx) => {
-      await setDoc(doc(ctx.firestore(), 'usuarios/ana/prueba/reloj'), { desfaseMs: 2 * 3_600_000 });
+      await setDoc(doc(ctx.firestore(), 'usuarios/ana/admin/reloj'), { desfaseMs: 2 * 3_600_000 });
     });
     await assertSucceeds(getDoc(doc(db, 'mundos/m1/empresas/e1/canales/c1/mensajes/futuro')));
     // El desfase es de quien lee: otro miembro no gana nada con el reloj de Ana, y nadie escribe el reloj desde la app.
     await assertFails(getDoc(doc(como('beto'), 'mundos/m1/empresas/e1/canales/c1/mensajes/futuro')));
-    await assertSucceeds(getDoc(doc(db, 'usuarios/ana/prueba/reloj')));
-    await assertFails(getDoc(doc(como('beto'), 'usuarios/ana/prueba/reloj')));
-    await assertFails(setDoc(doc(db, 'usuarios/ana/prueba/reloj'), { desfaseMs: 99 }));
+    await assertSucceeds(getDoc(doc(db, 'usuarios/ana/admin/reloj')));
+    await assertFails(getDoc(doc(como('beto'), 'usuarios/ana/admin/reloj')));
+    await assertFails(setDoc(doc(db, 'usuarios/ana/admin/reloj'), { desfaseMs: 99 }));
   });
 
   it('nadie escribe desde la app, ni el dueño', async () => {
