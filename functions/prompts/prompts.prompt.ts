@@ -121,7 +121,8 @@ describe.skipIf(!HAY_CLAVE)('prompts contra Gemini real', () => {
     const llegada = T0 + 6 * 3_600_000;
     const guardado = repo.mundos.get(mundoDe(UID))!.guardado as NucleoGuardado;
     const nave = Object.keys(guardado.nucleo.mundo.activos)[0]!;
-    (guardado.nucleo as { agenda: unknown }).agenda = [...guardado.nucleo.agenda, { id: 'ev-llegada', orden: 9999, en: llegada, tipo: 'regreso-de-nave', datos: { activoId: nave } }];
+    // La agenda de la partida trae también la llegada de pedidos nuevos; acá importa solo la de la nave, así que se sacan para que no distraigan.
+    (guardado.nucleo as { agenda: unknown }).agenda = [...guardado.nucleo.agenda.filter((e) => e.tipo !== 'pedido-nuevo'), { id: 'ev-llegada', orden: 9999, en: llegada, tipo: 'regreso-de-nave', datos: { activoId: nave } }];
     const personas = new RepositorioDePersonasEnMemoria();
     await fichaDeTomas(personas, repo);
     const ahora = T0 + 1000;
