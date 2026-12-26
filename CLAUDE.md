@@ -3,6 +3,7 @@
 Este repo es el diseño y el código de Light Delay, un juego conversacional de gestión de una empresa espacial. Lo empezó Isidoro en una charla por voz el 28/11/2026. La arquitectura está aprobada (ver `docs/arquitectura.md`); el plan por PR está en `docs/plan-de-implementacion.md` (propuesta).
 
 - Leé primero `README.md` y después `docs/`. `docs/preguntas-abiertas.md` tiene lo que falta decidir.
+- **Diseño integral del 26/12/2026:** antes de diseñar o construir leé `docs/arquitectura-activos.md`; su sección 0 son los principios de diseño (meta decisiones) que valen para todo el juego y las secciones 1 en adelante lo decidido sobre activos, organizaciones, economía cerrada, vuelo único, acuerdos e imprevistos. Se construye en capas con un solo push al final y sin implementar nada que Isidoro no haya pedido.
 - Idioma: castellano rioplatense.
 - Distinguí siempre lo que **decidió Isidoro** de lo que es **propuesta**: en los documentos, lo propuesto está marcado como "(propuesta)". No conviertas una propuesta en decisión sin que él la confirme.
 - **Eje central (Isidoro, 16/12/2026):** los miembros del equipo deciden como personas (según su puesto, personalidad y relación con el dueño: resuelven solos, consultan, deducen o delegan), no con reglas fijas ni elecciones estrictas. Ante una duda de diseño del tipo "¿qué hace el juego cuando…?", no inventes una regla: la respuesta es "depende del miembro" (`docs/agentes.md`). Si dudás, preguntale a Isidoro.
