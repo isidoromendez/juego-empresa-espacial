@@ -57,7 +57,7 @@ Las empresas **simuladas** (clientes, dueños de estaciones) las genera el mismo
 
 **Esqueleto común:** los tres proveedores comparten la forma (contrato, identificador, ficha propia, historial, `entrada` como único conector). Conviene extraer ese esqueleto cuando existan los tres y no antes.
 
-**Abierto:** si la **caja** de la empresa queda en el mundo, como libro de cuentas que el motor toca en cada evento, o pasa al proveedor. Primera inclinación: dejarla en el mundo y que el proveedor solo la referencie; moverla después si hace falta.
+**La caja vive en el proveedor de empresas (propuesta, corrige la inclinación anterior).** El dinero es de la empresa, igual que el combustible es de la nave. El mundo no lo toca: el motor, cuando ejecuta un pedido, un sueldo o una compra de combustible, **emite movimientos** (cobrar, pagar, transferir) y la capa de entrada los aplica en el proveedor, dentro de una transacción. Una transferencia entre dos empresas, como pagar combustible a la estación de otra, es atómica porque ambas están en la misma colección. El proveedor valida que haya fondos al aplicar el movimiento. Costo a tener en cuenta: el motor decide con una foto de la caja y puede quedar un poco vieja, así que la validación final es la del proveedor.
 
 ## 5. Etapas (propuesta)
 
@@ -74,5 +74,5 @@ Las empresas **simuladas** (clientes, dueños de estaciones) las genera el mismo
 
 - ¿La reserva de combustible del mundo es limitada?
 - Cultura inicial: cómo nace la primera versión (plantilla del rubro más lo que diga el dueño); luego se moldea sola.
-- ¿La caja queda en el mundo o pasa al proveedor de empresas?
+- Cómo se migran las finanzas actuales y qué ve el motor de la caja para decidir (una foto al leer).
 - Qué pasa con las naves y los viajes que ya están en curso al migrar.
