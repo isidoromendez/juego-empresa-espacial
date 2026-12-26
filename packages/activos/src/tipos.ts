@@ -3,7 +3,7 @@
  * proveedor es dueño de lo que el activo **es**: su serie, su tanque y combustible actual, su condición y su historial. El
  * motor del juego es dueño de dónde y cuándo está. Todo puro.
  */
-export const CAPACIDADES = ['propulsion', 'bodega', 'tanque', 'surtidor', 'taller', 'aterrizar', 'excavar', 'calculo'] as const;
+export const CAPACIDADES = ['propulsion', 'bodega', 'tanque', 'surtidor', 'taller', 'aterrizar', 'excavar', 'calculo', 'produccion'] as const;
 export type Capacidad = (typeof CAPACIDADES)[number];
 
 /** Un tipo de vehículo fabricado por un astillero: todas sus unidades nacen con estas especificaciones. */
@@ -24,6 +24,8 @@ export interface Serie {
   readonly deltaVDeDisenoMs: number;
   /** Precio de lista de una unidad nueva (créditos): sale de la masa y de cuánto cobra el astillero. */
   readonly precioDeLista: number;
+  /** Solo de los productores: cuánto propelente puede producir por día como máximo. */
+  readonly ritmoDeProduccionKgPorDia?: number;
 }
 
 export interface DefectoLatente {
@@ -50,4 +52,8 @@ export interface Unidad {
   /** Combustible que hay hoy en su tanque (kg). Vive en la unidad, no en la empresa. */
   readonly combustibleKg: number;
   readonly historial: readonly EventoDeUnidad[];
+  /** Solo de los productores: lo que queda en la reserva natural (finita). Lo que se produce sale de acá y entra al tanque. */
+  readonly reservaKg?: number;
+  /** Solo de los productores: hasta cuándo se produjo (ms de juego). */
+  readonly produccionAlMs?: number;
 }

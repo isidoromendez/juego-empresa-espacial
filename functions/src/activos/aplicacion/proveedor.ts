@@ -5,7 +5,7 @@
  */
 import { nuevoAzar } from '@light-delay/comun';
 import { type FisicaDeActivo, unidadInicialDe, ORGANIZACION_ARRENDADOR_DE_NAVES } from '@light-delay/contrato';
-import { type OrganizacionParaActivos, type Serie, type Unidad, generarActivosDelMundo, generarUnidad } from '@light-delay/activos';
+import { type OrganizacionParaActivos, producido, type Serie, type Unidad, generarActivosDelMundo, generarUnidad } from '@light-delay/activos';
 import type { RepositorioDeActivos, ResultadoDeCombustible } from '../puertos/repositorioDeActivos.js';
 
 export class ProveedorDeActivos {
@@ -62,7 +62,40 @@ export class ProveedorDeActivos {
     if (!u || !s) return 'no-existe';
     return this.repo.moverCombustible(mundoId, unidadId, movimientoId, deltaKg, s.tanqueKg);
   }
+
+  /** Pone al día la producción de un productor hasta `ahoraMs` y devuelve cuánto produjo. Idempotente por instante. */
+  async producirHasta(mundoId: string, productorUnidadId: string, ahoraMs: number): Promise<number> {
+    const u = await this.repo.unidad(mundoId, productorUnidadId);
+    const s = u ? await this.repo.serie(mundoId, u.serieId) : undefined;
+    if (!u || !s || !s.capacidades.includes('produccion') || ahoraMs <= (u.produccionAlMs ?? ahoraMs)) return 0;
+    const kg = producido({ serie: s, unidad: u, ahoraMs });
+    const r = await this.repo.producir(mundoId, productorUnidadId, `prod:${productorUnidadId}:${ahoraMs}`, kg, ahoraMs);
+    return r === 'aplicado' ? kg : 0;
+  }
+
+  /** Pasa `kg` de un tanque a otro (vendedor → comprador): las dos puntas del combustible. Idempotente por `id`. */
+  async trasvasar(mundoId: string, a: { readonly id: string; readonly desdeUnidadId: string; readonly haciaUnidadId: string; readonly kg: number }): Promise<ResultadoDeVentaDeCombustible> {
+    const [desde, hacia] = await Promise.all([this.repo.unidad(mundoId, a.desdeUnidadId), this.repo.unidad(mundoId, a.haciaUnidadId)]);
+    const sHacia = hacia ? await this.repo.serie(mundoId, hacia.serieId) : undefined;
+    if (!desde || !hacia || !sHacia) return 'no-existe';
+    const sale = await this.repo.moverCombustible(mundoId, a.desdeUnidadId, `${a.id}:d`, -a.kg, Number.MAX_SAFE_INTEGER);
+    if (sale === 'sin-combustible' || sale === 'no-existe') return sale;
+    const entra = await this.repo.moverCombustible(mundoId, a.haciaUnidadId, `${a.id}:c`, a.kg, sHacia.tanqueKg);
+    if (entra === 'sin-lugar') {
+      // No cabe: se le devuelve al que lo tenía, para no perder ni un kg.
+      if (sale === 'aplicado') await this.repo.moverCombustible(mundoId, a.desdeUnidadId, `${a.id}:r`, a.kg, Number.MAX_SAFE_INTEGER);
+      return 'sin-lugar';
+    }
+    return sale === 'ya-estaba' && entra === 'ya-estaba' ? 'ya-estaba' : 'aplicado';
+  }
+
+  /** Quema combustible de una nave (sale del mundo). Idempotente por `id`. */
+  quemar(mundoId: string, unidadId: string, id: string, kg: number): Promise<ResultadoDeCombustible> {
+    return this.repo.moverCombustible(mundoId, unidadId, id, -kg, Number.MAX_SAFE_INTEGER);
+  }
 }
+
+export type ResultadoDeVentaDeCombustible = 'aplicado' | 'ya-estaba' | 'no-existe' | 'sin-combustible' | 'sin-lugar';
 
 export const aFisica = (s: Serie, u: Unidad): FisicaDeActivo => ({ serie: s.nombre, capacidades: s.capacidades, masaSecaKg: s.masaSecaKg, empujeN: s.empujeN, ispS: s.ispS, tanqueKg: s.tanqueKg, bodegaKg: s.bodegaKg, combustibleKg: u.combustibleKg, condicion: u.condicion });
 

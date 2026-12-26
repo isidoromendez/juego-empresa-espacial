@@ -72,6 +72,22 @@ export class RepositorioDeActivosFirestore implements RepositorioDeActivos {
       return 'aplicado' as const;
     });
   }
+  async producir(m: string, id: string, movimientoId: string, kg: number, hastaMs: number): Promise<'aplicado' | 'ya-estaba' | 'no-existe'> {
+    const ref = this.unidades_(m).doc(id);
+    return this.db.runTransaction(async (tx) => {
+      const d = await tx.get(ref);
+      if (!d.exists) return 'no-existe' as const;
+      const aplicados = d.get('aplicados') as string[];
+      if (aplicados.includes(movimientoId)) return 'ya-estaba' as const;
+      const u = JSON.parse(String(d.get('datos'))) as Omit<Unidad, 'combustibleKg'>;
+      tx.update(ref, {
+        combustibleKg: Number(d.get('combustibleKg')) + kg,
+        datos: JSON.stringify({ ...u, reservaKg: Math.max(0, (u.reservaKg ?? 0) - kg), produccionAlMs: hastaMs }),
+        aplicados: [...aplicados, movimientoId].slice(-MAX_MOVIMIENTOS_POR_CUENTA),
+      });
+      return 'aplicado' as const;
+    });
+  }
   async mundos(): Promise<readonly string[]> {
     return (await this.db.collection('proveedorActivos').listDocuments()).map((d) => d.id);
   }

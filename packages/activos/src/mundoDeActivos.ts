@@ -37,6 +37,10 @@ const LANZADOR_DE: Readonly<Record<'tierra' | 'luna', PerfilDeSerie>> = {
 const ESTILO_DE_LANZADORA: EstiloDeAstillero = { prefijo: 'Lanzadora', isp: [340, 380], creditosPorKg: 60 };
 /** Tanque de una estación de carga y de una refinería (kg de propelente que puede almacenar). */
 export const TANQUE_DE_ESTACION_KG = 400_000;
+/** Productores: reserva natural finita (muy grande), tanque de salida y ritmo máximo por día. */
+export const RESERVA_DE_PRODUCTOR_KG = 60_000_000;
+export const TANQUE_DE_PRODUCTOR_KG = 2_000_000;
+export const RITMO_DE_PRODUCTOR_KG_POR_DIA: Readonly<Record<'tierra' | 'luna', number>> = { tierra: 120_000, luna: 40_000 };
 
 /** Lo que vale hoy una unidad: la de lista, rebajada por su condición. */
 export const valorDeUnidad = (serie: Serie, unidad: Unidad): number => Math.round((serie.precioDeLista * (0.4 + 0.6 * unidad.condicion)) / 1000) * 1000;
@@ -77,6 +81,14 @@ export function generarActivosDelMundo(args: { readonly organizaciones: readonly
     const serie: Serie = { id: `serie-${series.length + 1}`, astilleroId: e.id, nombre: `Estación de carga ${e.cuerpo === 'luna' ? 'lunar' : 'terrestre'}`, capacidades: ['surtidor', 'tanque', 'bodega'], masaSecaKg: 80_000, empujeN: 0, ispS: 0, tanqueKg: TANQUE_DE_ESTACION_KG, bodegaKg: 20_000, deltaVDeDisenoMs: 0, precioDeLista: 0 };
     series.push(serie);
     nuevaUnidad(serie, e.id, false, 0);
+  }
+  for (const p of args.organizaciones.filter((o) => o.funcion === 'productor-de-combustible')) {
+    const cuerpo = p.cuerpo ?? 'tierra';
+    const serie: Serie = { id: `serie-${series.length + 1}`, astilleroId: p.id, nombre: `Planta de combustible ${cuerpo === 'luna' ? 'lunar' : 'terrestre'}`, capacidades: ['produccion', 'surtidor', 'tanque'], masaSecaKg: 120_000, empujeN: 0, ispS: 0, tanqueKg: TANQUE_DE_PRODUCTOR_KG, bodegaKg: 0, deltaVDeDisenoMs: 0, precioDeLista: 0, ritmoDeProduccionKgPorDia: RITMO_DE_PRODUCTOR_KG_POR_DIA[cuerpo] };
+    series.push(serie);
+    const r = generarUnidad({ id: `u-${++n}`, serie, duenoId: p.id, enMs: args.enMs, usada: false, azar });
+    azar = r.azar;
+    unidades.push({ ...r.unidad, combustibleKg: TANQUE_DE_PRODUCTOR_KG, reservaKg: RESERVA_DE_PRODUCTOR_KG, produccionAlMs: args.enMs });
   }
   const taller = args.organizaciones.find((o) => o.funcion === 'taller');
   if (taller) {

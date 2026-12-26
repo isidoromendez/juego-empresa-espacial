@@ -47,6 +47,16 @@ export class RepositorioDeActivosEnMemoria implements RepositorioDeActivos {
     this.aplicados.set(k, [...previos, movimientoId].slice(-MAX_MOVIMIENTOS_POR_CUENTA));
     return Promise.resolve('aplicado');
   }
+  producir(m: string, id: string, movimientoId: string, kg: number, hastaMs: number): Promise<'aplicado' | 'ya-estaba' | 'no-existe'> {
+    const k = `${m}/${id}`;
+    const u = this.unidadesPorId.get(k);
+    if (!u) return Promise.resolve('no-existe');
+    const previos = this.aplicados.get(k) ?? [];
+    if (previos.includes(movimientoId)) return Promise.resolve('ya-estaba');
+    this.unidadesPorId.set(k, { ...u, combustibleKg: u.combustibleKg + kg, reservaKg: Math.max(0, (u.reservaKg ?? 0) - kg), produccionAlMs: hastaMs });
+    this.aplicados.set(k, [...previos, movimientoId].slice(-MAX_MOVIMIENTOS_POR_CUENTA));
+    return Promise.resolve('aplicado');
+  }
   mundos(): Promise<readonly string[]> {
     return Promise.resolve([...new Set([...this.seriesPorId.keys()].map((k) => k.split('/')[0]!))]);
   }

@@ -111,3 +111,27 @@ describe('herramientas', () => {
     expect(r.entraEnElTanque).toBeNull();
   });
 });
+
+import { cotizarCarga, precioPorKg, producido, ritmoConEscasez, generarActivosDelMundo as generarMundo } from './index.js';
+
+describe('combustible puro', () => {
+  it('el precio es el base con el tanque lleno y crece al vaciarse', () => {
+    expect(precioPorKg({ stockKg: 100, capacidadKg: 100, precioBase: 2 })).toBe(2);
+    expect(precioPorKg({ stockKg: 0, capacidadKg: 100, precioBase: 2 })).toBe(8);
+    expect(precioPorKg({ stockKg: 50, capacidadKg: 100, precioBase: 2 })).toBeGreaterThan(2);
+  });
+  it('cotizar dice si alcanza el stock', () => {
+    expect(cotizarCarga({ stockKg: 10, capacidadKg: 100, precioBase: 2, kg: 50 }).alcanza).toBe(false);
+  });
+  it('la producción respeta ritmo, reserva y tanque', () => {
+    const w = generarMundo({ organizaciones: [{ id: 'p', funcion: 'productor-de-combustible', cuerpo: 'luna' }], azar: nuevoAzar(5), enMs: 0 });
+    const serie = w.series[0]!;
+    const u = { ...w.unidades[0]!, combustibleKg: 0, reservaKg: 10_000, produccionAlMs: 0 };
+    expect(producido({ serie, unidad: u, ahoraMs: 86_400_000 })).toBe(10_000); // la reserva manda
+    expect(producido({ serie, unidad: { ...u, reservaKg: 1e9 }, ahoraMs: 86_400_000 })).toBe(serie.ritmoDeProduccionKgPorDia);
+  });
+  it('la escasez baja el ritmo sin pasarse', () => {
+    expect(ritmoConEscasez(1000, 0.4)).toBe(600);
+    expect(ritmoConEscasez(1000, 2)).toBe(0);
+  });
+});

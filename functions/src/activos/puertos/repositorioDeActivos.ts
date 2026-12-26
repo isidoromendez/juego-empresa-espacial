@@ -15,5 +15,7 @@ export interface RepositorioDeActivos {
   traspasar(mundoId: string, id: string, nuevoDuenoId: string, evento: EventoDeUnidad): Promise<'aplicado' | 'ya-estaba' | 'no-existe'>;
   /** Suma o resta combustible al tanque, de forma atómica e idempotente por `movimientoId`. */
   moverCombustible(mundoId: string, id: string, movimientoId: string, deltaKg: number, capacidadKg: number): Promise<ResultadoDeCombustible>;
+  /** Pasa `kg` de la reserva natural al tanque del productor y corre su corte de producción a `hastaMs`. Atómico e idempotente por `movimientoId`. */
+  producir(mundoId: string, id: string, movimientoId: string, kg: number, hastaMs: number): Promise<'aplicado' | 'ya-estaba' | 'no-existe'>;
   mundos(): Promise<readonly string[]>;
 }
