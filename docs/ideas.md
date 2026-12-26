@@ -198,6 +198,17 @@ Es una propuesta de orden, no una decisión sobre cada idea: cada una se confirm
   - *Voz del teléfono* (`speechSynthesis`): gratis, más robótica y distinta según el equipo.
   - *Gemini TTS* (Flash-Lite): natural, con una voz por miembro. Desde el 1/1/2027 la salida cuesta USD 0,003 cada 10 segundos ([precios](https://aistudio.google.com/docs/models/gemini-3.8-flash-lite-tts), consultados el 26/12/2026). Con 10 respuestas diarias de 15 segundos son unos USD 1,35 por jugador por mes, mucho frente al costo de IA estimado para todo el juego (USD 0,35–1,40).
   - Camino propuesto: empezar con audio de entrada y la voz del teléfono; las voces naturales después (quizás en la suscripción), generadas solo al tocar ▶ y guardadas para no pagarlas dos veces.
+- **Alternativas de voz más baratas (26/12/2026).** Costo por jugador y por mes para los mismos 75 minutos de audio (unos 67.500 caracteres; estimación de Claude):
+
+  | Opción | Costo | Contra |
+  |---|---|---|
+  | Voz del teléfono | gratis | más robótica |
+  | Google Cloud TTS (Standard o WaveNet) | gratis dentro de la franja, después unos USD 0,27 | probablemente menos expresiva que Gemini |
+  | Kokoro (modelo abierto, por API) | unos USD 0,07 | otro proveedor y pocas voces en castellano |
+  | Gemini TTS | unos USD 1,35 | la más cara de estas |
+
+  - Google Cloud TTS: a noviembre de 2026, 4 millones de caracteres gratis por mes y después USD 4 por millón ([comparativa](https://www.assemblyai.com/blog/tts-api-pricing), no es la página oficial de precios); la franja alcanzaría para unos 59 jugadores activos.
+  - Propuesta de Claude: Google Cloud TTS, después de escuchar cómo suenan las voces en castellano (que sepa, no hay voz argentina).
 - **Entrada (propuesta de Claude, 26/12/2026):** grabar en la app y que Gemini entienda el audio, sin depender del dictado del navegador (hay una [falla reportada en iPhone](https://bugs.webkit.org/show_bug.cgi?id=321436)). Costo estimado: cerca de USD 0,001 por minuto.
 - **Costo o riesgo:** bajo a medio con transcripción a texto; medio con audio guardado y enviado al modelo (almacenamiento, costo y privacidad). Lo más delicado es la privacidad de la voz y la compatibilidad en iPhone.
 - **Estado:** idea.
