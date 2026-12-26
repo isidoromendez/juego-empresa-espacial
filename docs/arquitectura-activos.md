@@ -6,6 +6,45 @@
 >
 > **Eje central:** los miembros deciden como personas (puesto, personalidad, relación con el dueño, cultura de la organización). Donde este documento dice "decide el miembro", la respuesta es "depende del miembro y de la cultura", no una regla.
 
+## 0. Principios de diseño (meta decisiones)
+
+Salen de lo que Isidoro decidió y corrigió en la charla del 26/12/2026 y de las reglas firmes del repo. Sirven para decidir sin preguntar cada vez: ante una duda de diseño, se aplican en este orden de preferencia, y si ninguno resuelve, se le pregunta.
+
+**Cómo decide el mundo**
+
+1. **Personas, no reglas.** Los miembros deciden como personas (puesto, personalidad, relación con el dueño, cultura de la organización). Ante "¿qué hace el juego cuando…?" la respuesta es "depende del miembro, la cultura y lo que diga el dueño". No se inventan reglas fijas, permisos por puesto ni penalidades en el código; las consecuencias las deciden las personas.
+2. **La IA propone, el motor dispone.** El motor es puro y determinístico: calculadora y ejecutor, no asesor. No arma menús de opciones: responde preguntas y valida y cumple lo físicamente posible. Sin reloj, azar ni Firebase globales; todo entra por parámetros.
+3. **Cada proveedor es dueño de lo que posee y calcula sus propios hechos.** Personas, activos y organizaciones tienen su paquete, su contrato y su colección. El banco calcula la deuda, el proveedor de activos el estado de la nave, el motor el tiempo, la física, la agenda y las transferencias. Solo `entrada` conecta los módulos. Se extrae el esqueleto común cuando existen los tres, no antes.
+4. **Datos para decidir.** A quien decide se le muestran los hechos relevantes; la decisión es suya.
+
+**Cómo es el mundo**
+
+5. **Causa antes que azar.** Toda necesidad y todo precio tienen una causa física o económica que se puede aprender y anticipar. El azar existe solo para imprevistos del entorno, con semilla determinística y forzables por el administrador.
+6. **Todo se conserva.** La plata y el combustible tienen dos puntas en cada movimiento. Se crean una sola vez (reparto inicial, reservas naturales finitas) y los tests cuidan el invariante.
+7. **Ciencia dura, una sola física.** Un modelo de vuelo único; las capacidades dicen qué puede hacer cada activo; las organizaciones simuladas usan la misma física que el jugador, sin atajos. Los precios emergen de los costos reales.
+8. **Rubro libre, datos en vez de código.** Nada del núcleo es exclusivo de la logística. Capacidades, herramientas (activos), plantillas de cultura y series se agregan cargando datos.
+9. **Un concepto general antes que piezas sueltas.** Si dos cosas son del mismo tipo (préstamo y transporte son acuerdos; calculadora y nave son activos; empresa y gobierno son organizaciones), un solo modelo.
+10. **Transparencia.** Los impuestos se ven como línea aparte; los estados (deuda, atraso, stock) los calcula quien los posee y los lee todo el que los necesita.
+11. **Sandbox sin final.** La presión viene de la deuda, los costos y el mercado, no de objetivos escritos. Los valores de partida se recalibran jugando, con un tablero para verlos y perillas para ajustarlos, nunca con reglas automáticas.
+
+**Cómo se trabaja**
+
+12. **Diseño integral antes que código.** Una pregunta por vez, con recomendación, razón y costo; el usuario decide. No se implementa nada sin que lo pida.
+13. **Decidido vs propuesta.** Lo que dijo o aceptó Isidoro se marca como decidido; lo demás es "(propuesta)" hasta que lo confirme.
+14. **Sin migraciones ni código transitorio** mientras no haya jugadores reales: se construye el diseño final directo, en capas, con commits locales y tests en verde, y un solo push, merge y despliegue al final.
+15. **Cuidar costos.** Probar todo en local antes de empujar; correr `probar-prompts` solo si cambia un prompt o su esquema; los despertares son determinísticos y los miembros duermen hasta que los necesitan, así que la IA solo cuesta cuando hay una conversación real.
+16. **Pruebas completas en el navegador** después de cada construcción grande, jugando como dueño y forzando imprevistos.
+17. **Reglas firmes del juego:** rubro libre, ciencia dura, sandbox sin final, tiempo real, PWA mobile-first, agentes con iniciativa y demora de señal según la posición de cada uno.
+
+**Errores que corrigió Isidoro (no repetir)**
+
+- Proponer una regla fija donde la respuesta es "depende del miembro" (quién habla con el banco, quién decide la carga).
+- Dejar que el motor calcule hechos que pertenecen a otro dueño (la deuda y los días de atraso son del banco).
+- Generar demanda por sorteo del mundo: vuelve el mercado impredecible; las necesidades tienen causa.
+- Un atajo para un caso que el rubro libre vuelve real (superficie-órbita): se hace el modelo general.
+- Que el motor arme opciones en vez de que la persona use una herramienta.
+- Implementar sin que se lo pidan.
+
 ## 1. Decidido por Isidoro (26/12/2026)
 
 ### 1.1 Activos, naves y combustible
