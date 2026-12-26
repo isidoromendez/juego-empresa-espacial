@@ -5,6 +5,7 @@ import { AdministracionEnMemoria } from '../adaptadores/memoria/administracionEn
 import { BandejaDeEventosEnMemoria } from '../adaptadores/memoria/bandejaDeEventosEnMemoria.js';
 import { RepositorioEnMemoria } from '../adaptadores/memoria/repositorioEnMemoria.js';
 import { huellaSha256 } from '../adaptadores/huella/sha256.js';
+import type { FichasParaAdministracion } from '../puertos/administracion.js';
 import { consultarAdministracion, type QuienConsulta } from './administracion.js';
 import { ejecutarComando } from './ejecutarComando.js';
 
@@ -51,8 +52,8 @@ describe('la consulta de administración', () => {
     (g as { nucleo: unknown }).nucleo = dos.nucleo;
     const bandeja = new BandejaDeEventosEnMemoria();
     const admin = new AdministracionEnMemoria(['isidoro@ejemplo.com']);
-    const r = await consultarAdministracion(deps(repo, admin, bandeja), ADMIN, { tipo: 'miembros', mundoId: mundoDe(UID) });
-    if (r.tipo !== 'miembros') throw new Error('tenía que ser de miembros');
+    const r = await consultarAdministracion(deps(repo, admin, bandeja), ADMIN, { tipo: 'mundo', mundoId: mundoDe(UID) });
+    if (r.tipo !== 'mundo') throw new Error('tenía que ser del mundo');
     expect(r.ahoraMs).toBe(T0);
     const suyo = r.miembros.find((m) => m.id === primero.id)!;
     expect(suyo.despertadoresPendientes).toHaveLength(1);
@@ -62,8 +63,51 @@ describe('la consulta de administración', () => {
 
   it('un mundo que no existe, o una consulta inválida, dan error (después de registrar)', async () => {
     const admin = new AdministracionEnMemoria(['isidoro@ejemplo.com']);
-    expect(await codigoDe(consultarAdministracion(deps(await mundo(), admin), ADMIN, { tipo: 'miembros', mundoId: 'm-no-existe' }))).toBe('sin-partida');
+    expect(await codigoDe(consultarAdministracion(deps(await mundo(), admin), ADMIN, { tipo: 'mundo', mundoId: 'm-no-existe' }))).toBe('sin-partida');
     expect(await codigoDe(consultarAdministracion(deps(await mundo(), admin), ADMIN, { tipo: 'borrar' }))).toBe('pedido-invalido');
     expect(admin.registro).toHaveLength(2);
+  });
+
+  it('del mundo da el resumen (empresas, pedidos, agenda) y de un miembro la ficha: datos de base, la ficha del proveedor, la charla y los datos crudos', async () => {
+    const repo = await mundo();
+    const admin = new AdministracionEnMemoria(['isidoro@ejemplo.com']);
+    const nucleo = (repo.mundos.get(mundoDe(UID))!.guardado as NucleoGuardado).nucleo;
+    const miembro = Object.values(nucleo.mundo.personas).find((p) => p.empresaId)!;
+    admin.mensajes[`${mundoDe(UID)}/c-${miembro.id}`] = [{ de: 'persona', texto: 'Te llamo en un rato', txMs: T0, rxMs: T0 + 1000 }];
+    const fichas: FichasParaAdministracion = {
+      secciones: async () => [{ titulo: 'Memoria (1 datos)', filas: [{ valor: 'prefiere lo seguro' }] }],
+      eliminarMundo: async () => undefined,
+    };
+    const d = { ...deps(repo, admin), fichas };
+    const m = await consultarAdministracion(d, ADMIN, { tipo: 'mundo', mundoId: mundoDe(UID) });
+    if (m.tipo !== 'mundo') throw new Error('mundo');
+    expect(m.secciones.map((x) => x.titulo)).toEqual(expect.arrayContaining(['Mundo', 'Empresas', 'Pedidos y activos']));
+    const f = await consultarAdministracion(d, ADMIN, { tipo: 'miembro', mundoId: mundoDe(UID), personaId: miembro.id });
+    if (f.tipo !== 'miembro') throw new Error('miembro');
+    const titulos = f.secciones.map((x) => x.titulo);
+    expect(titulos[0]).toBe('Datos de base');
+    expect(titulos).toContain('Memoria (1 datos)');
+    expect(titulos.some((t) => t.startsWith('Charla con el jefe'))).toBe(true);
+    const crudos = f.secciones.find((x) => x.titulo.startsWith('Datos crudos'))!;
+    expect(crudos.filas[0]!.valor).toContain(`"id": "${miembro.id}"`);
+    expect(f.secciones.flatMap((x) => x.filas).some((x) => x.valor === 'Te llamo en un rato')).toBe(true);
+  });
+
+  it('eliminar un mundo exige escribir su id; con la confirmación borra el mundo y lo del proveedor, y queda registrado', async () => {
+    const admin = new AdministracionEnMemoria(['isidoro@ejemplo.com']);
+    const borradosDelProveedor: string[] = [];
+    const d = { ...deps(await mundo(), admin), fichas: { secciones: async () => undefined, eliminarMundo: async (m: string) => void borradosDelProveedor.push(m) } };
+    expect(await codigoDe(consultarAdministracion(d, ADMIN, { tipo: 'eliminar-mundo', mundoId: 'm-1', confirmacion: 'otro' }))).toBe('pedido-invalido');
+    expect(admin.eliminados).toEqual([]);
+    expect(await consultarAdministracion(d, ADMIN, { tipo: 'eliminar-mundo', mundoId: 'm-1', confirmacion: 'm-1' })).toEqual({ tipo: 'mundo-eliminado', mundoId: 'm-1' });
+    expect(admin.eliminados).toEqual(['m-1']);
+    expect(borradosDelProveedor).toEqual(['m-1']);
+    expect(admin.registro.at(-1)).toMatchObject({ permitida: true, consulta: { tipo: 'eliminar-mundo', mundoId: 'm-1' } });
+  });
+
+  it('a quien no es administrador no le elimina nada', async () => {
+    const admin = new AdministracionEnMemoria([]);
+    expect(await codigoDe(consultarAdministracion(deps(await mundo(), admin), ADMIN, { tipo: 'eliminar-mundo', mundoId: 'm-1', confirmacion: 'm-1' }))).toBe('no-permitido');
+    expect(admin.eliminados).toEqual([]);
   });
 });

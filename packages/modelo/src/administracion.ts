@@ -1,15 +1,24 @@
 import { z } from 'zod';
 
 /**
- * Consultas de solo lectura de la aplicación de administración (idea 10, primera rebanada; docs/ideas.md).
- * Las contesta una función aparte (`administracion`) que exige que el mail de quien llama esté en la lista de
- * administradores; nada de acá modifica el mundo.
+ * Consultas y acciones de la aplicación de administración (idea 10; docs/ideas.md). Las contesta una función aparte
+ * (`administracion`) que exige que el mail de quien llama esté en la lista de administradores. Todo es de solo lectura
+ * salvo `eliminar-mundo`, que pide escribir el id del mundo como confirmación y queda en el registro de auditoría.
  */
 export const ConsultaAdmin = z.discriminatedUnion('tipo', [
   z.object({ tipo: z.literal('mundos') }),
-  z.object({ tipo: z.literal('miembros'), mundoId: z.string().min(1).max(120) }),
+  z.object({ tipo: z.literal('mundo'), mundoId: z.string().min(1).max(120) }),
+  z.object({ tipo: z.literal('miembro'), mundoId: z.string().min(1).max(120), personaId: z.string().min(1).max(120) }),
+  z.object({ tipo: z.literal('eliminar-mundo'), mundoId: z.string().min(1).max(120), confirmacion: z.string().max(120) }),
 ]);
 export type ConsultaAdmin = z.infer<typeof ConsultaAdmin>;
+
+/** Un bloque de la pantalla: un título y filas de texto ya armadas por el servidor (con las horas en hora de Buenos Aires). */
+export const SeccionAdmin = z.object({
+  titulo: z.string(),
+  filas: z.array(z.object({ etiqueta: z.string().optional(), valor: z.string() })),
+});
+export type SeccionAdmin = z.infer<typeof SeccionAdmin>;
 
 const TareaSumadaAdmin = z.object({ pedidaMs: z.number(), nota: z.string() });
 
@@ -32,12 +41,21 @@ export const RespuestaAdmin = z.discriminatedUnion('tipo', [
     mundos: z.array(z.object({ mundoId: z.string(), proximoEventoMs: z.number().optional(), ultimaAperturaMs: z.number().optional() })),
   }),
   z.object({
-    tipo: z.literal('miembros'),
+    tipo: z.literal('mundo'),
     mundoId: z.string(),
     /** La hora del servidor y hasta dónde avanzó el mundo: si se separan mucho, el segundo plano no está corriendo. */
     ahoraMs: z.number(),
     avanzadoHastaMs: z.number(),
+    secciones: z.array(SeccionAdmin),
     miembros: z.array(MiembroAdmin),
   }),
+  z.object({
+    tipo: z.literal('miembro'),
+    mundoId: z.string(),
+    personaId: z.string(),
+    nombre: z.string(),
+    secciones: z.array(SeccionAdmin),
+  }),
+  z.object({ tipo: z.literal('mundo-eliminado'), mundoId: z.string() }),
 ]);
 export type RespuestaAdmin = z.infer<typeof RespuestaAdmin>;
