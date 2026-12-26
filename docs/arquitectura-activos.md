@@ -16,7 +16,13 @@
 - **Salir desalineado de la órbita gasta más combustible** (más cambio de velocidad).
 - **Las naves no son fijas.** Hay muchos tipos, muchas unidades iguales y otras distintas, con sus problemas, roturas e historial de reparaciones.
 - **Se necesita un proveedor de activos**, como el de personas: genera activos para las empresas (naves, vehículos de transporte orbital, estaciones, talleres, y en otro rubro una excavadora).
-- **La cultura se va moldeando** con lo que dice el dueño y con los usos y costumbres de los miembros (26/12/2026). Hace falta además un **proveedor de empresas**, porque hoy no hay dónde viva.
+- **Proveedor de organizaciones** (nombre que reemplaza a "proveedor de organizaciones"). Una organización puede ser **privada** (una empresa) o **gobierno**. Hoy no hay más tipos.
+- **Gobierno (26/12/2026):** una organización especial con **caja y política**, sin miembros por ahora. Una sola jurisdicción, que es todo el sistema solar; en el futuro puede haber varios gobiernos con jurisdicciones distintas. Cobra un **impuesto fijo del 10%** sobre las operaciones comerciales y por ahora solo lo **acumula**; qué hace con la plata se verá después.
+- **Quién paga el impuesto:** **el comprador**, a la vista y por transparencia. El impuesto es parte de lo que se compra, no un costo oculto que el vendedor traslada al precio.
+- **Las empresas simuladas** también pagan, y cada una tiene un **miembro de contacto**: la persona que atiende cuando el jugador quiere hablar con esa empresa. El jugador lo ve en **Canales**, que necesita un **buscador**.
+- **Sin migración de mundos:** no hay jugadores activos y se está construyendo el juego, así que los mundos creados se borran cuando haga falta.
+- **Reserva de combustible del mundo:** **limitada y muy grande**, para que hoy no se note, pero el mecanismo de limitación tiene que existir.
+- **La cultura se va moldeando** con lo que dice el dueño y con los usos y costumbres de los miembros (26/12/2026). Hace falta además un **proveedor de organizaciones**, porque hoy no hay dónde viva.
 - **Quién decide qué es cultura de la empresa, no regla fija.** Cuánta carga lleva un vuelo lo decide el miembro al que la cultura de la empresa se lo asigna: el dueño, el asistente, un gerente o, si no hay nadie más, el piloto. Es conocimiento compartido que todos los miembros conocen, para que haya una especie de sentido común. El piloto no se ocupa de si llega un pedido nuevo, pero por cultura y no por regla. Vale igual para cualquier otro miembro según sus obligaciones.
 
 ## 2. Proveedor de activos (propuesta)
@@ -31,7 +37,7 @@
 
 El combustible nace en el mundo, pasa a los tanques de las estaciones, de ahí al de las naves y otros activos, y se gasta en los quemados. Cada paso es una transferencia: baja un tanque y sube otro. Solo el mundo lo crea y solo el quemado lo destruye, así que se puede testear que lo que entró sea igual a lo que hay más lo que se quemó.
 
-- **Reserva del mundo:** una por cuerpo celeste, en el entorno y no en el proveedor, porque es un recurso y no un activo. Primera versión: **limitada pero muy grande**, que se repone despacio; si baja, sube el precio de origen. (A confirmar por Isidoro si es limitada.)
+- **Reserva del mundo:** una por cuerpo celeste, en el entorno y no en el proveedor, porque es un recurso y no un activo. Primera versión: **limitada pero muy grande**, que se repone despacio; si baja, sube el precio de origen. Decidido por Isidoro: es limitada.
 - **La estación lunar** no tiene reserva propia: se abastece con vehículos desde la Tierra, y su precio más alto sale del costo de esos viajes, sin una regla que lo diga. El hielo lunar sería una segunda reserva más adelante.
 - **Carga:** función de la capacidad de surtidor. Pide que nave y estación estén en el mismo lugar, que el combustible sea compatible y que haya lugar en el tanque. Cuánto cargar lo decide el piloto, el precio lo pone el dueño de la estación (negociable) y el pago va de la empresa de la nave a la de la estación. El motor solo valida y ejecuta.
 
@@ -42,11 +48,11 @@ El combustible nace en el mundo, pasa a los tanques de las estaciones, de ahí a
 - **Negociación:** el pedido nace como solicitud de un cliente con su urgencia y su máximo. Un miembro cotiza y contraoferta por charla. El motor le da **datos para decidir**: el combustible extra que causa el pedido, el cupo libre, la próxima ventana y cuánto cuesta salir ya. No hay fórmula de precio. El motor solo valida masa y cupo y registra el trato.
 - **Cultura de la empresa (propuesta):** un conocimiento compartido de la empresa, escrito en lenguaje natural, que entra en el contexto de **todos** los miembros como un dato más para decidir. Dice cosas como quién decide la carga de un vuelo o de qué se ocupa cada puesto. El motor **nunca** lo hace cumplir: no hay permisos por puesto. Cualquier miembro puede llamar a cualquier función; que lo haga o no depende de su puesto, su personalidad y esa cultura, y las consecuencias (relaciones, quejas) las pone el juego, no una regla. Nace de la plantilla del rubro y de lo que agregue el dueño (se une con los lineamientos de la [idea 7](ideas.md#7-lineamientos-del-dueño-para-la-empresa)) y se transmite en la inducción de RRHH.
 
-## 4 bis. Proveedor de empresas (propuesta)
+## 4 bis. Proveedor de organizaciones (propuesta)
 
 **Hoy:** la empresa es un registro mínimo dentro del documento del mundo (`DatosMundo.empresas`, en `packages/motor/src/nucleo.ts`): id, nombre, rubro, dueño (`null` si es simulada) y finanzas. Todo lo demás de la empresa (pedidos, avisos, decisiones, canales) está suelto en el mundo. No tiene cultura, memoria ni historial propios.
 
-**Propuesta:** un tercer proveedor, gemelo del de personas y del de activos, con su paquete, su contrato y su colección. Sería dueño de lo que la empresa **es**:
+**Propuesta (los dos tipos, privada y gobierno, los dijo Isidoro):** un tercer proveedor, gemelo del de personas y del de activos, con su paquete, su contrato y su colección. Sería dueño de lo que la empresa **es**:
 
 - identidad (nombre, rubro, dueño);
 - **cultura**, escrita en lenguaje natural, con dos fuentes: lo que dice el dueño (los lineamientos de la idea 7) y los usos y costumbres de los miembros. Se mueve con el mismo mecanismo que la memoria de los miembros: una lectura periódica del historial de la empresa propone cambios, y el dueño puede cambiarla directamente. Cada línea tiene su origen y su vigencia;
@@ -55,24 +61,38 @@ El combustible nace en el mundo, pasa a los tanques de las estaciones, de ahí a
 
 Las empresas **simuladas** (clientes, dueños de estaciones) las genera el mismo proveedor, cada una con su cultura, y los clientes personaje pueden pertenecer a una.
 
+**Miembro de contacto (Isidoro, 26/12/2026):** toda organización simulada tiene un miembro que atiende cuando el jugador la contacta. Aparece en Canales, donde se agrega un buscador para encontrarlo.
+
 **Esqueleto común:** los tres proveedores comparten la forma (contrato, identificador, ficha propia, historial, `entrada` como único conector). Conviene extraer ese esqueleto cuando existan los tres y no antes.
 
-**La caja vive en el proveedor de empresas (propuesta, corrige la inclinación anterior).** El dinero es de la empresa, igual que el combustible es de la nave. El mundo no lo toca: el motor, cuando ejecuta un pedido, un sueldo o una compra de combustible, **emite movimientos** (cobrar, pagar, transferir) y la capa de entrada los aplica en el proveedor, dentro de una transacción. Una transferencia entre dos empresas, como pagar combustible a la estación de otra, es atómica porque ambas están en la misma colección. El proveedor valida que haya fondos al aplicar el movimiento. Costo a tener en cuenta: el motor decide con una foto de la caja y puede quedar un poco vieja, así que la validación final es la del proveedor.
+**La caja vive en el proveedor de organizaciones (propuesta, corrige la inclinación anterior).** El dinero es de la empresa, igual que el combustible es de la nave. El mundo no lo toca: el motor, cuando ejecuta un pedido, un sueldo o una compra de combustible, **emite movimientos** (cobrar, pagar, transferir) y la capa de entrada los aplica en el proveedor, dentro de una transacción. Una transferencia entre dos empresas, como pagar combustible a la estación de otra, es atómica porque ambas están en la misma colección. El proveedor valida que haya fondos al aplicar el movimiento. Costo a tener en cuenta: el motor decide con una foto de la caja y puede quedar un poco vieja, así que la validación final es la del proveedor.
+
+## 4 ter. Gobierno e impuestos
+
+**Cómo está hoy** (`packages/motor/src/economia.ts`): la tasa del 10% ya existe (`tasaImpuesto`), pero el motor la **descuenta de lo que cobra la empresa** y esa plata desaparece, porque no hay a dónde ir. Los conceptos de movimiento que hay hoy son sueldos, alquileres, cobro, impuesto, rescate, indemnización y reparación.
+
+**Lo decidido cambia dos cosas:** el impuesto lo paga el comprador **encima del precio**, como línea aparte y visible, y va a la caja del gobierno.
+
+- **Mecánica (propuesta):** el motor sigue aplicándolo sin decisiones, como la física. Cuando emite un movimiento comercial, mira la política del gobierno (tasa 10%, dato del gobierno y no una constante del código) y emite un segundo movimiento hacia su caja. Al comprador se le debita el precio más el impuesto.
+- **Si no alcanza la plata para el total:** se rechaza la operación entera, porque el impuesto es parte de lo que se compra. (Isidoro dejó esto a criterio de Claude.)
+- **Efecto en la economía, para rehacer:** hoy la empresa se queda con el 90% de lo facturado. Con el comprador pagando, la empresa recibe el 100% del precio acordado y el cliente paga el 110%. Los ingresos de la empresa suben y hay que recalcular el balance (idea 13).
+- **Qué operaciones pagan (propuesta, a confirmar):** las **comerciales**, o sea las que tienen un comprador y un vendedor de un bien o servicio: el cobro de un pedido, la compra de combustible, las reparaciones, los alquileres y la compra de activos. No pagarían los sueldos (el que cobra es una persona, no una organización), las indemnizaciones ni el rescate, porque no son compras. Falta que Isidoro confirme si los sueldos pagan.
+- **Organizaciones simuladas:** pagan con el mismo mecanismo.
 
 ## 5. Etapas (propuesta)
 
-1. Proveedor de empresas mínimo (identidad y cultura) y migración de la empresa actual.
+1. Proveedor de organizaciones mínimo (privada y gobierno con caja, identidad y cultura), con el impuesto del 10% pagado por el comprador. Sin migración: se borran los mundos.
 2. Proveedor de activos con un solo tipo (nave transorbital con tanque) y migración de la nave actual.
 3. Estaciones de carga con precio, reserva del mundo y carga a cargo del piloto.
 4. Vuelo con varios pedidos y cultura de la empresa en el contexto de los miembros.
 5. Ventana de salida y desalineación.
-6. Negociación de precios con clientes como personajes.
+6. Organizaciones simuladas con miembro de contacto, buscador en Canales y negociación de precios con clientes como personajes.
 7. Fases visibles con avisos del piloto.
 8. Más adelante: averías, talleres y astilleros que construyen activos.
 
 ## 6. Preguntas abiertas
 
-- ¿La reserva de combustible del mundo es limitada?
 - Cultura inicial: cómo nace la primera versión (plantilla del rubro más lo que diga el dueño); luego se moldea sola.
 - Cómo se migran las finanzas actuales y qué ve el motor de la caja para decidir (una foto al leer).
-- Qué pasa con las naves y los viajes que ya están en curso al migrar.
+- ¿Los sueldos pagan impuesto?
+- Qué hace el gobierno con lo recaudado (después).
