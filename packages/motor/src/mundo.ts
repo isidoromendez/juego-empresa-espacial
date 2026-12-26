@@ -86,8 +86,17 @@ export function asegurarAgenda(nucleo: Nucleo): Nucleo {
   return faltan.length ? agendar({ ...nucleo, azar }, faltan) : nucleo;
 }
 
-/** Instante del próximo evento del mundo, o `null` si no hay ninguno. */
-export const proximoEventoDelMundo = (nucleo: Nucleo): number | null => proximoEvento(nucleo) ?? null;
+/**
+ * Instante del próximo evento del mundo, o `null` si no hay ninguno. Un despertador que ya venció y espera que su miembro lo
+ * atienda cuenta como pendiente (con su hora de vencimiento): si no, el mundo salía de la lista del segundo plano apenas alguien
+ * abría la app y movía el despertador a vencido, y nadie despertaba al miembro hasta el próximo evento de la agenda.
+ */
+export function proximoEventoDelMundo(nucleo: Nucleo): number | null {
+  const vencidos = Object.values(nucleo.mundo.despertadores ?? {}).map((d) => d.hastaMs);
+  const siguiente = proximoEvento(nucleo);
+  const todos = [...vencidos, ...(siguiente === undefined ? [] : [siguiente])];
+  return todos.length ? Math.min(...todos) : null;
+}
 
 export interface ResultadoAvanceMundo {
   readonly nucleo: Nucleo;

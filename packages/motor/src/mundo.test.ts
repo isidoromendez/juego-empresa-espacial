@@ -17,6 +17,16 @@ describe('mundo en marcha', () => {
     expect(proximoEventoDelMundo(n)).toBe(n.agenda[0]!.en);
   });
 
+  it('un despertador vencido que nadie atendió sigue contando como pendiente, para que el segundo plano despierte al miembro', () => {
+    const n = partida();
+    const sinNada = { ...n, agenda: [] };
+    expect(proximoEventoDelMundo(sinNada)).toBeNull();
+    const conVencido = { ...n, agenda: [], mundo: { ...n.mundo, despertadores: { 'p-1': { empresaId: 'e-jugador', desdeMs: 1_000, hastaMs: 5_000 } } } };
+    expect(proximoEventoDelMundo(conVencido)).toBe(5_000);
+    const conAgenda = { ...conVencido, agenda: n.agenda };
+    expect(proximoEventoDelMundo(conAgenda)).toBe(Math.min(5_000, n.agenda[0]!.en));
+  });
+
   it('asegurarAgenda no duplica lo ya agendado', () => {
     const n = partida();
     expect(asegurarAgenda(n)).toBe(n);
