@@ -2,13 +2,15 @@
  * Proveedor de personas sobre Firestore (Admin SDK).
  * - `proveedorPersonas/{mundoId}/personas/{personaId}`: `{ datos (texto JSON de la ficha), estado, terminadaEnMs? }`.
  *   Una persona por documento: la ficha está acotada por los topes (memoria, historial), muy lejos de 1 MiB.
+ * - `.../personas/{personaId}/cuenta/saldo`: `{ saldo, aplicadas }`: la plata de la persona, con los ids de lo último aplicado (idempotencia). No se poda con la persona: la plata se conserva.
  * - `.../personas/{personaId}/registro/{auto}`: un registro por despertar (auditoría; se poda).
  * - `proveedorPersonas/{mundoId}/idempotencia/{clave}`: `{ respuesta (texto JSON), enMs }` (se poda).
  * Solo lo toca el servidor: las reglas lo cierran a los clientes.
  */
 import type { Firestore } from 'firebase-admin/firestore';
 import type { FichaDelProveedor } from '@light-delay/personas';
-import type { RegistroDeDespertar, RepositorioDePersonas } from '../../puertos/repositorioDePersonas.js';
+import { MAX_MOVIMIENTOS_POR_CUENTA } from '@light-delay/contrato';
+import type { RegistroDeDespertar, RepositorioDePersonas, ResultadoDeMovimiento } from '../../puertos/repositorioDePersonas.js';
 
 const LOTE = 400;
 
@@ -20,6 +22,26 @@ export class RepositorioDePersonasFirestore implements RepositorioDePersonas {
   }
   private idem(m: string) {
     return this.db.collection(`proveedorPersonas/${m}/idempotencia`);
+  }
+
+  private cuenta(m: string, p: string) {
+    return this.personas(m).doc(p).collection('cuenta').doc('saldo');
+  }
+  async moverSaldo(m: string, p: string, movimientoId: string, delta: number): Promise<ResultadoDeMovimiento> {
+    const ref = this.cuenta(m, p);
+    return this.db.runTransaction(async (tx) => {
+      const d = await tx.get(ref);
+      const saldo = d.exists ? Number(d.get('saldo')) : 0;
+      const aplicadas = d.exists ? (d.get('aplicadas') as string[]) : [];
+      if (aplicadas.includes(movimientoId)) return 'ya-estaba' as const;
+      if (saldo + delta < 0) return 'sin-saldo' as const;
+      tx.set(ref, { saldo: saldo + delta, aplicadas: [...aplicadas, movimientoId].slice(-MAX_MOVIMIENTOS_POR_CUENTA) });
+      return 'aplicado' as const;
+    });
+  }
+  async saldoDe(m: string, p: string): Promise<number> {
+    const d = await this.cuenta(m, p).get();
+    return d.exists ? Number(d.get('saldo')) : 0;
   }
 
   async leer(m: string, p: string): Promise<FichaDelProveedor | undefined> {

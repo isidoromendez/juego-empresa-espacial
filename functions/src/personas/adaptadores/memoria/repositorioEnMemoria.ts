@@ -1,11 +1,26 @@
 import type { FichaDelProveedor } from '@light-delay/personas';
-import type { RegistroDeDespertar, RepositorioDePersonas } from '../../puertos/repositorioDePersonas.js';
+import { MAX_MOVIMIENTOS_POR_CUENTA } from '@light-delay/contrato';
+import type { RegistroDeDespertar, RepositorioDePersonas, ResultadoDeMovimiento } from '../../puertos/repositorioDePersonas.js';
 
 /** Adaptador en memoria: para los tests y el desarrollo sin Firebase. */
 export class RepositorioDePersonasEnMemoria implements RepositorioDePersonas {
   readonly fichas = new Map<string, FichaDelProveedor>();
   readonly respuestas = new Map<string, { respuesta: unknown; enMs: number }>();
   readonly registros = new Map<string, RegistroDeDespertar[]>();
+
+  readonly cuentas = new Map<string, { saldo: number; aplicadas: string[] }>();
+
+  moverSaldo(mundoId: string, personaId: string, movimientoId: string, delta: number): Promise<ResultadoDeMovimiento> {
+    const k = `${mundoId}/${personaId}`;
+    const c = this.cuentas.get(k) ?? { saldo: 0, aplicadas: [] };
+    if (c.aplicadas.includes(movimientoId)) return Promise.resolve('ya-estaba');
+    if (c.saldo + delta < 0) return Promise.resolve('sin-saldo');
+    this.cuentas.set(k, { saldo: c.saldo + delta, aplicadas: [...c.aplicadas, movimientoId].slice(-MAX_MOVIMIENTOS_POR_CUENTA) });
+    return Promise.resolve('aplicado');
+  }
+  saldoDe(mundoId: string, personaId: string): Promise<number> {
+    return Promise.resolve(this.cuentas.get(`${mundoId}/${personaId}`)?.saldo ?? 0);
+  }
 
   leer(mundoId: string, personaId: string): Promise<FichaDelProveedor | undefined> {
     return Promise.resolve(this.fichas.get(`${mundoId}/${personaId}`));

@@ -1,3 +1,5 @@
+import { proveedorDeOrganizaciones } from './proveedorDeOrganizaciones.js';
+import { RepositorioDeOrganizacionesFirestore } from '../organizaciones/index.js';
 import { defineSecret } from 'firebase-functions/params';
 import { HttpsError, onCall } from 'firebase-functions/v2/https';
 import { ModeloGemini } from '../juego/adaptadores/genkit/modeloGemini.js';
@@ -44,7 +46,7 @@ export const comando = onCall(
             return reloj.desfase;
           },
         },
-        repositorio: new RepositorioConProveedor(new RepositorioFirestore(db), personas, ahora, proveedorDePersonas(personas, modelo, ahora)),
+        repositorio: new RepositorioConProveedor(new RepositorioFirestore(db), personas, ahora, proveedorDePersonas(personas, modelo, ahora), proveedorDeOrganizaciones(new RepositorioDeOrganizacionesFirestore(db), personas)),
         huella: huellaSha256,
         cuota: new CuotaFirestore(db),
         avisos: { registro: new RegistroFirestore(db), notificador: new NotificadorFcm() },

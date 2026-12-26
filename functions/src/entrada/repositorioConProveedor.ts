@@ -12,16 +12,28 @@
 import { createHash } from 'node:crypto';
 import { MAX_HECHOS_POR_EVOLUCION, type HechoClaro } from '@light-delay/contrato';
 import { type AltaPendiente, type HechoPendiente, type Persona } from '@light-delay/motor';
+import type { Transferencia } from '@light-delay/contrato';
+import type { ProveedorDeOrganizaciones } from '../organizaciones/index.js';
 import { describirRelacion, interesesDe, versionDeIntereses } from '@light-delay/personas';
 import type { CambiosDelMundo, ConsultaMundos, MundoPendiente, RepositorioMundo, TransaccionMundo } from '../juego/puertos/repositorioMundo.js';
 import type { RepositorioDePersonas } from '../personas/puertos/repositorioDePersonas.js';
 
+interface EmpresaDeDatos {
+  id: string;
+  nombre: string;
+  rubro: string;
+  duenoUid: string | null;
+  finanzas: { caja: number } & Record<string, unknown>;
+}
 interface Datos {
+  empresas?: Record<string, EmpresaDeDatos>;
+  transferenciasPendientes?: readonly Transferencia[];
+  tasaDeImpuesto?: number;
   personas?: Record<string, Persona>;
   hechosPendientes?: readonly HechoPendiente[];
   altasPendientes?: readonly AltaPendiente[];
 }
-type Guardado = { version: number; nucleo: { mundo: Datos } };
+type Guardado = { version: number; nucleo: { mundo: Datos; azar?: { semilla: number } } };
 
 /** Lo único que esta pieza le pide al proveedor para llevar lo pendiente: las operaciones `alta` y `evolucionar` del contrato. */
 export interface Evolucionador {
@@ -35,6 +47,7 @@ export class RepositorioConProveedor implements RepositorioMundo, ConsultaMundos
     private readonly personas: RepositorioDePersonas,
     private readonly ahora: () => number,
     private readonly evolucionador?: Evolucionador,
+    private readonly organizaciones?: ProveedorDeOrganizaciones,
   ) {}
 
   mundosConEventosVencidos(ahoraMs: number): Promise<readonly MundoPendiente[]> {
@@ -49,6 +62,7 @@ export class RepositorioConProveedor implements RepositorioMundo, ConsultaMundos
 
   async transaccion<T>(mundoId: string, fn: (tx: TransaccionMundo) => Promise<T>): Promise<T> {
     let final: Datos | undefined;
+    let semilla = 0;
     const resultado = await this.base.transaccion(mundoId, async (tx) => {
       final = undefined;
       const envuelta: TransaccionMundo = {
@@ -60,7 +74,9 @@ export class RepositorioConProveedor implements RepositorioMundo, ConsultaMundos
           return { ...leido, guardado: await this.componer(mundoId, leido.guardado as Guardado) };
         },
         guardar: (c: CambiosDelMundo) => {
-          final = (c.nucleo.nucleo as unknown as { mundo: Datos }).mundo;
+          const n = c.nucleo.nucleo as unknown as { mundo: Datos; azar?: { semilla: number } };
+          final = n.mundo;
+          semilla = n.azar?.semilla ?? 0;
           return tx.guardar(c);
         },
       };
@@ -69,6 +85,7 @@ export class RepositorioConProveedor implements RepositorioMundo, ConsultaMundos
     if (final) {
       await this.llevarAltas(mundoId, final.altasPendientes ?? []).catch(() => undefined); // si falla, siguen esperando en el mundo
       await this.llevarHechos(mundoId, final.hechosPendientes ?? []).catch(() => undefined);
+      await this.sincronizarDinero(mundoId, semilla, final).catch(() => undefined);
     }
     return resultado;
   }
@@ -76,6 +93,8 @@ export class RepositorioConProveedor implements RepositorioMundo, ConsultaMundos
   private async componer(mundoId: string, g: Guardado): Promise<Guardado> {
     const mundo = g.nucleo?.mundo;
     if (!mundo?.personas) return g;
+    // La plata: se llevan las transferencias que esperan y la caja de cada empresa pasa a ser la del proveedor (la verdad).
+    const dinero = await this.sincronizarDinero(mundoId, g.nucleo.azar?.semilla ?? 0, mundo).catch(() => undefined);
     // Lo que quedó esperando se lleva ahora; lo que no se pudo llevar sigue esperando.
     const altasSinLlevar = await this.llevarAltas(mundoId, mundo.altasPendientes ?? []).catch(() => mundo.altasPendientes ?? []);
     const hechosSinLlevar = await this.llevarHechos(mundoId, mundo.hechosPendientes ?? []).catch(() => mundo.hechosPendientes ?? []);
@@ -96,8 +115,43 @@ export class RepositorioConProveedor implements RepositorioMundo, ConsultaMundos
         ...(intereses.length ? { intereses, versionDeIntereses: versionDeIntereses(intereses) } : {}),
       };
     }
-    const resto = Object.fromEntries(Object.entries(mundo).filter(([k]) => k !== 'hechosPendientes' && k !== 'altasPendientes'));
-    return { ...g, nucleo: { ...g.nucleo, mundo: { ...resto, ...(hechosSinLlevar.length ? { hechosPendientes: hechosSinLlevar } : {}), ...(altasSinLlevar.length ? { altasPendientes: altasSinLlevar } : {}), personas } } };
+    const resto = Object.fromEntries(Object.entries(mundo).filter(([k]) => k !== 'hechosPendientes' && k !== 'altasPendientes' && k !== 'transferenciasPendientes'));
+    const empresas = dinero?.cajas
+      ? Object.fromEntries(Object.entries(mundo.empresas ?? {}).map(([id, e]) => [id, dinero.cajas[id] === undefined ? e : { ...e, finanzas: { ...e.finanzas, caja: dinero.cajas[id]! } }]))
+      : mundo.empresas;
+    const pendientesDeDinero = dinero ? dinero.sinLlevar : (mundo.transferenciasPendientes ?? []);
+    return {
+      ...g,
+      nucleo: {
+        ...g.nucleo,
+        mundo: {
+          ...resto,
+          ...(empresas ? { empresas } : {}),
+          ...(dinero ? { tasaDeImpuesto: dinero.tasa } : {}),
+          ...(hechosSinLlevar.length ? { hechosPendientes: hechosSinLlevar } : {}),
+          ...(altasSinLlevar.length ? { altasPendientes: altasSinLlevar } : {}),
+          ...(pendientesDeDinero.length ? { transferenciasPendientes: pendientesDeDinero } : {}),
+          personas,
+        },
+      },
+    };
+  }
+
+  /**
+   * Garantiza que el mundo económico exista, lleva las transferencias pendientes al proveedor (cada una idempotente) y
+   * devuelve las cajas verdaderas. Las rechazadas (no había con qué pagar) se descartan; las que fallaron por algo
+   * transitorio siguen esperando en el mundo. Sin proveedor de organizaciones no hace nada.
+   */
+  private async sincronizarDinero(mundoId: string, semilla: number, mundo: Datos): Promise<{ cajas: Record<string, number>; tasa: number; sinLlevar: readonly Transferencia[] } | undefined> {
+    const org = this.organizaciones;
+    if (!org) return undefined;
+    const jugadores = Object.values(mundo.empresas ?? {}).filter((e) => e.duenoUid !== null);
+    await org.asegurarMundo(mundoId, semilla, jugadores.map((e) => ({ id: e.id, nombre: e.nombre, rubro: e.rubro, duenoUid: e.duenoUid as string, cultura: 'Una empresa nueva: su cultura la va marcando su dueño.' })));
+    const sinLlevar: Transferencia[] = [];
+    for (const t of mundo.transferenciasPendientes ?? []) {
+      if ((await org.aplicar(mundoId, t)) === 'incompleta') sinLlevar.push(t);
+    }
+    return { cajas: { ...(await org.cajas(mundoId)) }, tasa: await org.tasaDeImpuesto(mundoId), sinLlevar };
   }
 
   /** Da de alta en el proveedor a las personas pedidas. Devuelve las que no se pudieron dar de alta. */

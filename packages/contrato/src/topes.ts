@@ -168,5 +168,5 @@ export const MESES_DE_GASTO_QUE_TOPEA_UN_CREDITO = 6;
 export const TOTAL_DE_CREDITOS_DEL_MUNDO = 20_000_000;
 /** Cuántas transferencias pueden esperar en el mundo a que la capa de entrada las lleve al proveedor (lo más viejo se descarta). */
 export const MAX_TRANSFERENCIAS_PENDIENTES = 200;
-/** Cuántos movimientos recientes guarda cada cuenta (el resto se poda). */
-export const MAX_MOVIMIENTOS_POR_CUENTA = 50;
+/** Cuántos ids de movimientos recientes recuerda cada cuenta para no aplicar dos veces lo mismo (el resto se poda). */
+export const MAX_MOVIMIENTOS_POR_CUENTA = 400;
