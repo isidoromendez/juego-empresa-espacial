@@ -37,7 +37,7 @@
 ### 1.3 Dinero, impuestos y banco
 
 - **La plata se conserva.** Cada movimiento tiene dos puntas y el total es **cerrado**. La creación de plata ocurre **una sola vez, al generar el mundo**: el proveedor crea el total y lo reparte entre las organizaciones (incluido el banco, con una reserva grande) y un saldo chico para cada persona.
-- **Crédito inicial = préstamo del banco**, con **interés bajo y fijo** definido por la política del banco. Como al principio no hay con quién negociar, los términos son los estándar del banco. Qué pasa si no se paga lo decide el banco según su cultura, sin regla fija.
+- **Crédito inicial = préstamo del banco**, de **700.000 créditos al 0,5 % mensual fijo** (Isidoro, 26/12/2026; valores de partida, se recalibran jugando). El monto sale de una nave usada barata (unos 25 meses del alquiler de 20.000, o sea 500.000) más seis meses de colchón operativo (150.000); el alquiler a un arrendador sigue siendo una alternativa más barata para empezar. Como al principio no hay con quién negociar, los términos son los estándar del banco. Qué pasa si no se paga lo decide el banco según su cultura, sin regla fija.
 - **La caja vive en el proveedor de organizaciones.** El motor emite movimientos y la capa de entrada los aplica en una transacción; el proveedor valida fondos. El dueño **no tiene saldo propio**. Las personas tienen plata propia en su ficha (proveedor de personas).
 - **Gobierno:** organización con **caja y política**, una sola jurisdicción (todo el sistema solar; en el futuro varias). **Gasta**: paga sueldos a su gente y contrata servicios (por ejemplo, como cliente de transporte), para que la plata vuelva a circular y no se drene.
 - **Impuesto: 10% fijo sobre todo, simplificado por ahora.** En las compras lo paga el **comprador**, encima del precio y como línea aparte visible (es parte de lo que se compra). Los **sueldos**: el trabajador paga su 10% al gobierno y la empresa paga exactamente el sueldo; no lo retiene la empresa. Los movimientos contra el mundo no pagan impuesto. Si no alcanza para precio más impuesto, se rechaza la operación entera.
@@ -95,7 +95,6 @@ Todo en una rama local con commits por capa, tests en verde en cada una; un solo
 
 ## 7. Preguntas abiertas
 
-- Monto del préstamo inicial y tasa de interés exacta (valores en `packages/contrato/src/topes.ts`).
 - Si aparecen series nuevas con el tiempo o el catálogo es el del arranque.
 - Cuántas organizaciones simuladas nacen por rubro y qué plantillas de cultura trae cada rubro.
 - Cómo se ajusta la circulación fina de la plata (sueldos, consumo final) si la economía cerrada se seca con el tiempo.
