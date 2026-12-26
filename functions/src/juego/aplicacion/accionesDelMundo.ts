@@ -42,7 +42,7 @@ const catalogoDeLaNave = (): Funcion[] => [
 const catalogoDelCombustible = (): Funcion[] => [
   {
     nombre: FUNCION_CARGAR_COMBUSTIBLE,
-    descripcion: 'Cargar combustible a una nave de la empresa que está parada en la Tierra o en la Luna, en la estación de ese lugar. Vos decidís cuántos kg: el necesario y no de más (más combustible es más masa que mover). Se paga el precio de la estación, que sube cuando le queda poco, más el impuesto, y sale de la caja.',
+    descripcion: 'Cargar combustible a una nave de la empresa parada en la Tierra o en la Luna, en la estación de ese lugar. Decidís cuántos kg: el necesario y no de más (más combustible es más masa). Se paga el precio de la estación, que sube cuando le queda poco, más el impuesto.',
     estado: 'disponible',
     parametros: { activoId: 'texto', kg: 'numero' },
   },
@@ -60,7 +60,7 @@ const catalogoDeNaves = (): Funcion[] => [
 const catalogoDelBanco = (hayDeuda: boolean): Funcion[] => [
   {
     nombre: FUNCION_PEDIR_PRESTAMO,
-    descripcion: 'Pedirle un crédito al banco para la empresa: decidís el monto y la tasa mensual que acordás con el empleado del banco, y si querés dejás cláusulas en palabras. Hay un techo duro: la deuda total no puede pasar de seis meses de gasto, y la tasa mensual no puede pasar del 3 %. El banco cobra el interés cada mes y lleva la cuenta de los atrasos.',
+    descripcion: 'Pedirle un crédito al banco: decidís el monto y la tasa mensual que acordás con el empleado del banco, y si querés cláusulas en palabras. Techo duro: la deuda total no pasa de seis meses de gasto y la tasa mensual no pasa del 3 %. El banco cobra el interés y lleva los atrasos.',
     estado: 'disponible',
     parametros: { monto: 'numero', tasaMensual: 'numero', clausulas: 'texto' },
   },
