@@ -6,8 +6,12 @@
  */
 import type { Serie, Unidad } from './tipos.js';
 
-/** Precio base por kg con el tanque lleno (créditos). El combustible lunar cuesta más: hubo que llevarlo o sacarlo del hielo. */
-export const PRECIO_BASE_DE_COMBUSTIBLE: Readonly<Record<'tierra' | 'luna', number>> = { tierra: 2, luna: 6 };
+/**
+ * Precio base por kg con el tanque lleno (créditos). El combustible lunar cuesta más: hubo que llevarlo o sacarlo del hielo.
+ * Valores de partida (se recalibran jugando, con el tablero económico): un viaje Tierra–Luna de un remolcador usado gasta unos
+ * 28.000 kg, así que el combustible de un tramo cuesta unos 10.000 a 30.000 créditos frente a pedidos de 45.000 o más.
+ */
+export const PRECIO_BASE_DE_COMBUSTIBLE: Readonly<Record<'tierra' | 'luna', number>> = { tierra: 0.25, luna: 0.8 };
 /** Cuánto sube el precio cuando el stock se agota: con el tanque vacío vale (1 + este factor) veces el base. */
 export const FACTOR_DE_ESCASEZ = 3;
 /** Margen de la estación sobre lo que le costó el combustible. */

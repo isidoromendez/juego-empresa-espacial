@@ -23,3 +23,11 @@ export interface FisicaDeActivo {
 export const unidadInicialDe = (empresaId: string): string => `u-inicial-${empresaId}`;
 
 export const ORGANIZACION_ARRENDADOR_DE_NAVES = 'o-arrendador';
+
+/**
+ * Lo que el motor le pide al proveedor de activos (patrón de las transferencias de plata): el motor deja operaciones en el
+ * mundo y la capa de entrada las lleva, de forma idempotente por `id`. Lo que no se pudo llevar sigue esperando.
+ */
+export type OperacionDeActivo =
+  | { readonly tipo: 'quemar'; readonly id: string; readonly unidadId: string; readonly kg: number; readonly enMs: number }
+  | { readonly tipo: 'cargar'; readonly id: string; readonly unidadId: string; readonly kg: number; readonly empresaId: string; readonly sitio: 'tierra' | 'luna'; readonly enMs: number };

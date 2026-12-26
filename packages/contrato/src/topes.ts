@@ -172,3 +172,5 @@ export const MAX_TRANSFERENCIAS_PENDIENTES = 200;
 export const MAX_MOVIMIENTOS_POR_CUENTA = 400;
 /** Cuántos eventos del historial recuerda cada unidad de activo (los más viejos se descartan). */
 export const MAX_HISTORIAL_POR_UNIDAD = 50;
+/** Cuántas operaciones de activos (quemados y cargas de combustible) pueden esperar en el mundo a que la capa de entrada las lleve. */
+export const MAX_OPERACIONES_DE_ACTIVOS_PENDIENTES = 100;

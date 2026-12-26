@@ -19,6 +19,7 @@ import { verificarAceptacion } from './errores.js';
 import { type Manejador, type NuevoEvento, type Salida, agendar } from './agenda.js';
 import { type Criterios, PARTE_POR_DEFECTO_HORAS, REVISION_DE_NAVE_MS, gerenteDe } from './gerencia.js';
 import type { DatosMundo, Nucleo, Pedido, Persona, TareaSumada } from './nucleo.js';
+import { alcanzaElCombustible } from './combustibleDeNaves.js';
 import { DECISION_DE_NAVE, REGRESO_DE_NAVE, REGRESO_MS, REVISION_DE_PEDIDO, PedidoInvalido, aceptarPedido, origenDe, pedidosDe } from './pedidos.js';
 import { sitioDeActivo } from './rutas.js';
 
@@ -30,7 +31,7 @@ export const REINTENTO_DE_PEDIDO_MS = 6 * HORA;
 function conQueCumplirlo(mundo: DatosMundo, p: Pedido): { readonly activoId: string; readonly pilotoId: string } | null {
   const origen = origenDe(p);
   const naves = Object.values(mundo.activos)
-    .filter((a) => a.empresaId === p.empresaId && sitioDeActivo(a) === origen)
+    .filter((a) => a.empresaId === p.empresaId && sitioDeActivo(a) === origen && alcanzaElCombustible(a, p, origen, p.venceMs))
     .sort((a, b) => a.id.localeCompare(b.id));
   if (origen === 'luna') {
     const n = naves.find((a) => a.pilotoId !== undefined);

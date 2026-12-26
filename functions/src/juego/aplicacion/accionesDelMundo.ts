@@ -6,11 +6,11 @@
  * la acción siga siendo posible. La IA propone, el motor dispone.
  */
 import type { Funcion, SalidaDeDespertar } from '@light-delay/contrato';
-import { type Criterios, type Nucleo, aceptarPedidoDespierto, aplicarDecisionDeNave, candidatosDe, conQueCumplirElPedido, contratarDespierto, descartarDespierto, despedirDespierto, informeDespierto, navesEsperandoDecision, origenDe, publicarAvisoDespierto, queFaltaParaElPedido } from '@light-delay/motor';
+import { type Criterios, type Nucleo, aceptarPedidoDespierto, cargarCombustibleDespierto, aplicarDecisionDeNave, candidatosDe, conQueCumplirElPedido, contratarDespierto, descartarDespierto, despedirDespierto, informeDespierto, navesEsperandoDecision, origenDe, publicarAvisoDespierto, queFaltaParaElPedido, sitioDeActivo } from '@light-delay/motor';
 
-import { FUNCION_ACEPTAR_PEDIDO, FUNCION_CONTRATAR, FUNCION_DESCARTAR_CANDIDATO, FUNCION_DESPEDIR, FUNCION_ESPERAR_CARGA, FUNCION_INFORME_DEL_CANDIDATO, FUNCION_MANDAR_DE_VUELTA, FUNCION_PUBLICAR_AVISO, datosParaDecidir } from './datosParaDecidir.js';
+import { FUNCION_ACEPTAR_PEDIDO, FUNCION_CONTRATAR, FUNCION_DESCARTAR_CANDIDATO, FUNCION_CARGAR_COMBUSTIBLE, FUNCION_DESPEDIR, FUNCION_ESPERAR_CARGA, FUNCION_INFORME_DEL_CANDIDATO, FUNCION_MANDAR_DE_VUELTA, FUNCION_PUBLICAR_AVISO, datosParaDecidir } from './datosParaDecidir.js';
 
-export { FUNCION_ACEPTAR_PEDIDO, FUNCION_CONTRATAR, FUNCION_DESCARTAR_CANDIDATO, FUNCION_DESPEDIR, FUNCION_ESPERAR_CARGA, FUNCION_INFORME_DEL_CANDIDATO, FUNCION_MANDAR_DE_VUELTA, FUNCION_PUBLICAR_AVISO };
+export { FUNCION_CARGAR_COMBUSTIBLE, FUNCION_ACEPTAR_PEDIDO, FUNCION_CONTRATAR, FUNCION_DESCARTAR_CANDIDATO, FUNCION_DESPEDIR, FUNCION_ESPERAR_CARGA, FUNCION_INFORME_DEL_CANDIDATO, FUNCION_MANDAR_DE_VUELTA, FUNCION_PUBLICAR_AVISO };
 
 export function catalogoDelPedido(disponible: boolean, motivoNoDisponible = 'No hay nave y piloto libres.'): Funcion[] {
   return [
@@ -37,6 +37,15 @@ const catalogoDelAviso = (): Funcion[] => [
 const catalogoDeLaNave = (): Funcion[] => [
   { nombre: FUNCION_ESPERAR_CARGA, descripcion: 'Dejar la nave en la Luna esperando que aparezca una carga para traer de vuelta.', estado: 'disponible', parametros: { activoId: 'texto' } },
   { nombre: FUNCION_MANDAR_DE_VUELTA, descripcion: 'Mandar la nave vacía de vuelta a la Tierra, sin esperar más.', estado: 'disponible', parametros: { activoId: 'texto' } },
+];
+
+const catalogoDelCombustible = (): Funcion[] => [
+  {
+    nombre: FUNCION_CARGAR_COMBUSTIBLE,
+    descripcion: 'Cargar combustible a una nave de la empresa que está parada en la Tierra o en la Luna, en la estación de ese lugar. Vos decidís cuántos kg: el necesario y no de más (más combustible es más masa que mover). Se paga el precio de la estación, que sube cuando le queda poco, más el impuesto, y sale de la caja.',
+    estado: 'disponible',
+    parametros: { activoId: 'texto', kg: 'numero' },
+  },
 ];
 
 const catalogoDelDespido = (): Funcion[] => [
@@ -121,6 +130,7 @@ export function accionesParaEntidades(nucleo: Nucleo, empresaId: string, entidad
   const candidatos = candidatosDe(nucleo.mundo, empresaId).filter((c) => personasMencionadas.has(c.id) || (c.candidatura && avisosMencionados.has(c.candidatura.avisoId)));
   // Despedir solo se ofrece cuando el jefe o la jefa le habla al miembro (no por una novedad de la bandeja). Quién es el miembro lo decide quien lo pide.
   const miembros = Object.values(nucleo.mundo.personas).filter((p) => p.empresaId === empresaId && !p.candidatura);
+  const navesConTanque = Object.values(nucleo.mundo.activos).filter((a) => a.empresaId === empresaId && a.fisica && a.unidadId && sitioDeActivo(a) !== null);
   // Lo que falta para un pedido puede resolverse consiguiendo a alguien: se ofrece publicar un aviso (el puesto lo decide quien publica).
   const catalogo = [
     ...(pedidos.length ? catalogoDelPedido(true) : sinCumplir.length ? catalogoDelPedido(false, `Falta ${sinCumplir[0]!.faltan.join(' y ')}.`) : []),
@@ -129,6 +139,7 @@ export function accionesParaEntidades(nucleo: Nucleo, empresaId: string, entidad
     ...(candidatos.length ? catalogoDelCandidato() : []),
     ...(candidatos.some((c) => !c.candidatura?.informe) ? catalogoDelInforme() : []),
     ...(opciones.enCharla && miembros.length ? catalogoDelDespido() : []),
+    ...((opciones.enCharla || sinCumplir.length) && navesConTanque.length ? catalogoDelCombustible() : []),
   ];
   const datos = datosParaDecidir(nucleo, empresaId, ahoraMs, [...catalogo, ...(opciones.propias ?? [])].map((f) => f.nombre), opciones.personaId);
   const partes = [...pedidos.map((id) => textoDelPedido(nucleo, id)), ...sinCumplir.map((x) => textoDelPedidoSinCumplir(nucleo, x.id, x.faltan)), ...naves.map((n) => textoDeLaNave(nucleo, n.activoId, n.desdeMs)), ...candidatos.map((c) => textoDelCandidato(c, opciones.entrevistas?.[c.id]))];
@@ -153,6 +164,11 @@ export function accionesParaEntidades(nucleo: Nucleo, empresaId: string, entidad
       if (a.funcion === FUNCION_DESPEDIR) {
         const id = String(a.argumentos['personaId'] ?? '');
         return opciones.enCharla && miembros.some((m) => m.id === id) ? (n) => despedirDespierto(n, empresaId, personaId, id) : null;
+      }
+      if (a.funcion === FUNCION_CARGAR_COMBUSTIBLE) {
+        const id = String(a.argumentos['activoId'] ?? '');
+        const kg = Number(a.argumentos['kg']);
+        return (opciones.enCharla || sinCumplir.length) && navesConTanque.some((n) => n.id === id) ? (n) => cargarCombustibleDespierto(n, empresaId, personaId, id, kg, ahora) : null;
       }
       if (a.funcion === FUNCION_INFORME_DEL_CANDIDATO) {
         const id = String(a.argumentos['candidatoId'] ?? '');

@@ -33,3 +33,6 @@ export * from './errores.js';
 export * from './operaciones.js';
 export * from './prioridades.js';
 export * from './equipoDePrueba.js';
+export * from './vuelo.js';
+export * from './combustibleDeNaves.js';
+export * from './cargaDeCombustible.js';

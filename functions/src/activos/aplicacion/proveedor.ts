@@ -25,7 +25,8 @@ export class ProveedorDeActivos {
     for (const empresaId of empresasDeJugador) {
       const id = unidadInicialDe(empresaId);
       if (await this.repo.unidad(mundoId, id)) continue;
-      const u = generarUnidad({ id, serie: barata, duenoId: ORGANIZACION_ARRENDADOR_DE_NAVES, enMs, usada: true, azar: nuevoAzar(semilla ^ hash(id)) }).unidad;
+      // Nace con el tanque lleno: el combustible de arranque se crea con el mundo, igual que la plata.
+      const u = { ...generarUnidad({ id, serie: barata, duenoId: ORGANIZACION_ARRENDADOR_DE_NAVES, enMs, usada: true, azar: nuevoAzar(semilla ^ hash(id)) }).unidad, combustibleKg: barata.tanqueKg };
       await this.repo.crearSiFaltan(mundoId, [], [u]);
     }
   }

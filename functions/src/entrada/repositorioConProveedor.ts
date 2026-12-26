@@ -12,9 +12,9 @@
 import { createHash } from 'node:crypto';
 import { MAX_HECHOS_POR_EVOLUCION, type HechoClaro } from '@light-delay/contrato';
 import { type AltaPendiente, type HechoPendiente, type Persona } from '@light-delay/motor';
-import type { Transferencia } from '@light-delay/contrato';
+import type { OperacionDeActivo, Transferencia } from '@light-delay/contrato';
 import type { ProveedorDeOrganizaciones } from '../organizaciones/index.js';
-import type { ProveedorDeActivos } from '../activos/index.js';
+import { type ProveedorDeActivos, cargarEnSitio } from '../activos/index.js';
 import type { FisicaDeActivo } from '@light-delay/contrato';
 import { describirRelacion, interesesDe, versionDeIntereses } from '@light-delay/personas';
 import type { CambiosDelMundo, ConsultaMundos, MundoPendiente, RepositorioMundo, TransaccionMundo } from '../juego/puertos/repositorioMundo.js';
@@ -31,6 +31,7 @@ interface Datos {
   empresas?: Record<string, EmpresaDeDatos>;
   activos?: Record<string, { id: string; unidadId?: string; fisica?: FisicaDeActivo } & Record<string, unknown>>;
   transferenciasPendientes?: readonly Transferencia[];
+  operacionesDeActivosPendientes?: readonly OperacionDeActivo[];
   tasaDeImpuesto?: number;
   personas?: Record<string, Persona>;
   hechosPendientes?: readonly HechoPendiente[];
@@ -99,8 +100,10 @@ export class RepositorioConProveedor implements RepositorioMundo, ConsultaMundos
     const mundo = g.nucleo?.mundo;
     if (!mundo?.personas) return g;
     // La plata: se llevan las transferencias que esperan y la caja de cada empresa pasa a ser la del proveedor (la verdad).
-    const dinero = await this.sincronizarDinero(mundoId, g.nucleo.azar?.semilla ?? 0, mundo).catch(() => undefined);
+    const dinero0 = await this.sincronizarDinero(mundoId, g.nucleo.azar?.semilla ?? 0, mundo).catch(() => undefined);
     const activos = await this.sincronizarActivos(mundoId, g.nucleo.azar?.semilla ?? 0, mundo, this.ahora()).catch(() => undefined);
+    // Una carga de combustible paga con plata: si hubo operaciones de activos, las cajas se vuelven a leer para que vengan al día.
+    const dinero = dinero0 && this.organizaciones && mundo.operacionesDeActivosPendientes?.length ? { ...dinero0, cajas: { ...(await this.organizaciones.cajas(mundoId)) } } : dinero0;
     // Lo que quedó esperando se lleva ahora; lo que no se pudo llevar sigue esperando.
     const altasSinLlevar = await this.llevarAltas(mundoId, mundo.altasPendientes ?? []).catch(() => mundo.altasPendientes ?? []);
     const hechosSinLlevar = await this.llevarHechos(mundoId, mundo.hechosPendientes ?? []).catch(() => mundo.hechosPendientes ?? []);
@@ -121,7 +124,7 @@ export class RepositorioConProveedor implements RepositorioMundo, ConsultaMundos
         ...(intereses.length ? { intereses, versionDeIntereses: versionDeIntereses(intereses) } : {}),
       };
     }
-    const resto = Object.fromEntries(Object.entries(mundo).filter(([k]) => k !== 'hechosPendientes' && k !== 'altasPendientes' && k !== 'transferenciasPendientes'));
+    const resto = Object.fromEntries(Object.entries(mundo).filter(([k]) => k !== 'hechosPendientes' && k !== 'altasPendientes' && k !== 'transferenciasPendientes' && k !== 'operacionesDeActivosPendientes'));
     const empresas = dinero?.cajas
       ? Object.fromEntries(Object.entries(mundo.empresas ?? {}).map(([id, e]) => [id, dinero.cajas[id] === undefined ? e : { ...e, finanzas: { ...e.finanzas, caja: dinero.cajas[id]! } }]))
       : mundo.empresas;
@@ -133,11 +136,12 @@ export class RepositorioConProveedor implements RepositorioMundo, ConsultaMundos
         mundo: {
           ...resto,
           ...(empresas ? { empresas } : {}),
-          ...(activos ? { activos } : {}),
+          ...(activos ? { activos: activos.activos } : {}),
           ...(dinero ? { tasaDeImpuesto: dinero.tasa } : {}),
           ...(hechosSinLlevar.length ? { hechosPendientes: hechosSinLlevar } : {}),
           ...(altasSinLlevar.length ? { altasPendientes: altasSinLlevar } : {}),
           ...(pendientesDeDinero.length ? { transferenciasPendientes: pendientesDeDinero } : {}),
+          ...(activos?.sinLlevar.length ? { operacionesDeActivosPendientes: activos.sinLlevar } : !activos ? (mundo.operacionesDeActivosPendientes ? { operacionesDeActivosPendientes: mundo.operacionesDeActivosPendientes } : {}) : {}),
           personas,
         },
       },
@@ -145,12 +149,27 @@ export class RepositorioConProveedor implements RepositorioMundo, ConsultaMundos
   }
 
   /** Garantiza que existan los activos del mundo y le pone a cada activo del motor su foto física (la verdad está en el proveedor). */
-  private async sincronizarActivos(mundoId: string, semilla: number, mundo: Datos, ahoraMs: number): Promise<Datos['activos'] | undefined> {
+  private async sincronizarActivos(mundoId: string, semilla: number, mundo: Datos, ahoraMs: number): Promise<{ activos: NonNullable<Datos['activos']>; sinLlevar: readonly OperacionDeActivo[] } | undefined> {
     const prov = this.activosDelMundo;
     const orgs = this.organizaciones;
     if (!prov || !orgs) return undefined;
     const jugadores = Object.values(mundo.empresas ?? {}).filter((e) => e.duenoUid !== null).map((e) => e.id);
     await prov.asegurarMundo(mundoId, semilla, (await orgs.todas(mundoId)).map((o) => ({ id: o.id, funcion: o.funcion, cuerpo: o.cuerpo })), jugadores, ahoraMs);
+    // Lo que el motor dejó pendiente (quemados y cargas): se lleva ahora; lo que falló por algo transitorio sigue esperando.
+    const sinLlevar: OperacionDeActivo[] = [];
+    const pendientes = mundo.operacionesDeActivosPendientes ?? [];
+    if (pendientes.length) {
+      const todas = await orgs.todas(mundoId);
+      const tasa = await orgs.tasaDeImpuesto(mundoId);
+      for (const op of pendientes) {
+        try {
+          if (op.tipo === 'quemar') await prov.quemar(mundoId, op.unidadId, op.id, op.kg);
+          else await cargarEnSitio(prov, (t) => orgs.aplicar(mundoId, t), { mundoId, id: op.id, sitio: op.sitio, naveUnidadId: op.unidadId, kg: op.kg, empresaId: op.empresaId, enMs: op.enMs, tasaDeImpuesto: tasa, organizaciones: todas.map((x) => ({ id: x.id, funcion: x.funcion, cuerpo: x.cuerpo, caja: x.caja })) });
+        } catch {
+          sinLlevar.push(op);
+        }
+      }
+    }
     const activos = mundo.activos;
     if (!activos) return undefined;
     const salida: NonNullable<Datos['activos']> = {};
@@ -158,7 +177,7 @@ export class RepositorioConProveedor implements RepositorioMundo, ConsultaMundos
       const fisica = a.unidadId ? await prov.fisicaDe(mundoId, a.unidadId) : undefined;
       salida[id] = fisica ? { ...a, fisica } : a;
     }
-    return salida;
+    return { activos: salida, sinLlevar };
   }
 
   /**

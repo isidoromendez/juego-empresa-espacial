@@ -11,7 +11,7 @@ import type { Finanzas } from './economia.js';
 import { finanzasIniciales } from './economia.js';
 import type { Ubicacion } from './espacio.js';
 import type { Sitio } from './lugares.js';
-import { type FisicaDeActivo, type Interes, MAX_ALTAS_PENDIENTES, type Transferencia } from '@light-delay/contrato';
+import { type FisicaDeActivo, type Interes, MAX_ALTAS_PENDIENTES, type OperacionDeActivo, type Transferencia } from '@light-delay/contrato';
 import type { Trayectoria } from './trayectoria.js';
 
 export const VERSION_NUCLEO = 5;
@@ -179,6 +179,8 @@ export interface DatosMundo {
   readonly altasPendientes?: readonly AltaPendiente[];
   /** Transferencias de plata con dos puntas que esperan a que la capa de entrada las lleve al proveedor de organizaciones (idempotentes por id). Con tope: lo más viejo se descarta. */
   readonly transferenciasPendientes?: readonly Transferencia[];
+  /** Quemados y cargas de combustible que esperan a que la capa de entrada los lleve al proveedor de activos (idempotentes por id). Con tope: lo más viejo se descarta. */
+  readonly operacionesDeActivosPendientes?: readonly OperacionDeActivo[];
   /** Foto del impuesto vigente (la verdad es la política del gobierno en el proveedor de organizaciones): la capa de entrada la compone al leer. */
   readonly tasaDeImpuesto?: number;
   /** La primera persona del equipo (la que nace con la empresa y es la puerta para empezar). Es un dato: nada la busca por un id fijo. */

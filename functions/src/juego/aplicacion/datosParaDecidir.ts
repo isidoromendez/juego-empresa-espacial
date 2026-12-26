@@ -17,11 +17,12 @@ export const FUNCION_PUBLICAR_AVISO = 'publicar-aviso';
 export const FUNCION_INFORME_DEL_CANDIDATO = 'informe-del-candidato';
 export const FUNCION_GASTAR = 'gastar';
 export const FUNCION_DESPEDIR = 'despedir';
+export const FUNCION_CARGAR_COMBUSTIBLE = 'cargar-combustible';
 
 export type GrupoDeDatos = 'finanzas' | 'equipo' | 'avisos' | 'recursos' | 'pedidos' | 'indemnizaciones';
 
 /** Qué necesita ver quien decide cada función del miembro. Tipada con todos los nombres: no se puede olvidar una. */
-export const DATOS_QUE_NECESITA: Readonly<Record<typeof FUNCION_ACEPTAR_PEDIDO | typeof FUNCION_ESPERAR_CARGA | typeof FUNCION_MANDAR_DE_VUELTA | typeof FUNCION_CONTRATAR | typeof FUNCION_DESCARTAR_CANDIDATO | typeof FUNCION_PUBLICAR_AVISO | typeof FUNCION_INFORME_DEL_CANDIDATO | typeof FUNCION_GASTAR | typeof FUNCION_DESPEDIR, readonly GrupoDeDatos[]>> = {
+export const DATOS_QUE_NECESITA: Readonly<Record<typeof FUNCION_ACEPTAR_PEDIDO | typeof FUNCION_ESPERAR_CARGA | typeof FUNCION_MANDAR_DE_VUELTA | typeof FUNCION_CONTRATAR | typeof FUNCION_DESCARTAR_CANDIDATO | typeof FUNCION_PUBLICAR_AVISO | typeof FUNCION_INFORME_DEL_CANDIDATO | typeof FUNCION_GASTAR | typeof FUNCION_DESPEDIR | typeof FUNCION_CARGAR_COMBUSTIBLE, readonly GrupoDeDatos[]>> = {
   [FUNCION_ACEPTAR_PEDIDO]: ['recursos', 'pedidos'],
   [FUNCION_ESPERAR_CARGA]: ['recursos', 'pedidos'],
   [FUNCION_MANDAR_DE_VUELTA]: ['recursos', 'pedidos'],
@@ -31,6 +32,7 @@ export const DATOS_QUE_NECESITA: Readonly<Record<typeof FUNCION_ACEPTAR_PEDIDO |
   [FUNCION_INFORME_DEL_CANDIDATO]: ['avisos'],
   [FUNCION_GASTAR]: ['finanzas'],
   [FUNCION_DESPEDIR]: ['finanzas', 'equipo', 'indemnizaciones'],
+  [FUNCION_CARGAR_COMBUSTIBLE]: ['finanzas', 'recursos'],
 };
 
 const MAX_ITEMS = 8;
@@ -65,7 +67,8 @@ const avisos = (nucleo: Nucleo, empresaId: string): string => {
 const recursos = (nucleo: Nucleo, empresaId: string): string => {
   const naves = Object.values(nucleo.mundo.activos).filter((a) => a.empresaId === empresaId).sort((a, b) => a.id.localeCompare(b.id));
   const donde = (sitio: string | null): string => (sitio === 'tierra' ? 'en la Tierra' : sitio === 'luna' ? 'en la Luna' : 'viajando o en mantenimiento');
-  const deNaves = naves.map((a) => `${a.matricula} (${a.id}): ${donde(sitioDeActivo(a))}${a.pilotoId ? `, con ${nombreDe(nucleo, a.pilotoId)} a bordo` : ', sin piloto asignado'}`);
+  const tanque = (a: (typeof naves)[number]): string => (a.fisica ? `, tanque ${Math.round(a.fisica.combustibleKg)} de ${Math.round(a.fisica.tanqueKg)} kg de combustible, bodega de ${Math.round(a.fisica.bodegaKg)} kg` : '');
+  const deNaves = naves.map((a) => `${a.matricula} (${a.id}): ${donde(sitioDeActivo(a))}${a.pilotoId ? `, con ${nombreDe(nucleo, a.pilotoId)} a bordo` : ', sin piloto asignado'}${tanque(a)}`);
   const ocupados = new Set(naves.flatMap((a) => (a.pilotoId ? [a.pilotoId] : [])));
   // Hoy el motor busca a quien pilotea por el puesto "Piloto" (a sacar cuando los puestos salgan de la plantilla del rubro).
   const libres = Object.values(nucleo.mundo.personas).filter((p) => p.empresaId === empresaId && !p.candidatura && p.puesto === 'Piloto' && !ocupados.has(p.id)).map((p) => p.nombre);

@@ -18,6 +18,8 @@ export { PODA_DE_PEDIDOS_MS };
 import { type Manejador, type NuevoEvento, type Salida, agendar } from './agenda.js';
 import { type EstadoAzar, enteroEntre } from '@light-delay/comun';
 import { registrarMovimientos } from './dinero.js';
+import { alcanzaElCombustible, calculoDeSalidaDeNave, encolarOperacionesDeActivos, quemadoDeVuelo, puntoDelSitio } from './combustibleDeNaves.js';
+import { calcularSalida } from './vuelo.js';
 import { type Movimiento, cobrar } from './economia.js';
 import { NOMBRE_DEL_SITIO, type Sitio } from './lugares.js';
 import type { Activo, DatosMundo, Nucleo, Pedido } from './nucleo.js';
@@ -31,6 +33,8 @@ export const PEDIDO_NUEVO = 'pedido-nuevo';
 export const PEDIDO_VENCE = 'pedido-vence';
 export const LLEGADA_DE_PEDIDO = 'llegada-de-pedido';
 export const REGRESO_DE_NAVE = 'regreso-de-nave';
+/** Si a una nave no le alcanza el combustible para volver, lo reintenta cada tanto (cuando alguien le cargue). */
+export const REINTENTO_DE_REGRESO_MS = 24 * 3_600_000;
 /** El gerente de operaciones mira un pedido nuevo y decide si lo acepta, se lo consulta al dueño o lo deja. */
 export const REVISION_DE_PEDIDO = 'revision-de-pedido';
 /** El gerente de operaciones decide qué hace con una nave que quedó en la Luna: esperar una carga o mandarla de vuelta. */
@@ -191,6 +195,8 @@ export const manejadorPedidoNuevo: Manejador<DatosMundo> = ({ mundo, evento, aza
 export function queFaltaParaCumplir(mundo: DatosMundo, p: Pedido): readonly string[] {
   const origen = origenDe(p);
   const naves = Object.values(mundo.activos).filter((a) => a.empresaId === p.empresaId && sitioDeActivo(a) === origen);
+  const conCombustible = naves.filter((a) => alcanzaElCombustible(a, p, origen, p.venceMs));
+  if (naves.length > 0 && conCombustible.length === 0) return ['combustible en el tanque de la nave para ese vuelo (hay que cargarlo en una estación)'];
   if (origen === 'luna') return naves.some((a) => a.pilotoId !== undefined) ? [] : ['una nave de la empresa esperando en la Luna con su piloto a bordo'];
   const ocupados = new Set(Object.values(mundo.activos).flatMap((a) => (a.pilotoId ? [a.pilotoId] : [])));
   const hayPiloto = Object.values(mundo.personas).some((x) => x.empresaId === p.empresaId && x.puesto === 'Piloto' && !ocupados.has(x.id));
@@ -282,6 +288,8 @@ export function iniciarViaje(
   // Desde la Luna, la nave sale cuando termina de descargar el pedido anterior.
   const libreMs = Object.values(pedidosDe(nucleo.mundo)).reduce((m, p) => (p.activoId === activoId && p.estado === 'entregado' && p.llegadaMs !== undefined ? Math.max(m, p.llegadaMs + DESCARGA_MS) : m), 0);
   const salidaMs = origen === 'luna' ? Math.max(ahoraMs, libreMs) : ahoraMs;
+  const calculo = calculoDeSalidaDeNave(nave, origen, pedido.destino, pedido.kg, salidaMs);
+  if (calculo && !calculo.factible) throw new PedidoInvalido(`Esa nave no puede hacer el vuelo: ${calculo.motivo}`);
   const trayectoria = ruta.planificar(salidaMs);
   const viajando: Activo = {
     ...nave,
@@ -293,7 +301,8 @@ export function iniciarViaje(
   const aceptado: Pedido = { ...pedido, estado: 'en-curso', activoId, pilotoId: pilotoElegido, salidaMs, llegadaMs: trayectoria.llegadaMs };
   const { fase: _fase, ...mundoSinFase } = nucleo.mundo; // sale el primer envío: se acaba la primera sesión
   void _fase;
-  const mundo: DatosMundo = { ...mundoSinFase, pedidos: { ...pedidosDe(nucleo.mundo), [pedidoId]: aceptado }, activos: { ...nucleo.mundo.activos, [activoId]: viajando } };
+  const quemado = calculo ? quemadoDeVuelo(nave, `viaje:${pedidoId}`, calculo.combustibleNecesarioKg, ahoraMs) : undefined;
+  const mundo: DatosMundo = encolarOperacionesDeActivos({ ...mundoSinFase, pedidos: { ...pedidosDe(nucleo.mundo), [pedidoId]: aceptado }, activos: { ...nucleo.mundo.activos, [activoId]: viajando } }, quemado ? [quemado] : []);
   const ev = sortearEventoDeViaje(azarActual, pedidoId, trayectoria.salidaMs, trayectoria.llegadaMs);
   return { mundo, azar: ev.azar, nuevos: [{ en: trayectoria.llegadaMs, tipo: LLEGADA_DE_PEDIDO, datos: { pedidoId } }, ev.evento], llegadaMs: trayectoria.llegadaMs };
 }
@@ -343,9 +352,15 @@ export const manejadorRegresoDeNave: Manejador<DatosMundo> = ({ mundo, evento, a
   if (!nave || nave.estado !== 'en-luna') return { mundo, azar };
   // Si después de decidir el regreso la nave entregó otra carga en la Luna, esa decisión quedó vieja.
   if (decididoEn !== undefined && Object.values(pedidosDe(mundo)).some((p) => p.activoId === activoId && p.estado === 'entregado' && (p.llegadaMs ?? 0) > decididoEn)) return { mundo, azar };
+  // Volver vacía también cuesta combustible: si no le alcanza, se queda en la Luna hasta cargar y lo vuelve a intentar.
+  const calculo = nave.fisica ? calcularSalida({ fisica: nave.fisica, origen: puntoDelSitio('luna'), destino: puntoDelSitio('tierra'), salidaMs: evento.en, cargaKg: 0 }) : undefined;
+  if (calculo && !calculo.factible) {
+    return { mundo, azar, nuevos: [{ en: evento.en + REINTENTO_DE_REGRESO_MS, tipo: REGRESO_DE_NAVE, datos: evento.datos }], salidas: [{ tipo: 'nave-sin-combustible', datos: { empresaId: nave.empresaId, activoId, texto: `La nave ${nave.matricula} no puede volver a la Tierra: ${calculo.motivo}` } }] };
+  }
   const { pilotoId: _libre, ...libre } = nave;
   void _libre;
   const enTierra: Activo = { ...libre, estado: 'en-tierra', ubicacion: UBICACION_DEL_SITIO.tierra, trayectoria: null };
-  return { mundo: { ...mundo, activos: { ...mundo.activos, [activoId]: enTierra } }, azar, salidas: [{ tipo: 'nave-de-regreso', datos: { empresaId: nave.empresaId, activoId } }] };
+  const quemado = calculo ? quemadoDeVuelo(nave, `regreso:${activoId}:${evento.en}`, calculo.combustibleNecesarioKg, evento.en) : undefined;
+  return { mundo: encolarOperacionesDeActivos({ ...mundo, activos: { ...mundo.activos, [activoId]: enTierra } }, quemado ? [quemado] : []), azar, salidas: [{ tipo: 'nave-de-regreso', datos: { empresaId: nave.empresaId, activoId } }] };
 };
 
