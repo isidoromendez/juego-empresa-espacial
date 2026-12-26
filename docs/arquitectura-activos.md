@@ -138,3 +138,16 @@ Todo en una rama local con commits por capa, tests en verde en cada una; un solo
 ## 7. Preguntas abiertas
 
 Ninguna de diseño (26/12/2026). Los valores de partida (préstamo, tasas, precios de naves y combustible, consumos) se recalibran jugando con el tablero económico.
+
+## 8. Lo construido (27/12/2026) y límites conocidos
+
+Se construyó todo junto, en capas, con un solo PR. Los valores numéricos son **(propuesta)**: puntos de partida para recalibrar con el tablero económico.
+
+- **Dinero:** economía cerrada (20.000.000 de créditos creados una sola vez), transferencias de dos puntas, impuesto del 10 % que paga el comprador. El administrador ve el total y por tipo de organización en el tablero.
+- **Activos y combustible:** series por astillero, combustible conservado (reserva → productor → estación → nave → quemado). Una partida nueva trae solo un asistente; la nave se consigue por el miembro (`conseguir-nave`).
+- **Vuelo único y acuerdos:** varios pedidos por vuelo; acuerdos con cláusulas en texto libre; alquiler mensual de 4 % (propuesta).
+- **Organizaciones simuladas:** cada una tiene su empresa y un miembro de contacto, aparecen en Canales; los clientes piden por necesidad con causa (Selene).
+- **Banco:** préstamo inicial de 700.000 al 0,5 % mensual como acuerdo; los miembros pueden pedir (`pedir-prestamo`) y pagar (`pagar-prestamo`) con topes duros; el atraso lo calcula el banco y no tiene consecuencia automática (deciden las personas).
+- **Imprevistos:** tormenta solar, falla de componente y escasez de combustible, con probabilidad diaria determinística (semilla del mundo) e idempotentes por id; el administrador puede forzarlos.
+
+Límites conocidos: la calculadora llega a los miembros como datos ya calculados en su contexto; si una carga de combustible falla el miembro no se entera solo; las naves varadas reintentan volver cada 24 h; el vuelo de regreso es un cambio de estado más quema; no hay regateo de precios con organizaciones simuladas (precios de lista y cláusulas libres); los miembros todavía no le escriben solos a los contactos simulados; Orbital Sur aún no es cliente; el interés se cobra al leer el mundo; las "perillas" del administrador (gasto del gobierno, tasa del banco, consumo final) **no** se implementaron (nadie las pidió todavía).
