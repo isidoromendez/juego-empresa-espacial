@@ -16,6 +16,7 @@
 - **Salir desalineado de la órbita gasta más combustible** (más cambio de velocidad).
 - **Las naves no son fijas.** Hay muchos tipos, muchas unidades iguales y otras distintas, con sus problemas, roturas e historial de reparaciones.
 - **Se necesita un proveedor de activos**, como el de personas: genera activos para las empresas (naves, vehículos de transporte orbital, estaciones, talleres, y en otro rubro una excavadora).
+- **La cultura se va moldeando** con lo que dice el dueño y con los usos y costumbres de los miembros (26/12/2026). Hace falta además un **proveedor de empresas**, porque hoy no hay dónde viva.
 - **Quién decide qué es cultura de la empresa, no regla fija.** Cuánta carga lleva un vuelo lo decide el miembro al que la cultura de la empresa se lo asigna: el dueño, el asistente, un gerente o, si no hay nadie más, el piloto. Es conocimiento compartido que todos los miembros conocen, para que haya una especie de sentido común. El piloto no se ocupa de si llega un pedido nuevo, pero por cultura y no por regla. Vale igual para cualquier otro miembro según sus obligaciones.
 
 ## 2. Proveedor de activos (propuesta)
@@ -41,18 +42,37 @@ El combustible nace en el mundo, pasa a los tanques de las estaciones, de ahí a
 - **Negociación:** el pedido nace como solicitud de un cliente con su urgencia y su máximo. Un miembro cotiza y contraoferta por charla. El motor le da **datos para decidir**: el combustible extra que causa el pedido, el cupo libre, la próxima ventana y cuánto cuesta salir ya. No hay fórmula de precio. El motor solo valida masa y cupo y registra el trato.
 - **Cultura de la empresa (propuesta):** un conocimiento compartido de la empresa, escrito en lenguaje natural, que entra en el contexto de **todos** los miembros como un dato más para decidir. Dice cosas como quién decide la carga de un vuelo o de qué se ocupa cada puesto. El motor **nunca** lo hace cumplir: no hay permisos por puesto. Cualquier miembro puede llamar a cualquier función; que lo haga o no depende de su puesto, su personalidad y esa cultura, y las consecuencias (relaciones, quejas) las pone el juego, no una regla. Nace de la plantilla del rubro y de lo que agregue el dueño (se une con los lineamientos de la [idea 7](ideas.md#7-lineamientos-del-dueño-para-la-empresa)) y se transmite en la inducción de RRHH.
 
+## 4 bis. Proveedor de empresas (propuesta)
+
+**Hoy:** la empresa es un registro mínimo dentro del documento del mundo (`DatosMundo.empresas`, en `packages/motor/src/nucleo.ts`): id, nombre, rubro, dueño (`null` si es simulada) y finanzas. Todo lo demás de la empresa (pedidos, avisos, decisiones, canales) está suelto en el mundo. No tiene cultura, memoria ni historial propios.
+
+**Propuesta:** un tercer proveedor, gemelo del de personas y del de activos, con su paquete, su contrato y su colección. Sería dueño de lo que la empresa **es**:
+
+- identidad (nombre, rubro, dueño);
+- **cultura**, escrita en lenguaje natural, con dos fuentes: lo que dice el dueño (los lineamientos de la idea 7) y los usos y costumbres de los miembros. Se mueve con el mismo mecanismo que la memoria de los miembros: una lectura periódica del historial de la empresa propone cambios, y el dueño puede cambiarla directamente. Cada línea tiene su origen y su vigencia;
+- historial de hechos de la empresa;
+- relaciones con otras empresas (clientes, dueños de estaciones, competidoras).
+
+Las empresas **simuladas** (clientes, dueños de estaciones) las genera el mismo proveedor, cada una con su cultura, y los clientes personaje pueden pertenecer a una.
+
+**Esqueleto común:** los tres proveedores comparten la forma (contrato, identificador, ficha propia, historial, `entrada` como único conector). Conviene extraer ese esqueleto cuando existan los tres y no antes.
+
+**Abierto:** si la **caja** de la empresa queda en el mundo, como libro de cuentas que el motor toca en cada evento, o pasa al proveedor. Primera inclinación: dejarla en el mundo y que el proveedor solo la referencie; moverla después si hace falta.
+
 ## 5. Etapas (propuesta)
 
-1. Proveedor de activos con un solo tipo (nave transorbital con tanque) y migración de la nave actual.
-2. Estaciones de carga con precio, reserva del mundo y carga a cargo del piloto.
-3. Vuelo con varios pedidos y cultura de la empresa en el contexto de los miembros.
-4. Ventana de salida y desalineación.
-5. Negociación de precios con clientes como personajes.
-6. Fases visibles con avisos del piloto.
-7. Más adelante: averías, talleres y astilleros que construyen activos.
+1. Proveedor de empresas mínimo (identidad y cultura) y migración de la empresa actual.
+2. Proveedor de activos con un solo tipo (nave transorbital con tanque) y migración de la nave actual.
+3. Estaciones de carga con precio, reserva del mundo y carga a cargo del piloto.
+4. Vuelo con varios pedidos y cultura de la empresa en el contexto de los miembros.
+5. Ventana de salida y desalineación.
+6. Negociación de precios con clientes como personajes.
+7. Fases visibles con avisos del piloto.
+8. Más adelante: averías, talleres y astilleros que construyen activos.
 
 ## 6. Preguntas abiertas
 
 - ¿La reserva de combustible del mundo es limitada?
-- ¿Quién escribe la cultura inicial: la IA según el rubro y el dueño, como la memoria de los miembros, o la carga el dueño?
+- Cultura inicial: cómo nace la primera versión (plantilla del rubro más lo que diga el dueño); luego se moldea sola.
+- ¿La caja queda en el mundo o pasa al proveedor de empresas?
 - Qué pasa con las naves y los viajes que ya están en curso al migrar.
