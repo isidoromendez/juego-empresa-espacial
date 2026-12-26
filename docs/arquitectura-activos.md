@@ -30,6 +30,7 @@
 - **Cultura inicial:** al crear la partida el dueño describe en sus palabras la empresa (rubro y cómo le gusta trabajar); el proveedor la une con una **plantilla del rubro**. Si no escribe nada, nace solo de la plantilla. Las organizaciones simuladas nacen igual, con una descripción inventada por el proveedor con variedad.
 - **La empresa nace con un asistente** (ya no con RRHH) y desde ahí se arma el equipo. Nace **sin nave**: la primera decisión del equipo es conseguirla, hablando con un astillero o un arrendador simulado, pagando con el préstamo inicial.
 - **Las organizaciones simuladas** (clientes, banco, arrendador, astilleros, talleres, estaciones, productores, gobierno) las **genera el proveedor al crear la partida a partir del rubro**.
+- **Herramientas básicas de logística (26/12/2026):** calculadora de salidas, calculadora de carga, consulta de combustible (estaciones, stock, precios y alcance) y libro de cuentas (caja, deudas y acuerdos abiertos). Todas con la misma precisión por ahora; otros rubros traen las suyas con datos.
 - **Mundo inicial (26/12/2026):** unas doce organizaciones fijas más de cuatro a seis clientes según el rubro. Fijas: gobierno, banco, arrendador, taller, dos astilleros con series distintas, dos productores de combustible (Tierra y Luna), dos estaciones de carga (orbital terrestre y orbital lunar), dos lanzadoras (Tierra y Luna) y una organización de consumo final. Las plantillas de cultura por rubro las escribe Claude con sentido común del oficio.
 - **Miembro de contacto:** toda organización simulada tiene uno, que es una **persona completa** generada por el proveedor de personas, con personalidad y plata propia. Duerme hasta que alguien le escribe o hasta que su organización tiene una necesidad.
 - **Directorio completo:** desde el primer día el buscador de Canales lista todas las organizaciones, por nombre y tipo, y se puede escribirle a cualquiera por su contacto. Los miembros de la empresa usan el mismo directorio y hablan directamente con quien decidan, según su cultura.
@@ -98,4 +99,3 @@ Todo en una rama local con commits por capa, tests en verde en cada una; un solo
 
 - Cómo se ajusta la circulación fina de la plata (sueldos, consumo final) si la economía cerrada se seca con el tiempo.
 - Qué decide hacer el gobierno con lo recaudado, más allá de pagar sueldos y contratar servicios.
-- Qué herramientas básicas trae cada rubro.
