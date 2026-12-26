@@ -11,10 +11,11 @@
  */
 import { createHash } from 'node:crypto';
 import { MAX_HECHOS_POR_EVOLUCION, type HechoClaro } from '@light-delay/contrato';
-import { type AltaPendiente, type HechoPendiente, type Persona } from '@light-delay/motor';
-import type { OperacionDeActivo, Transferencia } from '@light-delay/contrato';
+import { type AltaPendiente, type HechoPendiente, PUERTO_ESPACIAL, type Persona } from '@light-delay/motor';
+import { MAX_OFERTAS_DE_NAVES, type OfertaDeNave, type OperacionDeActivo, type Transferencia } from '@light-delay/contrato';
+import { valorDeUnidad } from '@light-delay/activos';
 import type { ProveedorDeOrganizaciones } from '../organizaciones/index.js';
-import { type ProveedorDeActivos, cargarEnSitio } from '../activos/index.js';
+import { type ProveedorDeActivos, adquirirNave, cargarEnSitio, precioYAlquiler } from '../activos/index.js';
 import type { FisicaDeActivo } from '@light-delay/contrato';
 import { describirRelacion, interesesDe, versionDeIntereses } from '@light-delay/personas';
 import type { CambiosDelMundo, ConsultaMundos, MundoPendiente, RepositorioMundo, TransaccionMundo } from '../juego/puertos/repositorioMundo.js';
@@ -25,7 +26,7 @@ interface EmpresaDeDatos {
   nombre: string;
   rubro: string;
   duenoUid: string | null;
-  finanzas: { caja: number } & Record<string, unknown>;
+  finanzas: { caja: number; alquileres?: { id: string; mensual: number }[] } & Record<string, unknown>;
 }
 interface Datos {
   empresas?: Record<string, EmpresaDeDatos>;
@@ -125,9 +126,11 @@ export class RepositorioConProveedor implements RepositorioMundo, ConsultaMundos
       };
     }
     const resto = Object.fromEntries(Object.entries(mundo).filter(([k]) => k !== 'hechosPendientes' && k !== 'altasPendientes' && k !== 'transferenciasPendientes' && k !== 'operacionesDeActivosPendientes'));
-    const empresas = dinero?.cajas
+    const conCajas = dinero?.cajas
       ? Object.fromEntries(Object.entries(mundo.empresas ?? {}).map(([id, e]) => [id, dinero.cajas[id] === undefined ? e : { ...e, finanzas: { ...e.finanzas, caja: dinero.cajas[id]! } }]))
       : mundo.empresas;
+    // Los alquileres vigentes (acuerdos) se cobran mes a mes: se componen en las finanzas de la empresa.
+    const empresas = conCajas && activos ? Object.fromEntries(Object.entries(conCajas).map(([id, e]) => [id, activos.alquileres[id]?.length ? { ...e, finanzas: { ...e.finanzas, alquileres: [...(e.finanzas.alquileres ?? []).filter((x) => !activos.alquileres[id]!.some((y) => y.id === x.id)), ...activos.alquileres[id]!] } } : e])) : conCajas;
     const pendientesDeDinero = dinero ? dinero.sinLlevar : (mundo.transferenciasPendientes ?? []);
     return {
       ...g,
@@ -136,7 +139,7 @@ export class RepositorioConProveedor implements RepositorioMundo, ConsultaMundos
         mundo: {
           ...resto,
           ...(empresas ? { empresas } : {}),
-          ...(activos ? { activos: activos.activos } : {}),
+          ...(activos ? { activos: activos.activos, ofertasDeNaves: activos.ofertas } : {}),
           ...(dinero ? { tasaDeImpuesto: dinero.tasa } : {}),
           ...(hechosSinLlevar.length ? { hechosPendientes: hechosSinLlevar } : {}),
           ...(altasSinLlevar.length ? { altasPendientes: altasSinLlevar } : {}),
@@ -149,11 +152,12 @@ export class RepositorioConProveedor implements RepositorioMundo, ConsultaMundos
   }
 
   /** Garantiza que existan los activos del mundo y le pone a cada activo del motor su foto física (la verdad está en el proveedor). */
-  private async sincronizarActivos(mundoId: string, semilla: number, mundo: Datos, ahoraMs: number): Promise<{ activos: NonNullable<Datos['activos']>; sinLlevar: readonly OperacionDeActivo[] } | undefined> {
+  private async sincronizarActivos(mundoId: string, semilla: number, mundo: Datos, ahoraMs: number): Promise<{ activos: NonNullable<Datos['activos']>; sinLlevar: readonly OperacionDeActivo[]; ofertas: readonly OfertaDeNave[]; alquileres: Readonly<Record<string, readonly { id: string; mensual: number }[]>> } | undefined> {
     const prov = this.activosDelMundo;
     const orgs = this.organizaciones;
     if (!prov || !orgs) return undefined;
-    const jugadores = Object.values(mundo.empresas ?? {}).filter((e) => e.duenoUid !== null).map((e) => e.id);
+    // La nave inicial solo existe en los mundos que arrancan con una (las pruebas): en el producto la empresa nace sin nave.
+    const jugadores = Object.values(mundo.empresas ?? {}).filter((e) => e.duenoUid !== null && mundo.activos?.['a-nave']?.empresaId === e.id).map((e) => e.id);
     await prov.asegurarMundo(mundoId, semilla, (await orgs.todas(mundoId)).map((o) => ({ id: o.id, funcion: o.funcion, cuerpo: o.cuerpo })), jugadores, ahoraMs);
     // Lo que el motor dejó pendiente (quemados y cargas): se lleva ahora; lo que falló por algo transitorio sigue esperando.
     const sinLlevar: OperacionDeActivo[] = [];
@@ -164,6 +168,7 @@ export class RepositorioConProveedor implements RepositorioMundo, ConsultaMundos
       for (const op of pendientes) {
         try {
           if (op.tipo === 'quemar') await prov.quemar(mundoId, op.unidadId, op.id, op.kg);
+          else if (op.tipo === 'adquirir') await adquirirNave(prov, (t) => orgs.aplicar(mundoId, t), (a) => orgs.crearAcuerdo(mundoId, a), { mundoId, id: op.id, unidadId: op.unidadId, empresaId: op.empresaId, modo: op.modo, clausulas: op.clausulas, enMs: op.enMs, tasaDeImpuesto: tasa, organizaciones: todas.map((x) => ({ id: x.id, funcion: x.funcion })) });
           else await cargarEnSitio(prov, (t) => orgs.aplicar(mundoId, t), { mundoId, id: op.id, sitio: op.sitio, naveUnidadId: op.unidadId, kg: op.kg, empresaId: op.empresaId, enMs: op.enMs, tasaDeImpuesto: tasa, organizaciones: todas.map((x) => ({ id: x.id, funcion: x.funcion, cuerpo: x.cuerpo, caja: x.caja })) });
         } catch {
           sinLlevar.push(op);
@@ -177,7 +182,35 @@ export class RepositorioConProveedor implements RepositorioMundo, ConsultaMundos
       const fisica = a.unidadId ? await prov.fisicaDe(mundoId, a.unidadId) : undefined;
       salida[id] = fisica ? { ...a, fisica } : a;
     }
-    return { activos: salida, sinLlevar };
+    // Las naves que la empresa consiguió (compradas o alquiladas) pasan a su flota; las que se ofrecen se componen como ofertas.
+    const orgsTodas = await orgs.todas(mundoId);
+    const series = await prov.series(mundoId);
+    const unidades = await prov.unidades(mundoId);
+    const empresasDeJugador = new Set(Object.values(mundo.empresas ?? {}).filter((e) => e.duenoUid !== null).map((e) => e.id));
+    const conocidas = new Set(Object.values(salida).flatMap((a) => (a.unidadId ? [a.unidadId] : [])));
+    for (const u of unidades) {
+      const empresaId = empresasDeJugador.has(u.usuarioId ?? '') ? u.usuarioId : empresasDeJugador.has(u.duenoId) ? u.duenoId : undefined;
+      const serie = series.find((s) => s.id === u.serieId);
+      if (!empresaId || !serie || conocidas.has(u.id) || !serie.capacidades.includes('propulsion')) continue;
+      const fisica = await prov.fisicaDe(mundoId, u.id);
+      salida[`a-${u.id}`] = { id: `a-${u.id}`, empresaId, matricula: u.id.toUpperCase(), modelo: serie.nombre, unidadId: u.id, estado: 'en-tierra', ubicacion: PUERTO_ESPACIAL, trayectoria: null, ...(fisica ? { fisica } : {}) };
+    }
+    const ofertas: OfertaDeNave[] = unidades
+      .flatMap((u) => {
+        const serie = series.find((s) => s.id === u.serieId);
+        const vendedor = orgsTodas.find((o) => o.id === u.duenoId);
+        if (!serie || !vendedor || u.usuarioId || !serie.capacidades.includes('propulsion') || (vendedor.funcion !== 'astillero' && vendedor.funcion !== 'arrendador')) return [];
+        const precio = valorDeUnidad(serie, u);
+        return [{ unidadId: u.id, serie: serie.nombre, vendedorId: vendedor.id, vendedor: vendedor.nombre, usada: u.condicion < 1, condicion: u.condicion, precio, ...(vendedor.funcion === 'arrendador' ? { alquilerMensual: precioYAlquiler(precio).alquilerMensual } : {}), masaSecaKg: serie.masaSecaKg, ispS: serie.ispS, tanqueKg: serie.tanqueKg, bodegaKg: serie.bodegaKg, aterrizar: serie.capacidades.includes('aterrizar') }];
+      })
+      .sort((a, b) => a.precio - b.precio)
+      .slice(0, MAX_OFERTAS_DE_NAVES);
+    const alquileres: Record<string, { id: string; mensual: number }[]> = {};
+    for (const a of await orgs.acuerdos(mundoId)) {
+      if (a.tipo !== 'alquiler-de-activo' || a.estado !== 'vigente' || !a.unidadId) continue;
+      (alquileres[a.empresaId] ??= []).push({ id: `a-${a.unidadId}`, mensual: a.mensual ?? 0 });
+    }
+    return { activos: salida, sinLlevar, ofertas, alquileres };
   }
 
   /**

@@ -4,7 +4,7 @@
  * de forma idempotente y dice cuánta plata tiene cada una. No conoce el juego: habla con el contrato.
  */
 import { nuevoAzar } from '@light-delay/comun';
-import { ORGANIZACION_GOBIERNO, TASA_DE_IMPUESTO_INICIAL, type Transferencia } from '@light-delay/contrato';
+import { type Acuerdo, ORGANIZACION_GOBIERNO, TASA_DE_IMPUESTO_INICIAL, type Transferencia } from '@light-delay/contrato';
 import { type Organizacion, generarMundoEconomico, organizacionDeJugador } from '@light-delay/organizaciones';
 import type { RepositorioDeOrganizaciones } from '../puertos/repositorioDeOrganizaciones.js';
 
@@ -35,6 +35,16 @@ export class ProveedorDeOrganizaciones {
       await this.repo.crearSiFaltan(mundoId, generarMundoEconomico(nuevoAzar(semilla)).organizaciones);
     }
     await this.repo.crearSiFaltan(mundoId, empresas.map(organizacionDeJugador));
+  }
+
+  crearAcuerdo(mundoId: string, a: Acuerdo): Promise<boolean> {
+    return this.repo.crearAcuerdo(mundoId, a);
+  }
+  acuerdos(mundoId: string): Promise<readonly Acuerdo[]> {
+    return this.repo.acuerdos(mundoId);
+  }
+  cambiarEstadoDeAcuerdo(mundoId: string, id: string, estado: Acuerdo['estado']): Promise<void> {
+    return this.repo.cambiarEstadoDeAcuerdo(mundoId, id, estado);
   }
 
   todas(mundoId: string): Promise<readonly Organizacion[]> {

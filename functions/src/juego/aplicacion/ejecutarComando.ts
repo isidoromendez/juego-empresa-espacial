@@ -589,6 +589,7 @@ export async function ejecutarComando(uid: string | undefined, datos: unknown, d
           nombreEmpresa: cmd.nombreEmpresa,
           rubro: cmd.rubro,
           induccion: cmd.induccion ?? true,
+          sinNave: true,
           ...(ia ? { ecosistema: ia.eco } : {}),
         }),
         respuesta,

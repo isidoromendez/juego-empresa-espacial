@@ -31,6 +31,8 @@ export interface ParametrosPartida {
    * solo con su ayudante (o asistente, secretaria…), que nace del motor de miembros, y el resto del equipo se consigue contratando.
    */
   readonly equipoInicial?: readonly Semilla[];
+  /** La empresa nace sin nave: la primera decisión del equipo es conseguirla (comprarla o alquilarla). Las pruebas del motor solo siguen arrancando con una. */
+  readonly sinNave?: boolean;
   /** Nombres del ecosistema (los pone la IA); si falta, salen de una lista por semilla. */
   readonly ecosistema?: Ecosistema;
 }
@@ -91,7 +93,7 @@ export function crearPartida(p: ParametrosPartida): Nucleo {
         { id: ID_DEL_PRIMER_MIEMBRO, mensual: SUELDO_DEL_PRIMER_MIEMBRO },
         ...(p.equipoInicial ?? []).map((s) => ({ id: s.id, mensual: s.sueldoMensual ?? PARAMETROS_ECONOMIA.sueldoComun })),
       ],
-      alquileres: [{ id: 'a-nave', mensual: PARAMETROS_ECONOMIA.alquilerNaveChica }],
+      alquileres: p.sinNave ? [] : [{ id: 'a-nave', mensual: PARAMETROS_ECONOMIA.alquilerNaveChica }],
     },
   };
   for (const s of p.equipoInicial ?? []) personas[s.id] = nuevaPersona(s, EMPRESA_DEL_JUGADOR);
@@ -120,7 +122,7 @@ export function crearPartida(p: ParametrosPartida): Nucleo {
   const mundo: DatosMundo = {
     empresas,
     personas,
-    activos: {
+    activos: p.sinNave ? {} : {
       'a-nave': {
         id: 'a-nave',
         empresaId: EMPRESA_DEL_JUGADOR,

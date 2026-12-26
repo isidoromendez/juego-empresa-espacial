@@ -56,6 +56,11 @@ export class ProveedorDeActivos {
     return this.repo.traspasar(mundoId, unidadId, nuevoDuenoId, { enMs, tipo: 'traspaso', nota });
   }
 
+  /** La unidad pasa a ser usada por otra organización sin cambiar de dueña (alquiler). Idempotente. */
+  usar(mundoId: string, unidadId: string, usuarioId: string | undefined, enMs: number, nota: string): Promise<'aplicado' | 'ya-estaba' | 'no-existe'> {
+    return this.repo.asignarUsuario(mundoId, unidadId, usuarioId, { enMs, tipo: 'traspaso', nota });
+  }
+
   /** Suma o resta combustible al tanque de una unidad (la carga y el quemado son esto). Idempotente por `movimientoId`. */
   async moverCombustible(mundoId: string, unidadId: string, movimientoId: string, deltaKg: number): Promise<ResultadoDeCombustible> {
     const u = await this.repo.unidad(mundoId, unidadId);

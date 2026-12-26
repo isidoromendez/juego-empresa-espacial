@@ -1,3 +1,4 @@
+import type { Acuerdo } from '@light-delay/contrato';
 import type { Organizacion } from '@light-delay/organizaciones';
 
 /** Resultado de mover plata en la cuenta de una organización: idempotente por id de movimiento. */
@@ -18,6 +19,11 @@ export interface RepositorioDeOrganizaciones {
    * `permiteDescubierto`: puede quedar en negativo (la empresa del jugador: el descubierto es lo que obliga a buscar rescate).
    */
   moverCaja(mundoId: string, id: string, movimientoId: string, delta: number, permiteDescubierto: boolean): Promise<ResultadoDeCaja>;
+  /** Guarda un acuerdo nuevo (si ya existe uno con ese id, no lo toca: idempotente). Devuelve true si lo creó. */
+  crearAcuerdo(mundoId: string, acuerdo: Acuerdo): Promise<boolean>;
+  acuerdos(mundoId: string): Promise<readonly Acuerdo[]>;
+  /** Cambia el estado de un acuerdo. */
+  cambiarEstadoDeAcuerdo(mundoId: string, id: string, estado: Acuerdo['estado']): Promise<void>;
   /** Mundos que tienen organizaciones. */
   mundos(): Promise<readonly string[]>;
 }

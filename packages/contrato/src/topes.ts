@@ -172,5 +172,12 @@ export const MAX_TRANSFERENCIAS_PENDIENTES = 200;
 export const MAX_MOVIMIENTOS_POR_CUENTA = 400;
 /** Cuántos eventos del historial recuerda cada unidad de activo (los más viejos se descartan). */
 export const MAX_HISTORIAL_POR_UNIDAD = 50;
+/** Cláusulas de un acuerdo: cuántas y cuánto puede medir cada una (lo escriben los miembros). */
+export const MAX_CLAUSULAS_POR_ACUERDO = 8;
+export const MAX_LARGO_DE_CLAUSULA = 300;
+/** Cuántas ofertas de naves se le muestran a los miembros. */
+export const MAX_OFERTAS_DE_NAVES = 8;
+/** Alquiler mensual de una nave, como fracción de su valor (1/25: lo que pagaba la nave inicial de 500.000 con 20.000). */
+export const TASA_MENSUAL_DE_ALQUILER = 0.04;
 /** Cuántas operaciones de activos (quemados y cargas de combustible) pueden esperar en el mundo a que la capa de entrada las lleve. */
 export const MAX_OPERACIONES_DE_ACTIVOS_PENDIENTES = 100;

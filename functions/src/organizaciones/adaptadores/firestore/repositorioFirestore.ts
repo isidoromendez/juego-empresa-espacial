@@ -5,7 +5,7 @@
  * Solo lo toca el servidor: las reglas lo cierran a los clientes.
  */
 import type { Firestore } from 'firebase-admin/firestore';
-import { MAX_MOVIMIENTOS_POR_CUENTA } from '@light-delay/contrato';
+import { type Acuerdo, MAX_MOVIMIENTOS_POR_CUENTA } from '@light-delay/contrato';
 import type { Organizacion } from '@light-delay/organizaciones';
 import type { RepositorioDeOrganizaciones, ResultadoDeCaja } from '../../puertos/repositorioDeOrganizaciones.js';
 
@@ -50,6 +50,30 @@ export class RepositorioDeOrganizacionesFirestore implements RepositorioDeOrgani
       if (!permiteDescubierto && caja + delta < 0) return 'sin-saldo' as const;
       tx.update(ref, { caja: caja + delta, aplicadas: [...aplicadas, movimientoId].slice(-MAX_MOVIMIENTOS_POR_CUENTA) });
       return 'aplicado' as const;
+    });
+  }
+  /** `proveedorOrganizaciones/{mundoId}/acuerdos/{id}`: `{ datos (texto JSON del acuerdo) }`. */
+  private acuerdosCol(m: string) {
+    return this.db.collection(`proveedorOrganizaciones/${m}/acuerdos`);
+  }
+  async crearAcuerdo(m: string, acuerdo: Acuerdo): Promise<boolean> {
+    return this.acuerdosCol(m)
+      .doc(acuerdo.id)
+      .create({ datos: JSON.stringify(acuerdo) })
+      .then(() => true)
+      .catch((e: { code?: number }) => {
+        if (e.code !== 6) throw e; // 6 = ya existe
+        return false;
+      });
+  }
+  async acuerdos(m: string): Promise<readonly Acuerdo[]> {
+    return (await this.acuerdosCol(m).get()).docs.map((d) => JSON.parse(String(d.get('datos'))) as Acuerdo);
+  }
+  async cambiarEstadoDeAcuerdo(m: string, id: string, estado: Acuerdo['estado']): Promise<void> {
+    const ref = this.acuerdosCol(m).doc(id);
+    await this.db.runTransaction(async (tx) => {
+      const d = await tx.get(ref);
+      if (d.exists) tx.update(ref, { datos: JSON.stringify({ ...(JSON.parse(String(d.get('datos'))) as Acuerdo), estado }) });
     });
   }
   async mundos(): Promise<readonly string[]> {

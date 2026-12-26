@@ -20,7 +20,7 @@ export function cargarCombustibleDespierto(nucleo: Nucleo, empresaId: string, pe
   if (!nave.fisica || !nave.unidadId) return no('Esa nave no tiene tanque.');
   const cantidad = Math.floor(kg);
   if (!Number.isFinite(cantidad) || cantidad <= 0) return no('Hay que pedir una cantidad de combustible mayor que cero.');
-  const pendiente = (nucleo.mundo.operacionesDeActivosPendientes ?? []).filter((o) => o.tipo === 'cargar' && o.unidadId === nave.unidadId).reduce((s, o) => s + o.kg, 0);
+  const pendiente = (nucleo.mundo.operacionesDeActivosPendientes ?? []).reduce((s, o) => (o.tipo === 'cargar' && o.unidadId === nave.unidadId ? s + o.kg : s), 0);
   const lugar = nave.fisica.tanqueKg - nave.fisica.combustibleKg - pendiente;
   if (cantidad > lugar) return no(`En el tanque entran ${Math.max(0, Math.floor(lugar))} kg más: pediste ${cantidad}.`);
   const op: OperacionDeActivo = { tipo: 'cargar', id: `cargar:${activoId}:${ahoraMs}:${cantidad}`, unidadId: nave.unidadId, kg: cantidad, empresaId, sitio, enMs: ahoraMs };

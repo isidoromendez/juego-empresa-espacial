@@ -82,3 +82,48 @@ describe('combustible de las naves en el motor', () => {
     expect(cargarCombustibleDespierto(n, 'e-jugador', miembro, 'a-inexistente', 5, t).aplicada).toBe(false);
   });
 });
+
+describe('varios pedidos en un mismo vuelo', () => {
+  /** Avanza hasta que haya al menos dos pedidos abiertos que salen de la Tierra. */
+  function conDosPedidos() {
+    const base = nuevo();
+    for (let t = base.avanzadoHasta + 6 * HORA; t < base.avanzadoHasta + 20 * 24 * HORA; t += 6 * HORA) {
+      const n = avanzarMundo(base, t).nucleo;
+      const abiertos = Object.values(pedidosDe(n.mundo)).filter((x) => x.estado === 'abierto' && origenDe(x) === 'tierra');
+      if (abiertos.length >= 2) {
+        const nave = Object.values(n.mundo.activos).find((a) => a.empresaId === 'e-jugador')!;
+        const piloto = Object.values(n.mundo.personas).find((x) => x.empresaId === 'e-jugador' && x.puesto === 'Piloto')!.id;
+        return { n: { ...n, mundo: { ...n.mundo, activos: { ...n.mundo.activos, [nave.id]: { ...nave, unidadId: 'u-1', fisica: FISICA } } } }, t, a: abiertos[0]!, b: abiertos[1]!, naveId: nave.id, piloto };
+      }
+    }
+    throw new Error('no hubo dos pedidos');
+  }
+
+  it('dos pedidos del mismo lugar al mismo destino salen juntos: un solo quemado, con la carga de los dos', () => {
+    const { n, t, a, b, naveId, piloto } = conDosPedidos();
+    const sola = aceptarPedido(n, 'e-jugador', a.id, naveId, piloto, t);
+    const juntos = aceptarPedido(n, 'e-jugador', a.id, naveId, piloto, t, [b.id]);
+    const p = pedidosDe(juntos.nucleo.mundo);
+    expect(p[a.id]!.estado).toBe('en-curso');
+    expect(p[b.id]!.estado).toBe('en-curso');
+    expect(p[b.id]!.llegadaMs).toBe(p[a.id]!.llegadaMs);
+    expect(juntos.nucleo.mundo.operacionesDeActivosPendientes).toHaveLength(1);
+    const kgSola = (sola.nucleo.mundo.operacionesDeActivosPendientes![0] as { kg: number }).kg;
+    const kgJuntos = (juntos.nucleo.mundo.operacionesDeActivosPendientes![0] as { kg: number }).kg;
+    expect(kgJuntos).toBeGreaterThan(kgSola); // más carga, más combustible
+    // Al llegar se entregan los dos y se cobran los dos.
+    const llegada = avanzarMundo(juntos.nucleo, juntos.llegadaMs + 1);
+    const q = pedidosDe(llegada.nucleo.mundo);
+    expect(q[a.id]!.estado).toBe('entregado');
+    expect(q[b.id]!.estado).toBe('entregado');
+    expect(llegada.nucleo.agenda.filter((e) => e.tipo === 'decision-de-nave')).toHaveLength(1);
+  });
+
+  it('un pedido que no va al mismo destino, o que no cabe en la bodega, no se junta', () => {
+    const { n, t, a, naveId, piloto } = conDosPedidos();
+    expect(() => aceptarPedido(n, 'e-jugador', a.id, naveId, piloto, t, ['ped-inexistente'])).toThrow(/no existe/);
+    const grande = { ...a, id: 'ped-grande', kg: 5_000 };
+    const mundo = { ...n.mundo, pedidos: { ...pedidosDe(n.mundo), 'ped-grande': grande } };
+    expect(() => aceptarPedido({ ...n, mundo }, 'e-jugador', a.id, naveId, piloto, t, ['ped-grande'])).toThrow(/bodega/);
+  });
+});

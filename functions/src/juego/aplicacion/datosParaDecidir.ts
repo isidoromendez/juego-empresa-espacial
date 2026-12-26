@@ -18,11 +18,12 @@ export const FUNCION_INFORME_DEL_CANDIDATO = 'informe-del-candidato';
 export const FUNCION_GASTAR = 'gastar';
 export const FUNCION_DESPEDIR = 'despedir';
 export const FUNCION_CARGAR_COMBUSTIBLE = 'cargar-combustible';
+export const FUNCION_CONSEGUIR_NAVE = 'conseguir-nave';
 
 export type GrupoDeDatos = 'finanzas' | 'equipo' | 'avisos' | 'recursos' | 'pedidos' | 'indemnizaciones';
 
 /** Qué necesita ver quien decide cada función del miembro. Tipada con todos los nombres: no se puede olvidar una. */
-export const DATOS_QUE_NECESITA: Readonly<Record<typeof FUNCION_ACEPTAR_PEDIDO | typeof FUNCION_ESPERAR_CARGA | typeof FUNCION_MANDAR_DE_VUELTA | typeof FUNCION_CONTRATAR | typeof FUNCION_DESCARTAR_CANDIDATO | typeof FUNCION_PUBLICAR_AVISO | typeof FUNCION_INFORME_DEL_CANDIDATO | typeof FUNCION_GASTAR | typeof FUNCION_DESPEDIR | typeof FUNCION_CARGAR_COMBUSTIBLE, readonly GrupoDeDatos[]>> = {
+export const DATOS_QUE_NECESITA: Readonly<Record<typeof FUNCION_ACEPTAR_PEDIDO | typeof FUNCION_ESPERAR_CARGA | typeof FUNCION_MANDAR_DE_VUELTA | typeof FUNCION_CONTRATAR | typeof FUNCION_DESCARTAR_CANDIDATO | typeof FUNCION_PUBLICAR_AVISO | typeof FUNCION_INFORME_DEL_CANDIDATO | typeof FUNCION_GASTAR | typeof FUNCION_DESPEDIR | typeof FUNCION_CARGAR_COMBUSTIBLE | typeof FUNCION_CONSEGUIR_NAVE, readonly GrupoDeDatos[]>> = {
   [FUNCION_ACEPTAR_PEDIDO]: ['recursos', 'pedidos'],
   [FUNCION_ESPERAR_CARGA]: ['recursos', 'pedidos'],
   [FUNCION_MANDAR_DE_VUELTA]: ['recursos', 'pedidos'],
@@ -33,6 +34,7 @@ export const DATOS_QUE_NECESITA: Readonly<Record<typeof FUNCION_ACEPTAR_PEDIDO |
   [FUNCION_GASTAR]: ['finanzas'],
   [FUNCION_DESPEDIR]: ['finanzas', 'equipo', 'indemnizaciones'],
   [FUNCION_CARGAR_COMBUSTIBLE]: ['finanzas', 'recursos'],
+  [FUNCION_CONSEGUIR_NAVE]: ['finanzas', 'recursos'],
 };
 
 const MAX_ITEMS = 8;
@@ -72,7 +74,8 @@ const recursos = (nucleo: Nucleo, empresaId: string): string => {
   const ocupados = new Set(naves.flatMap((a) => (a.pilotoId ? [a.pilotoId] : [])));
   // Hoy el motor busca a quien pilotea por el puesto "Piloto" (a sacar cuando los puestos salgan de la plantilla del rubro).
   const libres = Object.values(nucleo.mundo.personas).filter((p) => p.empresaId === empresaId && !p.candidatura && p.puesto === 'Piloto' && !ocupados.has(p.id)).map((p) => p.nombre);
-  return `RECURSOS: ${naves.length ? `naves: ${lista(deNaves)}` : 'la empresa no tiene naves'}. Gente libre para pilotear: ${libres.length ? libres.join(', ') : 'nadie'}.`;
+  const ofertas = (nucleo.mundo.ofertasDeNaves ?? []).map((o) => `${o.unidadId}: ${o.serie} ${o.usada ? `usada, condición ${Math.round(o.condicion * 100)} %` : 'nueva'}, de ${o.vendedor}, ${o.precio} para comprarla (más impuesto)${o.alquilerMensual ? ` o ${o.alquilerMensual} por mes para alquilarla` : ''}, tanque ${Math.round(o.tanqueKg)} kg, bodega ${Math.round(o.bodegaKg)} kg, isp ${o.ispS} s${o.aterrizar ? ', puede aterrizar' : ''}`);
+  return `RECURSOS: ${naves.length ? `naves: ${lista(deNaves)}` : 'la empresa no tiene naves'}. Gente libre para pilotear: ${libres.length ? libres.join(', ') : 'nadie'}. Naves que se pueden conseguir: ${ofertas.length ? lista(ofertas) : 'ninguna por ahora'}.`;
 };
 
 const pedidos = (nucleo: Nucleo, empresaId: string, ahoraMs: number): string => {

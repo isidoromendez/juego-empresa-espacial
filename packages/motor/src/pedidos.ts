@@ -237,8 +237,9 @@ export function aceptarPedido(
   activoId: string,
   pilotoId: string | undefined,
   ahoraMs: number,
+  tambien: readonly string[] = [],
 ): { readonly nucleo: Nucleo; readonly llegadaMs: number } {
-  const r = iniciarViaje(nucleo.mundo, nucleo.azar, empresaId, pedidoId, activoId, pilotoId, ahoraMs);
+  const r = iniciarViaje(nucleo.mundo, nucleo.azar, empresaId, pedidoId, activoId, pilotoId, ahoraMs, tambien);
   // La nave ya no vuelve vacía: se cancela lo que tenía agendado (el regreso o la decisión de qué hacer con ella).
   const agenda = nucleo.agenda.filter((e) => !((e.tipo === REGRESO_DE_NAVE || e.tipo === DECISION_DE_NAVE) && (e.datos as { activoId?: string } | undefined)?.activoId === activoId));
   return { nucleo: agendar({ ...nucleo, agenda, mundo: r.mundo, azar: r.azar }, r.nuevos), llegadaMs: r.llegadaMs };
@@ -263,6 +264,7 @@ export function iniciarViaje(
   activoId: string,
   pilotoId: string | undefined,
   ahoraMs: number,
+  tambien: readonly string[] = [],
 ): InicioDeViaje {
   const nucleo = { mundo: mundoActual };
   const empresa = nucleo.mundo.empresas[empresaId];
@@ -288,7 +290,16 @@ export function iniciarViaje(
   // Desde la Luna, la nave sale cuando termina de descargar el pedido anterior.
   const libreMs = Object.values(pedidosDe(nucleo.mundo)).reduce((m, p) => (p.activoId === activoId && p.estado === 'entregado' && p.llegadaMs !== undefined ? Math.max(m, p.llegadaMs + DESCARGA_MS) : m), 0);
   const salidaMs = origen === 'luna' ? Math.max(ahoraMs, libreMs) : ahoraMs;
-  const calculo = calculoDeSalidaDeNave(nave, origen, pedido.destino, pedido.kg, salidaMs);
+  // Una nave puede llevar varios pedidos de varios clientes en un mismo vuelo: mismo origen, mismo destino y que entren en la bodega.
+  const extras = [...new Set(tambien)].filter((id) => id !== pedidoId).map((id) => {
+    const q = pedidosDe(nucleo.mundo)[id];
+    if (!q || q.empresaId !== empresaId) throw new PedidoInvalido(`El pedido ${id} no existe.`);
+    if (q.estado !== 'abierto' || q.venceMs <= ahoraMs) throw new PedidoInvalido(`El pedido ${id} ya no está disponible.`);
+    if (origenDe(q) !== origen || q.destino !== pedido.destino) throw new PedidoInvalido(`El pedido ${id} no va de ${NOMBRE_DEL_SITIO[origen]} a ${NOMBRE_DEL_SITIO[pedido.destino]}: no se puede juntar en el mismo vuelo.`);
+    return q;
+  });
+  const cargaTotal = pedido.kg + extras.reduce((s, q) => s + q.kg, 0);
+  const calculo = calculoDeSalidaDeNave(nave, origen, pedido.destino, cargaTotal, salidaMs);
   if (calculo && !calculo.factible) throw new PedidoInvalido(`Esa nave no puede hacer el vuelo: ${calculo.motivo}`);
   const trayectoria = ruta.planificar(salidaMs);
   const viajando: Activo = {
@@ -299,12 +310,13 @@ export function iniciarViaje(
     pilotoId: pilotoElegido,
   };
   const aceptado: Pedido = { ...pedido, estado: 'en-curso', activoId, pilotoId: pilotoElegido, salidaMs, llegadaMs: trayectoria.llegadaMs };
+  const juntos: Record<string, Pedido> = Object.fromEntries(extras.map((q) => [q.id, { ...q, estado: 'en-curso' as const, activoId, pilotoId: pilotoElegido, salidaMs, llegadaMs: trayectoria.llegadaMs }]));
   const { fase: _fase, ...mundoSinFase } = nucleo.mundo; // sale el primer envío: se acaba la primera sesión
   void _fase;
   const quemado = calculo ? quemadoDeVuelo(nave, `viaje:${pedidoId}`, calculo.combustibleNecesarioKg, ahoraMs) : undefined;
-  const mundo: DatosMundo = encolarOperacionesDeActivos({ ...mundoSinFase, pedidos: { ...pedidosDe(nucleo.mundo), [pedidoId]: aceptado }, activos: { ...nucleo.mundo.activos, [activoId]: viajando } }, quemado ? [quemado] : []);
+  const mundo: DatosMundo = encolarOperacionesDeActivos({ ...mundoSinFase, pedidos: { ...pedidosDe(nucleo.mundo), [pedidoId]: aceptado, ...juntos }, activos: { ...nucleo.mundo.activos, [activoId]: viajando } }, quemado ? [quemado] : []);
   const ev = sortearEventoDeViaje(azarActual, pedidoId, trayectoria.salidaMs, trayectoria.llegadaMs);
-  return { mundo, azar: ev.azar, nuevos: [{ en: trayectoria.llegadaMs, tipo: LLEGADA_DE_PEDIDO, datos: { pedidoId } }, ev.evento], llegadaMs: trayectoria.llegadaMs };
+  return { mundo, azar: ev.azar, nuevos: [{ en: trayectoria.llegadaMs, tipo: LLEGADA_DE_PEDIDO, datos: { pedidoId } }, ...extras.map((q) => ({ en: trayectoria.llegadaMs, tipo: LLEGADA_DE_PEDIDO, datos: { pedidoId: q.id } })), ev.evento], llegadaMs: trayectoria.llegadaMs };
 }
 
 /**
@@ -334,12 +346,14 @@ export const manejadorLlegadaDePedido: Manejador<DatosMundo> = ({ mundo, evento,
     activos: { ...mundo.activos, [nave.id]: llegada },
     empresas: { ...mundo.empresas, [p.empresaId]: { ...empresa, finanzas: cobro.finanzas } },
   };
+  // Si la nave llevaba varios pedidos, la decisión de qué hace después se agenda una sola vez (con el primero que llega).
+  const yaEntregadoEnElMismoVuelo = Object.values(pedidosDe(mundo)).some((q) => q.id !== pedidoId && q.activoId === p.activoId && q.estado === 'entregado' && q.llegadaMs === p.llegadaMs);
   const conPlata = registrarMovimientos(entregado, { empresaId: p.empresaId, idBase: `cobro:${pedidoId}`, enMs: evento.en }, cobro.movimientos);
   // Si lo aceptó un miembro y llegó y se cobró, es un acierto claro suyo. (No mide la ganancia: el motor todavía no calcula el costo de cada pedido.)
   return {
     mundo: p.decididoPor ? registrarHecho(conPlata, p.decididoPor, { enMs: evento.en, clase: 'acierto', area: 'pedidos', sujeto: p.clienteId }) : conPlata,
     azar,
-    nuevos: p.destino === 'luna' ? [{ en: evento.en + DESCARGA_MS, tipo: DECISION_DE_NAVE, datos: { activoId: nave.id, desdeMs: evento.en + DESCARGA_MS } }] : [],
+    nuevos: p.destino === 'luna' && !yaEntregadoEnElMismoVuelo ? [{ en: evento.en + DESCARGA_MS, tipo: DECISION_DE_NAVE, datos: { activoId: nave.id, desdeMs: evento.en + DESCARGA_MS } }] : [],
     salidas,
   };
 };

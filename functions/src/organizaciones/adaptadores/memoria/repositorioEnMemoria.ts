@@ -1,4 +1,4 @@
-import { MAX_MOVIMIENTOS_POR_CUENTA } from '@light-delay/contrato';
+import { type Acuerdo, MAX_MOVIMIENTOS_POR_CUENTA } from '@light-delay/contrato';
 import type { Organizacion } from '@light-delay/organizaciones';
 import type { RepositorioDeOrganizaciones, ResultadoDeCaja } from '../../puertos/repositorioDeOrganizaciones.js';
 
@@ -30,6 +30,21 @@ export class RepositorioDeOrganizacionesEnMemoria implements RepositorioDeOrgani
     this.organizaciones.set(k, { ...o, caja: o.caja + delta });
     this.aplicadas.set(k, [...previas, movimientoId].slice(-MAX_MOVIMIENTOS_POR_CUENTA));
     return Promise.resolve('aplicado');
+  }
+  readonly acuerdosPorId = new Map<string, Acuerdo>();
+  crearAcuerdo(mundoId: string, acuerdo: Acuerdo): Promise<boolean> {
+    const k = `${mundoId}/${acuerdo.id}`;
+    if (this.acuerdosPorId.has(k)) return Promise.resolve(false);
+    this.acuerdosPorId.set(k, acuerdo);
+    return Promise.resolve(true);
+  }
+  acuerdos(mundoId: string): Promise<readonly Acuerdo[]> {
+    return Promise.resolve([...this.acuerdosPorId.entries()].filter(([k]) => k.startsWith(`${mundoId}/`)).map(([, a]) => a));
+  }
+  cambiarEstadoDeAcuerdo(mundoId: string, id: string, estado: Acuerdo['estado']): Promise<void> {
+    const a = this.acuerdosPorId.get(`${mundoId}/${id}`);
+    if (a) this.acuerdosPorId.set(`${mundoId}/${id}`, { ...a, estado });
+    return Promise.resolve();
   }
   mundos(): Promise<readonly string[]> {
     return Promise.resolve([...new Set([...this.organizaciones.keys()].map((k) => k.split('/')[0]!))]);

@@ -36,3 +36,4 @@ export * from './equipoDePrueba.js';
 export * from './vuelo.js';
 export * from './combustibleDeNaves.js';
 export * from './cargaDeCombustible.js';
+export * from './conseguirNave.js';

@@ -57,6 +57,15 @@ export class RepositorioDeActivosEnMemoria implements RepositorioDeActivos {
     this.aplicados.set(k, [...previos, movimientoId].slice(-MAX_MOVIMIENTOS_POR_CUENTA));
     return Promise.resolve('aplicado');
   }
+  asignarUsuario(m: string, id: string, usuarioId: string | undefined, evento: EventoDeUnidad): Promise<'aplicado' | 'ya-estaba' | 'no-existe'> {
+    const u = this.unidadesPorId.get(`${m}/${id}`);
+    if (!u) return Promise.resolve('no-existe');
+    if (u.usuarioId === usuarioId) return Promise.resolve('ya-estaba');
+    const { usuarioId: _viejo, ...resto } = u;
+    void _viejo;
+    this.unidadesPorId.set(`${m}/${id}`, { ...resto, ...(usuarioId ? { usuarioId } : {}), historial: [...u.historial, evento].slice(-MAX_HISTORIAL_POR_UNIDAD) });
+    return Promise.resolve('aplicado');
+  }
   mundos(): Promise<readonly string[]> {
     return Promise.resolve([...new Set([...this.seriesPorId.keys()].map((k) => k.split('/')[0]!))]);
   }

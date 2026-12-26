@@ -3,3 +3,4 @@ export type { RepositorioDeActivos, ResultadoDeCombustible } from './puertos/rep
 export { RepositorioDeActivosEnMemoria } from './adaptadores/memoria/repositorioEnMemoria.js';
 export { RepositorioDeActivosFirestore } from './adaptadores/firestore/repositorioFirestore.js';
 export * from './aplicacion/comercioDeCombustible.js';
+export * from './aplicacion/adquisicion.js';

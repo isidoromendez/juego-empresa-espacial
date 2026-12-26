@@ -88,6 +88,18 @@ export class RepositorioDeActivosFirestore implements RepositorioDeActivos {
       return 'aplicado' as const;
     });
   }
+  async asignarUsuario(m: string, id: string, usuarioId: string | undefined, evento: EventoDeUnidad): Promise<'aplicado' | 'ya-estaba' | 'no-existe'> {
+    const ref = this.unidades_(m).doc(id);
+    return this.db.runTransaction(async (tx) => {
+      const d = await tx.get(ref);
+      if (!d.exists) return 'no-existe' as const;
+      const { usuarioId: _viejo, ...u } = JSON.parse(String(d.get('datos'))) as Omit<Unidad, 'combustibleKg'>;
+      void _viejo;
+      if (_viejo === usuarioId) return 'ya-estaba' as const;
+      tx.update(ref, { datos: JSON.stringify({ ...u, ...(usuarioId ? { usuarioId } : {}), historial: [...u.historial, evento].slice(-MAX_HISTORIAL_POR_UNIDAD) }) });
+      return 'aplicado' as const;
+    });
+  }
   async mundos(): Promise<readonly string[]> {
     return (await this.db.collection('proveedorActivos').listDocuments()).map((d) => d.id);
   }

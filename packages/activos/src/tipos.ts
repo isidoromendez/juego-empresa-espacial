@@ -52,6 +52,8 @@ export interface Unidad {
   /** Combustible que hay hoy en su tanque (kg). Vive en la unidad, no en la empresa. */
   readonly combustibleKg: number;
   readonly historial: readonly EventoDeUnidad[];
+  /** Quién la usa si no es la dueña (alquilada): la organización que la alquila. */
+  readonly usuarioId?: string;
   /** Solo de los productores: lo que queda en la reserva natural (finita). Lo que se produce sale de acá y entra al tanque. */
   readonly reservaKg?: number;
   /** Solo de los productores: hasta cuándo se produjo (ms de juego). */
