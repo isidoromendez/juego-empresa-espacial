@@ -18,7 +18,7 @@
 - **Modelo de vuelo único.** Un trayecto va de un estado a otro y cada punta puede ser una **órbita o la superficie** de un cuerpo; lo que cambia es el presupuesto de delta V. Qué puede hacer cada vehículo lo dicen sus **capacidades**: una nave orbital no tiene la de aterrizar, una lanzadora sí. Los vehículos de las organizaciones simuladas usan **la misma física**, así que sus precios y demoras salen de lo que cuesta de verdad el trayecto. Como el rubro es libre, una empresa puede dedicarse a subir y bajar carga.
 - **Una nave puede llevar varios pedidos de varios clientes en un mismo vuelo.**
 - **Salir desalineado de la órbita gasta más combustible** (más delta V).
-- **Las naves no son fijas.** Cada **astillero** simulado tiene **series**: conjuntos de naves con las mismas especificaciones físicas (masa en seco, empuje y rendimiento del motor, tanque, bodega) generadas por el proveedor de activos a partir de parámetros físicos, sin catálogo escrito a mano. Dentro de una serie las naves nacen iguales y se diferencian con el uso (desgaste, defectos latentes, historial de reparaciones). Entre astilleros hay series distintas.
+- **Las naves no son fijas.** Cada **astillero** simulado tiene **series**: conjuntos de naves con las mismas especificaciones físicas (masa en seco, empuje y rendimiento del motor, tanque, bodega) generadas por el proveedor de activos a partir de parámetros físicos, sin catálogo escrito a mano. Dentro de una serie las naves nacen iguales y se diferencian con el uso (desgaste, defectos latentes, historial de reparaciones). Entre astilleros hay series distintas. **El catálogo es el del arranque** (26/12/2026); agregar una serie nueva más adelante es solo cargar datos.
 - **Proveedor de activos**, como el de personas: genera activos para las organizaciones (naves, vehículos de carga, estaciones, talleres, y en otro rubro una excavadora).
 - **La herramienta es un activo desde el diseño.** Una herramienta es un cálculo puro con nombre, entradas y salidas que un miembro invoca como función; el módulo de cada dominio registra las suyas y cada organización ofrece a sus miembros solo las que tiene. Por ahora todas las empresas reciben las básicas de su rubro; comprar o mejorar herramientas queda para después.
 - **El motor es calculadora y ejecutor, no asesor.** No arma menús de opciones. El miembro propone cuándo salir; puede preguntarle al motor cuánto costaría salir en un momento dado (delta V, combustible, llegada, si alcanza) o cuál es el momento más barato en un rango, y cuando ordena la salida el motor valida que sea físicamente posible y la ejecuta.
@@ -95,7 +95,6 @@ Todo en una rama local con commits por capa, tests en verde en cada una; un solo
 
 ## 7. Preguntas abiertas
 
-- Si aparecen series nuevas con el tiempo o el catálogo es el del arranque.
 - Cuántas organizaciones simuladas nacen por rubro y qué plantillas de cultura trae cada rubro.
 - Cómo se ajusta la circulación fina de la plata (sueldos, consumo final) si la economía cerrada se seca con el tiempo.
 - Qué decide hacer el gobierno con lo recaudado, más allá de pagar sueldos y contratar servicios.
