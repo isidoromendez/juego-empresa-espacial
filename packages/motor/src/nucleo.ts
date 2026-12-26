@@ -198,6 +198,8 @@ export interface DatosMundo {
   readonly operacionesDeActivosPendientes?: readonly OperacionDeActivo[];
   /** Lo que cada cliente simulado tiene, gasta y acumula (necesidades con causa). Ausente: parte de su estado inicial. */
   readonly clientes?: Readonly<Record<string, EstadoDeCliente>>;
+  /** Préstamos vigentes con el banco (el banco calcula la deuda y los atrasos; la capa de entrada lo compone al leer). */
+  readonly prestamos?: readonly { readonly id: string; readonly empresaId: string; readonly capital: number; readonly tasaMensual: number; readonly mesesAtrasados: number }[];
   /** Naves que se pueden conseguir hoy (compra o alquiler): la capa de entrada las compone al leer desde el proveedor de activos. */
   readonly ofertasDeNaves?: readonly OfertaDeNave[];
   /** Foto del impuesto vigente (la verdad es la política del gobierno en el proveedor de organizaciones): la capa de entrada la compone al leer. */

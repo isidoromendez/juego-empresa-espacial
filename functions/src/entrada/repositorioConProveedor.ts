@@ -15,6 +15,7 @@ import { type AltaPendiente, BASE_SELENE, type HechoPendiente, NOMBRE_PENDIENTE,
 import { MAX_OFERTAS_DE_NAVES, ORGANIZACION_CLIENTE_DE_EMPRESA, type OfertaDeNave, type OperacionDeActivo, type Transferencia } from '@light-delay/contrato';
 import { valorDeUnidad } from '@light-delay/activos';
 import type { ProveedorDeOrganizaciones } from '../organizaciones/index.js';
+import { cobrarIntereses, pagarPrestamo, pedirPrestamo, registrarPrestamoInicial } from '../organizaciones/aplicacion/banco.js';
 import { type ProveedorDeActivos, adquirirNave, cargarEnSitio, precioYAlquiler } from '../activos/index.js';
 import type { FisicaDeActivo } from '@light-delay/contrato';
 import { describirRelacion, interesesDe, versionDeIntereses } from '@light-delay/personas';
@@ -135,6 +136,7 @@ export class RepositorioConProveedor implements RepositorioMundo, ConsultaMundos
     // Los alquileres vigentes (acuerdos) se cobran mes a mes: se componen en las finanzas de la empresa.
     const conContactos = contactos && conCajas ? { ...contactos.empresas, ...conCajas } : conCajas;
     const empresas = conContactos && activos ? Object.fromEntries(Object.entries(conContactos).map(([id, e]) => [id, activos.alquileres[id]?.length ? { ...e, finanzas: { ...e.finanzas, alquileres: [...(e.finanzas.alquileres ?? []).filter((x) => !activos.alquileres[id]!.some((y) => y.id === x.id)), ...activos.alquileres[id]!] } } : e])) : conContactos;
+    const prestamos = this.organizaciones ? (await this.organizaciones.acuerdos(mundoId).catch(() => [])).filter((a) => a.tipo === 'prestamo' && a.estado === 'vigente').map((a) => ({ id: a.id, empresaId: a.empresaId, capital: a.monto, tasaMensual: a.tasaMensual ?? 0, mesesAtrasados: a.mesesAtrasados ?? 0 })) : undefined;
     const pendientesDeDinero = dinero ? dinero.sinLlevar : (mundo.transferenciasPendientes ?? []);
     return {
       ...g,
@@ -145,6 +147,7 @@ export class RepositorioConProveedor implements RepositorioMundo, ConsultaMundos
           ...(empresas ? { empresas } : {}),
           ...(activos ? { activos: activos.activos, ofertasDeNaves: activos.ofertas } : {}),
           ...(dinero ? { tasaDeImpuesto: dinero.tasa } : {}),
+          ...(prestamos ? { prestamos } : {}),
           ...(hechosSinLlevar.length ? { hechosPendientes: hechosSinLlevar } : {}),
           ...(altasSinLlevar.length ? { altasPendientes: altasSinLlevar } : {}),
           ...(pendientesDeDinero.length ? { transferenciasPendientes: pendientesDeDinero } : {}),
@@ -196,6 +199,8 @@ export class RepositorioConProveedor implements RepositorioMundo, ConsultaMundos
       for (const op of pendientes) {
         try {
           if (op.tipo === 'quemar') await prov.quemar(mundoId, op.unidadId, op.id, op.kg);
+          else if (op.tipo === 'pedir-prestamo') await pedirPrestamo(orgs, { mundoId, id: op.id, empresaId: op.empresaId, monto: op.monto, tasaMensual: op.tasaMensual, clausulas: op.clausulas, gastoMensual: op.gastoMensual, enMs: op.enMs });
+          else if (op.tipo === 'pagar-prestamo') await pagarPrestamo(orgs, { mundoId, id: op.id, empresaId: op.empresaId, acuerdoId: op.acuerdoId, monto: op.monto, enMs: op.enMs });
           else if (op.tipo === 'adquirir') await adquirirNave(prov, (t) => orgs.aplicar(mundoId, t), (a) => orgs.crearAcuerdo(mundoId, a), { mundoId, id: op.id, unidadId: op.unidadId, empresaId: op.empresaId, modo: op.modo, clausulas: op.clausulas, enMs: op.enMs, tasaDeImpuesto: tasa, organizaciones: todas.map((x) => ({ id: x.id, funcion: x.funcion })) });
           else await cargarEnSitio(prov, (t) => orgs.aplicar(mundoId, t), { mundoId, id: op.id, sitio: op.sitio, naveUnidadId: op.unidadId, kg: op.kg, empresaId: op.empresaId, enMs: op.enMs, tasaDeImpuesto: tasa, organizaciones: todas.map((x) => ({ id: x.id, funcion: x.funcion, cuerpo: x.cuerpo, caja: x.caja })) });
         } catch {
@@ -251,6 +256,8 @@ export class RepositorioConProveedor implements RepositorioMundo, ConsultaMundos
     if (!org) return undefined;
     const jugadores = Object.values(mundo.empresas ?? {}).filter((e) => e.duenoUid !== null);
     await org.asegurarMundo(mundoId, semilla, jugadores.map((e) => ({ id: e.id, nombre: e.nombre, rubro: e.rubro, duenoUid: e.duenoUid as string, cultura: 'Una empresa nueva: su cultura la va marcando su dueño.' })));
+    for (const e of jugadores) await registrarPrestamoInicial(org, mundoId, e.id, this.ahora());
+    await cobrarIntereses(org, mundoId, this.ahora());
     const sinLlevar: Transferencia[] = [];
     for (const t of mundo.transferenciasPendientes ?? []) {
       if ((await org.aplicar(mundoId, t)) === 'incompleta') sinLlevar.push(t);

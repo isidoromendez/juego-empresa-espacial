@@ -31,4 +31,6 @@ export const ORGANIZACION_ARRENDADOR_DE_NAVES = 'o-arrendador';
 export type OperacionDeActivo =
   | { readonly tipo: 'quemar'; readonly id: string; readonly unidadId: string; readonly kg: number; readonly enMs: number }
   | { readonly tipo: 'adquirir'; readonly id: string; readonly unidadId: string; readonly empresaId: string; readonly modo: 'comprar' | 'alquilar'; readonly clausulas: readonly string[]; readonly enMs: number }
+  | { readonly tipo: 'pedir-prestamo'; readonly id: string; readonly empresaId: string; readonly monto: number; readonly tasaMensual: number; readonly clausulas: readonly string[]; readonly gastoMensual: number; readonly enMs: number }
+  | { readonly tipo: 'pagar-prestamo'; readonly id: string; readonly empresaId: string; readonly acuerdoId: string; readonly monto: number; readonly enMs: number }
   | { readonly tipo: 'cargar'; readonly id: string; readonly unidadId: string; readonly kg: number; readonly empresaId: string; readonly sitio: 'tierra' | 'luna'; readonly enMs: number };

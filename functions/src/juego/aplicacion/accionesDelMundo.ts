@@ -6,11 +6,11 @@
  * la acción siga siendo posible. La IA propone, el motor dispone.
  */
 import type { Funcion, SalidaDeDespertar } from '@light-delay/contrato';
-import { type Criterios, type Nucleo, calculoDeSalidaDeNave, aceptarPedidoDespierto, cargarCombustibleDespierto, conseguirNaveDespierto, aplicarDecisionDeNave, candidatosDe, conQueCumplirElPedido, contratarDespierto, descartarDespierto, despedirDespierto, informeDespierto, navesEsperandoDecision, origenDe, publicarAvisoDespierto, queFaltaParaElPedido, sitioDeActivo } from '@light-delay/motor';
+import { type Criterios, type Nucleo, calculoDeSalidaDeNave, aceptarPedidoDespierto, cargarCombustibleDespierto, conseguirNaveDespierto, pagarPrestamoDespierto, pedirPrestamoDespierto, aplicarDecisionDeNave, candidatosDe, conQueCumplirElPedido, contratarDespierto, descartarDespierto, despedirDespierto, informeDespierto, navesEsperandoDecision, origenDe, publicarAvisoDespierto, queFaltaParaElPedido, sitioDeActivo } from '@light-delay/motor';
 
-import { FUNCION_ACEPTAR_PEDIDO, FUNCION_CONTRATAR, FUNCION_DESCARTAR_CANDIDATO, FUNCION_CARGAR_COMBUSTIBLE, FUNCION_CONSEGUIR_NAVE, FUNCION_DESPEDIR, FUNCION_ESPERAR_CARGA, FUNCION_INFORME_DEL_CANDIDATO, FUNCION_MANDAR_DE_VUELTA, FUNCION_PUBLICAR_AVISO, datosParaDecidir } from './datosParaDecidir.js';
+import { FUNCION_ACEPTAR_PEDIDO, FUNCION_CONTRATAR, FUNCION_DESCARTAR_CANDIDATO, FUNCION_CARGAR_COMBUSTIBLE, FUNCION_CONSEGUIR_NAVE, FUNCION_PAGAR_PRESTAMO, FUNCION_PEDIR_PRESTAMO, FUNCION_DESPEDIR, FUNCION_ESPERAR_CARGA, FUNCION_INFORME_DEL_CANDIDATO, FUNCION_MANDAR_DE_VUELTA, FUNCION_PUBLICAR_AVISO, datosParaDecidir } from './datosParaDecidir.js';
 
-export { FUNCION_CARGAR_COMBUSTIBLE, FUNCION_CONSEGUIR_NAVE, FUNCION_ACEPTAR_PEDIDO, FUNCION_CONTRATAR, FUNCION_DESCARTAR_CANDIDATO, FUNCION_DESPEDIR, FUNCION_ESPERAR_CARGA, FUNCION_INFORME_DEL_CANDIDATO, FUNCION_MANDAR_DE_VUELTA, FUNCION_PUBLICAR_AVISO };
+export { FUNCION_CARGAR_COMBUSTIBLE, FUNCION_CONSEGUIR_NAVE, FUNCION_PAGAR_PRESTAMO, FUNCION_PEDIR_PRESTAMO, FUNCION_ACEPTAR_PEDIDO, FUNCION_CONTRATAR, FUNCION_DESCARTAR_CANDIDATO, FUNCION_DESPEDIR, FUNCION_ESPERAR_CARGA, FUNCION_INFORME_DEL_CANDIDATO, FUNCION_MANDAR_DE_VUELTA, FUNCION_PUBLICAR_AVISO };
 
 export function catalogoDelPedido(disponible: boolean, motivoNoDisponible = 'No hay nave y piloto libres.'): Funcion[] {
   return [
@@ -55,6 +55,16 @@ const catalogoDeNaves = (): Funcion[] => [
     estado: 'disponible',
     parametros: { unidadId: 'texto', modo: 'texto', clausulas: 'texto' },
   },
+];
+
+const catalogoDelBanco = (hayDeuda: boolean): Funcion[] => [
+  {
+    nombre: FUNCION_PEDIR_PRESTAMO,
+    descripcion: 'Pedirle un crédito al banco para la empresa: decidís el monto y la tasa mensual que acordás con el empleado del banco, y si querés dejás cláusulas en palabras. Hay un techo duro: la deuda total no puede pasar de seis meses de gasto, y la tasa mensual no puede pasar del 3 %. El banco cobra el interés cada mes y lleva la cuenta de los atrasos.',
+    estado: 'disponible',
+    parametros: { monto: 'numero', tasaMensual: 'numero', clausulas: 'texto' },
+  },
+  ...(hayDeuda ? [{ nombre: FUNCION_PAGAR_PRESTAMO, descripcion: 'Devolverle capital al banco de una deuda de la empresa (está en FINANZAS con su id): baja la deuda lo que pagás y el interés se calcula sobre lo que queda. Sale de la caja.', estado: 'disponible' as const, parametros: { acuerdoId: 'texto', monto: 'numero' } }] : []),
 ];
 
 const catalogoDelDespido = (): Funcion[] => [
@@ -156,6 +166,7 @@ export function accionesParaEntidades(nucleo: Nucleo, empresaId: string, entidad
     ...(candidatos.some((c) => !c.candidatura?.informe) ? catalogoDelInforme() : []),
     ...(opciones.enCharla && miembros.length ? catalogoDelDespido() : []),
     ...((opciones.enCharla || sinCumplir.length) && navesConTanque.length ? catalogoDelCombustible() : []),
+    ...(opciones.enCharla || sinCumplir.length ? catalogoDelBanco((nucleo.mundo.prestamos ?? []).some((p) => p.empresaId === empresaId)) : []),
     ...((opciones.enCharla || sinCumplir.length || !Object.values(nucleo.mundo.activos).some((a) => a.empresaId === empresaId)) && ofertas.length ? catalogoDeNaves() : []),
   ];
   const datos = datosParaDecidir(nucleo, empresaId, ahoraMs, [...catalogo, ...(opciones.propias ?? [])].map((f) => f.nombre), opciones.personaId);
@@ -182,6 +193,13 @@ export function accionesParaEntidades(nucleo: Nucleo, empresaId: string, entidad
       if (a.funcion === FUNCION_DESPEDIR) {
         const id = String(a.argumentos['personaId'] ?? '');
         return opciones.enCharla && miembros.some((m) => m.id === id) ? (n) => despedirDespierto(n, empresaId, personaId, id) : null;
+      }
+      if (a.funcion === FUNCION_PEDIR_PRESTAMO) {
+        const clausulas = String(a.argumentos['clausulas'] ?? '').split(/[;\n]/).map((c) => c.trim()).filter(Boolean);
+        return opciones.enCharla || sinCumplir.length ? (n) => pedirPrestamoDespierto(n, empresaId, personaId, Number(a.argumentos['monto']), Number(a.argumentos['tasaMensual']), clausulas, ahora) : null;
+      }
+      if (a.funcion === FUNCION_PAGAR_PRESTAMO) {
+        return (opciones.enCharla || sinCumplir.length) && (nucleo.mundo.prestamos ?? []).some((p) => p.empresaId === empresaId) ? (n) => pagarPrestamoDespierto(n, empresaId, personaId, String(a.argumentos['acuerdoId'] ?? ''), Number(a.argumentos['monto']), ahora) : null;
       }
       if (a.funcion === FUNCION_CONSEGUIR_NAVE) {
         const clausulas = String(a.argumentos['clausulas'] ?? '').split(/[;\n]/).map((c) => c.trim()).filter(Boolean);

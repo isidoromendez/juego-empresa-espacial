@@ -24,6 +24,14 @@ export interface Acuerdo {
   readonly unidadId?: string;
   readonly carga?: { readonly kg: number; readonly origen: string; readonly destino: string };
   readonly venceMs?: number;
+  /** Préstamos: tasa de interés por período (mensual). El capital que falta pagar está en `monto`. */
+  readonly tasaMensual?: number;
+  /** Préstamos: hasta cuándo el banco ya cobró intereses. */
+  readonly cobradoHastaMs?: number;
+  /** Préstamos: cuántos períodos el banco no pudo cobrar el interés (lo calcula el banco; qué consecuencia tiene lo deciden las personas). */
+  readonly mesesAtrasados?: number;
+  /** Ids de los últimos pagos aplicados (para no aplicar dos veces el mismo). */
+  readonly pagos?: readonly string[];
   readonly creadoMs: number;
   /** Cláusulas en lenguaje natural que se negociaron. */
   readonly clausulas: readonly string[];

@@ -55,14 +55,14 @@ describe('conseguir una nave: la empresa nace sin ninguna', () => {
     expect(nave).toMatchObject({ empresaId: 'e-jugador', unidadId: oferta.unidadId });
     expect(nave.fisica).toBeDefined();
     expect(n1.mundo.empresas['e-jugador']!.finanzas.alquileres).toContainEqual({ id: `a-${oferta.unidadId}`, mensual: oferta.alquilerMensual });
-    const acuerdos = await a.orgs.acuerdos('m1');
+    const acuerdos = (await a.orgs.acuerdos('m1')).filter((x) => x.tipo !== 'prestamo');
     expect(acuerdos).toHaveLength(1);
     expect(acuerdos[0]).toMatchObject({ tipo: 'alquiler-de-activo', estado: 'vigente', empresaId: 'e-jugador', clausulas: ['con revisión antes de entregarla'] });
     expect(await plata(a)).toBe(antes);
     expect((await a.activosRepo.unidad('m1', oferta.unidadId))!.duenoId).not.toBe('e-jugador');
     // Leer de nuevo no repite nada.
     await leer(a);
-    expect(await a.orgs.acuerdos('m1')).toHaveLength(1);
+    expect((await a.orgs.acuerdos('m1')).filter((x) => x.tipo !== 'prestamo')).toHaveLength(1);
     expect(n1.mundo.ofertasDeNaves!.some((o) => o.unidadId === oferta.unidadId)).toBe(false);
   });
 
@@ -86,7 +86,7 @@ describe('conseguir una nave: la empresa nace sin ninguna', () => {
     const caja1 = n1.mundo.empresas['e-jugador']!.finanzas.caja;
     await leer(a);
     expect((await leer(a)).mundo.empresas['e-jugador']!.finanzas.caja).toBe(caja1);
-    expect(await a.orgs.acuerdos('m1')).toHaveLength(1);
+    expect((await a.orgs.acuerdos('m1')).filter((x) => x.tipo !== 'prestamo')).toHaveLength(1);
   });
 
   it('el motor no acepta lo que no se ofrece ni un modo inventado', async () => {

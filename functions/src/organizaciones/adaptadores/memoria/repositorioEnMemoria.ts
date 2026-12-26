@@ -41,6 +41,10 @@ export class RepositorioDeOrganizacionesEnMemoria implements RepositorioDeOrgani
   acuerdos(mundoId: string): Promise<readonly Acuerdo[]> {
     return Promise.resolve([...this.acuerdosPorId.entries()].filter(([k]) => k.startsWith(`${mundoId}/`)).map(([, a]) => a));
   }
+  actualizarAcuerdo(mundoId: string, acuerdo: Acuerdo): Promise<void> {
+    if (this.acuerdosPorId.has(`${mundoId}/${acuerdo.id}`)) this.acuerdosPorId.set(`${mundoId}/${acuerdo.id}`, acuerdo);
+    return Promise.resolve();
+  }
   cambiarEstadoDeAcuerdo(mundoId: string, id: string, estado: Acuerdo['estado']): Promise<void> {
     const a = this.acuerdosPorId.get(`${mundoId}/${id}`);
     if (a) this.acuerdosPorId.set(`${mundoId}/${id}`, { ...a, estado });

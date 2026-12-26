@@ -69,6 +69,9 @@ export class RepositorioDeOrganizacionesFirestore implements RepositorioDeOrgani
   async acuerdos(m: string): Promise<readonly Acuerdo[]> {
     return (await this.acuerdosCol(m).get()).docs.map((d) => JSON.parse(String(d.get('datos'))) as Acuerdo);
   }
+  async actualizarAcuerdo(m: string, acuerdo: Acuerdo): Promise<void> {
+    await this.acuerdosCol(m).doc(acuerdo.id).update({ datos: JSON.stringify(acuerdo) });
+  }
   async cambiarEstadoDeAcuerdo(m: string, id: string, estado: Acuerdo['estado']): Promise<void> {
     const ref = this.acuerdosCol(m).doc(id);
     await this.db.runTransaction(async (tx) => {

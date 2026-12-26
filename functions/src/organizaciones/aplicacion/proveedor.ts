@@ -43,6 +43,12 @@ export class ProveedorDeOrganizaciones {
   acuerdos(mundoId: string): Promise<readonly Acuerdo[]> {
     return this.repo.acuerdos(mundoId);
   }
+  actualizarAcuerdo(mundoId: string, a: Acuerdo): Promise<void> {
+    return this.repo.actualizarAcuerdo(mundoId, a);
+  }
+  cajaDe(mundoId: string, id: string): Promise<number> {
+    return this.repo.leer(mundoId, id).then((o) => o?.caja ?? 0);
+  }
   cambiarEstadoDeAcuerdo(mundoId: string, id: string, estado: Acuerdo['estado']): Promise<void> {
     return this.repo.cambiarEstadoDeAcuerdo(mundoId, id, estado);
   }

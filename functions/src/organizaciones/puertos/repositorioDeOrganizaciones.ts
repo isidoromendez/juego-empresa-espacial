@@ -22,6 +22,8 @@ export interface RepositorioDeOrganizaciones {
   /** Guarda un acuerdo nuevo (si ya existe uno con ese id, no lo toca: idempotente). Devuelve true si lo creó. */
   crearAcuerdo(mundoId: string, acuerdo: Acuerdo): Promise<boolean>;
   acuerdos(mundoId: string): Promise<readonly Acuerdo[]>;
+  /** Reemplaza un acuerdo que ya existe (capital pendiente, intereses cobrados, pagos). */
+  actualizarAcuerdo(mundoId: string, acuerdo: Acuerdo): Promise<void>;
   /** Cambia el estado de un acuerdo. */
   cambiarEstadoDeAcuerdo(mundoId: string, id: string, estado: Acuerdo['estado']): Promise<void>;
   /** Mundos que tienen organizaciones. */
