@@ -17,6 +17,7 @@ import { ORGANIZACION_CLIENTE_DE, PODA_DE_PEDIDOS_MS } from '@light-delay/contra
 export { PODA_DE_PEDIDOS_MS };
 import { type Manejador, type NuevoEvento, type Salida, agendar } from './agenda.js';
 import { type EstadoAzar, enteroEntre } from '@light-delay/comun';
+import { conEstadoDeCliente, conLaEntrega, estadoDeClienteA, necesidadesDeCliente, pagoPorNecesidad } from './necesidades.js';
 import { registrarMovimientos } from './dinero.js';
 import { alcanzaElCombustible, calculoDeSalidaDeNave, encolarOperacionesDeActivos, quemadoDeVuelo, puntoDelSitio } from './combustibleDeNaves.js';
 import { calcularSalida } from './vuelo.js';
@@ -54,31 +55,8 @@ const VIGENCIA_INDUCCION_MS = 7 * 24 * HORA;
 export const DESCARGA_MS = 12 * HORA;
 export const REGRESO_MS = 72 * HORA;
 
-const CARGAS_A_LA_LUNA = ['Repuestos para la planta', 'Víveres para la base', 'Equipos de perforación', 'Paneles solares', 'Material de laboratorio'];
-const CARGAS_A_LA_TIERRA = ['Ilmenita refinada', 'Hielo de agua en contenedores', 'Muestras de regolito', 'Helio-3 en cilindros', 'Equipos para reparar en la Tierra'];
-/** Qué se lleva, según adónde va. */
-const CARGAS: Readonly<Record<Sitio, readonly string[]>> = { luna: CARGAS_A_LA_LUNA, tierra: CARGAS_A_LA_TIERRA };
-
-/** Una ruta que un cliente pide, con su peso en el sorteo. */
-interface RutaDeCliente {
-  readonly origen: Sitio;
-  readonly destino: Sitio;
-  readonly peso: number;
-}
-/**
- * (propuesta) Qué rutas pide cada cliente y con qué frecuencia relativa. Selene Minerales manda más de lo
- * que recibe: 3 de cada 5 pedidos van a la Luna y 2 de cada 5 vuelven a la Tierra. Los clientes futuros
- * traen sus propias rutas.
- */
-const CLIENTES: readonly { readonly empresaId: string; readonly rutas: readonly RutaDeCliente[] }[] = [
-  {
-    empresaId: 'e-selene',
-    rutas: [
-      { origen: 'tierra', destino: 'luna', peso: 3 },
-      { origen: 'luna', destino: 'tierra', peso: 2 },
-    ],
-  },
-];
+/** Los clientes que piden (hoy uno): cada uno tiene su propio estado de existencias en `mundo.clientes` (ver `necesidades.ts`). */
+const CLIENTES: readonly { readonly empresaId: string }[] = [{ empresaId: 'e-selene' }];
 const nombreDe = (mundo: DatosMundo, empresaId: string): string => mundo.empresas[empresaId]?.nombre ?? 'Un cliente';
 
 export class PedidoInvalido extends Error {
@@ -113,18 +91,6 @@ export function numeroDelProximoPedido(mundo: DatosMundo): number {
 /** De dónde sale un pedido (los anteriores a los de vuelta no lo guardan: salían de la Tierra). */
 export const origenDe = (p: Pedido): Sitio => p.origen ?? 'tierra';
 
-/** Elige una ruta del cliente según su peso. */
-function elegirRuta(azar: EstadoAzar, rutas: readonly RutaDeCliente[]): { readonly ruta: RutaDeCliente; readonly azar: EstadoAzar } {
-  const total = rutas.reduce((suma, r) => suma + r.peso, 0);
-  const s = enteroEntre(azar, 0, total - 1);
-  let acumulado = 0;
-  for (const ruta of rutas) {
-    acumulado += ruta.peso;
-    if (s.valor < acumulado) return { ruta, azar: s.azar };
-  }
-  return { ruta: rutas[rutas.length - 1]!, azar: s.azar };
-}
-
 /** Evento que genera el próximo pedido de una empresa del jugador. */
 export const eventoPedidoNuevo = (en: number, empresaId: string): NuevoEvento => ({ en, tipo: PEDIDO_NUEVO, datos: { empresaId } });
 
@@ -152,35 +118,35 @@ export const manejadorPedidoNuevo: Manejador<DatosMundo> = ({ mundo, evento, aza
       salidas: [{ tipo: 'pedido-nuevo', datos: { empresaId, pedidoId: facil.id } }],
     };
   }
-  const c = enteroEntre(espera.azar, 0, CLIENTES.length - 1);
-  const cliente = CLIENTES[c.valor]!;
-  const r = elegirRuta(c.azar, cliente.rutas);
-  const cargas = CARGAS[r.ruta.destino];
-  const k = enteroEntre(r.azar, 0, cargas.length - 1);
-  const kg = enteroEntre(k.azar, 200, 800);
-  // (propuesta) Pago: 30.000 más 30 por kilo, redondeado a 100.
-  const pago = Math.round((30_000 + kg.valor * 30) / 100) * 100;
+  // El cliente pide porque le falta o le sobra algo de verdad: la cuenta sale de su existencia, no de un sorteo.
+  const clienteId = CLIENTES[0]!.empresaId;
+  const estado = estadoDeClienteA(mundo, clienteId, evento.en);
+  const enMarcha = Object.values(pedidosDe(mundo)).filter((p) => p.empresaId === empresaId && p.clienteId === clienteId && (p.estado === 'abierto' || p.estado === 'en-curso'));
+  const necesidad = estado ? necesidadesDeCliente(estado, nombreDe(mundo, clienteId), enMarcha)[0] : undefined;
+  if (!estado || !necesidad) return { mundo: estado ? conEstadoDeCliente(mundo, clienteId, estado) : mundo, azar: espera.azar, nuevos: [siguiente] };
+  const pago = pagoPorNecesidad(necesidad.kg, necesidad.urgencia);
   const numero = numeroDelProximoPedido(mundo);
   const id = `ped-${numero}`;
   const pedido: Pedido = {
     id,
     empresaId,
-    clienteId: cliente.empresaId,
-    cliente: nombreDe(mundo, cliente.empresaId),
-    carga: cargas[k.valor]!,
-    kg: kg.valor,
-    origen: r.ruta.origen,
-    destino: r.ruta.destino,
+    clienteId,
+    cliente: nombreDe(mundo, clienteId),
+    carga: necesidad.carga,
+    kg: necesidad.kg,
+    origen: necesidad.origen,
+    destino: necesidad.destino,
     pago,
-    venceMs: evento.en + VIGENCIA_DEL_PEDIDO_MS,
+    venceMs: evento.en + necesidad.venceEnMs,
     estado: 'abierto',
+    causa: necesidad.causa,
   };
   // Quién lo mira lo deciden los miembros, no el motor: el pedido entra a la bandeja de eventos y le llega a quien le importa
   // por su puesto. La revisión es un recordatorio que vuelve a ponerlo en la bandeja mientras siga abierto.
-  const demora = demoraDeRevisionMs(kg.azar);
+  const demora = demoraDeRevisionMs(espera.azar);
   const revision: NuevoEvento[] = [{ en: evento.en + demora.valor, tipo: REVISION_DE_PEDIDO, datos: { pedidoId: id } }];
   return {
-    mundo: { ...mundo, contadorPedidos: numero, pedidos: { ...podarPedidos(pedidosDe(mundo), evento.en), [id]: pedido } }, // de paso se podan los pedidos viejos
+    mundo: { ...conEstadoDeCliente(mundo, clienteId, estado), contadorPedidos: numero, pedidos: { ...podarPedidos(pedidosDe(mundo), evento.en), [id]: pedido } }, // de paso se podan los pedidos viejos
     azar: demora.azar,
     nuevos: [siguiente, { en: pedido.venceMs, tipo: PEDIDO_VENCE, datos: { pedidoId: id } }, ...revision],
     salidas: [{ tipo: 'pedido-nuevo', datos: { empresaId, pedidoId: id } }],
@@ -341,7 +307,7 @@ export const manejadorLlegadaDePedido: Manejador<DatosMundo> = ({ mundo, evento,
       ? { ...nave, estado: 'en-luna', ubicacion: UBICACION_DEL_SITIO.luna, trayectoria: null }
       : { ...sinPiloto, estado: 'en-tierra', ubicacion: UBICACION_DEL_SITIO.tierra, trayectoria: null };
   const entregado: DatosMundo = {
-    ...mundo,
+    ...conLaEntrega(mundo, p, evento.en),
     pedidos: { ...pedidosDe(mundo), [pedidoId]: { ...p, estado: 'entregado' } },
     activos: { ...mundo.activos, [nave.id]: llegada },
     empresas: { ...mundo.empresas, [p.empresaId]: { ...empresa, finanzas: cobro.finanzas } },

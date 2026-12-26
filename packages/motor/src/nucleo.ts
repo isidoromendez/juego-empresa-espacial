@@ -131,6 +131,19 @@ export interface Decision {
   readonly salioMal?: boolean;
 }
 
+/** Una existencia que cambia a un ritmo por día (negativo: se gasta; positivo: se acumula), entre 0 y su capacidad. */
+export interface ExistenciaDeCliente {
+  readonly kg: number;
+  readonly kgPorDia: number;
+  readonly capacidadKg: number;
+}
+
+export interface EstadoDeCliente {
+  readonly actualizadoMs: number;
+  readonly consumo: ExistenciaDeCliente;
+  readonly produccion: ExistenciaDeCliente;
+}
+
 /** Un envío que pide un cliente entre dos sitios (hoy Tierra y Luna). */
 export interface Pedido {
   readonly id: string;
@@ -147,6 +160,8 @@ export interface Pedido {
   /** Hasta cuándo se puede aceptar (ms reales). */
   readonly venceMs: number;
   readonly estado: 'abierto' | 'en-curso' | 'entregado' | 'vencido';
+  /** Por qué existe el pedido, en palabras (lo que le falta o le sobra al cliente). */
+  readonly causa?: string;
   readonly activoId?: string;
   readonly pilotoId?: string;
   /** Quién lo aceptó, si fue un miembro del equipo (ausente = lo aceptó el dueño). De ahí sale a quién se le anota el resultado. */
@@ -181,6 +196,8 @@ export interface DatosMundo {
   readonly transferenciasPendientes?: readonly Transferencia[];
   /** Quemados y cargas de combustible que esperan a que la capa de entrada los lleve al proveedor de activos (idempotentes por id). Con tope: lo más viejo se descarta. */
   readonly operacionesDeActivosPendientes?: readonly OperacionDeActivo[];
+  /** Lo que cada cliente simulado tiene, gasta y acumula (necesidades con causa). Ausente: parte de su estado inicial. */
+  readonly clientes?: Readonly<Record<string, EstadoDeCliente>>;
   /** Naves que se pueden conseguir hoy (compra o alquiler): la capa de entrada las compone al leer desde el proveedor de activos. */
   readonly ofertasDeNaves?: readonly OfertaDeNave[];
   /** Foto del impuesto vigente (la verdad es la política del gobierno en el proveedor de organizaciones): la capa de entrada la compone al leer. */

@@ -11,8 +11,8 @@
  */
 import { createHash } from 'node:crypto';
 import { MAX_HECHOS_POR_EVOLUCION, type HechoClaro } from '@light-delay/contrato';
-import { type AltaPendiente, type HechoPendiente, PUERTO_ESPACIAL, type Persona } from '@light-delay/motor';
-import { MAX_OFERTAS_DE_NAVES, type OfertaDeNave, type OperacionDeActivo, type Transferencia } from '@light-delay/contrato';
+import { type AltaPendiente, BASE_SELENE, type HechoPendiente, NOMBRE_PENDIENTE, PUERTO_ESPACIAL, type Persona, nuevaEmpresa } from '@light-delay/motor';
+import { MAX_OFERTAS_DE_NAVES, ORGANIZACION_CLIENTE_DE_EMPRESA, type OfertaDeNave, type OperacionDeActivo, type Transferencia } from '@light-delay/contrato';
 import { valorDeUnidad } from '@light-delay/activos';
 import type { ProveedorDeOrganizaciones } from '../organizaciones/index.js';
 import { type ProveedorDeActivos, adquirirNave, cargarEnSitio, precioYAlquiler } from '../activos/index.js';
@@ -106,9 +106,12 @@ export class RepositorioConProveedor implements RepositorioMundo, ConsultaMundos
     // Una carga de combustible paga con plata: si hubo operaciones de activos, las cajas se vuelven a leer para que vengan al día.
     const dinero = dinero0 && this.organizaciones && mundo.operacionesDeActivosPendientes?.length ? { ...dinero0, cajas: { ...(await this.organizaciones.cajas(mundoId)) } } : dinero0;
     // Lo que quedó esperando se lleva ahora; lo que no se pudo llevar sigue esperando.
-    const altasSinLlevar = await this.llevarAltas(mundoId, mundo.altasPendientes ?? []).catch(() => mundo.altasPendientes ?? []);
+    // Directorio: toda organización simulada existe en el mundo con su miembro de contacto, una persona completa que el proveedor de personas crea.
+    const contactos = this.organizaciones ? await this.contactosFaltantes(mundoId, mundo).catch(() => undefined) : undefined;
+    const altasDelMundo = [...(mundo.altasPendientes ?? []), ...(contactos?.altas ?? [])];
+    const altasSinLlevar = await this.llevarAltas(mundoId, altasDelMundo).catch(() => altasDelMundo);
     const hechosSinLlevar = await this.llevarHechos(mundoId, mundo.hechosPendientes ?? []).catch(() => mundo.hechosPendientes ?? []);
-    const personas: Record<string, Persona> = { ...mundo.personas };
+    const personas: Record<string, Persona> = { ...mundo.personas, ...(contactos?.personas ?? {}) };
     for (const id of Object.keys(personas)) {
       const f = await this.personas.leer(mundoId, id);
       if (!f) continue;
@@ -130,7 +133,8 @@ export class RepositorioConProveedor implements RepositorioMundo, ConsultaMundos
       ? Object.fromEntries(Object.entries(mundo.empresas ?? {}).map(([id, e]) => [id, dinero.cajas[id] === undefined ? e : { ...e, finanzas: { ...e.finanzas, caja: dinero.cajas[id]! } }]))
       : mundo.empresas;
     // Los alquileres vigentes (acuerdos) se cobran mes a mes: se componen en las finanzas de la empresa.
-    const empresas = conCajas && activos ? Object.fromEntries(Object.entries(conCajas).map(([id, e]) => [id, activos.alquileres[id]?.length ? { ...e, finanzas: { ...e.finanzas, alquileres: [...(e.finanzas.alquileres ?? []).filter((x) => !activos.alquileres[id]!.some((y) => y.id === x.id)), ...activos.alquileres[id]!] } } : e])) : conCajas;
+    const conContactos = contactos && conCajas ? { ...contactos.empresas, ...conCajas } : conCajas;
+    const empresas = conContactos && activos ? Object.fromEntries(Object.entries(conContactos).map(([id, e]) => [id, activos.alquileres[id]?.length ? { ...e, finanzas: { ...e.finanzas, alquileres: [...(e.finanzas.alquileres ?? []).filter((x) => !activos.alquileres[id]!.some((y) => y.id === x.id)), ...activos.alquileres[id]!] } } : e])) : conContactos;
     const pendientesDeDinero = dinero ? dinero.sinLlevar : (mundo.transferenciasPendientes ?? []);
     return {
       ...g,
@@ -149,6 +153,30 @@ export class RepositorioConProveedor implements RepositorioMundo, ConsultaMundos
         },
       },
     };
+  }
+
+  /**
+   * Las organizaciones simuladas que todavía no tienen su lugar en el mundo del motor: una empresa sin dueño y su miembro de contacto.
+   * Los clientes ya tienen su empresa (`e-selene`, `e-orbital`); si no tiene a nadie, el contacto se le suma a esa empresa.
+   */
+  private async contactosFaltantes(mundoId: string, mundo: Datos): Promise<{ empresas: Record<string, EmpresaDeDatos>; personas: Record<string, Persona>; altas: AltaPendiente[] }> {
+    const orgs = await this.organizaciones!.todas(mundoId);
+    const empresas: Record<string, EmpresaDeDatos> = {};
+    const personas: Record<string, Persona> = {};
+    const altas: AltaPendiente[] = [];
+    const existentes = mundo.personas ?? {};
+    for (const o of orgs) {
+      if (o.duenoUid) continue;
+      const empresaId = ORGANIZACION_CLIENTE_DE_EMPRESA[o.id] ?? o.id;
+      if (!mundo.empresas?.[empresaId]) empresas[empresaId] = nuevaEmpresa(empresaId, o.nombre, o.rubro, null) as unknown as EmpresaDeDatos;
+      if (Object.values(existentes).some((p) => p.empresaId === empresaId)) continue;
+      const personaId = `p-contacto-${o.id}`;
+      if (existentes[personaId]) continue;
+      const nacida = await this.personas.leer(mundoId, personaId); // si ya nació, solo falta ponerla en el mundo
+      personas[personaId] = { id: personaId, nombre: NOMBRE_PENDIENTE, puesto: 'Contacto', empresaId, ubicacion: o.cuerpo === 'luna' ? BASE_SELENE : PUERTO_ESPACIAL };
+      if (!nacida) altas.push({ personaId, perfil: { puesto: 'Contacto', empresa: o.nombre, rubro: o.rubro, lugar: o.cuerpo === 'luna' ? 'la Luna' : 'la Tierra' }, trataCon: empresaId });
+    }
+    return { empresas, personas, altas };
   }
 
   /** Garantiza que existan los activos del mundo y le pone a cada activo del motor su foto física (la verdad está en el proveedor). */

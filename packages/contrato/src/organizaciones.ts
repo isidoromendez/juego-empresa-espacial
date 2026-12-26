@@ -57,6 +57,8 @@ export const ORGANIZACION_ARRENDADOR = 'o-arrendador';
 export const ORGANIZACION_TALLER = 'o-taller';
 /** Empresas simuladas que hacen pedidos → organización cliente que paga (hasta que las empresas simuladas sean organizaciones, capa 6). */
 export const ORGANIZACION_CLIENTE_DE: Readonly<Record<string, string>> = { 'e-selene': 'o-cliente-1', 'e-orbital': 'o-cliente-2' };
+/** El mismo mapa al revés: qué empresa del motor representa a cada organización cliente. */
+export const ORGANIZACION_CLIENTE_DE_EMPRESA: Readonly<Record<string, string>> = Object.fromEntries(Object.entries(ORGANIZACION_CLIENTE_DE).map(([e, o]) => [o, e]));
 
 /** Impuesto sobre un monto, redondeado a créditos enteros. */
 export const impuestoDe = (monto: number, tasa: number): number => Math.round(monto * tasa);

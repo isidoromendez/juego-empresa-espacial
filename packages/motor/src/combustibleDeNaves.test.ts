@@ -84,13 +84,17 @@ describe('combustible de las naves en el motor', () => {
 });
 
 describe('varios pedidos en un mismo vuelo', () => {
-  /** Avanza hasta que haya al menos dos pedidos abiertos que salen de la Tierra. */
+  /** Avanza hasta que haya un pedido abierto que sale de la Tierra y le suma un gemelo. */
   function conDosPedidos() {
     const base = nuevo();
     for (let t = base.avanzadoHasta + 6 * HORA; t < base.avanzadoHasta + 20 * 24 * HORA; t += 6 * HORA) {
-      const n = avanzarMundo(base, t).nucleo;
+      const n = { ...avanzarMundo(base, t).nucleo };
       const abiertos = Object.values(pedidosDe(n.mundo)).filter((x) => x.estado === 'abierto' && origenDe(x) === 'tierra');
-      if (abiertos.length >= 2) {
+      if (abiertos.length >= 1) {
+        // Un cliente pide una sola vez lo que necesita: el segundo pedido de la misma ruta se arma a mano.
+        const b = { ...abiertos[0]!, id: 'ped-b', kg: 300 };
+        n.mundo = { ...n.mundo, pedidos: { ...pedidosDe(n.mundo), 'ped-b': b } } as typeof n.mundo;
+        abiertos.push(b);
         const nave = Object.values(n.mundo.activos).find((a) => a.empresaId === 'e-jugador')!;
         const piloto = Object.values(n.mundo.personas).find((x) => x.empresaId === 'e-jugador' && x.puesto === 'Piloto')!.id;
         return { n: { ...n, mundo: { ...n.mundo, activos: { ...n.mundo.activos, [nave.id]: { ...nave, unidadId: 'u-1', fisica: FISICA } } } }, t, a: abiertos[0]!, b: abiertos[1]!, naveId: nave.id, piloto };

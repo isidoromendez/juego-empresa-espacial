@@ -92,7 +92,7 @@ export function textoDelPedidoSinCumplir(nucleo: Nucleo, pedidoId: string, falta
   const p = nucleo.mundo.pedidos?.[pedidoId];
   if (!p) return `Hay un pedido (${pedidoId}) que hoy no se puede cumplir.`;
   const horas = Math.max(0, Math.round((p.venceMs - nucleo.avanzadoHasta) / 3_600_000));
-  return `El pedido ${p.id}: ${p.carga} de ${p.cliente}, ${p.kg} kg, de ${origenDe(p)} a ${p.destino}, paga ${p.pago} créditos y vence en ${horas} horas. Hoy no se puede cumplir: falta ${faltan.join(' y ')}.`;
+  return `El pedido ${p.id}: ${p.carga} de ${p.cliente}, ${p.kg} kg, de ${origenDe(p)} a ${p.destino}, paga ${p.pago} créditos y vence en ${horas} horas.${p.causa ? ` Por qué lo pide: ${p.causa}.` : ''} Hoy no se puede cumplir: falta ${faltan.join(' y ')}.`;
 }
 
 export function textoDelPedido(nucleo: Nucleo, pedidoId: string): string {
@@ -104,7 +104,8 @@ export function textoDelPedido(nucleo: Nucleo, pedidoId: string): string {
   const nave = con ? nucleo.mundo.activos[con.activoId] : undefined;
   const calculo = nave ? calculoDeSalidaDeNave(nave, origenDe(p), p.destino, p.kg, nucleo.avanzadoHasta) : undefined;
   const gasto = calculo ? ` Según la calculadora de salidas, el vuelo pide ${Math.round(calculo.deltaVMs)} m/s de delta V y unos ${calculo.combustibleNecesarioKg} kg de combustible (la nave tiene ${Math.round(calculo.combustibleABordoKg)} kg a bordo).` : '';
-  return `El pedido ${p.id}: ${p.carga} de ${p.cliente}, ${p.kg} kg, de ${origenDe(p)} a ${p.destino}, paga ${p.pago} créditos y vence en ${horas} horas. Hay una nave y un piloto libres para cumplirlo.${gasto}`;
+  const causa = p.causa ? ` Por qué lo pide: ${p.causa}.` : '';
+  return `El pedido ${p.id}: ${p.carga} de ${p.cliente}, ${p.kg} kg, de ${origenDe(p)} a ${p.destino}, paga ${p.pago} créditos y vence en ${horas} horas.${causa} Hay una nave y un piloto libres para cumplirlo.${gasto}`;
 }
 
 export function textoDeLaNave(nucleo: Nucleo, activoId: string, desdeMs: number | undefined): string {
