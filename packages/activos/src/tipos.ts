@@ -36,7 +36,7 @@ export interface DefectoLatente {
 
 export interface EventoDeUnidad {
   readonly enMs: number;
-  readonly tipo: 'fabricada' | 'traspaso' | 'quemado' | 'carga' | 'averia' | 'reparacion';
+  readonly tipo: 'fabricada' | 'traspaso' | 'quemado' | 'carga' | 'averia' | 'reparacion' | 'imprevisto';
   readonly nota: string;
 }
 
@@ -54,6 +54,9 @@ export interface Unidad {
   readonly historial: readonly EventoDeUnidad[];
   /** Quién la usa si no es la dueña (alquilada): la organización que la alquila. */
   readonly usuarioId?: string;
+  /** Escasez de combustible (solo productores): hasta cuándo dura y qué fracción de su ritmo pierde. */
+  readonly escasezHastaMs?: number;
+  readonly escasezPerdida?: number;
   /** Solo de los productores: lo que queda en la reserva natural (finita). Lo que se produce sale de acá y entra al tanque. */
   readonly reservaKg?: number;
   /** Solo de los productores: hasta cuándo se produjo (ms de juego). */

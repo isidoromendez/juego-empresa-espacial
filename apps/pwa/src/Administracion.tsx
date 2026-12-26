@@ -2,6 +2,7 @@ import type { RespuestaAdmin, SeccionAdmin } from '@light-delay/modelo';
 import { useState } from 'react';
 import { consultar } from './administracion.js';
 import { AdelantarReloj } from './AdelantarReloj.js';
+import { ForzarImprevisto } from './ForzarImprevisto.js';
 import { atrasoEnMinutos, horaDeAdmin, renglonesDelMiembro } from './administracionVista.js';
 
 type Mundos = Extract<RespuestaAdmin, { tipo: 'mundos' }>;
@@ -90,6 +91,7 @@ export function PantallaAdmin() {
         </p>
         {estado && <p className="vacio">{estado}</p>}
         <AdelantarReloj />
+        <ForzarImprevisto />
 
         {mundos && !mundo && (
           <ul className="lista">

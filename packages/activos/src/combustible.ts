@@ -35,7 +35,11 @@ export function cotizarCarga(args: { readonly stockKg: number; readonly capacida
 export function producido(args: { readonly serie: Serie; readonly unidad: Unidad; readonly ahoraMs: number }): number {
   const ritmo = args.serie.ritmoDeProduccionKgPorDia ?? 0;
   const desde = args.unidad.produccionAlMs ?? args.ahoraMs;
-  const dias = Math.max(0, args.ahoraMs - desde) / MS_POR_DIA;
+  // Con escasez, el ritmo baja solo mientras dura: se cuenta cada tramo con su propio ritmo.
+  const corte = Math.min(args.ahoraMs, Math.max(desde, args.unidad.escasezHastaMs ?? 0));
+  const tramoConEscasez = args.unidad.escasezHastaMs ? Math.max(0, corte - desde) / MS_POR_DIA : 0;
+  const tramoNormal = Math.max(0, args.ahoraMs - desde) / MS_POR_DIA - tramoConEscasez;
+  const dias = tramoNormal + tramoConEscasez * (1 - Math.min(1, Math.max(0, args.unidad.escasezPerdida ?? 0)));
   const libre = Math.max(0, args.serie.tanqueKg - args.unidad.combustibleKg);
   return Math.floor(Math.min(ritmo * dias, args.unidad.reservaKg ?? 0, libre));
 }

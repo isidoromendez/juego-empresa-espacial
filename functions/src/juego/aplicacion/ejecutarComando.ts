@@ -51,7 +51,7 @@ export interface Dependencias {
   /** Lo que se vio de un candidato en la entrevista (lo aporta el proveedor de personas); sin esto, nada especial. */
   entrevistaDe?: (mundoId: string, personaId: string) => Promise<string | null>;
   /** Solo para administradores: suma `ms` al desfase del reloj del mundo y devuelve el desfase total. Sin esto (o con otra cuenta) el comando se niega. */
-  pruebas?: { adelantarReloj(uid: string, ms: number): Promise<number> };
+  pruebas?: { adelantarReloj(uid: string, ms: number): Promise<number>; forzarImprevisto?(uid: string, tipo: 'tormenta-solar' | 'falla-de-componente' | 'escasez-de-combustible', objetivoId: string | undefined, ahoraMs: number): Promise<string> };
   /** Para el push de prueba del diagnóstico; sin esto el comando no manda nada. */
   avisos?: { registro: RegistroDeAvisos; notificador: Notificador };
 }
@@ -470,6 +470,10 @@ export async function ejecutarComando(uid: string | undefined, datos: unknown, d
       const malos = new Set(r.invalidos);
       for (const x of dispositivos) if (malos.has(x.token)) await deps.avisos.registro.quitar(uid, x.id);
       return { tipo: 'push-probado', dispositivos: dispositivos.length, enviados: r.aceptados };
+    }
+    case 'forzarImprevisto': {
+      if (!deps.pruebas?.forzarImprevisto) throw new ErrorDeComando('no-permitido', 'Esta cuenta no puede forzar imprevistos.');
+      return { tipo: 'imprevisto-forzado', resultado: await deps.pruebas.forzarImprevisto(uid, cmd.imprevisto, cmd.objetivoId, ahora.getTime()) };
     }
     case 'adelantarReloj': {
       if (!deps.pruebas) throw new ErrorDeComando('no-permitido', 'Esta cuenta no puede adelantar el reloj.');

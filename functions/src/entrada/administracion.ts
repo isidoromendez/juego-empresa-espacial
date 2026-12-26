@@ -5,6 +5,8 @@ import { BandejaDeEventosFirestore } from '../juego/adaptadores/firestore/bandej
 import { RepositorioFirestore } from '../juego/adaptadores/firestore/repositorioFirestore.js';
 import { consultarAdministracion } from '../juego/aplicacion/administracion.js';
 import { ErrorDeComando } from '../juego/aplicacion/ejecutarComando.js';
+import { tableroEconomico } from '../organizaciones/aplicacion/tablero.js';
+import { RepositorioDeOrganizacionesFirestore } from '../organizaciones/index.js';
 import { FichasParaAdministracionFirestore } from './fichasAdmin.js';
 
 /**
@@ -16,7 +18,7 @@ export const administracion = onCall({ region: 'us-central1', enforceAppCheck: t
   const token = peticion.auth?.token;
   try {
     return await consultarAdministracion(
-      { reloj: { ahora: () => new Date() }, repositorio: new RepositorioFirestore(db), administracion: new AdministracionFirestore(db), bandeja: new BandejaDeEventosFirestore(db), fichas: new FichasParaAdministracionFirestore(db) },
+      { reloj: { ahora: () => new Date() }, repositorio: new RepositorioFirestore(db), administracion: new AdministracionFirestore(db), bandeja: new BandejaDeEventosFirestore(db), fichas: new FichasParaAdministracionFirestore(db), tablero: async (mundoId) => [{ titulo: 'Tablero económico', filas: [...tableroEconomico(await new RepositorioDeOrganizacionesFirestore(db).listar(mundoId)).filas] }] },
       { uid: peticion.auth?.uid, email: token?.email },
       peticion.data,
     );

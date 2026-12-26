@@ -19,5 +19,7 @@ export interface RepositorioDeActivos {
   producir(mundoId: string, id: string, movimientoId: string, kg: number, hastaMs: number): Promise<'aplicado' | 'ya-estaba' | 'no-existe'>;
   /** Anota quién usa la unidad sin ser su dueña (alquiler). Idempotente. */
   asignarUsuario(mundoId: string, id: string, usuarioId: string | undefined, evento: EventoDeUnidad): Promise<'aplicado' | 'ya-estaba' | 'no-existe'>;
+  /** Aplica un imprevisto a una unidad: atómico e idempotente por `imprevistoId`. */
+  aplicarImprevisto(mundoId: string, id: string, imprevistoId: string, cambios: { readonly condicion?: number; readonly escasezHastaMs?: number; readonly escasezPerdida?: number }, evento: EventoDeUnidad): Promise<'aplicado' | 'ya-estaba' | 'no-existe'>;
   mundos(): Promise<readonly string[]>;
 }

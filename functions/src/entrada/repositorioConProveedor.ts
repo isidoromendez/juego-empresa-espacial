@@ -190,6 +190,12 @@ export class RepositorioConProveedor implements RepositorioMundo, ConsultaMundos
     // La nave inicial solo existe en los mundos que arrancan con una (las pruebas): en el producto la empresa nace sin nave.
     const jugadores = Object.values(mundo.empresas ?? {}).filter((e) => e.duenoUid !== null && mundo.activos?.['a-nave']?.empresaId === e.id).map((e) => e.id);
     await prov.asegurarMundo(mundoId, semilla, (await orgs.todas(mundoId)).map((o) => ({ id: o.id, funcion: o.funcion, cuerpo: o.cuerpo })), jugadores, ahoraMs);
+    // Imprevistos naturales (tormenta solar, falla de componente, escasez): por probabilidad diaria con la semilla del mundo, idempotentes.
+    const duenos = new Set(Object.values(mundo.empresas ?? {}).filter((e) => e.duenoUid !== null).map((e) => e.id));
+    const enViaje = new Set(Object.values(mundo.activos ?? {}).filter((x) => x.estado === 'en-viaje' && x.unidadId).map((x) => String(x.unidadId)));
+    const seriesDe = await prov.series(mundoId);
+    const navesDeJugador = new Map((await prov.unidades(mundoId)).filter((u) => (duenos.has(u.duenoId) || duenos.has(u.usuarioId ?? '')) && seriesDe.find((x) => x.id === u.serieId)?.capacidades.includes('propulsion')).map((u) => [u.id, enViaje.has(u.id)] as const));
+    await prov.imprevistosNaturales(mundoId, semilla, ahoraMs, navesDeJugador).catch(() => undefined);
     // Lo que el motor dejó pendiente (quemados y cargas): se lleva ahora; lo que falló por algo transitorio sigue esperando.
     const sinLlevar: OperacionDeActivo[] = [];
     const pendientes = mundo.operacionesDeActivosPendientes ?? [];

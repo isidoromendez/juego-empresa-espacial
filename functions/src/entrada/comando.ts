@@ -1,4 +1,5 @@
-import { ProveedorDeActivos, RepositorioDeActivosFirestore } from '../activos/index.js';
+import { ProveedorDeActivos, RepositorioDeActivosFirestore, forzarImprevisto } from '../activos/index.js';
+import { EMPRESA_DEL_JUGADOR } from '@light-delay/motor';
 import { proveedorDeOrganizaciones } from './proveedorDeOrganizaciones.js';
 import { RepositorioDeOrganizacionesFirestore } from '../organizaciones/index.js';
 import { defineSecret } from 'firebase-functions/params';
@@ -45,6 +46,10 @@ export const comando = onCall(
             // El segundo plano de este mundo corre ya con la hora nueva, así se ven los efectos sin esperar la pasada de cada 10 minutos.
             await correrPasada(db, modelo, reloj, mundoDe(quien), clasificadorDeEventos(() => GEMINI_API_KEY.value(), modelo)).catch(() => undefined);
             return reloj.desfase;
+          },
+          forzarImprevisto: async (quien, tipo, objetivoId, ahoraMs) => {
+            if (!(await esAdministradorPorUid(db, quien))) throw new ErrorDeComando('no-permitido', 'Solo un administrador puede forzar un imprevisto.');
+            return forzarImprevisto(new ProveedorDeActivos(new RepositorioDeActivosFirestore(db)), mundoDe(quien), { tipo, objetivoId, empresaId: EMPRESA_DEL_JUGADOR, ahoraMs });
           },
         },
         repositorio: new RepositorioConProveedor(new RepositorioFirestore(db), personas, ahora, proveedorDePersonas(personas, modelo, ahora), proveedorDeOrganizaciones(new RepositorioDeOrganizacionesFirestore(db), personas), new ProveedorDeActivos(new RepositorioDeActivosFirestore(db))),

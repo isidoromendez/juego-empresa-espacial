@@ -4,3 +4,4 @@ export { RepositorioDeActivosEnMemoria } from './adaptadores/memoria/repositorio
 export { RepositorioDeActivosFirestore } from './adaptadores/firestore/repositorioFirestore.js';
 export * from './aplicacion/comercioDeCombustible.js';
 export * from './aplicacion/adquisicion.js';
+export * from './aplicacion/forzarImprevisto.js';

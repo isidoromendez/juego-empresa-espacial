@@ -6,3 +6,4 @@ export * from './unidades.js';
 export * from './mundoDeActivos.js';
 export * from './herramientas.js';
 export * from './combustible.js';
+export * from './imprevistos.js';

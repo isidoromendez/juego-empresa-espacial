@@ -57,6 +57,16 @@ export class RepositorioDeActivosEnMemoria implements RepositorioDeActivos {
     this.aplicados.set(k, [...previos, movimientoId].slice(-MAX_MOVIMIENTOS_POR_CUENTA));
     return Promise.resolve('aplicado');
   }
+  aplicarImprevisto(m: string, id: string, imprevistoId: string, cambios: { readonly condicion?: number; readonly escasezHastaMs?: number; readonly escasezPerdida?: number }, evento: EventoDeUnidad): Promise<'aplicado' | 'ya-estaba' | 'no-existe'> {
+    const k = `${m}/${id}`;
+    const u = this.unidadesPorId.get(k);
+    if (!u) return Promise.resolve('no-existe');
+    const previos = this.aplicados.get(k) ?? [];
+    if (previos.includes(imprevistoId)) return Promise.resolve('ya-estaba');
+    this.unidadesPorId.set(k, { ...u, ...(cambios.condicion !== undefined ? { condicion: cambios.condicion } : {}), ...(cambios.escasezHastaMs !== undefined ? { escasezHastaMs: cambios.escasezHastaMs, escasezPerdida: cambios.escasezPerdida ?? 0 } : {}), historial: [...u.historial, evento].slice(-MAX_HISTORIAL_POR_UNIDAD) });
+    this.aplicados.set(k, [...previos, imprevistoId].slice(-MAX_MOVIMIENTOS_POR_CUENTA));
+    return Promise.resolve('aplicado');
+  }
   asignarUsuario(m: string, id: string, usuarioId: string | undefined, evento: EventoDeUnidad): Promise<'aplicado' | 'ya-estaba' | 'no-existe'> {
     const u = this.unidadesPorId.get(`${m}/${id}`);
     if (!u) return Promise.resolve('no-existe');

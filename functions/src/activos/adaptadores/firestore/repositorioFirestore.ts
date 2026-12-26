@@ -88,6 +88,19 @@ export class RepositorioDeActivosFirestore implements RepositorioDeActivos {
       return 'aplicado' as const;
     });
   }
+  async aplicarImprevisto(m: string, id: string, imprevistoId: string, cambios: { readonly condicion?: number; readonly escasezHastaMs?: number; readonly escasezPerdida?: number }, evento: EventoDeUnidad): Promise<'aplicado' | 'ya-estaba' | 'no-existe'> {
+    const ref = this.unidades_(m).doc(id);
+    return this.db.runTransaction(async (tx) => {
+      const d = await tx.get(ref);
+      if (!d.exists) return 'no-existe' as const;
+      const aplicados = d.get('aplicados') as string[];
+      if (aplicados.includes(imprevistoId)) return 'ya-estaba' as const;
+      const u = JSON.parse(String(d.get('datos'))) as Omit<Unidad, 'combustibleKg'>;
+      const nueva = { ...u, ...(cambios.condicion !== undefined ? { condicion: cambios.condicion } : {}), ...(cambios.escasezHastaMs !== undefined ? { escasezHastaMs: cambios.escasezHastaMs, escasezPerdida: cambios.escasezPerdida ?? 0 } : {}), historial: [...u.historial, evento].slice(-MAX_HISTORIAL_POR_UNIDAD) };
+      tx.update(ref, { datos: JSON.stringify(nueva), aplicados: [...aplicados, imprevistoId].slice(-MAX_MOVIMIENTOS_POR_CUENTA) });
+      return 'aplicado' as const;
+    });
+  }
   async asignarUsuario(m: string, id: string, usuarioId: string | undefined, evento: EventoDeUnidad): Promise<'aplicado' | 'ya-estaba' | 'no-existe'> {
     const ref = this.unidades_(m).doc(id);
     return this.db.runTransaction(async (tx) => {

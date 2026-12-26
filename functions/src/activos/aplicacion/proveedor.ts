@@ -5,7 +5,7 @@
  */
 import { nuevoAzar } from '@light-delay/comun';
 import { type FisicaDeActivo, unidadInicialDe, ORGANIZACION_ARRENDADOR_DE_NAVES } from '@light-delay/contrato';
-import { type OrganizacionParaActivos, producido, type Serie, type Unidad, generarActivosDelMundo, generarUnidad } from '@light-delay/activos';
+import { type OrganizacionParaActivos, type TipoDeImprevisto, diaDe, efectoDeImprevisto, elegirEntre, imprevistosNaturalesDelDia, producido, type Serie, type Unidad, generarActivosDelMundo, generarUnidad } from '@light-delay/activos';
 import type { RepositorioDeActivos, ResultadoDeCombustible } from '../puertos/repositorioDeActivos.js';
 
 export class ProveedorDeActivos {
@@ -77,6 +77,50 @@ export class ProveedorDeActivos {
     const kg = producido({ serie: s, unidad: u, ahoraMs });
     const r = await this.repo.producir(mundoId, productorUnidadId, `prod:${productorUnidadId}:${ahoraMs}`, kg, ahoraMs);
     return r === 'aplicado' ? kg : 0;
+  }
+
+  /**
+   * Aplica un imprevisto a una unidad (idempotente por `id`). `expuesta`: la nave está en viaje (la tormenta pega más fuerte).
+   * Devuelve qué le pasó, o `undefined` si no le afecta.
+   */
+  async imprevisto(mundoId: string, a: { readonly id: string; readonly tipo: TipoDeImprevisto; readonly unidadId: string; readonly enMs: number; readonly expuesta?: boolean }): Promise<string | undefined> {
+    const u = await this.repo.unidad(mundoId, a.unidadId);
+    const s = u ? await this.repo.serie(mundoId, u.serieId) : undefined;
+    if (!u || !s) return undefined;
+    const efecto = efectoDeImprevisto(a.tipo, u, s, a.enMs, a.expuesta ?? false);
+    if (!efecto) return undefined;
+    const { nota, ...cambios } = efecto;
+    const r = await this.repo.aplicarImprevisto(mundoId, a.unidadId, a.id, cambios, { enMs: a.enMs, tipo: 'imprevisto', nota });
+    return r === 'aplicado' ? nota : undefined;
+  }
+
+  /**
+   * Los imprevistos naturales de los últimos días (disparador: probabilidad por día con la semilla del mundo). Idempotente: un
+   * día que ya se aplicó no se repite. Falla y tormenta caen en las naves de las empresas de jugador; la escasez, en un productor.
+   */
+  async imprevistosNaturales(mundoId: string, semilla: number, ahoraMs: number, naves: ReadonlyMap<string, boolean>, diasAtras = 3): Promise<readonly string[]> {
+    const hechos: string[] = [];
+    const unidades = await this.repo.unidades(mundoId);
+    const series = await this.repo.series(mundoId);
+    const productores = unidades.filter((u) => series.find((s) => s.id === u.serieId)?.capacidades.includes('produccion')).sort((x, y) => x.id.localeCompare(y.id));
+    const idsDeNaves = [...naves.keys()].sort();
+    for (let dia = diaDe(ahoraMs) - diasAtras; dia <= diaDe(ahoraMs); dia++) {
+      for (const imp of imprevistosNaturalesDelDia(semilla, dia)) {
+        const objetivo = imp.tipo === 'escasez-de-combustible' ? elegirEntre(productores.map((p) => p.id), imp.eleccion) : elegirEntre(idsDeNaves, imp.eleccion);
+        if (!objetivo) continue;
+        const aMs = (dia + 0.5) * 86_400_000;
+        if (imp.tipo === 'tormenta-solar') {
+          for (const id of idsDeNaves) {
+            const nota = await this.imprevisto(mundoId, { id: `${imp.id}:${id}`, tipo: imp.tipo, unidadId: id, enMs: aMs, expuesta: naves.get(id) ?? false });
+            if (nota) hechos.push(`${id}: ${nota}`);
+          }
+          continue;
+        }
+        const nota = await this.imprevisto(mundoId, { id: imp.id, tipo: imp.tipo, unidadId: objetivo, enMs: aMs });
+        if (nota) hechos.push(`${objetivo}: ${nota}`);
+      }
+    }
+    return hechos;
   }
 
   /** Pasa `kg` de un tanque a otro (vendedor → comprador): las dos puntas del combustible. Idempotente por `id`. */
