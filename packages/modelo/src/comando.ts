@@ -20,7 +20,7 @@ export const Comando = z.discriminatedUnion('tipo', [
   /** Acepta un pedido de un cliente y le asigna una nave y un piloto: la nave sale ya. Si la nave sale de la Luna, el piloto es el que ya viene a bordo y `pilotoId` se omite. */
   /** Diagnóstico: manda un push completo de prueba a los dispositivos de la persona; el código lo identifica. */
   z.object({ tipo: z.literal('probarPush'), codigo: z.string().regex(/^[A-Z0-9]{3,8}$/) }),
-  /** Solo cuentas de prueba: adelanta el reloj del mundo (para probar viajes y esperas sin esperar). El servidor lo niega al resto. */
+  /** Solo administradores: adelanta el reloj del mundo (para probar viajes y esperas sin esperar). El servidor lo niega al resto. */
   z.object({ tipo: z.literal('adelantarReloj'), minutos: z.number().int().min(1).max(60 * 24 * 10) }),
   /** Despide a alguien del equipo (se le paga un mes de indemnización). */
   /** Crea el mundo del jugador con su empresa. El rubro es libre (la logística es solo un ejemplo). */

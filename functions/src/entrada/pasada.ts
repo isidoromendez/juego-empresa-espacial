@@ -14,7 +14,7 @@ import { despertadorDelProveedor, proveedorDePersonas, reflexionadorDelProveedor
 import { RepositorioConProveedor } from './repositorioConProveedor.js';
 
 /**
- * Una pasada del segundo plano con el reloj dado. Con `soloMundo` solo avanza ese mundo (lo usan las cuentas de prueba
+ * Una pasada del segundo plano con el reloj dado. Con `soloMundo` solo avanza ese mundo (lo usan los administradores
  * con el reloj adelantado, que tienen otra hora que el resto). Con un clasificador, los eventos nuevos pasan por el router de la bandeja.
  */
 export async function correrPasada(db: Firestore, modelo: ModeloIA, reloj: Reloj, soloMundo?: string, clasificador?: ClasificadorDeEventos): Promise<ResumenDePasada> {

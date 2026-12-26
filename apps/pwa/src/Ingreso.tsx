@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ingresoDePruebaActivo } from './ingresoDePrueba.js';
+import { ingresoConCorreoActivo } from './ingresoConCorreo.js';
 import { entrarConCorreo, entrarConGoogle } from './sesion.js';
 
 /** Códigos de Firebase Auth que no son un error para el jugador (cerró la ventana). */
@@ -9,7 +9,7 @@ export function Ingreso({ aviso }: { aviso: string | null }) {
   const [error, setError] = useState<string | null>(null);
   const [entrando, setEntrando] = useState(false);
 
-  async function entrarDePrueba(e: React.FormEvent<HTMLFormElement>) {
+  async function entrarConCorreoDeAdmin(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const datos = new FormData(e.currentTarget);
     setError(null);
@@ -47,16 +47,16 @@ export function Ingreso({ aviso }: { aviso: string | null }) {
         <button type="button" className="boton" onClick={entrar} disabled={entrando}>
           {entrando ? 'Entrando…' : 'Entrar con Google'}
         </button>
-        {ingresoDePruebaActivo(location.hash) && (
-          <form onSubmit={(e) => void entrarDePrueba(e)} className="ingreso">
+        {ingresoConCorreoActivo(location.hash) && (
+          <form onSubmit={(e) => void entrarConCorreoDeAdmin(e)} className="ingreso">
             <label>
-              Correo de prueba <input name="correo" type="email" autoComplete="username" required />
+              Correo de administración <input name="correo" type="email" autoComplete="username" required />
             </label>
             <label>
               Contraseña <input name="clave" type="password" autoComplete="current-password" required />
             </label>
             <button type="submit" className="boton" disabled={entrando}>
-              Entrar (prueba)
+              Entrar con correo
             </button>
           </form>
         )}

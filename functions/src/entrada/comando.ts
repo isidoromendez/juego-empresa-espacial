@@ -12,7 +12,7 @@ import { RepositorioFirestore } from '../juego/adaptadores/firestore/repositorio
 import { comoSeMostroEnLaEntrevista, costumbresDe, criteriosDe } from '@light-delay/personas';
 import { despertadorDelProveedor, proveedorDePersonas } from './despertadorDelProveedor.js';
 import { huellaSha256 } from '../juego/adaptadores/huella/sha256.js';
-import { RelojConDesfase, esCuentaDePrueba, guardarDesfase, leerDesfase } from './relojDePrueba.js';
+import { RelojConDesfase, esAdministradorPorUid, guardarDesfase, leerDesfase } from './relojDeAdministrador.js';
 import { clasificadorDeEventos } from './clasificador.js';
 import { correrPasada } from './pasada.js';
 import { mundoDe } from '@light-delay/modelo';
@@ -28,7 +28,7 @@ export const comando = onCall(
     const personas = new RepositorioDePersonasFirestore(db);
     const modelo = new ModeloGemini(() => GEMINI_API_KEY.value());
     const uid = peticion.auth?.uid;
-    // Las cuentas de prueba pueden tener el reloj de su mundo adelantado; el resto usa la hora real.
+    // Los administradores pueden tener el reloj de su mundo adelantado; el resto usa la hora real.
     const reloj = new RelojConDesfase(uid ? await leerDesfase(db, uid) : 0);
     const ahora = () => reloj.ahora().getTime();
     try {
@@ -36,7 +36,7 @@ export const comando = onCall(
         reloj,
         pruebas: {
           adelantarReloj: async (quien, ms) => {
-            if (!esCuentaDePrueba(quien)) throw new ErrorDeComando('no-permitido', 'Esta cuenta no puede adelantar el reloj.');
+            if (!(await esAdministradorPorUid(db, quien))) throw new ErrorDeComando('no-permitido', 'Solo un administrador puede adelantar el reloj.');
             reloj.sumar(ms);
             await guardarDesfase(db, quien, reloj.desfase);
             // El segundo plano de este mundo corre ya con la hora nueva, así se ven los efectos sin esperar la pasada de cada 10 minutos.

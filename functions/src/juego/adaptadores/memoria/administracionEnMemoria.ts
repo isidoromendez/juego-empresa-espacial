@@ -9,8 +9,8 @@ export class AdministracionEnMemoria implements PuertoDeAdministracion {
     private readonly administradores: readonly string[] = [],
     private readonly mundos: readonly ResumenDeMundo[] = [],
   ) {}
-  async esAdministrador(email: string): Promise<boolean> {
-    return this.administradores.includes(email);
+  async esAdministrador(uid: string): Promise<boolean> {
+    return this.administradores.includes(uid);
   }
   async registrar(entrada: RegistroDeConsultaAdmin): Promise<void> {
     this.registro.push(entrada);

@@ -62,7 +62,7 @@ export async function entrarConGoogle(): Promise<void> {
   await signInWithPopup(auth, new GoogleAuthProvider());
 }
 
-/** Ingreso con correo y contraseña, solo para la cuenta de prueba (se muestra con #prueba; no hay alta desde la app). */
+/** Ingreso con correo y contraseña, solo para cuentas de administración creadas a mano (se muestra con #ingreso; no hay alta desde la app). */
 export async function entrarConCorreo(correo: string, clave: string): Promise<void> {
   await signInWithEmailAndPassword(auth, correo.trim(), clave);
 }

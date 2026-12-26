@@ -50,7 +50,7 @@ export interface Dependencias {
   cuotaDiariaIAPorMiembro?: number;
   /** Lo que se vio de un candidato en la entrevista (lo aporta el proveedor de personas); sin esto, nada especial. */
   entrevistaDe?: (mundoId: string, personaId: string) => Promise<string | null>;
-  /** Solo en cuentas de prueba: suma `ms` al desfase del reloj del mundo y devuelve el desfase total. Sin esto (o con otra cuenta) el comando se niega. */
+  /** Solo para administradores: suma `ms` al desfase del reloj del mundo y devuelve el desfase total. Sin esto (o con otra cuenta) el comando se niega. */
   pruebas?: { adelantarReloj(uid: string, ms: number): Promise<number> };
   /** Para el push de prueba del diagnóstico; sin esto el comando no manda nada. */
   avisos?: { registro: RegistroDeAvisos; notificador: Notificador };

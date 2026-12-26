@@ -8,9 +8,9 @@ import type { MensajeDeCanalAdmin, PuertoDeAdministracion, RegistroDeConsultaAdm
 export class AdministracionFirestore implements PuertoDeAdministracion {
   constructor(private readonly db: Firestore) {}
 
-  async esAdministrador(email: string): Promise<boolean> {
-    if (!email || email.includes('/')) return false;
-    return (await this.db.doc(`administradores/${email}`).get()).exists;
+  async esAdministrador(uid: string): Promise<boolean> {
+    if (!uid || uid.includes('/')) return false;
+    return (await this.db.doc(`administradores/${uid}`).get()).exists;
   }
 
   async registrar(entrada: RegistroDeConsultaAdmin): Promise<void> {
