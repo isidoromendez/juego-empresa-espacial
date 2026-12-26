@@ -55,6 +55,21 @@ describe('el miembro despertado por su propio despertador (el parte)', () => {
     expect(n.agenda.find((e) => e.tipo === 'parte-del-miembro')!.en).toBe(proximo);
   });
 
+  it('lo que escribe al despertarse también le llega al jefe en el chat del miembro, con la demora de señal', async () => {
+    const repo = await mundoConPedidoAbierto();
+    const g = repo.mundos.get(mundoDe(UID))!.guardado as NucleoGuardado;
+    (g.nucleo.mundo as { pedidos?: unknown; despertadores?: unknown }).pedidos = {};
+    (g.nucleo.mundo as { despertadores?: unknown }).despertadores = { [G]: { empresaId: 'e-jugador', desdeMs: T0 - 600_000, hastaMs: T0, nota: 'Llamar al jefe y contarle cómo me fue' } };
+    const { d } = despertador(() => ({ mensaje: { para: 'e-jugador', texto: 'Isi, te llamo como quedamos: ya vi los perfiles.' } }));
+    expect(await correr(repo, d)).toBe(1);
+    const guardado = repo.mundos.get(mundoDe(UID))!;
+    const mensaje = guardado.anexos.find((a) => a.ruta?.includes(`/canales/c-${G}/mensajes/`));
+    expect(mensaje).toBeDefined();
+    expect(mensaje!.datos).toMatchObject({ de: 'persona', texto: 'Isi, te llamo como quedamos: ya vi los perfiles.', txMs: T0 });
+    expect((mensaje!.datos as { rxMs: number }).rxMs).toBeGreaterThanOrEqual(T0);
+    expect(JSON.stringify(guardado.salida ?? [])).toContain('mensaje-de-persona');
+  });
+
   it('si no escribe nada el parte sigue pendiente y se vuelve a intentar', async () => {
     const repo = await mundoConPedidoAbierto();
     const g = repo.mundos.get(mundoDe(UID))!.guardado as NucleoGuardado;

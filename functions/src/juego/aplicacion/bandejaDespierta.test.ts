@@ -69,6 +69,8 @@ describe('el miembro se despierta por lo que le llegó a su bandeja', () => {
     const bandeja = await conEntradas(entrada('ev1', T0 - 1000));
     await correr(repo, bandeja, despertador(() => ({ mensaje: { para: 'e-jugador', texto: 'Ojo: llegó un pedido nuevo y lo estoy mirando.' } })).d);
     expect(JSON.stringify(repo.mundos.get(M)!.anexos)).toContain('Ojo: llegó un pedido nuevo y lo estoy mirando.');
+    // Además de Hoy, le llega en el chat de ese miembro (con la demora de señal) y sale el aviso.
+    expect([...repo.mundos.get(M)!.documentos.keys()].some((r) => r.includes('/canales/c-') && r.includes('/mensajes/ini-'))).toBe(true);
 
     const bandeja2 = await conEntradas(entrada('ev2', T0 - 500));
     await correr(repo, bandeja2, despertador(() => ({ preguntaAlDueno: { pregunta: '¿Lo tomo o lo dejo pasar?' } })).d);

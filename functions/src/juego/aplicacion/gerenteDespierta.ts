@@ -16,6 +16,7 @@ import type { Dependencias } from './ejecutarComando.js';
 import { CONFIGURACION_POR_DEFECTO } from './configuracion.js';
 import { horaDeMensaje } from './charla.js';
 import { anexosDeEventos } from './eventos.js';
+import { mensajesAlChat } from './mensajesAlChat.js';
 import { anexoDeNovedad } from './novedades.js';
 import { ejecutarEnUnidad } from './unidadDeTrabajo.js';
 
@@ -125,7 +126,8 @@ export async function despertarGerentes(deps: DepsDeGerente, repo: RepositorioMu
               return a ? [a] : [];
             });
             const eventos = anexosDeEventos(r.salidas, ahoraMs, r.nucleo);
-            return { nucleo: r.nucleo, respuesta: { aplicada: r.aplicada, ...(r.motivo ? { motivo: r.motivo } : {}) }, anexos: [...anexos, ...eventos], ...(eventos.length ? { eventosNuevos: true } : {}) };
+            const chat = mensajesAlChat(r.nucleo, t.personaId, t.clave, ahoraMs, r.salidas);
+            return { nucleo: r.nucleo, respuesta: { aplicada: r.aplicada, ...(r.motivo ? { motivo: r.motivo } : {}) }, anexos: [...anexos, ...eventos, ...chat.anexos], salida: chat.avisos, ...(eventos.length ? { eventosNuevos: true } : {}) };
           },
         });
         aplicadas++;
