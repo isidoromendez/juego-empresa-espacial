@@ -270,6 +270,8 @@ Es una propuesta de orden, no una decisión sobre cada idea: cada una se confirm
 - **Costo o riesgo:** bajo a medio. Toca la charla, la bandeja y el despertar del miembro, y cambia prompts, así que hay que correr los dos circuitos (tests y Gemini real).
 - **Estado:** hecha el 25/12/2026, como la decidió Isidoro. Cuando no hay lugar para otro despertador o ya hay uno muy cerca, el calendario suma la tarea al despertador más cercano en el tiempo (anterior o posterior); el miembro, al despertarse, ve todas las tareas con la hora que había pedido para cada una, y también las ve en sus compromisos. Topes: hasta 5 tareas sumadas por despertador (más allá de eso sí se rechaza, con el motivo). Un pedido sin nota no suma nada, porque ya lo van a despertar. Los rechazos sin arreglo (hora en el pasado o demasiado lejos) siguen siendo silenciosos: queda para después hacer que vuelvan al miembro como dato.
 
+- **Arreglo posterior (25/12/2026):** lo que un miembro escribe al despertarse (por su despertador o por su bandeja) iba solo a Hoy como novedad; ahora también llega al chat de ese miembro con la demora de señal y el aviso push (`mensajesAlChat.ts`). Descubierto cuando el asistente prometió "te llamo en 10 min" y el reporte quedó en Hoy.
+
 ## Backlog de la etapa multijugador
 
 Isidoro (25/12/2026): estas son ideas **para la etapa multijugador**; es otro backlog, aparte del de arriba, y **no se puede hacer ahora**. Nada de esto está decidido como diseño. Se numeran M1, M2… para no mezclarse con las ideas de la lista principal.

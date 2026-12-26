@@ -22,6 +22,7 @@ import { accionesParaEntidades, entrevistasDe } from './accionesDelMundo.js';
 import { recordatorioDePromesas } from './charla.js';
 import { anexosDeEventos } from './eventos.js';
 import { anexoDeNovedad } from './novedades.js';
+import { mensajesAlChat } from './mensajesAlChat.js';
 import { ejecutarEnUnidad } from './unidadDeTrabajo.js';
 
 const CLIENTE = 'light-delay';
@@ -110,7 +111,8 @@ export async function despertarPorBandeja(deps: DepsDeGerente, repo: Repositorio
               });
               // Lo que el miembro hizo sobre el mundo es un hecho y queda en el registro. Lo que dice por lo que le llegó a su bandeja a propósito no se registra: no vuelve a la bandeja de nadie (evita cascadas de despertares).
               const eventos = anexosDeEventos(hecha?.aplicada ? hecha.salidas : [], ahoraMs, nucleoFinal);
-              return { nucleo: nucleoFinal, respuesta: { aplicada: !!(hecha?.aplicada || r?.aplicada) }, anexos: [...anexos, ...eventos], ...(eventos.length ? { eventosNuevos: true } : {}) };
+              const chat = mensajesAlChat(nucleoFinal, personaId, clave, ahoraMs, r?.salidas ?? []);
+              return { nucleo: nucleoFinal, respuesta: { aplicada: !!(hecha?.aplicada || r?.aplicada) }, anexos: [...anexos, ...eventos, ...chat.anexos], salida: chat.avisos, ...(eventos.length ? { eventosNuevos: true } : {}) };
             },
           });
         }
