@@ -79,7 +79,7 @@ describe('pasadaDelMotor y la bandeja de eventos', () => {
     const clasificador = new ClasificadorFalso((e) => (e.tipo === elQueImporta ? 0.95 : 0.1));
     // Después, una pasada con router (sin nada vencido en la agenda) igual mira el mundo marcado.
     const r = await pasadaDelMotor(repo, huellaSha256, T0 + 6 * MS_POR_DIA, LARGA, undefined, undefined, undefined, { clasificador, cache: bandeja, huella: huellaSha256, bandeja });
-    expect(r.candidatos).toBe(0);
+    expect(r.candidatos).toBe(1); // solo por el parte vencido del gerente, que nadie despertó (no hay despertador en este test); de la agenda no hay nada vencido
     expect(r.entradas).toBeGreaterThan(0);
     const llegadas = await bandeja.entradasDe(mundoId, gerenteId, 0, 100);
     expect(llegadas.length).toBe(r.entradas);
