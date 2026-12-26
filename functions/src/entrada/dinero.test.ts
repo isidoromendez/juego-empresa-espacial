@@ -3,6 +3,7 @@ import { ORGANIZACION_BANCO, ORGANIZACION_GOBIERNO, PRESTAMO_INICIAL, TOTAL_DE_C
 import { avanzarMundo, crearPartida, guardable, type Nucleo } from '@light-delay/motor';
 import { RepositorioEnMemoria } from '../juego/adaptadores/memoria/repositorioEnMemoria.js';
 import { RepositorioDeOrganizacionesEnMemoria } from '../organizaciones/index.js';
+import { ProveedorDeActivos, RepositorioDeActivosEnMemoria } from '../activos/index.js';
 import { RepositorioDePersonasEnMemoria } from '../personas/adaptadores/memoria/repositorioEnMemoria.js';
 import { ProveedorDePersonas } from '../personas/aplicacion/proveedor.js';
 import { proveedorDeOrganizaciones } from './proveedorDeOrganizaciones.js';
@@ -15,10 +16,11 @@ function armar() {
   const base = new RepositorioEnMemoria();
   const personas = new RepositorioDePersonasEnMemoria();
   const orgs = new RepositorioDeOrganizacionesEnMemoria();
+  const activosRepo = new RepositorioDeActivosEnMemoria();
   const proveedor = new ProveedorDePersonas({ repo: personas, modelo: { generar: async () => ({}) }, nuevoId: () => 'x', ahora: () => T0 });
-  const repo = new RepositorioConProveedor(base, personas, () => T0, proveedor, proveedorDeOrganizaciones(orgs, personas));
+  const repo = new RepositorioConProveedor(base, personas, () => T0, proveedor, proveedorDeOrganizaciones(orgs, personas), new ProveedorDeActivos(activosRepo));
   base.crearMundo('m1', guardable(crearPartida({ semilla: 7, ahoraMs: T0, nombreEmpresa: 'X', rubro: 'logística', duenoUid: 'u1' })));
-  return { base, personas, orgs, repo };
+  return { base, personas, orgs, activosRepo, repo };
 }
 
 const leer = (repo: RepositorioConProveedor) => repo.transaccion('m1', async (tx) => ((await tx.leerNucleo())!.guardado as ReturnType<typeof guardable>).nucleo as unknown as Nucleo);
@@ -70,5 +72,26 @@ describe('dinero entre el motor y el proveedor de organizaciones', () => {
     const dos = (await leer(a.repo)).mundo.empresas['e-jugador']!.finanzas.caja;
     expect(dos).toBe(uno);
     expect(await totalDelMundo(a)).toBe(TOTAL_DE_CREDITOS_DEL_MUNDO);
+  });
+});
+
+describe('activos entre el motor y el proveedor de activos', () => {
+  it('al leer, la nave del jugador trae su ficha física y es del arrendador en el proveedor', async () => {
+    const a = armar();
+    const n = await leer(a.repo);
+    const nave = n.mundo.activos['a-nave']!;
+    expect(nave.unidadId).toBe('u-inicial-e-jugador');
+    expect(nave.fisica).toMatchObject({ capacidades: ['propulsion', 'bodega', 'tanque'] });
+    expect(nave.fisica!.tanqueKg).toBeGreaterThan(0);
+    expect(nave.fisica!.condicion).toBeLessThan(1);
+    expect((await a.activosRepo.unidad('m1', 'u-inicial-e-jugador'))!.duenoId).toBe('o-arrendador');
+  });
+  it('genera las series y unidades del mundo una sola vez', async () => {
+    const a = armar();
+    await leer(a.repo);
+    const n1 = (await a.activosRepo.unidades('m1')).length;
+    await leer(a.repo);
+    expect((await a.activosRepo.unidades('m1')).length).toBe(n1);
+    expect((await a.activosRepo.series('m1')).length).toBeGreaterThanOrEqual(8);
   });
 });

@@ -18,7 +18,7 @@
     "test:watch": "vitest",
     "lint": "eslint .",
     "typecheck": "tsc --build",
-    "arquitectura": "depcruise packages/motor/src packages/modelo/src packages/contrato/src packages/comun/src packages/personas/src packages/organizaciones/src functions/src apps/pwa/src --config .dependency-cruiser.cjs",
+    "arquitectura": "depcruise packages/motor/src packages/modelo/src packages/contrato/src packages/comun/src packages/personas/src packages/organizaciones/src packages/activos/src functions/src apps/pwa/src --config .dependency-cruiser.cjs",
     "emuladores": "npx --yes firebase-tools@15 emulators:start --only functions,auth",
     "test:prompts": "vitest run --config vitest.prompts.config.ts",
     "test:reglas": "npx --yes firebase-tools@15 emulators:exec --only firestore --project light-delay-reglas \"vitest run --config vitest.reglas.config.ts\""

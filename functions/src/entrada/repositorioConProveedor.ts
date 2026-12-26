@@ -14,6 +14,8 @@ import { MAX_HECHOS_POR_EVOLUCION, type HechoClaro } from '@light-delay/contrato
 import { type AltaPendiente, type HechoPendiente, type Persona } from '@light-delay/motor';
 import type { Transferencia } from '@light-delay/contrato';
 import type { ProveedorDeOrganizaciones } from '../organizaciones/index.js';
+import type { ProveedorDeActivos } from '../activos/index.js';
+import type { FisicaDeActivo } from '@light-delay/contrato';
 import { describirRelacion, interesesDe, versionDeIntereses } from '@light-delay/personas';
 import type { CambiosDelMundo, ConsultaMundos, MundoPendiente, RepositorioMundo, TransaccionMundo } from '../juego/puertos/repositorioMundo.js';
 import type { RepositorioDePersonas } from '../personas/puertos/repositorioDePersonas.js';
@@ -27,6 +29,7 @@ interface EmpresaDeDatos {
 }
 interface Datos {
   empresas?: Record<string, EmpresaDeDatos>;
+  activos?: Record<string, { id: string; unidadId?: string; fisica?: FisicaDeActivo } & Record<string, unknown>>;
   transferenciasPendientes?: readonly Transferencia[];
   tasaDeImpuesto?: number;
   personas?: Record<string, Persona>;
@@ -48,6 +51,7 @@ export class RepositorioConProveedor implements RepositorioMundo, ConsultaMundos
     private readonly ahora: () => number,
     private readonly evolucionador?: Evolucionador,
     private readonly organizaciones?: ProveedorDeOrganizaciones,
+    private readonly activosDelMundo?: ProveedorDeActivos,
   ) {}
 
   mundosConEventosVencidos(ahoraMs: number): Promise<readonly MundoPendiente[]> {
@@ -86,6 +90,7 @@ export class RepositorioConProveedor implements RepositorioMundo, ConsultaMundos
       await this.llevarAltas(mundoId, final.altasPendientes ?? []).catch(() => undefined); // si falla, siguen esperando en el mundo
       await this.llevarHechos(mundoId, final.hechosPendientes ?? []).catch(() => undefined);
       await this.sincronizarDinero(mundoId, semilla, final).catch(() => undefined);
+      await this.sincronizarActivos(mundoId, semilla, final, this.ahora()).catch(() => undefined);
     }
     return resultado;
   }
@@ -95,6 +100,7 @@ export class RepositorioConProveedor implements RepositorioMundo, ConsultaMundos
     if (!mundo?.personas) return g;
     // La plata: se llevan las transferencias que esperan y la caja de cada empresa pasa a ser la del proveedor (la verdad).
     const dinero = await this.sincronizarDinero(mundoId, g.nucleo.azar?.semilla ?? 0, mundo).catch(() => undefined);
+    const activos = await this.sincronizarActivos(mundoId, g.nucleo.azar?.semilla ?? 0, mundo, this.ahora()).catch(() => undefined);
     // Lo que quedó esperando se lleva ahora; lo que no se pudo llevar sigue esperando.
     const altasSinLlevar = await this.llevarAltas(mundoId, mundo.altasPendientes ?? []).catch(() => mundo.altasPendientes ?? []);
     const hechosSinLlevar = await this.llevarHechos(mundoId, mundo.hechosPendientes ?? []).catch(() => mundo.hechosPendientes ?? []);
@@ -127,6 +133,7 @@ export class RepositorioConProveedor implements RepositorioMundo, ConsultaMundos
         mundo: {
           ...resto,
           ...(empresas ? { empresas } : {}),
+          ...(activos ? { activos } : {}),
           ...(dinero ? { tasaDeImpuesto: dinero.tasa } : {}),
           ...(hechosSinLlevar.length ? { hechosPendientes: hechosSinLlevar } : {}),
           ...(altasSinLlevar.length ? { altasPendientes: altasSinLlevar } : {}),
@@ -135,6 +142,23 @@ export class RepositorioConProveedor implements RepositorioMundo, ConsultaMundos
         },
       },
     };
+  }
+
+  /** Garantiza que existan los activos del mundo y le pone a cada activo del motor su foto física (la verdad está en el proveedor). */
+  private async sincronizarActivos(mundoId: string, semilla: number, mundo: Datos, ahoraMs: number): Promise<Datos['activos'] | undefined> {
+    const prov = this.activosDelMundo;
+    const orgs = this.organizaciones;
+    if (!prov || !orgs) return undefined;
+    const jugadores = Object.values(mundo.empresas ?? {}).filter((e) => e.duenoUid !== null).map((e) => e.id);
+    await prov.asegurarMundo(mundoId, semilla, (await orgs.todas(mundoId)).map((o) => ({ id: o.id, funcion: o.funcion, cuerpo: o.cuerpo })), jugadores, ahoraMs);
+    const activos = mundo.activos;
+    if (!activos) return undefined;
+    const salida: NonNullable<Datos['activos']> = {};
+    for (const [id, a] of Object.entries(activos)) {
+      const fisica = a.unidadId ? await prov.fisicaDe(mundoId, a.unidadId) : undefined;
+      salida[id] = fisica ? { ...a, fisica } : a;
+    }
+    return salida;
   }
 
   /**

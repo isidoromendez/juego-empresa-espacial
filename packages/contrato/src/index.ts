@@ -4,3 +4,4 @@ export * from './personas.js';
 export * from './bandeja.js'
 export * from './eventos.js';
 export * from './organizaciones.js';
+export * from './activos.js';

@@ -37,6 +37,10 @@ export class ProveedorDeOrganizaciones {
     await this.repo.crearSiFaltan(mundoId, empresas.map(organizacionDeJugador));
   }
 
+  todas(mundoId: string): Promise<readonly Organizacion[]> {
+    return this.repo.listar(mundoId);
+  }
+
   async cajas(mundoId: string): Promise<Readonly<Record<string, number>>> {
     return Object.fromEntries((await this.repo.listar(mundoId)).map((o) => [o.id, o.caja]));
   }

@@ -31,6 +31,8 @@ export interface Organizacion {
   readonly tipo: TipoDeOrganizacion;
   readonly funcion: FuncionDeOrganizacion;
   readonly rubro: string;
+  /** Dónde opera (productores, estaciones, lanzadoras): el cuerpo en el que está. Las demás no tienen sede fija. */
+  readonly cuerpo?: 'tierra' | 'luna' | undefined;
   /** Solo las empresas de un jugador tienen dueño humano; el resto es simulado. */
   readonly duenoUid?: string | undefined;
   /** Cómo es la organización por dentro, en palabras (la leen sus miembros y quien negocia con ella). */

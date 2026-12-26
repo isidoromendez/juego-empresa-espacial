@@ -1,3 +1,4 @@
+import { ProveedorDeActivos, RepositorioDeActivosFirestore } from '../activos/index.js';
 import { proveedorDeOrganizaciones } from './proveedorDeOrganizaciones.js';
 import { RepositorioDeOrganizacionesFirestore } from '../organizaciones/index.js';
 import { comoSeMostroEnLaEntrevista, criteriosDe } from '@light-delay/personas';
@@ -23,7 +24,7 @@ export async function correrPasada(db: Firestore, modelo: ModeloIA, reloj: Reloj
   const ahora = () => reloj.ahora().getTime();
   const personas = new RepositorioDePersonasFirestore(db);
   const cuota = new CuotaFirestore(db);
-  const base = new RepositorioConProveedor(new RepositorioFirestore(db), personas, ahora, proveedorDePersonas(personas, modelo, ahora), proveedorDeOrganizaciones(new RepositorioDeOrganizacionesFirestore(db), personas));
+  const base = new RepositorioConProveedor(new RepositorioFirestore(db), personas, ahora, proveedorDePersonas(personas, modelo, ahora), proveedorDeOrganizaciones(new RepositorioDeOrganizacionesFirestore(db), personas), new ProveedorDeActivos(new RepositorioDeActivosFirestore(db)));
   const repo = soloMundo === undefined ? base : soloEse(base, soloMundo);
   const bandejaDeEventos = new BandejaDeEventosFirestore(db);
   return pasadaDelMotor(

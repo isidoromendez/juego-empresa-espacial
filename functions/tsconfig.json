@@ -3,5 +3,5 @@
   "compilerOptions": { "outDir": "dist", "rootDir": "src" },
   "include": ["src"],
   "exclude": ["src/**/*.test.ts"],
-  "references": [{ "path": "../packages/comun" }, { "path": "../packages/contrato" }, { "path": "../packages/personas" }, { "path": "../packages/organizaciones" }, { "path": "../packages/motor" }, { "path": "../packages/modelo" }]
+  "references": [{ "path": "../packages/comun" }, { "path": "../packages/contrato" }, { "path": "../packages/personas" }, { "path": "../packages/organizaciones" }, { "path": "../packages/activos" }, { "path": "../packages/motor" }, { "path": "../packages/modelo" }]
 }

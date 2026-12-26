@@ -11,7 +11,7 @@ import type { Finanzas } from './economia.js';
 import { finanzasIniciales } from './economia.js';
 import type { Ubicacion } from './espacio.js';
 import type { Sitio } from './lugares.js';
-import { type Interes, MAX_ALTAS_PENDIENTES, type Transferencia } from '@light-delay/contrato';
+import { type FisicaDeActivo, type Interes, MAX_ALTAS_PENDIENTES, type Transferencia } from '@light-delay/contrato';
 import type { Trayectoria } from './trayectoria.js';
 
 export const VERSION_NUCLEO = 5;
@@ -99,6 +99,10 @@ export interface Activo {
   readonly trayectoria: Trayectoria | null;
   /** Piloto que la tiene en un viaje (hasta que vuelve a la Tierra). */
   readonly pilotoId?: string;
+  /** La unidad en el proveedor de activos: ahí viven su serie, su tanque, su combustible y su historial. El motor solo sabe dónde y cuándo está. */
+  readonly unidadId?: string;
+  /** Foto de lo físico, que la capa de entrada compone al leer (la verdad está en el proveedor). */
+  readonly fisica?: FisicaDeActivo;
 }
 
 /** Una opción de una decisión: cuesta algo y tiene un riesgo de salir mal. */

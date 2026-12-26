@@ -1,3 +1,4 @@
+import { ProveedorDeActivos, RepositorioDeActivosFirestore } from '../activos/index.js';
 import { proveedorDeOrganizaciones } from './proveedorDeOrganizaciones.js';
 import { RepositorioDeOrganizacionesFirestore } from '../organizaciones/index.js';
 import { defineSecret } from 'firebase-functions/params';
@@ -46,7 +47,7 @@ export const comando = onCall(
             return reloj.desfase;
           },
         },
-        repositorio: new RepositorioConProveedor(new RepositorioFirestore(db), personas, ahora, proveedorDePersonas(personas, modelo, ahora), proveedorDeOrganizaciones(new RepositorioDeOrganizacionesFirestore(db), personas)),
+        repositorio: new RepositorioConProveedor(new RepositorioFirestore(db), personas, ahora, proveedorDePersonas(personas, modelo, ahora), proveedorDeOrganizaciones(new RepositorioDeOrganizacionesFirestore(db), personas), new ProveedorDeActivos(new RepositorioDeActivosFirestore(db))),
         huella: huellaSha256,
         cuota: new CuotaFirestore(db),
         avisos: { registro: new RegistroFirestore(db), notificador: new NotificadorFcm() },

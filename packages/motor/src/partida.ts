@@ -5,7 +5,7 @@
  * hora y el dueño entran por parámetros, así la misma entrada da el mismo mundo.
  */
 import { enteroEntre, nuevoAzar } from '@light-delay/comun';
-import { ORGANIZACION_BANCO, PRESTAMO_INICIAL, parteDeOrganizacion, type Transferencia } from '@light-delay/contrato';
+import { ORGANIZACION_BANCO, PRESTAMO_INICIAL, parteDeOrganizacion, unidadInicialDe, type Transferencia } from '@light-delay/contrato';
 import { PARAMETROS_ECONOMIA, elegirDiaDePagoSueldos } from './economia.js';
 import { type Estado } from './agenda.js';
 import type { Ubicacion } from './espacio.js';
@@ -126,6 +126,7 @@ export function crearPartida(p: ParametrosPartida): Nucleo {
         empresaId: EMPRESA_DEL_JUGADOR,
         matricula: mat.matricula,
         modelo: 'Nave chica (alquilada)',
+        unidadId: unidadInicialDe(EMPRESA_DEL_JUGADOR),
         estado: 'en-tierra',
         ubicacion: KOUROU,
         trayectoria: null,

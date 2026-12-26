@@ -170,3 +170,5 @@ export const TOTAL_DE_CREDITOS_DEL_MUNDO = 20_000_000;
 export const MAX_TRANSFERENCIAS_PENDIENTES = 200;
 /** Cuántos ids de movimientos recientes recuerda cada cuenta para no aplicar dos veces lo mismo (el resto se poda). */
 export const MAX_MOVIMIENTOS_POR_CUENTA = 400;
+/** Cuántos eventos del historial recuerda cada unidad de activo (los más viejos se descartan). */
+export const MAX_HISTORIAL_POR_UNIDAD = 50;
