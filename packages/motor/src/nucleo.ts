@@ -11,7 +11,7 @@ import type { Finanzas } from './economia.js';
 import { finanzasIniciales } from './economia.js';
 import type { Ubicacion } from './espacio.js';
 import type { Sitio } from './lugares.js';
-import { type Interes, MAX_ALTAS_PENDIENTES } from '@light-delay/contrato';
+import { type Interes, MAX_ALTAS_PENDIENTES, type Transferencia } from '@light-delay/contrato';
 import type { Trayectoria } from './trayectoria.js';
 
 export const VERSION_NUCLEO = 5;
@@ -173,6 +173,10 @@ export interface DatosMundo {
   readonly decisiones?: Readonly<Record<string, Decision>>;
   /** Personas que esperan para darse de alta en el proveedor (etapa 4g). Con tope: lo más viejo se descarta. */
   readonly altasPendientes?: readonly AltaPendiente[];
+  /** Transferencias de plata con dos puntas que esperan a que la capa de entrada las lleve al proveedor de organizaciones (idempotentes por id). Con tope: lo más viejo se descarta. */
+  readonly transferenciasPendientes?: readonly Transferencia[];
+  /** Foto del impuesto vigente (la verdad es la política del gobierno en el proveedor de organizaciones): la capa de entrada la compone al leer. */
+  readonly tasaDeImpuesto?: number;
   /** La primera persona del equipo (la que nace con la empresa y es la puerta para empezar). Es un dato: nada la busca por un id fijo. */
   readonly primerMiembroId?: string;
   /** Lo que le pasó a cada miembro y todavía no llegó a su historial (que es del proveedor de personas): la capa de entrada lo lleva y lo saca de acá. Con tope: lo más viejo se descarta (etapa 4f). */

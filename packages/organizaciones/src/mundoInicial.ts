@@ -4,7 +4,7 @@
  * y desde ahí solo se mueve. Determinístico por semilla.
  */
 import { type EstadoAzar, enteroEntre } from '@light-delay/comun';
-import { TASA_DE_IMPUESTO_INICIAL, TOTAL_DE_CREDITOS_DEL_MUNDO } from '@light-delay/contrato';
+import { ORGANIZACION_ARRENDADOR, ORGANIZACION_BANCO, ORGANIZACION_GOBIERNO, ORGANIZACION_TALLER, TASA_DE_IMPUESTO_INICIAL, TOTAL_DE_CREDITOS_DEL_MUNDO } from '@light-delay/contrato';
 import type { FuncionDeOrganizacion, Organizacion } from './tipos.js';
 
 interface Plano {
@@ -19,10 +19,10 @@ interface Plano {
 }
 
 const FIJAS: readonly Plano[] = [
-  { id: 'o-gobierno', nombre: 'Administración Solar', tipo: 'gobierno', funcion: 'gobierno', rubro: 'gobierno', parte: 0.04, cultura: 'Burocrática y lenta, pero justa. Cobra el impuesto a toda operación y gasta lo que recauda en obras y contratos.' },
-  { id: 'o-banco', nombre: 'Banco Orbital', tipo: 'privada', funcion: 'banco', rubro: 'finanzas', parte: 0.4, cultura: 'Prudente y metódica. Presta con interés bajo a quien muestra con qué pagar y no negocia el techo de lo que presta.' },
-  { id: 'o-arrendador', nombre: 'Alquileres Cislunares', tipo: 'privada', funcion: 'arrendador', rubro: 'alquiler de naves', parte: 0.03, cultura: 'Práctica y flexible. Alquila naves usadas por mes y prefiere un cliente estable a un precio alto.' },
-  { id: 'o-taller', nombre: 'Taller Espacial Meridiano', tipo: 'privada', funcion: 'taller', rubro: 'reparaciones', parte: 0.02, cultura: 'Artesanal y orgullosa de su trabajo. Repara bien y cobra lo justo; no promete plazos que no puede cumplir.' },
+  { id: ORGANIZACION_GOBIERNO, nombre: 'Administración Solar', tipo: 'gobierno', funcion: 'gobierno', rubro: 'gobierno', parte: 0.04, cultura: 'Burocrática y lenta, pero justa. Cobra el impuesto a toda operación y gasta lo que recauda en obras y contratos.' },
+  { id: ORGANIZACION_BANCO, nombre: 'Banco Orbital', tipo: 'privada', funcion: 'banco', rubro: 'finanzas', parte: 0.4, cultura: 'Prudente y metódica. Presta con interés bajo a quien muestra con qué pagar y no negocia el techo de lo que presta.' },
+  { id: ORGANIZACION_ARRENDADOR, nombre: 'Alquileres Cislunares', tipo: 'privada', funcion: 'arrendador', rubro: 'alquiler de naves', parte: 0.03, cultura: 'Práctica y flexible. Alquila naves usadas por mes y prefiere un cliente estable a un precio alto.' },
+  { id: ORGANIZACION_TALLER, nombre: 'Taller Espacial Meridiano', tipo: 'privada', funcion: 'taller', rubro: 'reparaciones', parte: 0.02, cultura: 'Artesanal y orgullosa de su trabajo. Repara bien y cobra lo justo; no promete plazos que no puede cumplir.' },
   { id: 'o-astillero-a', nombre: 'Astilleros Kepler', tipo: 'privada', funcion: 'astillero', rubro: 'construcción de naves', parte: 0.06, cultura: 'Ingenieril y conservadora. Fabrica series de naves probadas y desconfía de los pedidos a medida.' },
   { id: 'o-astillero-b', nombre: 'Astilleros Hadley', tipo: 'privada', funcion: 'astillero', rubro: 'construcción de naves', parte: 0.05, cultura: 'Ambiciosa y comercial. Compite con precio y plazos y negocia casi todo.' },
   { id: 'o-combustible-t', nombre: 'Combustibles de la Tierra', tipo: 'privada', funcion: 'productor-de-combustible', rubro: 'combustible', parte: 0.04, cultura: 'Industrial y estable. Produce a ritmo fijo y vende por stock disponible.' },
@@ -71,7 +71,7 @@ export function generarMundoEconomico(azarInicial: EstadoAzar, total = TOTAL_DE_
   }));
   // El resto (redondeos) va al banco, así el total del mundo es exacto.
   const sumado = orgs.reduce((s, o) => s + o.caja, 0);
-  const ajustadas = orgs.map((o) => (o.id === 'o-banco' ? { ...o, caja: o.caja + (total - sumado) } : o));
+  const ajustadas = orgs.map((o) => (o.id === ORGANIZACION_BANCO ? { ...o, caja: o.caja + (total - sumado) } : o));
   return { organizaciones: ajustadas, azar: n.azar };
 }
 

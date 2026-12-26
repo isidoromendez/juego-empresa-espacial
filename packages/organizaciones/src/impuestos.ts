@@ -7,7 +7,8 @@
  */
 import type { ConceptoDeTransferencia, Parte, Transferencia } from '@light-delay/contrato';
 
-export const impuestoDe = (monto: number, tasa: number): number => Math.round(monto * tasa);
+import { impuestoDe } from '@light-delay/contrato';
+export { impuestoDe };
 
 export interface OperacionComercial {
   /** Clave de idempotencia de toda la operación (cada transferencia suma un sufijo). */

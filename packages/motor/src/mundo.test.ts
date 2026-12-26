@@ -1,3 +1,4 @@
+import { PRESTAMO_INICIAL, impuestoDe } from '@light-delay/contrato';
 import { describe, expect, it } from 'vitest';
 import { avanzarMundo, avanzarResumido, asegurarAgenda, proximoEventoDelMundo } from './mundo.js';
 import { crearPartida } from './partida.js';
@@ -37,7 +38,7 @@ describe('mundo en marcha', () => {
     expect(avanzarMundo(n, T0 + 1000).procesados).toBe(0);
     const r = avanzarMundo(n, T0 + 2 * MES);
     expect(r.procesados).toBeGreaterThanOrEqual(4);
-    expect(caja(r.nucleo)).toBeLessThan(150_000);
+    expect(caja(r.nucleo)).toBeLessThan(PRESTAMO_INICIAL);
     expect(r.salidas.some((s) => s.tipo === 'movimientos')).toBe(true);
   });
 
@@ -55,9 +56,9 @@ describe('mundo en marcha', () => {
     expect(r.nucleo).toEqual(normal.nucleo);
     expect(r.salidas).toHaveLength(1);
     expect(r.resumen).toHaveLength(1);
-    expect(r.resumen[0]).toMatchObject({ empresaId: 'e-jugador', cajaBaja: true });
+    expect(r.resumen[0]).toMatchObject({ empresaId: 'e-jugador', cajaBaja: false });
     expect(r.resumen[0]!.sueldos).toBeGreaterThan(0);
-    expect(150_000 - r.resumen[0]!.sueldos - r.resumen[0]!.alquileres).toBe(caja(r.nucleo));
+    expect(PRESTAMO_INICIAL - r.resumen[0]!.sueldos - r.resumen[0]!.alquileres - impuestoDe(r.resumen[0]!.alquileres, 0.1)).toBe(caja(r.nucleo));
   });
 
   it('un mundo creado antes de que existiera la agenda se repara al avanzar', () => {

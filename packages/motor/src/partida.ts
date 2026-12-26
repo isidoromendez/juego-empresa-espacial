@@ -5,6 +5,7 @@
  * hora y el dueño entran por parámetros, así la misma entrada da el mismo mundo.
  */
 import { enteroEntre, nuevoAzar } from '@light-delay/comun';
+import { ORGANIZACION_BANCO, PRESTAMO_INICIAL, parteDeOrganizacion, type Transferencia } from '@light-delay/contrato';
 import { PARAMETROS_ECONOMIA, elegirDiaDePagoSueldos } from './economia.js';
 import { type Estado } from './agenda.js';
 import type { Ubicacion } from './espacio.js';
@@ -57,6 +58,20 @@ const SIMULADAS: readonly { readonly empresa: Omit<Empresa, 'finanzas'>; readonl
 
 export const EMPRESA_DEL_JUGADOR = 'e-jugador';
 
+/** Las empresas simuladas no tienen caja propia: su plata está en la organización que las representa (docs/arquitectura-activos.md, 1.3). */
+const sinCaja = (e: Empresa): Empresa => ({ ...e, finanzas: { ...e.finanzas, caja: 0 } });
+
+/** La empresa del jugador arranca con un préstamo del banco: la plata sale de él (la economía es cerrada). */
+const prestamoInicialDe = (empresaId: string, enMs: number): Transferencia => ({
+  id: `prestamo-inicial:${empresaId}`,
+  de: parteDeOrganizacion(ORGANIZACION_BANCO),
+  a: parteDeOrganizacion(empresaId),
+  monto: PRESTAMO_INICIAL,
+  concepto: 'prestamo',
+  enMs,
+  nota: 'Préstamo inicial',
+});
+
 export function crearPartida(p: ParametrosPartida): Nucleo {
   const azar = crearNucleoVacio(p.semilla, p.ahoraMs).azar;
   const personas: Record<string, Persona> = {};
@@ -93,11 +108,11 @@ export function crearPartida(p: ParametrosPartida): Nucleo {
   const ecoNombres = p.ecosistema ?? ecosistemaPorDefecto(p.semilla);
   const empresas: Record<string, Empresa> = {
     [EMPRESA_DEL_JUGADOR]: empresaJugador,
-    [ORBITAL_SUR.id]: nuevaEmpresa(ORBITAL_SUR.id, ecoNombres.orbital, ORBITAL_SUR.rubro, null),
+    [ORBITAL_SUR.id]: sinCaja(nuevaEmpresa(ORBITAL_SUR.id, ecoNombres.orbital, ORBITAL_SUR.rubro, null)),
   };
   const eco = ecoNombres;
   for (const s of SIMULADAS) {
-    empresas[s.empresa.id] = nuevaEmpresa(s.empresa.id, eco.selene.empresa, s.empresa.rubro, null);
+    empresas[s.empresa.id] = sinCaja(nuevaEmpresa(s.empresa.id, eco.selene.empresa, s.empresa.rubro, null));
     personas[s.persona.id] = nuevaPersona({ ...s.persona, nombre: eco.selene.jefa }, s.empresa.id);
   }
 
@@ -118,6 +133,7 @@ export function crearPartida(p: ParametrosPartida): Nucleo {
     },
     contadorMatriculas: mat.contador,
     altasPendientes: altas,
+    transferenciasPendientes: [prestamoInicialDe(EMPRESA_DEL_JUGADOR, p.ahoraMs)],
     primerMiembroId: ID_DEL_PRIMER_MIEMBRO,
     ...(p.induccion ? { fase: 'induccion' as const } : {}),
   };

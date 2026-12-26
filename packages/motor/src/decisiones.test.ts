@@ -1,3 +1,4 @@
+import { impuestoDe } from '@light-delay/contrato';
 import { describe, expect, it } from 'vitest';
 import { DecisionInvalida, PLAZO_DE_DECISION_MS, PODA_DE_DECISIONES_MS, decidir, decisionesDe, podarDecisiones } from './decisiones.js';
 import type { Decision } from './nucleo.js';
@@ -42,7 +43,7 @@ describe('decisiones', () => {
     const cara = decisionesDe(n.mundo)[id]!.opciones.find((o) => o.costo > 0)!;
     const antes = n.mundo.empresas['e-jugador']!.finanzas.caja;
     const r = decidir(n, id, cara.id);
-    expect(r.nucleo.mundo.empresas['e-jugador']!.finanzas.caja).toBe(antes - cara.costo);
+    expect(r.nucleo.mundo.empresas['e-jugador']!.finanzas.caja).toBe(antes - cara.costo - impuestoDe(cara.costo, 0.1));
     expect(decisionesDe(r.nucleo.mundo)[id]!.estado).toBe('resuelta');
     expect(r.resultado.movimientos[0]!.concepto).toBe('reparacion');
     expect(() => decidir(r.nucleo, id, cara.id)).toThrow(DecisionInvalida);

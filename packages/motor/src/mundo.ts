@@ -14,6 +14,7 @@ import {
   pagarAlquileres,
   pagarSueldos,
 } from './economia.js';
+import { registrarMovimientos, tasaDelMundo } from './dinero.js';
 import { AVISO_VENCE, CANDIDATO_SE_VA, CANDIDATURA, manejadorAvisoVence, manejadorCandidatoSeVa, manejadorCandidatura } from './contratacion.js';
 import { DECISION_VENCE, manejadorDecisionVence } from './decisiones.js';
 import { EVENTO_DE_VIAJE, manejadorEventoDeViaje } from './eventosDeViaje.js';
@@ -33,12 +34,12 @@ function pagos(tipo: typeof PAGO_SUELDOS | typeof PAGO_ALQUILERES): Manejadores<
     const { empresaId } = evento.datos as DatosPago;
     const e = mundo.empresas[empresaId];
     if (!e) return { mundo, azar }; // la empresa ya no existe: el evento se descarta
-    const r = tipo === PAGO_SUELDOS ? pagarSueldos(e.finanzas) : pagarAlquileres(e.finanzas);
+    const r = tipo === PAGO_SUELDOS ? pagarSueldos(e.finanzas) : pagarAlquileres(e.finanzas, tasaDelMundo(mundo));
     const siguiente = tipo === PAGO_SUELDOS ? eventoPagoSueldos(evento.en, r.finanzas) : eventoPagoAlquileres(evento.en);
     const salidas: Salida[] = [{ tipo: 'movimientos', datos: { empresaId, enMs: evento.en, movimientos: r.movimientos } }];
     if (necesitaRescate(r.finanzas)) salidas.push({ tipo: 'caja-baja', datos: { empresaId, caja: r.finanzas.caja } });
     return {
-      mundo: { ...mundo, empresas: { ...mundo.empresas, [empresaId]: { ...e, finanzas: r.finanzas } } },
+      mundo: registrarMovimientos({ ...mundo, empresas: { ...mundo.empresas, [empresaId]: { ...e, finanzas: r.finanzas } } }, { empresaId, idBase: `${tipo}:${empresaId}:${evento.en}`, enMs: evento.en }, r.movimientos),
       azar,
       nuevos: [conEmpresa(siguiente, empresaId)],
       salidas,

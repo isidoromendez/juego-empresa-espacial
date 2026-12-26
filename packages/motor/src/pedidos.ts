@@ -13,10 +13,11 @@
  * Simplificación (propuesta): una nave que vuelve vacía tarda 72 horas, sin trayectoria dibujada; durante
  * esos días sigue en la Luna, ocupada, con su piloto. Sin gerente, la nave vuelve apenas termina de descargar.
  */
-import { PODA_DE_PEDIDOS_MS } from '@light-delay/contrato';
+import { ORGANIZACION_CLIENTE_DE, PODA_DE_PEDIDOS_MS } from '@light-delay/contrato';
 export { PODA_DE_PEDIDOS_MS };
 import { type Manejador, type NuevoEvento, type Salida, agendar } from './agenda.js';
 import { type EstadoAzar, enteroEntre } from '@light-delay/comun';
+import { registrarMovimientos } from './dinero.js';
 import { type Movimiento, cobrar } from './economia.js';
 import { NOMBRE_DEL_SITIO, type Sitio } from './lugares.js';
 import type { Activo, DatosMundo, Nucleo, Pedido } from './nucleo.js';
@@ -307,7 +308,7 @@ export const manejadorLlegadaDePedido: Manejador<DatosMundo> = ({ mundo, evento,
   const nave = p?.activoId ? mundo.activos[p.activoId] : undefined;
   const empresa = p ? mundo.empresas[p.empresaId] : undefined;
   if (!p || p.estado !== 'en-curso' || !nave || !empresa) return { mundo, azar };
-  const cobro = cobrar(empresa.finanzas, p.pago);
+  const cobro = cobrar(empresa.finanzas, p.pago, ORGANIZACION_CLIENTE_DE[p.clienteId]);
   const salidas: Salida[] = [
     { tipo: 'movimientos', datos: { empresaId: p.empresaId, enMs: evento.en, movimientos: cobro.movimientos as readonly Movimiento[] } },
     { tipo: 'pedido-entregado', datos: { empresaId: p.empresaId, pedidoId } },
@@ -324,9 +325,10 @@ export const manejadorLlegadaDePedido: Manejador<DatosMundo> = ({ mundo, evento,
     activos: { ...mundo.activos, [nave.id]: llegada },
     empresas: { ...mundo.empresas, [p.empresaId]: { ...empresa, finanzas: cobro.finanzas } },
   };
+  const conPlata = registrarMovimientos(entregado, { empresaId: p.empresaId, idBase: `cobro:${pedidoId}`, enMs: evento.en }, cobro.movimientos);
   // Si lo aceptó un miembro y llegó y se cobró, es un acierto claro suyo. (No mide la ganancia: el motor todavía no calcula el costo de cada pedido.)
   return {
-    mundo: p.decididoPor ? registrarHecho(entregado, p.decididoPor, { enMs: evento.en, clase: 'acierto', area: 'pedidos', sujeto: p.clienteId }) : entregado,
+    mundo: p.decididoPor ? registrarHecho(conPlata, p.decididoPor, { enMs: evento.en, clase: 'acierto', area: 'pedidos', sujeto: p.clienteId }) : conPlata,
     azar,
     nuevos: p.destino === 'luna' ? [{ en: evento.en + DESCARGA_MS, tipo: DECISION_DE_NAVE, datos: { activoId: nave.id, desdeMs: evento.en + DESCARGA_MS } }] : [],
     salidas,

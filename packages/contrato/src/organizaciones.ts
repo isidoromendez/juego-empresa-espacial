@@ -49,3 +49,17 @@ export interface FotoDeOrganizacion {
   readonly caja: number;
   readonly tasaDeImpuesto?: number;
 }
+
+/** Ids fijos de las organizaciones que el mundo siempre tiene: el motor y el proveedor se entienden por ellos. */
+export const ORGANIZACION_GOBIERNO = 'o-gobierno';
+export const ORGANIZACION_BANCO = 'o-banco';
+export const ORGANIZACION_ARRENDADOR = 'o-arrendador';
+export const ORGANIZACION_TALLER = 'o-taller';
+/** Empresas simuladas que hacen pedidos → organización cliente que paga (hasta que las empresas simuladas sean organizaciones, capa 6). */
+export const ORGANIZACION_CLIENTE_DE: Readonly<Record<string, string>> = { 'e-selene': 'o-cliente-1', 'e-orbital': 'o-cliente-2' };
+
+/** Impuesto sobre un monto, redondeado a créditos enteros. */
+export const impuestoDe = (monto: number, tasa: number): number => Math.round(monto * tasa);
+
+export const parteDeOrganizacion = (id: string): Parte => ({ tipo: 'organizacion', id });
+export const parteDePersona = (id: string): Parte => ({ tipo: 'persona', id });

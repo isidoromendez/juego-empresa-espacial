@@ -1,3 +1,4 @@
+import { PRESTAMO_INICIAL } from '@light-delay/contrato';
 import { VERSION_API, mundoDe, nuevaIdempotencia } from '@light-delay/modelo';
 import type { RespuestaComando } from '@light-delay/modelo';
 import type { NucleoGuardado } from '@light-delay/motor';
@@ -67,7 +68,7 @@ describe('abrirSesion', () => {
     await run(repo, T0, crear);
     const r = (await run(repo, T0 + 60_000, { tipo: 'abrirSesion' })) as Extract<RespuestaComando, { tipo: 'sesion-abierta' }>;
     expect(r).toMatchObject({ procesados: 0, resumido: false });
-    expect(caja(repo)).toBe(150_000);
+    expect(caja(repo)).toBe(PRESTAMO_INICIAL);
   });
 
   it('abrir marca la última apertura y deja el próximo evento para el segundo plano', async () => {

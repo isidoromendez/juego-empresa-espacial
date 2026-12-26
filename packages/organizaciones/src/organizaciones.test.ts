@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { nuevoAzar } from '@light-delay/comun';
 import { PRESTAMO_INICIAL, TOTAL_DE_CREDITOS_DEL_MUNDO, type Parte } from '@light-delay/contrato';
-import { aplicar, aplicarTodas, claveDe, libroVacio, totalDelLibro, type Libro } from './libro.js';
+import { aplicar, aplicarTodas, claveDe, totalDelLibro, type Libro } from './libro.js';
 import { impuestoDe, planificarCompra, planificarSueldo } from './impuestos.js';
 import { generarMundoEconomico, organizacionDeJugador } from './mundoInicial.js';
 import { prestamoInicial } from './prestamo.js';
