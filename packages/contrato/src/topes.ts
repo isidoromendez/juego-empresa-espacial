@@ -152,3 +152,41 @@ export const SUELDO_PEDIDO_MINIMO = 100;
 export const SUELDO_PEDIDO_MAXIMO = 500_000;
 /** Cuántos mundos como máximo devuelve la consulta de administración. */
 export const MAX_MUNDOS_EN_LA_LISTA = 100;
+
+/**
+ * Economía cerrada (docs/arquitectura-activos.md, 1.3; decidido por Isidoro el 26/12/2026). Valores de partida: se recalibran
+ * jugando con el tablero económico, por eso viven acá y no repartidos por el código.
+ */
+/** Impuesto sobre toda operación comercial, en la política del gobierno al crear el mundo (después es un dato del gobierno). */
+export const TASA_DE_IMPUESTO_INICIAL = 0.1;
+/** Préstamo del banco con el que arranca cada empresa del jugador (créditos) y su interés mensual fijo. */
+export const PRESTAMO_INICIAL = 700_000;
+export const TASA_MENSUAL_DEL_PRESTAMO_INICIAL = 0.005;
+/** Techo duro de un crédito del banco: meses del gasto mensual de la empresa. */
+export const MESES_DE_GASTO_QUE_TOPEA_UN_CREDITO = 6;
+/** Total de créditos que existen en un mundo: se crea una sola vez, al generarlo, y desde ahí solo se mueve. */
+export const TOTAL_DE_CREDITOS_DEL_MUNDO = 20_000_000;
+/** Cuántas transferencias pueden esperar en el mundo a que la capa de entrada las lleve al proveedor (lo más viejo se descarta). */
+export const MAX_TRANSFERENCIAS_PENDIENTES = 200;
+/** Cuántos ids de movimientos recientes recuerda cada cuenta para no aplicar dos veces lo mismo (el resto se poda). */
+export const MAX_MOVIMIENTOS_POR_CUENTA = 400;
+/** Cuántos eventos del historial recuerda cada unidad de activo (los más viejos se descartan). */
+export const MAX_HISTORIAL_POR_UNIDAD = 50;
+/** Cláusulas de un acuerdo: cuántas y cuánto puede medir cada una (lo escriben los miembros). */
+export const MAX_CLAUSULAS_POR_ACUERDO = 8;
+export const MAX_LARGO_DE_CLAUSULA = 300;
+/** Cuántas ofertas de naves se le muestran a los miembros. */
+export const MAX_OFERTAS_DE_NAVES = 8;
+/** Alquiler mensual de una nave, como fracción de su valor (1/25: lo que pagaba la nave inicial de 500.000 con 20.000). */
+export const TASA_MENSUAL_DE_ALQUILER = 0.04;
+/** Cuántas operaciones de activos (quemados y cargas de combustible) pueden esperar en el mundo a que la capa de entrada las lleve. */
+export const MAX_OPERACIONES_DE_ACTIVOS_PENDIENTES = 100;
+
+/** Banco: un crédito (y toda la deuda junta) no pasa de tantos meses del gasto mensual de la empresa. Techo duro. */
+export const MAX_MESES_DE_GASTO_EN_DEUDA = 6;
+/** La tasa mensual más alta que el banco puede acordar. */
+export const MAX_TASA_MENSUAL_DE_PRESTAMO = 0.03;
+/** Cada cuánto el banco cobra el interés. */
+export const MS_POR_PERIODO_DE_PRESTAMO = 30 * 86_400_000;
+/** Cuántos pagos recientes recuerda un acuerdo para no aplicar dos veces el mismo. */
+export const MAX_PAGOS_RECORDADOS_POR_ACUERDO = 20;

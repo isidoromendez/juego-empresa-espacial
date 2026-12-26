@@ -3,8 +3,10 @@
  * valida. Una propuesta nunca cambia el mundo por sí sola: el motor decide si cae dentro de la
  * autoridad de esa persona y de los límites. Lo que no pasa se descarta con su motivo.
  */
-import type { Nucleo } from './nucleo.js';
-import { PARAMETROS_ECONOMIA } from './economia.js';
+import type { DatosMundo, Nucleo } from './nucleo.js';
+import { registrarMovimientos, tasaDelMundo } from './dinero.js';
+import { PARAMETROS_ECONOMIA, efectoEnCaja, pagoConImpuesto } from './economia.js';
+import { ORGANIZACION_TALLER } from '@light-delay/contrato';
 
 export type Propuesta =
   /** Pedir plata de la caja de la empresa de la persona. */
@@ -50,10 +52,12 @@ export function aplicarPropuestas(nucleo: Nucleo, personaId: string, propuestas:
       rechazadas.push({ propuesta: p, motivo: `Supera lo que ${persona.puesto} puede decidir solo (${limite}).` });
     } else if (!empresa || empresa.duenoUid === null) {
       rechazadas.push({ propuesta: p, motivo: 'Solo se gasta de la caja de la empresa del jugador.' });
-    } else if (empresa.finanzas.caja - p.monto < -PARAMETROS_ECONOMIA.capitalSemilla) {
+    } else if (empresa.finanzas.caja + efectoEnCaja(pagoConImpuesto('gasto', p.monto, ORGANIZACION_TALLER, tasaDelMundo(n.mundo))) < -PARAMETROS_ECONOMIA.capitalSemilla) {
       rechazadas.push({ propuesta: p, motivo: 'La caja no lo soporta.' });
     } else {
-      n = { ...n, mundo: { ...n.mundo, empresas: { ...n.mundo.empresas, [empresa.id]: { ...empresa, finanzas: { ...empresa.finanzas, caja: empresa.finanzas.caja - p.monto } } } } };
+      const gasto = pagoConImpuesto('gasto', p.monto, ORGANIZACION_TALLER, tasaDelMundo(n.mundo));
+      const conCaja: DatosMundo = { ...n.mundo, empresas: { ...n.mundo.empresas, [empresa.id]: { ...empresa, finanzas: { ...empresa.finanzas, caja: empresa.finanzas.caja + efectoEnCaja(gasto) } } } };
+      n = { ...n, mundo: registrarMovimientos(conCaja, { empresaId: empresa.id, idBase: `gasto:${persona.id}:${n.avanzadoHasta}:${aplicadas.length}`, enMs: n.avanzadoHasta }, gasto) };
       aplicadas.push(p);
     }
   }

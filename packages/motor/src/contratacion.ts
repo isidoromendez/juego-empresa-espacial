@@ -6,6 +6,7 @@
  */
 import { type Manejador, type NuevoEvento, agendar } from './agenda.js';
 import { type EstadoAzar, enteroEntre } from '@light-delay/comun';
+import { registrarMovimientos } from './dinero.js';
 import { type Movimiento, PARAMETROS_ECONOMIA, gastoMensual } from './economia.js';
 import type { AltaPendiente, Aviso, DatosMundo, Nucleo, Persona } from './nucleo.js';
 import { areaDelRol, pedirAlta } from './altas.js';
@@ -276,21 +277,25 @@ export function despedir(
   const sueldo = empresa.finanzas.sueldos.find((s) => s.id === personaId)?.mensual ?? 0;
   const indemnizacion = sueldo * MESES_DE_INDEMNIZACION;
   const salida: Persona = { ...p, empresaId: null };
-  const movimientos: readonly Movimiento[] = indemnizacion > 0 ? [{ concepto: 'indemnizacion', monto: -indemnizacion }] : [];
+  const movimientos: readonly Movimiento[] = indemnizacion > 0 ? [{ concepto: 'indemnizacion', monto: -indemnizacion, persona: personaId }] : [];
   return {
     nucleo: {
       ...nucleo,
-      mundo: {
-        ...nucleo.mundo,
-        personas: { ...nucleo.mundo.personas, [personaId]: salida },
-        empresas: {
-          ...nucleo.mundo.empresas,
-          [empresaId]: {
-            ...empresa,
-            finanzas: { ...empresa.finanzas, caja: empresa.finanzas.caja - indemnizacion, sueldos: empresa.finanzas.sueldos.filter((s) => s.id !== personaId) },
+      mundo: registrarMovimientos(
+        {
+          ...nucleo.mundo,
+          personas: { ...nucleo.mundo.personas, [personaId]: salida },
+          empresas: {
+            ...nucleo.mundo.empresas,
+            [empresaId]: {
+              ...empresa,
+              finanzas: { ...empresa.finanzas, caja: empresa.finanzas.caja - indemnizacion, sueldos: empresa.finanzas.sueldos.filter((s) => s.id !== personaId) },
+            },
           },
         },
-      },
+        { empresaId, idBase: `despido:${personaId}:${nucleo.avanzadoHasta}`, enMs: nucleo.avanzadoHasta },
+        movimientos,
+      ),
     },
     indemnizacion,
     movimientos,

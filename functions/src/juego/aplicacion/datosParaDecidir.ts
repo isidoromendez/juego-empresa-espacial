@@ -5,7 +5,7 @@
  * Nunca se cuentan rasgos ni defectos de nadie, solo hechos del mundo. Agregar una función del miembro obliga a declarar
  * acá qué datos necesita (la tabla está tipada con todos los nombres) y un test lo comprueba.
  */
-import { MAX_CONTRATACIONES_POR_SEMANA, MESES_DE_GASTO_QUE_DEBE_CUBRIR_LA_CAJA_PARA_CONTRATAR } from '@light-delay/contrato';
+import { MAX_CONTRATACIONES_POR_SEMANA, MAX_MESES_DE_GASTO_EN_DEUDA, MAX_TASA_MENSUAL_DE_PRESTAMO, MESES_DE_GASTO_QUE_DEBE_CUBRIR_LA_CAJA_PARA_CONTRATAR } from '@light-delay/contrato';
 import { MESES_DE_INDEMNIZACION, compromisosDe, type Nucleo, candidatosDe, gastoMensual, mesesDeCaja, sitioDeActivo } from '@light-delay/motor';
 
 export const FUNCION_ACEPTAR_PEDIDO = 'aceptar-pedido';
@@ -17,11 +17,15 @@ export const FUNCION_PUBLICAR_AVISO = 'publicar-aviso';
 export const FUNCION_INFORME_DEL_CANDIDATO = 'informe-del-candidato';
 export const FUNCION_GASTAR = 'gastar';
 export const FUNCION_DESPEDIR = 'despedir';
+export const FUNCION_CARGAR_COMBUSTIBLE = 'cargar-combustible';
+export const FUNCION_CONSEGUIR_NAVE = 'conseguir-nave';
+export const FUNCION_PEDIR_PRESTAMO = 'pedir-prestamo';
+export const FUNCION_PAGAR_PRESTAMO = 'pagar-prestamo';
 
 export type GrupoDeDatos = 'finanzas' | 'equipo' | 'avisos' | 'recursos' | 'pedidos' | 'indemnizaciones';
 
 /** Qué necesita ver quien decide cada función del miembro. Tipada con todos los nombres: no se puede olvidar una. */
-export const DATOS_QUE_NECESITA: Readonly<Record<typeof FUNCION_ACEPTAR_PEDIDO | typeof FUNCION_ESPERAR_CARGA | typeof FUNCION_MANDAR_DE_VUELTA | typeof FUNCION_CONTRATAR | typeof FUNCION_DESCARTAR_CANDIDATO | typeof FUNCION_PUBLICAR_AVISO | typeof FUNCION_INFORME_DEL_CANDIDATO | typeof FUNCION_GASTAR | typeof FUNCION_DESPEDIR, readonly GrupoDeDatos[]>> = {
+export const DATOS_QUE_NECESITA: Readonly<Record<typeof FUNCION_ACEPTAR_PEDIDO | typeof FUNCION_ESPERAR_CARGA | typeof FUNCION_MANDAR_DE_VUELTA | typeof FUNCION_CONTRATAR | typeof FUNCION_DESCARTAR_CANDIDATO | typeof FUNCION_PUBLICAR_AVISO | typeof FUNCION_INFORME_DEL_CANDIDATO | typeof FUNCION_GASTAR | typeof FUNCION_DESPEDIR | typeof FUNCION_CARGAR_COMBUSTIBLE | typeof FUNCION_CONSEGUIR_NAVE | typeof FUNCION_PEDIR_PRESTAMO | typeof FUNCION_PAGAR_PRESTAMO, readonly GrupoDeDatos[]>> = {
   [FUNCION_ACEPTAR_PEDIDO]: ['recursos', 'pedidos'],
   [FUNCION_ESPERAR_CARGA]: ['recursos', 'pedidos'],
   [FUNCION_MANDAR_DE_VUELTA]: ['recursos', 'pedidos'],
@@ -31,6 +35,10 @@ export const DATOS_QUE_NECESITA: Readonly<Record<typeof FUNCION_ACEPTAR_PEDIDO |
   [FUNCION_INFORME_DEL_CANDIDATO]: ['avisos'],
   [FUNCION_GASTAR]: ['finanzas'],
   [FUNCION_DESPEDIR]: ['finanzas', 'equipo', 'indemnizaciones'],
+  [FUNCION_CARGAR_COMBUSTIBLE]: ['finanzas', 'recursos'],
+  [FUNCION_CONSEGUIR_NAVE]: ['finanzas', 'recursos'],
+  [FUNCION_PEDIR_PRESTAMO]: ['finanzas'],
+  [FUNCION_PAGAR_PRESTAMO]: ['finanzas'],
 };
 
 const MAX_ITEMS = 8;
@@ -43,7 +51,10 @@ const finanzas = (nucleo: Nucleo, empresaId: string): string => {
   const meses = mesesDeCaja(f);
   const alcance = Number.isFinite(meses) ? `, que alcanza para ${meses.toFixed(1)} meses de gastos` : '';
   const cubrir = MESES_DE_GASTO_QUE_DEBE_CUBRIR_LA_CAJA_PARA_CONTRATAR;
-  return `FINANZAS: hay ${Math.round(f.caja)} créditos en caja y el gasto mensual (sueldos y alquileres) es ${Math.round(gastoMensual(f))}${alcance}. Para contratar, el sistema exige que la caja cubra ${cubrir === 1 ? 'un mes' : `${cubrir} meses`} de gastos con el sueldo nuevo incluido.`;
+  const prestamos = (nucleo.mundo.prestamos ?? []).filter((p) => p.empresaId === empresaId);
+  const techo = Math.round(MAX_MESES_DE_GASTO_EN_DEUDA * gastoMensual(f));
+  const deudas = ` DEUDA CON EL BANCO: ${prestamos.length ? lista(prestamos.map((p) => `${p.id} (debe ${Math.round(p.capital)} al ${(p.tasaMensual * 100).toFixed(1)} % mensual${p.mesesAtrasados ? `, con ${p.mesesAtrasados} períodos de interés sin poder pagar` : ''})`)) : 'no debe nada'}. El banco presta hasta que la deuda total llegue a ${MAX_MESES_DE_GASTO_EN_DEUDA} meses de gasto (${techo} créditos) y la tasa mensual no pasa de ${MAX_TASA_MENSUAL_DE_PRESTAMO * 100} %.`;
+  return `FINANZAS: hay ${Math.round(f.caja)} créditos en caja y el gasto mensual (sueldos y alquileres) es ${Math.round(gastoMensual(f))}${alcance}. Para contratar, el sistema exige que la caja cubra ${cubrir === 1 ? 'un mes' : `${cubrir} meses`} de gastos con el sueldo nuevo incluido.${deudas}`;
 };
 
 const equipo = (nucleo: Nucleo, empresaId: string, ahoraMs: number): string => {
@@ -65,11 +76,13 @@ const avisos = (nucleo: Nucleo, empresaId: string): string => {
 const recursos = (nucleo: Nucleo, empresaId: string): string => {
   const naves = Object.values(nucleo.mundo.activos).filter((a) => a.empresaId === empresaId).sort((a, b) => a.id.localeCompare(b.id));
   const donde = (sitio: string | null): string => (sitio === 'tierra' ? 'en la Tierra' : sitio === 'luna' ? 'en la Luna' : 'viajando o en mantenimiento');
-  const deNaves = naves.map((a) => `${a.matricula} (${a.id}): ${donde(sitioDeActivo(a))}${a.pilotoId ? `, con ${nombreDe(nucleo, a.pilotoId)} a bordo` : ', sin piloto asignado'}`);
+  const tanque = (a: (typeof naves)[number]): string => (a.fisica ? `, tanque ${Math.round(a.fisica.combustibleKg)} de ${Math.round(a.fisica.tanqueKg)} kg de combustible, bodega de ${Math.round(a.fisica.bodegaKg)} kg` : '');
+  const deNaves = naves.map((a) => `${a.matricula} (${a.id}): ${donde(sitioDeActivo(a))}${a.pilotoId ? `, con ${nombreDe(nucleo, a.pilotoId)} a bordo` : ', sin piloto asignado'}${tanque(a)}`);
   const ocupados = new Set(naves.flatMap((a) => (a.pilotoId ? [a.pilotoId] : [])));
   // Hoy el motor busca a quien pilotea por el puesto "Piloto" (a sacar cuando los puestos salgan de la plantilla del rubro).
   const libres = Object.values(nucleo.mundo.personas).filter((p) => p.empresaId === empresaId && !p.candidatura && p.puesto === 'Piloto' && !ocupados.has(p.id)).map((p) => p.nombre);
-  return `RECURSOS: ${naves.length ? `naves: ${lista(deNaves)}` : 'la empresa no tiene naves'}. Gente libre para pilotear: ${libres.length ? libres.join(', ') : 'nadie'}.`;
+  const ofertas = (nucleo.mundo.ofertasDeNaves ?? []).map((o) => `${o.unidadId}: ${o.serie} ${o.usada ? `usada, condición ${Math.round(o.condicion * 100)} %` : 'nueva'}, de ${o.vendedor}, ${o.precio} para comprarla (más impuesto)${o.alquilerMensual ? ` o ${o.alquilerMensual} por mes para alquilarla` : ''}, tanque ${Math.round(o.tanqueKg)} kg, bodega ${Math.round(o.bodegaKg)} kg, isp ${o.ispS} s${o.aterrizar ? ', puede aterrizar' : ''}`);
+  return `RECURSOS: ${naves.length ? `naves: ${lista(deNaves)}` : 'la empresa no tiene naves'}. Gente libre para pilotear: ${libres.length ? libres.join(', ') : 'nadie'}. Naves que se pueden conseguir: ${ofertas.length ? lista(ofertas) : 'ninguna por ahora'}.`;
 };
 
 const pedidos = (nucleo: Nucleo, empresaId: string, ahoraMs: number): string => {

@@ -21,7 +21,7 @@ describe('volver en Ajustes', () => {
 describe('pantallaDeLaDireccion', () => {
   it('#diagnostico abre el diagnóstico; lo demás, las pestañas', () => {
     expect(pantallaDeLaDireccion('#diagnostico')).toBe('diagnostico');
-    expect(pantallaDeLaDireccion('#prueba')).toBeNull();
+    expect(pantallaDeLaDireccion('#ingreso')).toBeNull();
     expect(pantallaDeLaDireccion('')).toBeNull();
   });
 });

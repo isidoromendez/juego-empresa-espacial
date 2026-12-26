@@ -20,6 +20,7 @@ import {
   sueldoPorPuesto,
   type Finanzas,
 } from './economia.js';
+import { ORGANIZACION_ARRENDADOR, ORGANIZACION_GOBIERNO, PRESTAMO_INICIAL } from '@light-delay/contrato';
 import { textoJuego } from './tiempo.js';
 
 /** Empresa de arranque: 1 empleado común, 2 seniors (capitán y jefa) y la nave chica alquilada. */
@@ -36,42 +37,37 @@ function empresa(): Finanzas {
 }
 
 describe('economía', () => {
-  it('con 150.000 de capital y ~46.000 de gasto mensual la caja dura ~3 meses', () => {
+  it('con el préstamo inicial y ~46.000 de gasto mensual la caja dura ~15 meses (el impuesto del alquiler es aparte)', () => {
     const f = empresa();
-    expect(f.caja).toBe(150_000);
+    expect(f.caja).toBe(PRESTAMO_INICIAL);
     expect(gastoMensual(f)).toBe(46_000);
-    expect(mesesDeCaja(f)).toBeGreaterThan(3);
-    expect(mesesDeCaja(f)).toBeLessThan(3.5);
+    expect(mesesDeCaja(f)).toBeGreaterThan(15);
+    expect(mesesDeCaja(f)).toBeLessThan(15.5);
     let actual = f;
-    for (let mes = 1; mes <= 3; mes++) actual = pagarMes(actual).finanzas;
-    expect(actual.caja).toBe(12_000);
+    for (let mes = 1; mes <= 14; mes++) actual = pagarMes(actual).finanzas;
+    expect(actual.caja).toBe(PRESTAMO_INICIAL - 14 * 48_000);
     expect(necesitaRescate(actual)).toBe(true);
     expect(pagarMes(actual).finanzas.caja).toBeLessThan(0);
   });
 
-  it('pagar el mes deja los movimientos de sueldos y alquileres', () => {
+  it('pagar el mes deja un movimiento por persona y el alquiler con su impuesto, cada uno con su contraparte', () => {
     const r = pagarMes(empresa());
     expect(r.movimientos).toEqual([
-      { concepto: 'sueldos', monto: -26_000 },
-      { concepto: 'alquileres', monto: -20_000 },
+      { concepto: 'sueldos', monto: -6_000, persona: 'asistente' },
+      { concepto: 'sueldos', monto: -10_000, persona: 'capitan' },
+      { concepto: 'sueldos', monto: -10_000, persona: 'jefa' },
+      { concepto: 'alquileres', monto: -20_000, con: ORGANIZACION_ARRENDADOR },
+      { concepto: 'impuesto', monto: -2_000, con: ORGANIZACION_GOBIERNO },
     ]);
   });
 
-  it('cobrar un envío descuenta el impuesto automático (10 % propuesto)', () => {
-    const r = cobrar(empresa(), 20_000);
-    expect(r.finanzas.caja).toBe(150_000 + 18_000);
-    expect(r.movimientos).toEqual([
-      { concepto: 'cobro', monto: 20_000 },
-      { concepto: 'impuesto', monto: -2_000 },
-    ]);
-    expect(cobrar(empresa(), 0).movimientos).toEqual([{ concepto: 'cobro', monto: 0 }]);
+  it('cobrar un envío suma todo lo facturado: el impuesto lo paga el cliente encima del precio', () => {
+    const r = cobrar(empresa(), 20_000, 'o-cliente-1');
+    expect(r.finanzas.caja).toBe(PRESTAMO_INICIAL + 20_000);
+    expect(r.movimientos).toEqual([{ concepto: 'cobro', monto: 20_000, con: 'o-cliente-1' }]);
+    expect(cobrar(empresa(), 0).movimientos).toEqual([]);
     expect(() => cobrar(empresa(), 1.5)).toThrow(RangeError);
     expect(() => cobrar(empresa(), -1)).toThrow(RangeError);
-  });
-
-  it('el impuesto usa los parámetros que se le pasen', () => {
-    const r = cobrar(empresa(), 15_000, { ...P, tasaImpuesto: 0.2 });
-    expect(r.finanzas.caja).toBe(150_000 + 12_000);
   });
 
   it('el rescate pone 100.000 y el dueño cede el 20 %', () => {
@@ -125,7 +121,7 @@ describe('pagos en la agenda', () => {
       '2071-04-01 pago-alquileres',
       '2071-04-10 pago-sueldos',
     ]);
-    expect(r.estado.mundo.finanzas.caja).toBe(150_000 - 4 * 46_000);
+    expect(r.estado.mundo.finanzas.caja).toBe(PRESTAMO_INICIAL - 4 * 48_000);
   });
 
   it('si el dueño cambia el día, rige desde el pago siguiente', () => {

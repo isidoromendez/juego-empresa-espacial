@@ -715,7 +715,7 @@ describe('la charla le muestra al miembro la situación de la empresa y le ofrec
     const d = new DespertadorFalso(() => ({ texto: 'Lo miro.' }));
     await hablar(repo, 'c-p-1', d);
     const entrada = d.entradas[0]!;
-    expect(entrada.catalogo.map((f) => f.nombre)).toEqual(['gastar', 'aceptar-pedido', 'publicar-aviso', 'despedir']);
+    expect(entrada.catalogo.map((f) => f.nombre)).toEqual(['gastar', 'aceptar-pedido', 'publicar-aviso', 'despedir', 'pedir-prestamo']);
     expect(d.novedades[0]).toContain('SITUACIÓN DE LA EMPRESA');
     expect(d.novedades[0]).toContain('paga 39000 créditos');
     expect(d.novedades[0]).toContain('AVISOS: no hay avisos abiertos');

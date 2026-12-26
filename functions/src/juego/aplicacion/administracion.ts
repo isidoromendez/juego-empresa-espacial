@@ -1,6 +1,6 @@
 /**
  * Consultas para administradores (idea 10). Se llama desde la función `administracion`. Todo es de solo lectura salvo eliminar un mundo.
- * Quien consulta tiene que ser un administrador: su mail, verificado por Google, está en la lista que se carga a mano.
+ * Quien consulta tiene que ser un administrador: su uid está en la lista que se carga a mano (con cualquier forma de ingreso; el uid no se falsifica).
  * Cada consulta queda registrada (también las que se niegan). Eliminar un mundo exige escribir su id como confirmación.
  */
 import { ConsultaAdmin, type MiembroAdmin, type RespuestaAdmin, type SeccionAdmin } from '@light-delay/modelo';
@@ -16,10 +16,8 @@ const MAX_MIEMBROS_CON_ENTRADAS = 200;
 /** Quién llama, según lo que dice su token de Firebase Auth. */
 export interface QuienConsulta {
   readonly uid: string | undefined;
+  /** Solo para el registro de lo consultado; no decide nada. */
   readonly email: string | undefined;
-  readonly emailVerificado: boolean;
-  /** Con qué se ingresó (`google.com`, `password`…). Solo vale el ingreso con Google, que verifica el mail. */
-  readonly proveedor: string | undefined;
 }
 
 export interface DependenciasDeAdministracion {
@@ -28,6 +26,8 @@ export interface DependenciasDeAdministracion {
   readonly administracion: PuertoDeAdministracion;
   readonly bandeja?: Pick<BandejaDeEventos, 'miembrosConEntradasSinVer' | 'entradasDe'>;
   readonly fichas?: FichasParaAdministracion;
+  /** Secciones extra del mundo (tablero económico), calculadas por quien conoce a los proveedores. */
+  readonly tablero?: (mundoId: string) => Promise<readonly SeccionAdmin[]>;
 }
 
 const ZONA = 'America/Argentina/Buenos_Aires';
@@ -42,8 +42,7 @@ export async function consultarAdministracion(deps: DependenciasDeAdministracion
   const email = (quien.email ?? '').trim().toLowerCase();
   const enMs = deps.reloj.ahora().getTime();
   const parseado = ConsultaAdmin.safeParse(pedido);
-  const sesionValida = email !== '' && quien.emailVerificado && quien.proveedor === 'google.com';
-  const permitida = sesionValida && (await deps.administracion.esAdministrador(email));
+  const permitida = await deps.administracion.esAdministrador(quien.uid);
   await deps.administracion.registrar({ enMs, email: email || '(sin mail)', uid: quien.uid, consulta: parseado.success ? parseado.data : '(consulta inválida)', permitida }).catch(() => undefined);
   if (!permitida) throw new ErrorDeComando('no-permitido', 'Esta cuenta no es de administración.');
   if (!parseado.success) throw new ErrorDeComando('pedido-invalido', 'Consulta inválida.');
@@ -60,7 +59,7 @@ export async function consultarAdministracion(deps: DependenciasDeAdministracion
   const nucleo = migrar(guardado.guardado);
   if (consulta.tipo === 'mundo') {
     const conEntradas = new Set(await (deps.bandeja?.miembrosConEntradasSinVer(consulta.mundoId, MAX_MIEMBROS_CON_ENTRADAS) ?? Promise.resolve([])).catch(() => []));
-    return { tipo: 'mundo', mundoId: consulta.mundoId, ahoraMs: enMs, avanzadoHastaMs: nucleo.avanzadoHasta, secciones: [...seccionesDelMundo(nucleo)], miembros: [...miembrosDe(nucleo, conEntradas)] };
+    return { tipo: 'mundo', mundoId: consulta.mundoId, ahoraMs: enMs, avanzadoHastaMs: nucleo.avanzadoHasta, secciones: [...seccionesDelMundo(nucleo), ...((await deps.tablero?.(consulta.mundoId).catch(() => undefined)) ?? [])], miembros: [...miembrosDe(nucleo, conEntradas)] };
   }
   const persona = nucleo.mundo.personas[consulta.personaId];
   if (!persona) throw new ErrorDeComando('sin-partida', 'Ese miembro no existe en el mundo.');

@@ -1,3 +1,4 @@
+import { PRESTAMO_INICIAL } from '@light-delay/contrato';
 import { describe, expect, it } from 'vitest';
 import { elegirDiaDePagoSueldos } from './economia.js';
 import { crearNucleoVacio, nuevaEmpresa, type Nucleo, type Persona } from './nucleo.js';
@@ -68,7 +69,7 @@ describe('proyectar', () => {
       sueldo: 6000,
       trato: ['todavía no te conoce bien'],
     });
-    expect(p['empresas/e1/privado/finanzas']).toEqual({ caja: 150_000, gastoMensual: 6000, diaPagoSueldos: 10, participacionDueno: 1 });
+    expect(p['empresas/e1/privado/finanzas']).toEqual({ caja: PRESTAMO_INICIAL, gastoMensual: 6000, diaPagoSueldos: 10, participacionDueno: 1 });
   });
 
   it('NUNCA filtra rasgos, defectos ni números de la relación', () => {

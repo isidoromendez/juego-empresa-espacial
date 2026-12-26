@@ -11,6 +11,12 @@
       "path": "packages/personas"
     },
     {
+      "path": "packages/organizaciones"
+    },
+    {
+      "path": "packages/activos"
+    },
+    {
       "path": "packages/motor"
     },
     {

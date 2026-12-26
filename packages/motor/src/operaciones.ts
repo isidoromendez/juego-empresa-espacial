@@ -19,6 +19,7 @@ import { verificarAceptacion } from './errores.js';
 import { type Manejador, type NuevoEvento, type Salida, agendar } from './agenda.js';
 import { type Criterios, PARTE_POR_DEFECTO_HORAS, REVISION_DE_NAVE_MS, gerenteDe } from './gerencia.js';
 import type { DatosMundo, Nucleo, Pedido, Persona, TareaSumada } from './nucleo.js';
+import { alcanzaElCombustible } from './combustibleDeNaves.js';
 import { DECISION_DE_NAVE, REGRESO_DE_NAVE, REGRESO_MS, REVISION_DE_PEDIDO, PedidoInvalido, aceptarPedido, origenDe, pedidosDe } from './pedidos.js';
 import { sitioDeActivo } from './rutas.js';
 
@@ -30,7 +31,7 @@ export const REINTENTO_DE_PEDIDO_MS = 6 * HORA;
 function conQueCumplirlo(mundo: DatosMundo, p: Pedido): { readonly activoId: string; readonly pilotoId: string } | null {
   const origen = origenDe(p);
   const naves = Object.values(mundo.activos)
-    .filter((a) => a.empresaId === p.empresaId && sitioDeActivo(a) === origen)
+    .filter((a) => a.empresaId === p.empresaId && sitioDeActivo(a) === origen && alcanzaElCombustible(a, p, origen, p.venceMs))
     .sort((a, b) => a.id.localeCompare(b.id));
   if (origen === 'luna') {
     const n = naves.find((a) => a.pilotoId !== undefined);
@@ -76,6 +77,8 @@ export interface DecisionDelGerente {
   readonly decision: 'aceptar' | 'consultar';
   /** Lo que le dice al dueño si consulta, con sus palabras. */
   readonly texto?: string;
+  /** Otros pedidos abiertos que van en el mismo vuelo (mismo origen y destino, y que entren en la bodega). */
+  readonly tambien?: readonly string[];
 }
 
 export interface ResultadoDeDecision {
@@ -109,9 +112,9 @@ export function aplicarDecisionDelGerente(nucleo: Nucleo, pedidoId: string, pers
   if (!con) return rechazar('No hay con qué cumplir el pedido.');
   try {
     const liberado: Nucleo = { ...nucleo, mundo: { ...nucleo.mundo, pedidos: { ...pedidosDe(nucleo.mundo), [pedidoId]: sinEspera } } };
-    const r = aceptarPedido(liberado, pedido.empresaId, pedidoId, con.activoId, con.pilotoId, ahoraMs);
+    const r = aceptarPedido(liberado, pedido.empresaId, pedidoId, con.activoId, con.pilotoId, ahoraMs, d.tambien ?? []);
     const pedidos = r.nucleo.mundo.pedidos ?? {};
-    const conDecisor: DatosMundo = { ...r.nucleo.mundo, pedidos: { ...pedidos, [pedidoId]: { ...pedidos[pedidoId]!, decididoPor: gerente.id } } };
+    const conDecisor: DatosMundo = { ...r.nucleo.mundo, pedidos: { ...pedidos, ...Object.fromEntries([pedidoId, ...(d.tambien ?? [])].filter((id) => pedidos[id]).map((id) => [id, { ...pedidos[id]!, decididoPor: gerente.id }])) } };
     return {
       nucleo: { ...r.nucleo, mundo: verificarAceptacion(conDecisor, gerente.id, pedido, ahoraMs, criterios) }, // red de seguridad: no se saltó una instrucción del dueño
       aplicada: true,
@@ -286,8 +289,8 @@ export function aplicarMensajeDeMiembro(nucleo: Nucleo, personaId: string, m: { 
  * sea de la empresa del pedido, que el pedido siga abierto y vigente y que haya con qué cumplirlo. Cuál miembro lo hace lo
  * decide él mismo (según su puesto y personalidad) o, si duda de su alcance, se lo consulta al dueño.
  */
-export function aceptarPedidoDespierto(nucleo: Nucleo, pedidoId: string, personaId: string, ahoraMs: number, criterios: Criterios = {}): ResultadoDeDecision {
-  return aplicarDecisionDelGerente(nucleo, pedidoId, personaId, { decision: 'aceptar' }, ahoraMs, criterios);
+export function aceptarPedidoDespierto(nucleo: Nucleo, pedidoId: string, personaId: string, ahoraMs: number, criterios: Criterios = {}, tambien: readonly string[] = []): ResultadoDeDecision {
+  return aplicarDecisionDelGerente(nucleo, pedidoId, personaId, { decision: 'aceptar', ...(tambien.length ? { tambien } : {}) }, ahoraMs, criterios);
 }
 
 /** Los pedidos abiertos y vigentes que hoy se podrían cumplir (nave y piloto libres): lo que el miembro despertado puede mirar. */

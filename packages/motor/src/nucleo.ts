@@ -11,7 +11,7 @@ import type { Finanzas } from './economia.js';
 import { finanzasIniciales } from './economia.js';
 import type { Ubicacion } from './espacio.js';
 import type { Sitio } from './lugares.js';
-import { type Interes, MAX_ALTAS_PENDIENTES } from '@light-delay/contrato';
+import { type FisicaDeActivo, type Interes, MAX_ALTAS_PENDIENTES, type OfertaDeNave, type OperacionDeActivo, type Transferencia } from '@light-delay/contrato';
 import type { Trayectoria } from './trayectoria.js';
 
 export const VERSION_NUCLEO = 5;
@@ -99,6 +99,10 @@ export interface Activo {
   readonly trayectoria: Trayectoria | null;
   /** Piloto que la tiene en un viaje (hasta que vuelve a la Tierra). */
   readonly pilotoId?: string;
+  /** La unidad en el proveedor de activos: ahí viven su serie, su tanque, su combustible y su historial. El motor solo sabe dónde y cuándo está. */
+  readonly unidadId?: string;
+  /** Foto de lo físico, que la capa de entrada compone al leer (la verdad está en el proveedor). */
+  readonly fisica?: FisicaDeActivo;
 }
 
 /** Una opción de una decisión: cuesta algo y tiene un riesgo de salir mal. */
@@ -127,6 +131,19 @@ export interface Decision {
   readonly salioMal?: boolean;
 }
 
+/** Una existencia que cambia a un ritmo por día (negativo: se gasta; positivo: se acumula), entre 0 y su capacidad. */
+export interface ExistenciaDeCliente {
+  readonly kg: number;
+  readonly kgPorDia: number;
+  readonly capacidadKg: number;
+}
+
+export interface EstadoDeCliente {
+  readonly actualizadoMs: number;
+  readonly consumo: ExistenciaDeCliente;
+  readonly produccion: ExistenciaDeCliente;
+}
+
 /** Un envío que pide un cliente entre dos sitios (hoy Tierra y Luna). */
 export interface Pedido {
   readonly id: string;
@@ -143,6 +160,8 @@ export interface Pedido {
   /** Hasta cuándo se puede aceptar (ms reales). */
   readonly venceMs: number;
   readonly estado: 'abierto' | 'en-curso' | 'entregado' | 'vencido';
+  /** Por qué existe el pedido, en palabras (lo que le falta o le sobra al cliente). */
+  readonly causa?: string;
   readonly activoId?: string;
   readonly pilotoId?: string;
   /** Quién lo aceptó, si fue un miembro del equipo (ausente = lo aceptó el dueño). De ahí sale a quién se le anota el resultado. */
@@ -173,6 +192,18 @@ export interface DatosMundo {
   readonly decisiones?: Readonly<Record<string, Decision>>;
   /** Personas que esperan para darse de alta en el proveedor (etapa 4g). Con tope: lo más viejo se descarta. */
   readonly altasPendientes?: readonly AltaPendiente[];
+  /** Transferencias de plata con dos puntas que esperan a que la capa de entrada las lleve al proveedor de organizaciones (idempotentes por id). Con tope: lo más viejo se descarta. */
+  readonly transferenciasPendientes?: readonly Transferencia[];
+  /** Quemados y cargas de combustible que esperan a que la capa de entrada los lleve al proveedor de activos (idempotentes por id). Con tope: lo más viejo se descarta. */
+  readonly operacionesDeActivosPendientes?: readonly OperacionDeActivo[];
+  /** Lo que cada cliente simulado tiene, gasta y acumula (necesidades con causa). Ausente: parte de su estado inicial. */
+  readonly clientes?: Readonly<Record<string, EstadoDeCliente>>;
+  /** Préstamos vigentes con el banco (el banco calcula la deuda y los atrasos; la capa de entrada lo compone al leer). */
+  readonly prestamos?: readonly { readonly id: string; readonly empresaId: string; readonly capital: number; readonly tasaMensual: number; readonly mesesAtrasados: number }[];
+  /** Naves que se pueden conseguir hoy (compra o alquiler): la capa de entrada las compone al leer desde el proveedor de activos. */
+  readonly ofertasDeNaves?: readonly OfertaDeNave[];
+  /** Foto del impuesto vigente (la verdad es la política del gobierno en el proveedor de organizaciones): la capa de entrada la compone al leer. */
+  readonly tasaDeImpuesto?: number;
   /** La primera persona del equipo (la que nace con la empresa y es la puerta para empezar). Es un dato: nada la busca por un id fijo. */
   readonly primerMiembroId?: string;
   /** Lo que le pasó a cada miembro y todavía no llegó a su historial (que es del proveedor de personas): la capa de entrada lo lleva y lo saca de acá. Con tope: lo más viejo se descarta (etapa 4f). */

@@ -99,45 +99,6 @@ function ProbarPush() {
   );
 }
 
-const PASOS_DEL_RELOJ: readonly { readonly texto: string; readonly minutos: number }[] = [
-  { texto: '+1 hora', minutos: 60 },
-  { texto: '+6 horas', minutos: 360 },
-  { texto: '+1 día', minutos: 1440 },
-  { texto: '+3 días', minutos: 4320 },
-];
-
-/** Solo cuentas de prueba (el servidor lo niega al resto): adelanta el reloj del mundo para probar viajes y esperas sin esperar. Se muestra con `?reloj=1`. */
-function AdelantarReloj() {
-  const [estado, setEstado] = useState('');
-  const [trabajando, setTrabajando] = useState(false);
-  async function adelantar(minutos: number) {
-    setTrabajando(true);
-    setEstado('Adelantando…');
-    try {
-      const r = await ejecutar({ tipo: 'adelantarReloj', minutos });
-      if (r.tipo !== 'reloj-adelantado') throw new Error('Respuesta inesperada');
-      setEstado(`Listo: el mundo va ${(r.desfaseMs / 3_600_000).toFixed(1)} h adelantado. Hora del mundo: ${new Date(Date.now() + r.desfaseMs).toLocaleString('es-AR')}.`);
-    } catch (e) {
-      setEstado(textoDeError(e, enLinea(), 'No se pudo adelantar el reloj (solo las cuentas de prueba pueden).'));
-    } finally {
-      setTrabajando(false);
-    }
-  }
-  return (
-    <section className="bloque" aria-label="Adelantar el reloj">
-      <h3 className="subtitulo">Adelantar el reloj del mundo (solo pruebas)</h3>
-      <p>
-        {PASOS_DEL_RELOJ.map((p) => (
-          <button key={p.minutos} type="button" className="boton" disabled={trabajando} onClick={() => void adelantar(p.minutos)}>
-            {p.texto}
-          </button>
-        ))}
-      </p>
-      <p className="vacio">{estado}</p>
-    </section>
-  );
-}
-
 export function Diagnostico({ uid }: { uid: string }) {
   const [salida, setSalida] = useState<string>('Sin probar.');
   const [probando, setProbando] = useState(false);
@@ -162,7 +123,6 @@ export function Diagnostico({ uid }: { uid: string }) {
       </button>
       <pre className="diagnostico">{salida}</pre>
       <ProbarPush />
-      {new URLSearchParams(location.search).get('reloj') === '1' && <AdelantarReloj />}
       <p><a className="boton" href="#admin" onClick={() => { location.hash = 'admin'; }}>Abrir administración</a></p>
       <TiemposDeArranque />
       <CostoDeIA uid={uid} />

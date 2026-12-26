@@ -1,3 +1,6 @@
+import { ProveedorDeActivos, RepositorioDeActivosFirestore } from '../activos/index.js';
+import { proveedorDeOrganizaciones } from './proveedorDeOrganizaciones.js';
+import { RepositorioDeOrganizacionesFirestore } from '../organizaciones/index.js';
 import { comoSeMostroEnLaEntrevista, criteriosDe } from '@light-delay/personas';
 import type { Firestore } from 'firebase-admin/firestore';
 import type { ClasificadorDeEventos } from '../juego/puertos/clasificadorDeEventos.js';
@@ -14,14 +17,14 @@ import { despertadorDelProveedor, proveedorDePersonas, reflexionadorDelProveedor
 import { RepositorioConProveedor } from './repositorioConProveedor.js';
 
 /**
- * Una pasada del segundo plano con el reloj dado. Con `soloMundo` solo avanza ese mundo (lo usan las cuentas de prueba
+ * Una pasada del segundo plano con el reloj dado. Con `soloMundo` solo avanza ese mundo (lo usan los administradores
  * con el reloj adelantado, que tienen otra hora que el resto). Con un clasificador, los eventos nuevos pasan por el router de la bandeja.
  */
 export async function correrPasada(db: Firestore, modelo: ModeloIA, reloj: Reloj, soloMundo?: string, clasificador?: ClasificadorDeEventos): Promise<ResumenDePasada> {
   const ahora = () => reloj.ahora().getTime();
   const personas = new RepositorioDePersonasFirestore(db);
   const cuota = new CuotaFirestore(db);
-  const base = new RepositorioConProveedor(new RepositorioFirestore(db), personas, ahora, proveedorDePersonas(personas, modelo, ahora));
+  const base = new RepositorioConProveedor(new RepositorioFirestore(db), personas, ahora, proveedorDePersonas(personas, modelo, ahora), proveedorDeOrganizaciones(new RepositorioDeOrganizacionesFirestore(db), personas), new ProveedorDeActivos(new RepositorioDeActivosFirestore(db)));
   const repo = soloMundo === undefined ? base : soloEse(base, soloMundo);
   const bandejaDeEventos = new BandejaDeEventosFirestore(db);
   return pasadaDelMotor(

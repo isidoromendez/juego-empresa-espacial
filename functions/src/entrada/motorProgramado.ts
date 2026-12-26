@@ -10,7 +10,7 @@ import { RegistroFirestore } from '../juego/adaptadores/firestore/registroFirest
 import { relojDelSistema } from '../juego/adaptadores/reloj/relojDelSistema.js';
 import { clasificadorDeEventos } from './clasificador.js';
 import { correrPasada } from './pasada.js';
-import { RelojConDesfase, cuentasConDesfase } from './relojDePrueba.js';
+import { RelojConDesfase, cuentasConDesfase } from './relojDeAdministrador.js';
 
 const GEMINI_API_KEY = defineSecret('GEMINI_API_KEY');
 
@@ -23,7 +23,7 @@ export const motorProgramado = onSchedule(
     const clasificador = clasificadorDeEventos(() => GEMINI_API_KEY.value(), modelo);
     const r = await correrPasada(db, modelo, relojDelSistema, undefined, clasificador);
     console.log(JSON.stringify({ motorProgramado: r }));
-    // Las cuentas de prueba con el reloj adelantado viven en otra hora: su mundo avanza aparte, con su desfase.
+    // Los administradores con el reloj adelantado viven en otra hora: su mundo avanza aparte, con su desfase.
     for (const c of await cuentasConDesfase(db)) {
       const p = await correrPasada(db, modelo, new RelojConDesfase(c.desfaseMs), mundoDe(c.uid), clasificador);
       console.log(JSON.stringify({ motorProgramadoDePrueba: mundoDe(c.uid), ...p }));

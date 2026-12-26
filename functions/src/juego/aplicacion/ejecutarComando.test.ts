@@ -38,7 +38,7 @@ describe('ejecutarComando', () => {
   });
 });
 
-describe('adelantarReloj (solo cuentas de prueba)', () => {
+describe('adelantarReloj (solo administradores)', () => {
   const adelantar = { tipo: 'adelantarReloj', minutos: 90 };
 
   it('sin la dependencia de pruebas se niega', async () => {

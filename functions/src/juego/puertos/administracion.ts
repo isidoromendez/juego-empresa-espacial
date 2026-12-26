@@ -24,8 +24,8 @@ export interface MensajeDeCanalAdmin {
 }
 
 export interface PuertoDeAdministracion {
-  /** Si el mail está en la lista de administradores (un documento por mail, en minúsculas, que se carga a mano). */
-  esAdministrador(email: string): Promise<boolean>;
+  /** Si ese uid está en la lista de administradores (un documento por uid, que se carga a mano). Vale cualquier forma de ingreso: el uid no se falsifica. */
+  esAdministrador(uid: string): Promise<boolean>;
   registrar(entrada: RegistroDeConsultaAdmin): Promise<void>;
   listarMundos(limite: number): Promise<readonly ResumenDeMundo[]>;
   /** Los últimos mensajes del canal de la empresa del jugador con ese miembro, del más nuevo al más viejo. */

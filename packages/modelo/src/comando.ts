@@ -20,7 +20,9 @@ export const Comando = z.discriminatedUnion('tipo', [
   /** Acepta un pedido de un cliente y le asigna una nave y un piloto: la nave sale ya. Si la nave sale de la Luna, el piloto es el que ya viene a bordo y `pilotoId` se omite. */
   /** Diagnóstico: manda un push completo de prueba a los dispositivos de la persona; el código lo identifica. */
   z.object({ tipo: z.literal('probarPush'), codigo: z.string().regex(/^[A-Z0-9]{3,8}$/) }),
-  /** Solo cuentas de prueba: adelanta el reloj del mundo (para probar viajes y esperas sin esperar). El servidor lo niega al resto. */
+  /** Solo administradores: adelanta el reloj del mundo (para probar viajes y esperas sin esperar). El servidor lo niega al resto. */
+  /** Solo administradores: fuerza un imprevisto (tormenta solar, falla de componente o escasez de combustible) sobre el mundo propio. */
+  z.object({ tipo: z.literal('forzarImprevisto'), imprevisto: z.enum(['tormenta-solar', 'falla-de-componente', 'escasez-de-combustible']), objetivoId: z.string().min(1).max(80).optional() }),
   z.object({ tipo: z.literal('adelantarReloj'), minutos: z.number().int().min(1).max(60 * 24 * 10) }),
   /** Despide a alguien del equipo (se le paga un mes de indemnización). */
   /** Crea el mundo del jugador con su empresa. El rubro es libre (la logística es solo un ejemplo). */
@@ -47,6 +49,7 @@ export const RespuestaComando = z.discriminatedUnion('tipo', [
   z.object({ tipo: z.literal('partida-creada'), mundoId: z.string().min(1) }),
   z.object({ tipo: z.literal('decidido'), decisionId: z.string().min(1), salioMal: z.boolean(), texto: z.string() }),
   z.object({ tipo: z.literal('reloj-adelantado'), desfaseMs: z.number().int().min(0) }),
+  z.object({ tipo: z.literal('imprevisto-forzado'), resultado: z.string() }),
   z.object({ tipo: z.literal('push-probado'), dispositivos: z.number().int().min(0), enviados: z.number().int().min(0) }),
   z.object({
     tipo: z.literal('mensaje-enviado'),

@@ -6,20 +6,20 @@
  * la acción siga siendo posible. La IA propone, el motor dispone.
  */
 import type { Funcion, SalidaDeDespertar } from '@light-delay/contrato';
-import { type Criterios, type Nucleo, aceptarPedidoDespierto, aplicarDecisionDeNave, candidatosDe, conQueCumplirElPedido, contratarDespierto, descartarDespierto, despedirDespierto, informeDespierto, navesEsperandoDecision, origenDe, publicarAvisoDespierto, queFaltaParaElPedido } from '@light-delay/motor';
+import { type Criterios, type Nucleo, calculoDeSalidaDeNave, aceptarPedidoDespierto, cargarCombustibleDespierto, conseguirNaveDespierto, pagarPrestamoDespierto, pedirPrestamoDespierto, aplicarDecisionDeNave, candidatosDe, conQueCumplirElPedido, contratarDespierto, descartarDespierto, despedirDespierto, informeDespierto, navesEsperandoDecision, origenDe, publicarAvisoDespierto, queFaltaParaElPedido, sitioDeActivo } from '@light-delay/motor';
 
-import { FUNCION_ACEPTAR_PEDIDO, FUNCION_CONTRATAR, FUNCION_DESCARTAR_CANDIDATO, FUNCION_DESPEDIR, FUNCION_ESPERAR_CARGA, FUNCION_INFORME_DEL_CANDIDATO, FUNCION_MANDAR_DE_VUELTA, FUNCION_PUBLICAR_AVISO, datosParaDecidir } from './datosParaDecidir.js';
+import { FUNCION_ACEPTAR_PEDIDO, FUNCION_CONTRATAR, FUNCION_DESCARTAR_CANDIDATO, FUNCION_CARGAR_COMBUSTIBLE, FUNCION_CONSEGUIR_NAVE, FUNCION_PAGAR_PRESTAMO, FUNCION_PEDIR_PRESTAMO, FUNCION_DESPEDIR, FUNCION_ESPERAR_CARGA, FUNCION_INFORME_DEL_CANDIDATO, FUNCION_MANDAR_DE_VUELTA, FUNCION_PUBLICAR_AVISO, datosParaDecidir } from './datosParaDecidir.js';
 
-export { FUNCION_ACEPTAR_PEDIDO, FUNCION_CONTRATAR, FUNCION_DESCARTAR_CANDIDATO, FUNCION_DESPEDIR, FUNCION_ESPERAR_CARGA, FUNCION_INFORME_DEL_CANDIDATO, FUNCION_MANDAR_DE_VUELTA, FUNCION_PUBLICAR_AVISO };
+export { FUNCION_CARGAR_COMBUSTIBLE, FUNCION_CONSEGUIR_NAVE, FUNCION_PAGAR_PRESTAMO, FUNCION_PEDIR_PRESTAMO, FUNCION_ACEPTAR_PEDIDO, FUNCION_CONTRATAR, FUNCION_DESCARTAR_CANDIDATO, FUNCION_DESPEDIR, FUNCION_ESPERAR_CARGA, FUNCION_INFORME_DEL_CANDIDATO, FUNCION_MANDAR_DE_VUELTA, FUNCION_PUBLICAR_AVISO };
 
 export function catalogoDelPedido(disponible: boolean, motivoNoDisponible = 'No hay nave y piloto libres.'): Funcion[] {
   return [
     {
       nombre: FUNCION_ACEPTAR_PEDIDO,
-      descripcion: 'Aceptar el pedido ahora y mandar la nave y el piloto libres a cumplirlo.',
+      descripcion: 'Aceptar el pedido ahora y mandar la nave y el piloto libres a cumplirlo. Una nave puede llevar varios pedidos en el mismo vuelo si van del mismo lugar al mismo destino y entran en su bodega: en "tambien" poné los otros ids de pedido, separados por coma (opcional).',
       estado: disponible ? 'disponible' : 'no-disponible',
       ...(disponible ? {} : { motivoNoDisponible: motivoNoDisponible.slice(0, 200) }),
-      parametros: { pedidoId: 'texto' },
+      parametros: { pedidoId: 'texto', tambien: 'texto' },
     },
   ];
 }
@@ -37,6 +37,34 @@ const catalogoDelAviso = (): Funcion[] => [
 const catalogoDeLaNave = (): Funcion[] => [
   { nombre: FUNCION_ESPERAR_CARGA, descripcion: 'Dejar la nave en la Luna esperando que aparezca una carga para traer de vuelta.', estado: 'disponible', parametros: { activoId: 'texto' } },
   { nombre: FUNCION_MANDAR_DE_VUELTA, descripcion: 'Mandar la nave vacía de vuelta a la Tierra, sin esperar más.', estado: 'disponible', parametros: { activoId: 'texto' } },
+];
+
+const catalogoDelCombustible = (): Funcion[] => [
+  {
+    nombre: FUNCION_CARGAR_COMBUSTIBLE,
+    descripcion: 'Cargar combustible a una nave de la empresa que está parada en la Tierra o en la Luna, en la estación de ese lugar. Vos decidís cuántos kg: el necesario y no de más (más combustible es más masa que mover). Se paga el precio de la estación, que sube cuando le queda poco, más el impuesto, y sale de la caja.',
+    estado: 'disponible',
+    parametros: { activoId: 'texto', kg: 'numero' },
+  },
+];
+
+const catalogoDeNaves = (): Funcion[] => [
+  {
+    nombre: FUNCION_CONSEGUIR_NAVE,
+    descripcion: 'Conseguir una nave de las que se ofrecen (están en RECURSOS): comprarla, con el impuesto, o alquilarla por un monto mensual. Elegís cuál, de qué modo y, si querés, dejás cláusulas en palabras (por ejemplo "con revisión antes de entregarla"). Se paga con la caja de la empresa; sin nave no hay vuelos.',
+    estado: 'disponible',
+    parametros: { unidadId: 'texto', modo: 'texto', clausulas: 'texto' },
+  },
+];
+
+const catalogoDelBanco = (hayDeuda: boolean): Funcion[] => [
+  {
+    nombre: FUNCION_PEDIR_PRESTAMO,
+    descripcion: 'Pedirle un crédito al banco para la empresa: decidís el monto y la tasa mensual que acordás con el empleado del banco, y si querés dejás cláusulas en palabras. Hay un techo duro: la deuda total no puede pasar de seis meses de gasto, y la tasa mensual no puede pasar del 3 %. El banco cobra el interés cada mes y lleva la cuenta de los atrasos.',
+    estado: 'disponible',
+    parametros: { monto: 'numero', tasaMensual: 'numero', clausulas: 'texto' },
+  },
+  ...(hayDeuda ? [{ nombre: FUNCION_PAGAR_PRESTAMO, descripcion: 'Devolverle capital al banco de una deuda de la empresa (está en FINANZAS con su id): baja la deuda lo que pagás y el interés se calcula sobre lo que queda. Sale de la caja.', estado: 'disponible' as const, parametros: { acuerdoId: 'texto', monto: 'numero' } }] : []),
 ];
 
 const catalogoDelDespido = (): Funcion[] => [
@@ -74,14 +102,20 @@ export function textoDelPedidoSinCumplir(nucleo: Nucleo, pedidoId: string, falta
   const p = nucleo.mundo.pedidos?.[pedidoId];
   if (!p) return `Hay un pedido (${pedidoId}) que hoy no se puede cumplir.`;
   const horas = Math.max(0, Math.round((p.venceMs - nucleo.avanzadoHasta) / 3_600_000));
-  return `El pedido ${p.id}: ${p.carga} de ${p.cliente}, ${p.kg} kg, de ${origenDe(p)} a ${p.destino}, paga ${p.pago} créditos y vence en ${horas} horas. Hoy no se puede cumplir: falta ${faltan.join(' y ')}.`;
+  return `El pedido ${p.id}: ${p.carga} de ${p.cliente}, ${p.kg} kg, de ${origenDe(p)} a ${p.destino}, paga ${p.pago} créditos y vence en ${horas} horas.${p.causa ? ` Por qué lo pide: ${p.causa}.` : ''} Hoy no se puede cumplir: falta ${faltan.join(' y ')}.`;
 }
 
 export function textoDelPedido(nucleo: Nucleo, pedidoId: string): string {
   const p = nucleo.mundo.pedidos?.[pedidoId];
   if (!p) return `Hay un pedido nuevo (${pedidoId}).`;
   const horas = Math.max(0, Math.round((p.venceMs - nucleo.avanzadoHasta) / 3_600_000));
-  return `El pedido ${p.id}: ${p.carga} de ${p.cliente}, ${p.kg} kg, de ${origenDe(p)} a ${p.destino}, paga ${p.pago} créditos y vence en ${horas} horas. Hay una nave y un piloto libres para cumplirlo.`;
+  // La calculadora de salidas, ya consultada: lo que el vuelo gastaría con la nave que lo cumpliría.
+  const con = conQueCumplirElPedido(nucleo.mundo, pedidoId);
+  const nave = con ? nucleo.mundo.activos[con.activoId] : undefined;
+  const calculo = nave ? calculoDeSalidaDeNave(nave, origenDe(p), p.destino, p.kg, nucleo.avanzadoHasta) : undefined;
+  const gasto = calculo ? ` Según la calculadora de salidas, el vuelo pide ${Math.round(calculo.deltaVMs)} m/s de delta V y unos ${calculo.combustibleNecesarioKg} kg de combustible (la nave tiene ${Math.round(calculo.combustibleABordoKg)} kg a bordo).` : '';
+  const causa = p.causa ? ` Por qué lo pide: ${p.causa}.` : '';
+  return `El pedido ${p.id}: ${p.carga} de ${p.cliente}, ${p.kg} kg, de ${origenDe(p)} a ${p.destino}, paga ${p.pago} créditos y vence en ${horas} horas.${causa} Hay una nave y un piloto libres para cumplirlo.${gasto}`;
 }
 
 export function textoDeLaNave(nucleo: Nucleo, activoId: string, desdeMs: number | undefined): string {
@@ -121,6 +155,8 @@ export function accionesParaEntidades(nucleo: Nucleo, empresaId: string, entidad
   const candidatos = candidatosDe(nucleo.mundo, empresaId).filter((c) => personasMencionadas.has(c.id) || (c.candidatura && avisosMencionados.has(c.candidatura.avisoId)));
   // Despedir solo se ofrece cuando el jefe o la jefa le habla al miembro (no por una novedad de la bandeja). Quién es el miembro lo decide quien lo pide.
   const miembros = Object.values(nucleo.mundo.personas).filter((p) => p.empresaId === empresaId && !p.candidatura);
+  const ofertas = nucleo.mundo.ofertasDeNaves ?? [];
+  const navesConTanque = Object.values(nucleo.mundo.activos).filter((a) => a.empresaId === empresaId && a.fisica && a.unidadId && sitioDeActivo(a) !== null);
   // Lo que falta para un pedido puede resolverse consiguiendo a alguien: se ofrece publicar un aviso (el puesto lo decide quien publica).
   const catalogo = [
     ...(pedidos.length ? catalogoDelPedido(true) : sinCumplir.length ? catalogoDelPedido(false, `Falta ${sinCumplir[0]!.faltan.join(' y ')}.`) : []),
@@ -129,6 +165,9 @@ export function accionesParaEntidades(nucleo: Nucleo, empresaId: string, entidad
     ...(candidatos.length ? catalogoDelCandidato() : []),
     ...(candidatos.some((c) => !c.candidatura?.informe) ? catalogoDelInforme() : []),
     ...(opciones.enCharla && miembros.length ? catalogoDelDespido() : []),
+    ...((opciones.enCharla || sinCumplir.length) && navesConTanque.length ? catalogoDelCombustible() : []),
+    ...(opciones.enCharla || sinCumplir.length ? catalogoDelBanco((nucleo.mundo.prestamos ?? []).some((p) => p.empresaId === empresaId)) : []),
+    ...((opciones.enCharla || sinCumplir.length || !Object.values(nucleo.mundo.activos).some((a) => a.empresaId === empresaId)) && ofertas.length ? catalogoDeNaves() : []),
   ];
   const datos = datosParaDecidir(nucleo, empresaId, ahoraMs, [...catalogo, ...(opciones.propias ?? [])].map((f) => f.nombre), opciones.personaId);
   const partes = [...pedidos.map((id) => textoDelPedido(nucleo, id)), ...sinCumplir.map((x) => textoDelPedidoSinCumplir(nucleo, x.id, x.faltan)), ...naves.map((n) => textoDeLaNave(nucleo, n.activoId, n.desdeMs)), ...candidatos.map((c) => textoDelCandidato(c, opciones.entrevistas?.[c.id]))];
@@ -144,7 +183,8 @@ export function accionesParaEntidades(nucleo: Nucleo, empresaId: string, entidad
       if (!a) return null;
       if (a.funcion === FUNCION_ACEPTAR_PEDIDO) {
         const id = String(a.argumentos['pedidoId'] ?? '');
-        return pedidos.includes(id) ? (n) => aceptarPedidoDespierto(n, id, personaId, ahora, criterios) : null;
+        const tambien = String(a.argumentos['tambien'] ?? '').split(',').map((x) => x.trim()).filter((x) => x && x !== id);
+        return pedidos.includes(id) && tambien.every((t) => pedidos.includes(t)) ? (n) => aceptarPedidoDespierto(n, id, personaId, ahora, criterios, tambien) : null;
       }
       if (a.funcion === FUNCION_PUBLICAR_AVISO) {
         const puesto = String(a.argumentos['puesto'] ?? '');
@@ -153,6 +193,22 @@ export function accionesParaEntidades(nucleo: Nucleo, empresaId: string, entidad
       if (a.funcion === FUNCION_DESPEDIR) {
         const id = String(a.argumentos['personaId'] ?? '');
         return opciones.enCharla && miembros.some((m) => m.id === id) ? (n) => despedirDespierto(n, empresaId, personaId, id) : null;
+      }
+      if (a.funcion === FUNCION_PEDIR_PRESTAMO) {
+        const clausulas = String(a.argumentos['clausulas'] ?? '').split(/[;\n]/).map((c) => c.trim()).filter(Boolean);
+        return opciones.enCharla || sinCumplir.length ? (n) => pedirPrestamoDespierto(n, empresaId, personaId, Number(a.argumentos['monto']), Number(a.argumentos['tasaMensual']), clausulas, ahora) : null;
+      }
+      if (a.funcion === FUNCION_PAGAR_PRESTAMO) {
+        return (opciones.enCharla || sinCumplir.length) && (nucleo.mundo.prestamos ?? []).some((p) => p.empresaId === empresaId) ? (n) => pagarPrestamoDespierto(n, empresaId, personaId, String(a.argumentos['acuerdoId'] ?? ''), Number(a.argumentos['monto']), ahora) : null;
+      }
+      if (a.funcion === FUNCION_CONSEGUIR_NAVE) {
+        const clausulas = String(a.argumentos['clausulas'] ?? '').split(/[;\n]/).map((c) => c.trim()).filter(Boolean);
+        return (opciones.enCharla || sinCumplir.length || !naves.length) && ofertas.length ? (n) => conseguirNaveDespierto(n, empresaId, personaId, String(a.argumentos['unidadId'] ?? ''), String(a.argumentos['modo'] ?? ''), clausulas, ahora) : null;
+      }
+      if (a.funcion === FUNCION_CARGAR_COMBUSTIBLE) {
+        const id = String(a.argumentos['activoId'] ?? '');
+        const kg = Number(a.argumentos['kg']);
+        return (opciones.enCharla || sinCumplir.length) && navesConTanque.some((n) => n.id === id) ? (n) => cargarCombustibleDespierto(n, empresaId, personaId, id, kg, ahora) : null;
       }
       if (a.funcion === FUNCION_INFORME_DEL_CANDIDATO) {
         const id = String(a.argumentos['candidatoId'] ?? '');

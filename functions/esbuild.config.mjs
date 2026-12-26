@@ -16,6 +16,8 @@ await build({
   alias: {
     '@light-delay/comun': '../packages/comun/src/index.ts',
     '@light-delay/personas': '../packages/personas/src/index.ts',
+    '@light-delay/organizaciones': '../packages/organizaciones/src/index.ts',
+    '@light-delay/activos': '../packages/activos/src/index.ts',
     '@light-delay/contrato': '../packages/contrato/src/index.ts',
     '@light-delay/modelo': '../packages/modelo/src/index.ts',
     '@light-delay/motor': '../packages/motor/src/index.ts',

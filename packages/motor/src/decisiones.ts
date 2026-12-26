@@ -8,7 +8,9 @@ import { PODA_DE_DECISIONES_MS } from '@light-delay/contrato';
 export { PODA_DE_DECISIONES_MS };
 import type { Manejador } from './agenda.js';
 import { siguiente } from '@light-delay/comun';
-import type { Movimiento } from './economia.js';
+import { registrarMovimientos, tasaDelMundo } from './dinero.js';
+import { type Movimiento, efectoEnCaja, pagoConImpuesto } from './economia.js';
+import { ORGANIZACION_TALLER } from '@light-delay/contrato';
 import type { Decision, DatosMundo, Nucleo, OpcionDeDecision } from './nucleo.js';
 
 export type ClaseDeEvento = 'averia' | 'tormenta' | 'cliente';
@@ -82,18 +84,19 @@ export function resolverEnMundo(mundo: DatosMundo, azar: Nucleo['azar'], decisio
   const sorteo = siguiente(azar);
   const salioMal = sorteo.valor < o.riesgo;
   const recorte = salioMal && pedido && pedido.estado === 'en-curso' ? Math.round((pedido.pago * RECORTE_POR_FALLA) / 100) * 100 : 0;
-  const movimientos: Movimiento[] = o.costo > 0 ? [{ concepto: 'reparacion', monto: -o.costo }] : [];
+  const movimientos: readonly Movimiento[] = pagoConImpuesto('reparacion', o.costo, ORGANIZACION_TALLER, tasaDelMundo(mundo));
   const resuelta: Decision = { ...d, estado: 'resuelta', elegida: opcionId, porOmision, salioMal };
   const texto = salioMal
     ? `Salió mal con "${o.texto}"${recorte ? `: el cliente descuenta ${recorte} créditos por la entrega comprometida` : ''}.`
     : `Salió bien con "${o.texto}".`;
+  const nuevo: DatosMundo = {
+    ...mundo,
+    decisiones: { ...decisionesDe(mundo), [decisionId]: resuelta },
+    pedidos: pedido && recorte ? { ...(mundo.pedidos ?? {}), [pedido.id]: { ...pedido, pago: pedido.pago - recorte } } : (mundo.pedidos ?? {}),
+    empresas: { ...mundo.empresas, [d.empresaId]: { ...empresa, finanzas: { ...empresa.finanzas, caja: empresa.finanzas.caja + efectoEnCaja(movimientos) } } },
+  };
   return {
-    mundo: {
-      ...mundo,
-      decisiones: { ...decisionesDe(mundo), [decisionId]: resuelta },
-      pedidos: pedido && recorte ? { ...(mundo.pedidos ?? {}), [pedido.id]: { ...pedido, pago: pedido.pago - recorte } } : (mundo.pedidos ?? {}),
-      empresas: { ...mundo.empresas, [d.empresaId]: { ...empresa, finanzas: { ...empresa.finanzas, caja: empresa.finanzas.caja - o.costo } } },
-    },
+    mundo: registrarMovimientos(nuevo, { empresaId: d.empresaId, idBase: `decision:${decisionId}`, enMs: mundo.decisiones?.[decisionId]?.venceMs ?? 0 }, movimientos),
     azar: sorteo.azar,
     movimientos,
     salioMal,

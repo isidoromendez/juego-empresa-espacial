@@ -1,3 +1,4 @@
+import { PRESTAMO_INICIAL } from '@light-delay/contrato';
 import { describe, expect, it } from 'vitest';
 import { migrar } from './nucleo.js';
 import { crearPartida } from './partida.js';
@@ -13,7 +14,7 @@ describe('crearPartida', () => {
     const n = crearPartida({ ...P, equipoInicial: EQUIPO_DE_PRUEBA });
     const e = n.mundo.empresas['e-jugador']!;
     expect(e).toMatchObject({ nombre: 'Astilleros del Plata', rubro: 'turismo espacial', duenoUid: 'u1' });
-    expect(e.finanzas.caja).toBe(150000);
+    expect(e.finanzas.caja).toBe(PRESTAMO_INICIAL);
     expect(e.finanzas.alquileres).toHaveLength(1);
     expect(n.mundo.activos['a-nave']).toMatchObject({ matricula: 'LN-CG-0001', empresaId: 'e-jugador' });
     expect(n.mundo.contadorMatriculas).toBe(1);

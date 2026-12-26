@@ -3,8 +3,8 @@ import { useEffect, useSyncExternalStore } from 'react';
 import { db } from './firebase.js';
 
 /**
- * La hora del mundo: la real, más el desfase de las cuentas de prueba con el reloj adelantado
- * (`usuarios/{uid}/prueba/reloj`, que escribe solo el servidor). Para todos los demás el desfase es 0.
+ * La hora del mundo: la real, más el desfase de los administradores con el reloj adelantado
+ * (`usuarios/{uid}/admin/reloj`, que escribe solo el servidor). Para todos los demás el desfase es 0.
  */
 let desfaseMs = 0;
 
@@ -35,7 +35,7 @@ export function useRelojDelMundo(uid: string): void {
   useEffect(
     () =>
       onSnapshot(
-        doc(db, `usuarios/${uid}/prueba/reloj`),
+        doc(db, `usuarios/${uid}/admin/reloj`),
         (d) => fijarDesfaseDelMundo(d.exists() ? Number(d.get('desfaseMs')) : 0),
         () => fijarDesfaseDelMundo(0),
       ),

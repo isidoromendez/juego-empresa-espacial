@@ -5,6 +5,7 @@
  * hora y el dueño entran por parámetros, así la misma entrada da el mismo mundo.
  */
 import { enteroEntre, nuevoAzar } from '@light-delay/comun';
+import { ORGANIZACION_BANCO, PRESTAMO_INICIAL, parteDeOrganizacion, unidadInicialDe, type Transferencia } from '@light-delay/contrato';
 import { PARAMETROS_ECONOMIA, elegirDiaDePagoSueldos } from './economia.js';
 import { type Estado } from './agenda.js';
 import type { Ubicacion } from './espacio.js';
@@ -30,6 +31,8 @@ export interface ParametrosPartida {
    * solo con su ayudante (o asistente, secretaria…), que nace del motor de miembros, y el resto del equipo se consigue contratando.
    */
   readonly equipoInicial?: readonly Semilla[];
+  /** La empresa nace sin nave: la primera decisión del equipo es conseguirla (comprarla o alquilarla). Las pruebas del motor solo siguen arrancando con una. */
+  readonly sinNave?: boolean;
   /** Nombres del ecosistema (los pone la IA); si falta, salen de una lista por semilla. */
   readonly ecosistema?: Ecosistema;
 }
@@ -57,6 +60,20 @@ const SIMULADAS: readonly { readonly empresa: Omit<Empresa, 'finanzas'>; readonl
 
 export const EMPRESA_DEL_JUGADOR = 'e-jugador';
 
+/** Las empresas simuladas no tienen caja propia: su plata está en la organización que las representa (docs/arquitectura-activos.md, 1.3). */
+const sinCaja = (e: Empresa): Empresa => ({ ...e, finanzas: { ...e.finanzas, caja: 0 } });
+
+/** La empresa del jugador arranca con un préstamo del banco: la plata sale de él (la economía es cerrada). */
+const prestamoInicialDe = (empresaId: string, enMs: number): Transferencia => ({
+  id: `prestamo-inicial:${empresaId}`,
+  de: parteDeOrganizacion(ORGANIZACION_BANCO),
+  a: parteDeOrganizacion(empresaId),
+  monto: PRESTAMO_INICIAL,
+  concepto: 'prestamo',
+  enMs,
+  nota: 'Préstamo inicial',
+});
+
 export function crearPartida(p: ParametrosPartida): Nucleo {
   const azar = crearNucleoVacio(p.semilla, p.ahoraMs).azar;
   const personas: Record<string, Persona> = {};
@@ -76,7 +93,7 @@ export function crearPartida(p: ParametrosPartida): Nucleo {
         { id: ID_DEL_PRIMER_MIEMBRO, mensual: SUELDO_DEL_PRIMER_MIEMBRO },
         ...(p.equipoInicial ?? []).map((s) => ({ id: s.id, mensual: s.sueldoMensual ?? PARAMETROS_ECONOMIA.sueldoComun })),
       ],
-      alquileres: [{ id: 'a-nave', mensual: PARAMETROS_ECONOMIA.alquilerNaveChica }],
+      alquileres: p.sinNave ? [] : [{ id: 'a-nave', mensual: PARAMETROS_ECONOMIA.alquilerNaveChica }],
     },
   };
   for (const s of p.equipoInicial ?? []) personas[s.id] = nuevaPersona(s, EMPRESA_DEL_JUGADOR);
@@ -93,11 +110,11 @@ export function crearPartida(p: ParametrosPartida): Nucleo {
   const ecoNombres = p.ecosistema ?? ecosistemaPorDefecto(p.semilla);
   const empresas: Record<string, Empresa> = {
     [EMPRESA_DEL_JUGADOR]: empresaJugador,
-    [ORBITAL_SUR.id]: nuevaEmpresa(ORBITAL_SUR.id, ecoNombres.orbital, ORBITAL_SUR.rubro, null),
+    [ORBITAL_SUR.id]: sinCaja(nuevaEmpresa(ORBITAL_SUR.id, ecoNombres.orbital, ORBITAL_SUR.rubro, null)),
   };
   const eco = ecoNombres;
   for (const s of SIMULADAS) {
-    empresas[s.empresa.id] = nuevaEmpresa(s.empresa.id, eco.selene.empresa, s.empresa.rubro, null);
+    empresas[s.empresa.id] = sinCaja(nuevaEmpresa(s.empresa.id, eco.selene.empresa, s.empresa.rubro, null));
     personas[s.persona.id] = nuevaPersona({ ...s.persona, nombre: eco.selene.jefa }, s.empresa.id);
   }
 
@@ -105,12 +122,13 @@ export function crearPartida(p: ParametrosPartida): Nucleo {
   const mundo: DatosMundo = {
     empresas,
     personas,
-    activos: {
+    activos: p.sinNave ? {} : {
       'a-nave': {
         id: 'a-nave',
         empresaId: EMPRESA_DEL_JUGADOR,
         matricula: mat.matricula,
         modelo: 'Nave chica (alquilada)',
+        unidadId: unidadInicialDe(EMPRESA_DEL_JUGADOR),
         estado: 'en-tierra',
         ubicacion: KOUROU,
         trayectoria: null,
@@ -118,6 +136,7 @@ export function crearPartida(p: ParametrosPartida): Nucleo {
     },
     contadorMatriculas: mat.contador,
     altasPendientes: altas,
+    transferenciasPendientes: [prestamoInicialDe(EMPRESA_DEL_JUGADOR, p.ahoraMs)],
     primerMiembroId: ID_DEL_PRIMER_MIEMBRO,
     ...(p.induccion ? { fase: 'induccion' as const } : {}),
   };

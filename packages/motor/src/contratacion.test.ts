@@ -124,7 +124,7 @@ describe('contratar y despedir', () => {
     expect(fin(r.nucleo).sueldos.some((s) => s.id === 'p-piloto')).toBe(false);
     const p = r.nucleo.mundo.personas['p-piloto']!;
     expect(p.empresaId).toBeNull();
-    expect(r.movimientos).toEqual([{ concepto: 'indemnizacion', monto: -6_000 }]);
+    expect(r.movimientos).toEqual([{ concepto: 'indemnizacion', monto: -6_000, persona: 'p-piloto' }]);
     const rutas = proyectar(r.nucleo).map((x) => x.ruta);
     expect(rutas).not.toContain(`empresas/${EMPRESA_DEL_JUGADOR}/legajos/p-piloto`);
     expect(rutas).not.toContain(`empresas/${EMPRESA_DEL_JUGADOR}/canales/c-p-piloto`);

@@ -4,6 +4,7 @@
  * `PARAMETROS_ECONOMIA` para ajustarlos sin tocar las reglas. Todo en créditos
  * enteros (1 crédito ≈ 1 dólar). Funciones puras.
  */
+import { ORGANIZACION_ARRENDADOR, ORGANIZACION_GOBIERNO, ORGANIZACION_BANCO, PRESTAMO_INICIAL, TASA_DE_IMPUESTO_INICIAL, impuestoDe } from '@light-delay/contrato';
 import type { Manejador, NuevoEvento, Salida } from './agenda.js';
 import { aInstanteJuego, aInstanteReal } from './tiempo.js';
 
@@ -20,11 +21,11 @@ export interface ParametrosEconomia {
 }
 
 export const PARAMETROS_ECONOMIA: ParametrosEconomia = {
-  capitalSemilla: 150_000,
+  capitalSemilla: PRESTAMO_INICIAL,
   sueldoComun: 6_000,
   sueldoSenior: 10_000,
   alquilerNaveChica: 20_000,
-  tasaImpuesto: 0.1,
+  tasaImpuesto: TASA_DE_IMPUESTO_INICIAL,
   rescateMonto: 100_000,
   rescateParticipacion: 0.2,
 };
@@ -47,10 +48,24 @@ export interface Finanzas {
 }
 
 export interface Movimiento {
-  readonly concepto: 'sueldos' | 'alquileres' | 'cobro' | 'impuesto' | 'rescate' | 'indemnizacion' | 'reparacion';
+  readonly concepto: 'sueldos' | 'alquileres' | 'cobro' | 'impuesto' | 'rescate' | 'indemnizacion' | 'reparacion' | 'gasto';
   /** Positivo entra a la caja, negativo sale. */
   readonly monto: number;
+  /** La organización del otro lado (arrendador, taller, banco, gobierno, cliente): toda plata tiene dos puntas. */
+  readonly con?: string;
+  /** La persona del otro lado (sueldos, indemnizaciones). */
+  readonly persona?: string;
 }
+
+/** Un pago a una organización más el impuesto que el comprador paga encima (docs/arquitectura-activos.md, 1.3). */
+export function pagoConImpuesto(concepto: Movimiento['concepto'], monto: number, con: string, tasa: number = TASA_DE_IMPUESTO_INICIAL): readonly Movimiento[] {
+  if (monto <= 0) return [];
+  const impuesto = impuestoDe(monto, tasa);
+  return [{ concepto, monto: -monto, con }, ...(impuesto > 0 ? [{ concepto: 'impuesto' as const, monto: -impuesto, con: ORGANIZACION_GOBIERNO }] : [])];
+}
+
+/** Cuánto sale de la caja en total por una lista de movimientos (impuestos incluidos). */
+export const efectoEnCaja = (ms: readonly Movimiento[]): number => ms.reduce((t, m) => t + m.monto, 0);
 
 export interface ResultadoFinanzas {
   readonly finanzas: Finanzas;
@@ -80,20 +95,20 @@ export function necesitaRescate(f: Finanzas): boolean {
 
 /** Paga los sueldos: salen de la caja. */
 export function pagarSueldos(f: Finanzas): ResultadoFinanzas {
-  const s = suma(f.sueldos);
-  return { finanzas: { ...f, caja: f.caja - s }, movimientos: s > 0 ? [{ concepto: 'sueldos', monto: -s }] : [] };
+  const movimientos: Movimiento[] = f.sueldos.filter((g) => g.mensual > 0).map((g) => ({ concepto: 'sueldos', monto: -g.mensual, persona: g.id }));
+  return { finanzas: { ...f, caja: f.caja + efectoEnCaja(movimientos) }, movimientos };
 }
 
 /** Paga los alquileres: salen de la caja. */
-export function pagarAlquileres(f: Finanzas): ResultadoFinanzas {
-  const a = suma(f.alquileres);
-  return { finanzas: { ...f, caja: f.caja - a }, movimientos: a > 0 ? [{ concepto: 'alquileres', monto: -a }] : [] };
+export function pagarAlquileres(f: Finanzas, tasa: number = TASA_DE_IMPUESTO_INICIAL): ResultadoFinanzas {
+  const movimientos = pagoConImpuesto('alquileres', suma(f.alquileres), ORGANIZACION_ARRENDADOR, tasa);
+  return { finanzas: { ...f, caja: f.caja + efectoEnCaja(movimientos) }, movimientos };
 }
 
 /** Paga todo el mes junto (sueldos y alquileres). */
-export function pagarMes(f: Finanzas): ResultadoFinanzas {
+export function pagarMes(f: Finanzas, tasa: number = TASA_DE_IMPUESTO_INICIAL): ResultadoFinanzas {
   const s = pagarSueldos(f);
-  const a = pagarAlquileres(s.finanzas);
+  const a = pagarAlquileres(s.finanzas, tasa);
   return { finanzas: a.finanzas, movimientos: [...s.movimientos, ...a.movimientos] };
 }
 
@@ -103,13 +118,11 @@ export function elegirDiaDePagoSueldos(f: Finanzas, dia: number): Finanzas {
   return { ...f, diaPagoSueldos: dia };
 }
 
-/** Cobra un trabajo: entra lo facturado y el motor descuenta el impuesto sin decisiones. */
-export function cobrar(f: Finanzas, bruto: number, p: ParametrosEconomia = PARAMETROS_ECONOMIA): ResultadoFinanzas {
+/** Cobra un trabajo: entra lo facturado completo. El impuesto lo paga el cliente encima del precio (no la empresa). */
+export function cobrar(f: Finanzas, bruto: number, cliente?: string): ResultadoFinanzas {
   if (!Number.isInteger(bruto) || bruto < 0) throw new RangeError('Lo cobrado debe ser un entero de créditos, 0 o más');
-  const impuesto = Math.round(bruto * p.tasaImpuesto);
-  const movimientos: Movimiento[] = [{ concepto: 'cobro', monto: bruto }];
-  if (impuesto > 0) movimientos.push({ concepto: 'impuesto', monto: -impuesto });
-  return { finanzas: { ...f, caja: f.caja + bruto - impuesto }, movimientos };
+  const movimientos: Movimiento[] = bruto > 0 ? [{ concepto: 'cobro', monto: bruto, ...(cliente ? { con: cliente } : {}) }] : [];
+  return { finanzas: { ...f, caja: f.caja + bruto }, movimientos };
 }
 
 /** Acepta el rescate del banco o inversor: entra el monto y el dueño cede su parte. */
@@ -120,7 +133,7 @@ export function aceptarRescate(f: Finanzas, p: ParametrosEconomia = PARAMETROS_E
       caja: f.caja + p.rescateMonto,
       participacionDueno: f.participacionDueno * (1 - p.rescateParticipacion),
     },
-    movimientos: [{ concepto: 'rescate', monto: p.rescateMonto }],
+    movimientos: [{ concepto: 'rescate', monto: p.rescateMonto, con: ORGANIZACION_BANCO }],
   };
 }
 
