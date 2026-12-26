@@ -10,8 +10,8 @@ describe('perfilInicial', () => {
   });
 
   it('sin nombre usa lo anterior a la arroba del mail', () => {
-    expect(perfilInicial({ displayName: null, email: 'isidoro@gmail.com' }, 'UTC').nombre).toBe('isidoro');
-    expect(perfilInicial({ displayName: '  ', email: 'isidoro@gmail.com' }, 'UTC').nombre).toBe('isidoro');
+    expect(perfilInicial({ displayName: null, email: 'jugador@example.com' }, 'UTC').nombre).toBe('jugador');
+    expect(perfilInicial({ displayName: '  ', email: 'jugador@example.com' }, 'UTC').nombre).toBe('jugador');
   });
 
   it('sin nombre ni mail usa "Dueño"', () => {
