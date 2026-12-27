@@ -377,7 +377,7 @@ export const RRHH_DEL_JUGADOR = {
 export const ID_DEL_PRIMER_MIEMBRO = 'p-1';
 /** Lo que cobra por mes el primer miembro de una partida nueva. */
 export const SUELDO_DEL_PRIMER_MIEMBRO = 6_000;
-export const PUESTOS_DEL_PRIMER_MIEMBRO = ['Ayudante', 'Asistente', 'Secretario', 'Secretaria', 'Colaborador', 'Colaboradora'] as const;
+export const PUESTOS_DEL_PRIMER_MIEMBRO = ['Ayudante', 'Asistente', 'Auxiliar', 'Apoyo administrativo'] as const;
 
 function esObjeto(x: unknown): x is Record<string, unknown> {
   return typeof x === 'object' && x !== null && !Array.isArray(x);
