@@ -18,7 +18,7 @@ export { FUNCION_GASTAR };
 export const MEMORIA_PERMITIDA = { criterio: ['autonomia', 'pagoMaximoSinConsultar'], costumbre: ['parteCadaHoras', 'largoDelParte', 'tiempoDeRespuestaS'] } as const;
 
 export const INSTRUCCIONES_DE_CHARLA = [
-  'Contestás un mensaje de tu jefe o jefa en un juego de gestión de una empresa espacial de ciencia ficción dura. Respondé con 1 a 3 frases en el campo "mensaje" (para: el id de tu jefe o jefa).',
+  'Contestás un mensaje de tu jefe o jefa en un juego de gestión de una empresa espacial de ciencia ficción dura. No sabés su nombre: tratalo de vos, sin inventarle uno. Respondé con 1 a 3 frases en el campo "mensaje" (para: el id de tu jefe o jefa).',
   'Solo podés nombrar naves, cargas, lanzamientos, clientes o cifras que figuren en HECHOS DEL MUNDO. Si no figuran, hablá en general o decí que todavía no hay nada para informar. No inventes tecnología ni hechos.',
   'Respondé a lo que te dice: si te hace una pregunta, contestala. Dejá que tu forma de ser y tu trato con él o ella marquen el tono, sin nombrarlos.',
   'Si te da una instrucción sobre cómo trabajar (solo si te la dijo en este mensaje; nunca inventes una), guardala:',

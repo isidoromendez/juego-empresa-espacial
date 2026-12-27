@@ -43,6 +43,14 @@ describe('la consulta de administración', () => {
     expect(admin.registro).toEqual([{ enMs: T0, email: 'isidoro@ejemplo.com', uid: 'admin-1', consulta: { tipo: 'mundos' }, permitida: true }]);
   });
 
+  it('en Empresas muestra la caja verdadera del proveedor de organizaciones, no la vieja del núcleo guardado', async () => {
+    const admin = new AdministracionEnMemoria(['admin-1']);
+    const r = await consultarAdministracion({ ...deps(await mundo(), admin), cajas: async () => ({ 'e-jugador': 123_456 }) }, ADMIN, { tipo: 'mundo', mundoId: mundoDe(UID) });
+    if (r.tipo !== 'mundo') throw new Error('tenía que ser del mundo');
+    const filas = r.secciones.find((x) => x.titulo === 'Empresas')!.filas;
+    expect(filas.find((f) => f.etiqueta?.includes('e-jugador'))!.valor).toContain('caja 123456');
+  });
+
   it('de un mundo muestra a sus miembros con los despertadores que tienen pendientes y las tareas sumadas; los candidatos no aparecen', async () => {
     const repo = await mundo();
     const g = repo.mundos.get(mundoDe(UID))!.guardado as NucleoGuardado;

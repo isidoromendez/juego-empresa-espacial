@@ -4,7 +4,7 @@
  * Cada consulta queda registrada (también las que se niegan). Eliminar un mundo exige escribir su id como confirmación.
  */
 import { ConsultaAdmin, type MiembroAdmin, type RespuestaAdmin, type SeccionAdmin } from '@light-delay/modelo';
-import { MAX_MUNDOS_EN_LA_LISTA } from '@light-delay/contrato';
+import { MAX_MUNDOS_EN_LA_LISTA, ORGANIZACION_CLIENTE_DE } from '@light-delay/contrato';
 import { despertadoresDe, idDeCanal, migrar, pedidosDe, type Nucleo } from '@light-delay/motor';
 import type { BandejaDeEventos } from '../puertos/bandejaDeEventos.js';
 import type { FichasParaAdministracion, PuertoDeAdministracion } from '../puertos/administracion.js';
@@ -28,6 +28,8 @@ export interface DependenciasDeAdministracion {
   readonly fichas?: FichasParaAdministracion;
   /** Secciones extra del mundo (tablero económico), calculadas por quien conoce a los proveedores. */
   readonly tablero?: (mundoId: string) => Promise<readonly SeccionAdmin[]>;
+  /** Las cajas verdaderas (las del proveedor de organizaciones), por id: el núcleo guardado puede traerlas viejas hasta que alguien lee el mundo. */
+  readonly cajas?: (mundoId: string) => Promise<Readonly<Record<string, number>>>;
 }
 
 const ZONA = 'America/Argentina/Buenos_Aires';
@@ -59,7 +61,7 @@ export async function consultarAdministracion(deps: DependenciasDeAdministracion
   const nucleo = migrar(guardado.guardado);
   if (consulta.tipo === 'mundo') {
     const conEntradas = new Set(await (deps.bandeja?.miembrosConEntradasSinVer(consulta.mundoId, MAX_MIEMBROS_CON_ENTRADAS) ?? Promise.resolve([])).catch(() => []));
-    return { tipo: 'mundo', mundoId: consulta.mundoId, ahoraMs: enMs, avanzadoHastaMs: nucleo.avanzadoHasta, secciones: [...seccionesDelMundo(nucleo), ...((await deps.tablero?.(consulta.mundoId).catch(() => undefined)) ?? [])], miembros: [...miembrosDe(nucleo, conEntradas)] };
+    return { tipo: 'mundo', mundoId: consulta.mundoId, ahoraMs: enMs, avanzadoHastaMs: nucleo.avanzadoHasta, secciones: [...seccionesDelMundo(nucleo, await deps.cajas?.(consulta.mundoId).catch(() => undefined)), ...((await deps.tablero?.(consulta.mundoId).catch(() => undefined)) ?? [])], miembros: [...miembrosDe(nucleo, conEntradas)] };
   }
   const persona = nucleo.mundo.personas[consulta.personaId];
   if (!persona) throw new ErrorDeComando('sin-partida', 'Ese miembro no existe en el mundo.');
@@ -113,7 +115,7 @@ function seccionesDeBase(nucleo: Nucleo, personaId: string): readonly SeccionAdm
 }
 
 /** Resumen del mundo: dónde está el reloj, las empresas, los pedidos, los activos y lo que viene en la agenda. */
-export function seccionesDelMundo(nucleo: Nucleo): readonly SeccionAdmin[] {
+export function seccionesDelMundo(nucleo: Nucleo, cajas?: Readonly<Record<string, number>>): readonly SeccionAdmin[] {
   const m = nucleo.mundo;
   const porEstado = (xs: readonly { estado: string }[]): string => {
     const cuenta: Record<string, number> = {};
@@ -134,7 +136,7 @@ export function seccionesDelMundo(nucleo: Nucleo): readonly SeccionAdmin[] {
       titulo: 'Empresas',
       filas: Object.values(m.empresas).map((e) => ({
         etiqueta: `${e.nombre} (${e.id})`,
-        valor: `rubro ${e.rubro}; ${e.duenoUid ? 'del jugador' : 'simulada'}; caja ${Math.round(e.finanzas.caja)}; sueldos ${e.finanzas.sueldos.length}; paga el día ${e.finanzas.diaPagoSueldos}`,
+        valor: `rubro ${e.rubro}; ${e.duenoUid ? 'del jugador' : 'simulada'}; caja ${Math.round(cajas?.[e.id] ?? cajas?.[ORGANIZACION_CLIENTE_DE[e.id] ?? ''] ?? e.finanzas.caja)}; sueldos ${e.finanzas.sueldos.length}; paga el día ${e.finanzas.diaPagoSueldos}`,
       })),
     },
     {
