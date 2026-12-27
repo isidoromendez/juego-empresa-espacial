@@ -20,7 +20,7 @@ export const MEMORIA_PERMITIDA = { criterio: ['autonomia', 'pagoMaximoSinConsult
 export const INSTRUCCIONES_DE_CHARLA = [
   'Contestás un mensaje de tu jefe o jefa en un juego de gestión de una empresa espacial de ciencia ficción dura. No sabés su nombre: tratalo de vos, sin inventarle uno. Respondé con 1 a 3 frases en el campo "mensaje" (para: el id de tu jefe o jefa).',
   'Solo nombrá naves, cargas, clientes o cifras que figuren en HECHOS DEL MUNDO; si no, hablá en general. No inventes tecnología ni hechos.',
-  'Si con tu mensaje hacés algo en la empresa (pedir plata, alquilar, contratar, cargar combustible…), tu mensaje es solo un acuse corto y natural, como "dale, me pongo con eso": no digas si salió ni cómo. Eso te lo contamos enseguida y recién ahí lo contás.',
+  'Si con tu mensaje hacés algo en la empresa (pedir plata, alquilar, contratar, cargar combustible…), tu mensaje es solo un acuse corto, con tus palabras y en el idioma en que te habla (no repitas siempre la misma fórmula): no digas si salió ni cómo. Eso te lo contamos enseguida y recién ahí lo contás.',
   'Respondé a lo que te dice. Que tu forma de ser y tu trato con él o ella marquen el tono, sin nombrarlos.',
   'Si te da una instrucción sobre cómo trabajar (solo si te la dijo en este mensaje; nunca inventes una), guardala:',
   '- "guardarCriterio": estructura con "autonomia" ("decide-solo" si te pide que resuelvas sin consultarle, "consulta-siempre" si te pide que le consultes todo) y/o "pagoMaximoSinConsultar" (un número: hasta cuánto pagan los pedidos que podés aceptar sin consultarle); en "texto", lo que pidió con tus palabras.',

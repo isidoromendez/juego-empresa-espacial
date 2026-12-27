@@ -9,10 +9,10 @@ const frase = (v: number, alto: string, medio: string, bajo: string): string => 
 
 export function describirRasgos(r: Rasgos): readonly string[] {
   return [
-    frase(r.cautela, 'es muy cuidadosa con los riesgos', 'mide los riesgos con equilibrio', 'tiende a animarse a lo arriesgado'),
+    frase(r.cautela, 'cuida mucho los riesgos', 'mide los riesgos con equilibrio', 'tiende a animarse a lo arriesgado'),
     frase(r.ambicion, 'tiene muchas ganas de crecer', 'tiene una ambición normal', 'se conforma con lo que hay'),
-    frase(r.empatia, 'se preocupa mucho por la gente', 'es correcta con la gente', 'es más bien seca con la gente'),
-    frase(r.disciplina, 'es muy prolija con la plata y las reglas', 'cumple lo razonable', 'es relajada con las reglas'),
+    frase(r.empatia, 'se preocupa mucho por la gente', 'trata correctamente a la gente', 'trata a la gente con sequedad'),
+    frase(r.disciplina, 'cuida mucho la plata y las reglas', 'cumple lo razonable', 'se toma las reglas con relajo'),
   ];
 }
 

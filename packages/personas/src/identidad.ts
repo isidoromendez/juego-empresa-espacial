@@ -34,6 +34,8 @@ export interface ContextoDeIdentidad {
   readonly lugar?: string | undefined;
   /** Si se presenta como candidato: cómo está el mercado laboral. */
   readonly mercado?: MercadoLaboral | undefined;
+  /** Género con el que se presenta, sorteado por el proveedor para que no dependa de cómo escriba el modelo. */
+  readonly genero?: 'mujer' | 'hombre' | undefined;
   /** Cómo es, en frases (la personalidad que ya tiene). */
   readonly personalidad: readonly string[];
   /** Nombres de gente que ya está en la empresa o que llegó hace poco, para no repetir. */
@@ -65,6 +67,7 @@ export const usuarioDeIdentidad = (c: ContextoDeIdentidad): string =>
     c.empresa ? `Empresa: ${c.empresa}` : '',
     c.rubro ? `Rubro: ${c.rubro}` : '',
     c.lugar ? `Vive en: ${c.lugar}` : '',
+    c.genero ? `Género: ${c.genero} (el nombre y la descripción tienen que ser coherentes con eso).` : '',
     c.mercado ? `Mercado laboral: ${textoDelMercado(c.mercado, c.puesto)}` : '',
     `Cómo es: ${c.personalidad.join('; ')}.`,
     c.yaExisten.length ? `Nombres que ya existen (no los repitas): ${c.yaExisten.join(', ')}.` : '',

@@ -164,3 +164,10 @@ Decisión (Isidoro): partirlo en dos, con acuse, reutilizando el despertador pro
 3. Al despertarse, el miembro ve la situación actual (caja, deudas, naves) y **cuenta cómo salió**, con su forma de ser.
 
 Pendiente de validar (Isidoro lo pidió): que el acuse y el aviso posterior **no suenen robóticos**; se valida jugando en producción. Queda como mejora posible adelantar al contexto lo que el motor ya sabe que va a fallar (propuesta).
+
+## 10. Todas las personas salen del proveedor; el género se sortea (decidido por Isidoro, 27/12/2026)
+
+- **Decidido:** todas las personas del juego nacen del proveedor de personas, incluida la persona de contacto de la minera lunar (antes la nombraba el pedido del ecosistema, siempre como "jefa", con una lista de respaldo de seis nombres de mujer). El ecosistema ahora pide solo los nombres de las dos empresas; el contacto de la minera es un alta pendiente con el puesto neutro "Responsable de planta". Los mundos ya creados no cambian.
+- **Decidido:** el género lo sortea el proveedor (azar propio y determinístico por mundo y persona) y se le pasa al modelo como dato del pedido de identidad. La personalidad en palabras ya no está en femenino ("es muy cuidadosa", "es prolija"), que era lo que empujaba al modelo a nombres de mujer.
+- **Decidido:** el acuse de la charla no copia una fórmula ni un idioma: el miembro lo escribe con sus palabras y en el idioma en que le hablan; el seguimiento cuenta solo lo que se pidió.
+- **Pendiente (no pedido):** sortear también el origen; multilenguaje de todo el andamiaje (prompts y notas internas siguen en castellano).
