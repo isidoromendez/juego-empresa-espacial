@@ -68,7 +68,7 @@ export const comando = onCall(
     } catch (e) {
       if (e instanceof ErrorDeComando) {
         const codigo = { 'no-autenticado': 'unauthenticated', 'pedido-invalido': 'invalid-argument', 'sin-partida': 'failed-precondition', 'no-permitido': 'permission-denied' } as const;
-        throw new HttpsError(codigo[e.codigo], e.message);
+        throw new HttpsError(codigo[e.codigo], e.message, { codigo: e.codigo });
       }
       throw e;
     }

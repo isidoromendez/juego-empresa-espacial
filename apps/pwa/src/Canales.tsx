@@ -15,7 +15,7 @@ interface Canal {
   titulo: string;
   subtitulo: string;
   lugar: Lugar | null;
-  tipo: 'persona' | 'empresa' | 'puente' | 'telemetria' | 'alertas';
+  tipo: 'persona' | 'empresa' | 'conversacion' | 'puente' | 'telemetria' | 'alertas';
   activoId: string | null;
 }
 
@@ -52,7 +52,7 @@ export function Canales({ uid }: { uid: string }) {
   if (canales.length === 0) return <p className="vacio">Sin canales abiertos todavía.</p>;
   const canal = canales.find((c) => c.id === abierto);
   if (canal?.tipo === 'telemetria' && canal.activoId) return <CanalDeTelemetria uid={uid} canal={canal} activoId={canal.activoId} volver={() => setAbierto(null)} />;
-  if (canal && canal.tipo !== 'persona' && canal.tipo !== 'empresa') return <CanalDeNave canal={canal} volver={() => setAbierto(null)} />;
+  if (canal && canal.tipo !== 'persona' && canal.tipo !== 'empresa' && canal.tipo !== 'conversacion') return <CanalDeNave canal={canal} volver={() => setAbierto(null)} />;
   if (canal) return <Conversacion uid={uid} canal={canal} volver={() => setAbierto(null)} />;
 
   return (
@@ -218,6 +218,9 @@ function Conversacion({ uid, canal, volver }: { uid: string; canal: Canal; volve
       </ul>
       {esperandoRespuesta(mensajes) && <p className="alerta">ESPERANDO…</p>}
 
+      {canal.tipo === 'conversacion' ? (
+        <p className="vacio">Conversación de tu equipo con otra organización: la podés leer, pero no escribir.</p>
+      ) : (
       <form
         onSubmit={(ev) => {
           ev.preventDefault();
@@ -230,6 +233,7 @@ function Conversacion({ uid, canal, volver }: { uid: string; canal: Canal; volve
         </button>
         {error && <p className="error">{error}</p>}
       </form>
+      )}
     </>
   );
 }

@@ -20,6 +20,7 @@ import { DECISION_VENCE, manejadorDecisionVence } from './decisiones.js';
 import { EVENTO_DE_VIAJE, manejadorEventoDeViaje } from './eventosDeViaje.js';
 import { DECISION_DE_NAVE, LLEGADA_DE_PEDIDO, PEDIDO_NUEVO, PEDIDO_VENCE, REGRESO_DE_NAVE, REVISION_DE_PEDIDO, manejadorLlegadaDePedido, manejadorPedidoNuevo, manejadorPedidoVence, manejadorRegresoDeNave, primerPedido } from './pedidos.js';
 import { PARTE_DEL_MIEMBRO } from './calendario.js';
+import { MENSAJE_A_CONTACTO, manejadorMensajeAContacto } from './contactos.js';
 import { eventoDeParteInicial, manejadorDecisionDeNave, manejadorParteDelMiembro, manejadorRevisionDePedido } from './operaciones.js';
 import type { DatosMundo, Nucleo } from './nucleo.js';
 
@@ -62,6 +63,7 @@ export const MANEJADORES_DEL_MUNDO: Manejadores<DatosMundo> = {
   [REVISION_DE_PEDIDO]: manejadorRevisionDePedido,
   [DECISION_DE_NAVE]: manejadorDecisionDeNave,
   [PARTE_DEL_MIEMBRO]: manejadorParteDelMiembro,
+  [MENSAJE_A_CONTACTO]: manejadorMensajeAContacto,
 };
 
 /**

@@ -184,7 +184,7 @@ describe('el miembro despertado por la bandeja puede actuar sobre lo que le lleg
       const repo = await sinPiloto();
       const { d, entradas } = despertador();
       await correr(repo, await conEntradas(delPedido), d);
-      expect(entradas[0]!.catalogo.map((f) => [f.nombre, f.estado])).toEqual([['aceptar-pedido', 'no-disponible'], ['publicar-aviso', 'disponible'], ['pedir-prestamo', 'disponible']]);
+      expect(entradas[0]!.catalogo.map((f) => [f.nombre, f.estado])).toEqual([['aceptar-pedido', 'no-disponible'], ['publicar-aviso', 'disponible'], ['escribir-al-contacto', 'disponible'], ['pedir-prestamo', 'disponible']]);
       expect(entradas[0]!.catalogo[0]!.motivoNoDisponible).toContain('alguien libre que pueda pilotear una nave');
       const texto = entradas[0]!.novedades.map((n) => n.texto).join('\n');
       expect(texto).toContain('Hoy no se puede cumplir: falta alguien libre que pueda pilotear una nave');
@@ -205,7 +205,7 @@ describe('el miembro despertado por la bandeja puede actuar sobre lo que le lleg
       const completo = await conPedido();
       const a = despertador(() => ({ accion: { funcion: 'publicar-aviso', argumentos: { puesto: 'Piloto' } } }));
       await correr(completo, await conEntradas(delPedido), a.d);
-      expect(a.entradas[0]!.catalogo.map((f) => f.nombre)).toEqual(['aceptar-pedido']);
+      expect(a.entradas[0]!.catalogo.map((f) => f.nombre)).toEqual(['aceptar-pedido', 'escribir-al-contacto']);
       expect(Object.keys(nucleoDe(completo).mundo.avisos ?? {})).toEqual([]);
     });
   });

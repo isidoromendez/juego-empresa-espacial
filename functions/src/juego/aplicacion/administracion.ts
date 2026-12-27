@@ -26,6 +26,8 @@ export interface DependenciasDeAdministracion {
   readonly administracion: PuertoDeAdministracion;
   readonly bandeja?: Pick<BandejaDeEventos, 'miembrosConEntradasSinVer' | 'entradasDe'>;
   readonly fichas?: FichasParaAdministracion;
+  /** Aplica una perilla de la economía (gasto público, consumo final, tasa del banco) y cuenta qué pasó. */
+  readonly perilla?: (mundoId: string, perilla: Extract<ConsultaAdmin, { tipo: 'perilla' }>['perilla'], enMs: number, accionId: string) => Promise<string>;
   /** Secciones extra del mundo (tablero económico), calculadas por quien conoce a los proveedores. */
   readonly tablero?: (mundoId: string, personaIds: readonly string[]) => Promise<readonly SeccionAdmin[]>;
   /** Las cajas verdaderas (las del proveedor de organizaciones), por id: el núcleo guardado puede traerlas viejas hasta que alguien lee el mundo. */
@@ -55,6 +57,12 @@ export async function consultarAdministracion(deps: DependenciasDeAdministracion
     await deps.administracion.eliminarMundo(consulta.mundoId);
     await deps.fichas?.eliminarMundo(consulta.mundoId);
     return { tipo: 'mundo-eliminado', mundoId: consulta.mundoId };
+  }
+  if (consulta.tipo === 'perilla') {
+    if (!deps.perilla) throw new ErrorDeComando('pedido-invalido', 'Las perillas no están disponibles.');
+    if (!(await deps.repositorio.transaccion(consulta.mundoId, (tx) => tx.leerNucleo()))) throw new ErrorDeComando('sin-partida', 'Ese mundo no existe.');
+    const resultado = await deps.perilla(consulta.mundoId, consulta.perilla, enMs, `${enMs}-${consulta.perilla.tipo}`);
+    return { tipo: 'perilla-aplicada', mundoId: consulta.mundoId, resultado };
   }
   const guardado = await deps.repositorio.transaccion(consulta.mundoId, (tx) => tx.leerNucleo());
   if (!guardado) throw new ErrorDeComando('sin-partida', 'Ese mundo no existe.');

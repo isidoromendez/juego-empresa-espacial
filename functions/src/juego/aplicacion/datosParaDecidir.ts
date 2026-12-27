@@ -6,7 +6,7 @@
  * acá qué datos necesita (la tabla está tipada con todos los nombres) y un test lo comprueba.
  */
 import { MAX_CONTRATACIONES_POR_SEMANA, MAX_DEUDA_TOTAL_CON_EL_BANCO, MAX_TASA_MENSUAL_DE_PRESTAMO, MESES_DE_GASTO_QUE_DEBE_CUBRIR_LA_CAJA_PARA_CONTRATAR } from '@light-delay/contrato';
-import { MESES_DE_INDEMNIZACION, compromisosDe, type Nucleo, candidatosDe, gastoMensual, mesesDeCaja, sitioDeActivo } from '@light-delay/motor';
+import { MESES_DE_INDEMNIZACION, compromisosDe, contactosSimulados, type Nucleo, candidatosDe, gastoMensual, mesesDeCaja, sitioDeActivo } from '@light-delay/motor';
 
 export const FUNCION_ACEPTAR_PEDIDO = 'aceptar-pedido';
 export const FUNCION_ESPERAR_CARGA = 'esperar-carga';
@@ -21,11 +21,13 @@ export const FUNCION_CARGAR_COMBUSTIBLE = 'cargar-combustible';
 export const FUNCION_CONSEGUIR_NAVE = 'conseguir-nave';
 export const FUNCION_PEDIR_PRESTAMO = 'pedir-prestamo';
 export const FUNCION_PAGAR_PRESTAMO = 'pagar-prestamo';
+export const FUNCION_ESCRIBIR_AL_CONTACTO = 'escribir-al-contacto';
 
-export type GrupoDeDatos = 'finanzas' | 'equipo' | 'avisos' | 'recursos' | 'pedidos' | 'indemnizaciones';
+export type GrupoDeDatos = 'finanzas' | 'equipo' | 'avisos' | 'recursos' | 'pedidos' | 'indemnizaciones' | 'contactos';
 
 /** Qué necesita ver quien decide cada función del miembro. Tipada con todos los nombres: no se puede olvidar una. */
-export const DATOS_QUE_NECESITA: Readonly<Record<typeof FUNCION_ACEPTAR_PEDIDO | typeof FUNCION_ESPERAR_CARGA | typeof FUNCION_MANDAR_DE_VUELTA | typeof FUNCION_CONTRATAR | typeof FUNCION_DESCARTAR_CANDIDATO | typeof FUNCION_PUBLICAR_AVISO | typeof FUNCION_INFORME_DEL_CANDIDATO | typeof FUNCION_GASTAR | typeof FUNCION_DESPEDIR | typeof FUNCION_CARGAR_COMBUSTIBLE | typeof FUNCION_CONSEGUIR_NAVE | typeof FUNCION_PEDIR_PRESTAMO | typeof FUNCION_PAGAR_PRESTAMO, readonly GrupoDeDatos[]>> = {
+export const DATOS_QUE_NECESITA: Readonly<Record<typeof FUNCION_ACEPTAR_PEDIDO | typeof FUNCION_ESPERAR_CARGA | typeof FUNCION_MANDAR_DE_VUELTA | typeof FUNCION_CONTRATAR | typeof FUNCION_DESCARTAR_CANDIDATO | typeof FUNCION_PUBLICAR_AVISO | typeof FUNCION_INFORME_DEL_CANDIDATO | typeof FUNCION_GASTAR | typeof FUNCION_DESPEDIR | typeof FUNCION_CARGAR_COMBUSTIBLE | typeof FUNCION_CONSEGUIR_NAVE | typeof FUNCION_PEDIR_PRESTAMO | typeof FUNCION_PAGAR_PRESTAMO | typeof FUNCION_ESCRIBIR_AL_CONTACTO, readonly GrupoDeDatos[]>> = {
+  [FUNCION_ESCRIBIR_AL_CONTACTO]: ['contactos', 'pedidos'],
   [FUNCION_ACEPTAR_PEDIDO]: ['recursos', 'pedidos'],
   [FUNCION_ESPERAR_CARGA]: ['recursos', 'pedidos'],
   [FUNCION_MANDAR_DE_VUELTA]: ['recursos', 'pedidos'],
@@ -97,8 +99,13 @@ const indemnizaciones = (nucleo: Nucleo, empresaId: string): string => {
   return `DESPIDOS: despedir es irreversible: la persona deja de cobrar, se le paga en el acto una indemnización de ${MESES_DE_INDEMNIZACION === 1 ? 'un mes' : `${MESES_DE_INDEMNIZACION} meses`} de sueldo que sale de la caja, y queda fuera de la empresa. Cuánto costaría cada una: ${lista(costos)}.`;
 };
 
-const ARMADORES: Readonly<Record<GrupoDeDatos, (nucleo: Nucleo, empresaId: string, ahoraMs: number) => string>> = { finanzas, equipo, avisos, recursos, pedidos, indemnizaciones };
-const ORDEN: readonly GrupoDeDatos[] = ['finanzas', 'equipo', 'avisos', 'recursos', 'pedidos', 'indemnizaciones'];
+const contactos = (nucleo: Nucleo): string => {
+  const cs = contactosSimulados(nucleo).map((c) => `${c.nombre} (${c.id}; ${c.puesto ?? 'contacto'} de ${nucleo.mundo.empresas[c.empresaId ?? '']?.nombre ?? 'una organización'})`);
+  return `CONTACTOS: personas de otras organizaciones con las que se puede hablar: ${cs.length ? lista(cs) : 'ninguna'}. Cada una responde como es: puede aceptar lo que le proponés, contraofertar o decir que no; si quiere, cambia lo que paga un pedido suyo abierto. Tu mensaje les llega con la demora de la señal y su respuesta te vuelve como un aviso tuyo.`;
+};
+
+const ARMADORES: Readonly<Record<GrupoDeDatos, (nucleo: Nucleo, empresaId: string, ahoraMs: number) => string>> = { finanzas, equipo, avisos, recursos, pedidos, indemnizaciones, contactos };
+const ORDEN: readonly GrupoDeDatos[] = ['finanzas', 'equipo', 'avisos', 'recursos', 'pedidos', 'indemnizaciones', 'contactos'];
 
 /** Los grupos de datos que hacen falta para decidir esas funciones (cada uno una sola vez, siempre en el mismo orden). */
 export function gruposParaDecidir(funciones: readonly string[]): readonly GrupoDeDatos[] {

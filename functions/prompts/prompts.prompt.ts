@@ -16,7 +16,8 @@ import { leerMundo } from '../src/juego/aplicacion/lecturaDelMiembro.js';
 import { despertadorDelProveedor, proveedorDePersonas, reflexionadorDelProveedor } from '../src/entrada/despertadorDelProveedor.js';
 import { despertarGerentes } from '../src/juego/aplicacion/gerenteDespierta.js';
 import { ClasificadorDecision2 } from '../src/juego/adaptadores/ia/clasificadorDecision2.js';
-import { despertadoresDe, interesDeArea } from '@light-delay/motor';
+import { despertadoresDe, escribirAlContactoDespierto, interesDeArea } from '@light-delay/motor';
+import { contactosResponden } from '../src/juego/aplicacion/contactosResponden.js';
 import { despertarPorBandeja } from '../src/juego/aplicacion/bandejaDespierta.js';
 import { INSTRUCCIONES_DE_BIENVENIDA, INSTRUCCIONES_DE_DESPEGUE, duenoDeCharla, novedadesDeBienvenida, novedadesDeDespegue } from '../src/juego/aplicacion/charla.js';
 import { BandejaDeEventosEnMemoria } from '../src/juego/adaptadores/memoria/bandejaDeEventosEnMemoria.js';
@@ -221,6 +222,28 @@ describe.skipIf(!HAY_CLAVE)('prompts contra Gemini real', () => {
     expect(hechos).toBe(1);
     // Con ese criterio y un pedido de 39.000 lo esperable es que acepte; lo que importa es que el motor lo aplicó sin romper nada.
     console.log('PEDIDO:', JSON.stringify(nucleoDe(repo).mundo.pedidos?.['ped-x']));
+  });
+
+  it('contacto: un miembro le propone a Selene otro precio por un pedido y el contacto contesta como es (acepta, contraoferta o dice que no) y el motor valida el cambio', async () => {
+    const modelo = new ModeloGrabado();
+    const repo = new RepositorioEnMemoria();
+    await correr(repo, { tipo: 'crearPartida', nombreEmpresa: 'X', rubro: 'y', induccion: false }, undefined);
+    const guardado = repo.mundos.get(mundoDe(UID))!.guardado as NucleoGuardado;
+    (guardado.nucleo.mundo as { pedidos?: unknown }).pedidos = {
+      'ped-x': { id: 'ped-x', empresaId: 'e-jugador', clienteId: 'e-selene', cliente: 'Selene', carga: 'Repuestos', kg: 300, origen: 'tierra', destino: 'luna', pago: 39_000, venceMs: T0 + 40 * 3_600_000, estado: 'abierto' },
+    };
+    const personas = new RepositorioDePersonasEnMemoria();
+    await altasDelMundo(personas, repo);
+    const escrito = escribirAlContactoDespierto(guardado.nucleo, 'e-jugador', G, 'p-selene', 'Con 39.000 no nos cierra el vuelo: ¿podrían pagar 50.000? Es una carga chica pero urgente para ustedes.', T0);
+    expect(escrito.aplicada).toBe(true);
+    (guardado as { nucleo: unknown }).nucleo = escrito.nucleo;
+    const llega = escrito.nucleo.mundo.mensajesAContactos![0]!.llegaMs;
+    const hechos = await contactosResponden({ reloj: { ahora: () => new Date(llega) }, cuota: new CuotaEnMemoria(), despertador: despertadorDelProveedor(personas, modelo, () => llega) }, repo, huellaSha256, mundoDe(UID), llega);
+    console.log(modelo.informe());
+    console.log('PEDIDO (tras regatear):', JSON.stringify(nucleoDe(repo).mundo.pedidos?.['ped-x']), 'CANAL:', JSON.stringify(repo.mundos.get(mundoDe(UID))!.anexos));
+    expect(modelo.llamadas.filter((l) => l.error)).toEqual([]);
+    expect(hechos).toBe(1);
+    expect(nucleoDe(repo).mundo.mensajesAContactos ?? []).toHaveLength(0);
   });
 
   it('bandeja con acciones: alguien de otro puesto (RRHH) recibe el mismo pedido y decide como persona (no es una regla)', async () => {

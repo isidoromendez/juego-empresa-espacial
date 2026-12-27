@@ -52,6 +52,15 @@ export class RepositorioDeOrganizacionesFirestore implements RepositorioDeOrgani
       return 'aplicado' as const;
     });
   }
+  async ponerPolitica(m: string, id: string, politica: NonNullable<Organizacion['politica']>): Promise<void> {
+    const ref = this.col(m).doc(id);
+    await this.db.runTransaction(async (tx) => {
+      const d = await tx.get(ref);
+      if (!d.exists) return;
+      const datos = JSON.parse(String(d.get('datos'))) as Omit<Organizacion, 'caja'>;
+      tx.update(ref, { datos: JSON.stringify({ ...datos, politica: { ...datos.politica, ...politica } }) });
+    });
+  }
   /** `proveedorOrganizaciones/{mundoId}/acuerdos/{id}`: `{ datos (texto JSON del acuerdo) }`. */
   private acuerdosCol(m: string) {
     return this.db.collection(`proveedorOrganizaciones/${m}/acuerdos`);

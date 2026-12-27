@@ -170,6 +170,20 @@ export interface Pedido {
   readonly consultadoA?: string;
   readonly salidaMs?: number;
   readonly llegadaMs?: number;
+  /** Cuántas veces el cliente cambió lo que paga (regateo con un miembro): tiene tope. */
+  readonly cambiosDePago?: number;
+}
+
+/** Un mensaje de un miembro a un contacto simulado que todavía espera respuesta. */
+export interface MensajeAContacto {
+  readonly id: string;
+  readonly empresaId: string;
+  readonly deId: string;
+  readonly aId: string;
+  readonly texto: string;
+  readonly enMs: number;
+  /** Cuándo le llega al contacto (la demora de señal según dónde está cada uno). */
+  readonly llegaMs: number;
 }
 
 export interface DatosMundo {
@@ -210,6 +224,8 @@ export interface DatosMundo {
   readonly hechosPendientes?: readonly HechoPendiente[];
   /** Miembros a los que les llegó la hora de mandar su parte y todavía no lo escribieron: se los despierta y ellos deciden qué decir y cuándo volver (etapa 4c). */
   readonly despertadores?: Readonly<Record<string, DespertadorPendiente>>;
+  /** Lo que los miembros le escribieron a contactos simulados y todavía no contestaron (la capa de entrada los despierta y los saca de acá). */
+  readonly mensajesAContactos?: readonly MensajeAContacto[];
 }
 
 /** Una tarea que se sumó a un despertador que ya existía: lo que prometió el miembro y para qué hora lo había pedido. */

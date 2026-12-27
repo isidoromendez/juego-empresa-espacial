@@ -40,6 +40,7 @@ export function PantallaAdmin() {
   const [estado, setEstado] = useState('');
   const [trabajando, setTrabajando] = useState(false);
   const [confirmar, setConfirmar] = useState('');
+  const [valorPerilla, setValorPerilla] = useState('');
 
   async function pedir(consulta: Parameters<typeof consultar>[0]): Promise<RespuestaAdmin | null> {
     setTrabajando(true);
@@ -67,6 +68,13 @@ export function PantallaAdmin() {
   const verMiembro = async (mundoId: string, personaId: string) => {
     const r = await pedir({ tipo: 'miembro', mundoId, personaId });
     if (r?.tipo === 'miembro') setMiembro(r);
+  };
+  const perilla = async (mundoId: string, p: Extract<Parameters<typeof consultar>[0], { tipo: 'perilla' }>['perilla']) => {
+    const r = await pedir({ tipo: 'perilla', mundoId, perilla: p });
+    if (r?.tipo === 'perilla-aplicada') {
+      await verMundo(mundoId);
+      setEstado(r.resultado);
+    }
   };
   const eliminar = async (mundoId: string) => {
     const r = await pedir({ tipo: 'eliminar-mundo', mundoId, confirmacion: confirmar });
@@ -124,6 +132,16 @@ export function PantallaAdmin() {
                 </li>
               ))}
             </ul>
+            <section className="bloque" aria-label="Perillas de la economía">
+              <h3 className="subtitulo">Perillas de la economía</h3>
+              <p className="vacio">Único mecanismo de ajuste: no hay reglas automáticas. El gasto y el consumo mueven plata (el total se conserva); la tasa rige para los préstamos nuevos.</p>
+              <input className="campo" type="number" inputMode="decimal" value={valorPerilla} onChange={(e) => setValorPerilla(e.target.value)} placeholder="monto en créditos o tasa mensual en % (ej. 1.5)" aria-label="Valor de la perilla" />
+              <p>
+                <button type="button" className="boton" disabled={trabajando || !valorPerilla} onClick={() => void perilla(mundo.mundoId, { tipo: 'gasto-publico', monto: Math.round(Number(valorPerilla)) })}>Gasto del gobierno</button>{' '}
+                <button type="button" className="boton" disabled={trabajando || !valorPerilla} onClick={() => void perilla(mundo.mundoId, { tipo: 'consumo-final', monto: Math.round(Number(valorPerilla)) })}>Consumo final</button>{' '}
+                <button type="button" className="boton" disabled={trabajando || !valorPerilla} onClick={() => void perilla(mundo.mundoId, { tipo: 'tasa-del-banco', tasaMensual: Number(valorPerilla) / 100 })}>Tasa del banco (%)</button>
+              </p>
+            </section>
             <section className="bloque">
               <h3 className="subtitulo">Eliminar este mundo</h3>
               <p className="vacio">Borra el mundo completo y lo que el proveedor guarda de sus miembros. No se puede deshacer. Para confirmar, escribí el id del mundo: {mundo.mundoId}</p>

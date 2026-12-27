@@ -39,3 +39,4 @@ export * from './cargaDeCombustible.js';
 export * from './conseguirNave.js';
 export * from './necesidades.js';
 export * from './banco.js';
+export * from './contactos.js';

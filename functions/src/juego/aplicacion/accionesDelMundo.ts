@@ -6,11 +6,11 @@
  * la acción siga siendo posible. La IA propone, el motor dispone.
  */
 import type { Funcion, SalidaDeDespertar } from '@light-delay/contrato';
-import { type Criterios, type Nucleo, calculoDeSalidaDeNave, aceptarPedidoDespierto, cargarCombustibleDespierto, conseguirNaveDespierto, pagarPrestamoDespierto, pedirPrestamoDespierto, aplicarDecisionDeNave, candidatosDe, conQueCumplirElPedido, contratarDespierto, descartarDespierto, despedirDespierto, informeDespierto, navesEsperandoDecision, origenDe, publicarAvisoDespierto, queFaltaParaElPedido, sitioDeActivo } from '@light-delay/motor';
+import { type Criterios, type Nucleo, contactosSimulados, escribirAlContactoDespierto, calculoDeSalidaDeNave, aceptarPedidoDespierto, cargarCombustibleDespierto, conseguirNaveDespierto, pagarPrestamoDespierto, pedirPrestamoDespierto, aplicarDecisionDeNave, candidatosDe, conQueCumplirElPedido, contratarDespierto, descartarDespierto, despedirDespierto, informeDespierto, navesEsperandoDecision, origenDe, publicarAvisoDespierto, queFaltaParaElPedido, sitioDeActivo } from '@light-delay/motor';
 
-import { FUNCION_ACEPTAR_PEDIDO, FUNCION_CONTRATAR, FUNCION_DESCARTAR_CANDIDATO, FUNCION_CARGAR_COMBUSTIBLE, FUNCION_CONSEGUIR_NAVE, FUNCION_PAGAR_PRESTAMO, FUNCION_PEDIR_PRESTAMO, FUNCION_DESPEDIR, FUNCION_ESPERAR_CARGA, FUNCION_INFORME_DEL_CANDIDATO, FUNCION_MANDAR_DE_VUELTA, FUNCION_PUBLICAR_AVISO, datosParaDecidir } from './datosParaDecidir.js';
+import { FUNCION_ACEPTAR_PEDIDO, FUNCION_CONTRATAR, FUNCION_DESCARTAR_CANDIDATO, FUNCION_CARGAR_COMBUSTIBLE, FUNCION_CONSEGUIR_NAVE, FUNCION_PAGAR_PRESTAMO, FUNCION_PEDIR_PRESTAMO, FUNCION_DESPEDIR, FUNCION_ESPERAR_CARGA, FUNCION_ESCRIBIR_AL_CONTACTO, FUNCION_INFORME_DEL_CANDIDATO, FUNCION_MANDAR_DE_VUELTA, FUNCION_PUBLICAR_AVISO, datosParaDecidir } from './datosParaDecidir.js';
 
-export { FUNCION_CARGAR_COMBUSTIBLE, FUNCION_CONSEGUIR_NAVE, FUNCION_PAGAR_PRESTAMO, FUNCION_PEDIR_PRESTAMO, FUNCION_ACEPTAR_PEDIDO, FUNCION_CONTRATAR, FUNCION_DESCARTAR_CANDIDATO, FUNCION_DESPEDIR, FUNCION_ESPERAR_CARGA, FUNCION_INFORME_DEL_CANDIDATO, FUNCION_MANDAR_DE_VUELTA, FUNCION_PUBLICAR_AVISO };
+export { FUNCION_ESCRIBIR_AL_CONTACTO, FUNCION_CARGAR_COMBUSTIBLE, FUNCION_CONSEGUIR_NAVE, FUNCION_PAGAR_PRESTAMO, FUNCION_PEDIR_PRESTAMO, FUNCION_ACEPTAR_PEDIDO, FUNCION_CONTRATAR, FUNCION_DESCARTAR_CANDIDATO, FUNCION_DESPEDIR, FUNCION_ESPERAR_CARGA, FUNCION_INFORME_DEL_CANDIDATO, FUNCION_MANDAR_DE_VUELTA, FUNCION_PUBLICAR_AVISO };
 
 export function catalogoDelPedido(disponible: boolean, motivoNoDisponible = 'No hay nave y piloto libres.'): Funcion[] {
   return [
@@ -65,6 +65,15 @@ const catalogoDelBanco = (hayDeuda: boolean): Funcion[] => [
     parametros: { monto: 'numero', tasaMensual: 'numero', clausulas: 'texto' },
   },
   ...(hayDeuda ? [{ nombre: FUNCION_PAGAR_PRESTAMO, descripcion: 'Devolverle capital al banco de una deuda de la empresa (está en FINANZAS con su id): baja la deuda lo que pagás y el interés se calcula sobre lo que queda. Sale de la caja.', estado: 'disponible' as const, parametros: { acuerdoId: 'texto', monto: 'numero' } }] : []),
+];
+
+export const catalogoDelContacto = (): Funcion[] => [
+  {
+    nombre: FUNCION_ESCRIBIR_AL_CONTACTO,
+    descripcion: 'Escribirle a una persona de otra organización (cliente, banco, taller...) para proponerle o consultarle algo, por ejemplo regatear lo que paga un pedido. Contesta como es y su respuesta te vuelve como un aviso tuyo.',
+    estado: 'disponible',
+    parametros: { contactoId: 'texto', texto: 'texto' },
+  },
 ];
 
 const catalogoDelDespido = (): Funcion[] => [
@@ -165,6 +174,7 @@ export function accionesParaEntidades(nucleo: Nucleo, empresaId: string, entidad
     ...(candidatos.length ? catalogoDelCandidato() : []),
     ...(candidatos.some((c) => !c.candidatura?.informe) ? catalogoDelInforme() : []),
     ...(opciones.enCharla && miembros.length ? catalogoDelDespido() : []),
+    ...((opciones.enCharla || abiertos.length) && contactosSimulados(nucleo).length ? catalogoDelContacto() : []),
     ...((opciones.enCharla || sinCumplir.length) && navesConTanque.length ? catalogoDelCombustible() : []),
     ...(opciones.enCharla || sinCumplir.length ? catalogoDelBanco((nucleo.mundo.prestamos ?? []).some((p) => p.empresaId === empresaId)) : []),
     ...((opciones.enCharla || sinCumplir.length || !Object.values(nucleo.mundo.activos).some((a) => a.empresaId === empresaId)) && ofertas.length ? catalogoDeNaves() : []),
@@ -185,6 +195,11 @@ export function accionesParaEntidades(nucleo: Nucleo, empresaId: string, entidad
         const id = String(a.argumentos['pedidoId'] ?? '');
         const tambien = String(a.argumentos['tambien'] ?? '').split(',').map((x) => x.trim()).filter((x) => x && x !== id);
         return pedidos.includes(id) && tambien.every((t) => pedidos.includes(t)) ? (n) => aceptarPedidoDespierto(n, id, personaId, ahora, criterios, tambien) : null;
+      }
+      if (a.funcion === FUNCION_ESCRIBIR_AL_CONTACTO) {
+        const contactoId = String(a.argumentos['contactoId'] ?? '');
+        const texto = String(a.argumentos['texto'] ?? '');
+        return opciones.enCharla || abiertos.length ? (n) => escribirAlContactoDespierto(n, empresaId, personaId, contactoId, texto, ahora) : null;
       }
       if (a.funcion === FUNCION_PUBLICAR_AVISO) {
         const puesto = String(a.argumentos['puesto'] ?? '');
