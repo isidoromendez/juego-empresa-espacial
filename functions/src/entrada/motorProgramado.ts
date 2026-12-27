@@ -14,9 +14,9 @@ import { RelojConDesfase, cuentasConDesfase } from './relojDeAdministrador.js';
 
 const GEMINI_API_KEY = defineSecret('GEMINI_API_KEY');
 
-/** Cada 10 minutos pone al día los mundos con eventos vencidos que no están hibernados y despacha los avisos que quedaron en cola. */
+/** Cada minuto (antes cada 10: lo que un miembro cuenta después de hacer algo, como cómo salió un préstamo, tardaba hasta diez minutos en llegar) pone al día los mundos con eventos vencidos que no están hibernados y despacha los avisos que quedaron en cola. */
 export const motorProgramado = onSchedule(
-  { region: 'us-central1', secrets: [GEMINI_API_KEY], schedule: 'every 10 minutes', timeoutSeconds: 300, memory: '512MiB' },
+  { region: 'us-central1', secrets: [GEMINI_API_KEY], schedule: 'every 1 minutes', maxInstances: 1, timeoutSeconds: 300, memory: '512MiB' },
   async () => {
     const db = baseDeDatos();
     const modelo = new ModeloGemini(() => GEMINI_API_KEY.value());

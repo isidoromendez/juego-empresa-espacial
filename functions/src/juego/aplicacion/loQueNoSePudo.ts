@@ -13,7 +13,7 @@ export function conAvisoDeLoQueNoSePudo(nucleo: Nucleo, personaId: string, hecha
   if (!persona?.empresaId) return nucleo;
   // Lo que pasó de verdad le llega al miembro como tarea de su próximo despertar (el mismo patrón del despertador propio): ahí cuenta cómo salió.
   const salida = hecha.salidas[0];
-  const que = salida ? String((salida.datos as Record<string, unknown> | undefined)?.['que'] ?? salida.tipo) : undefined;
+  const que = salida ? String((salida.datos as Record<string, unknown> | undefined)?.['que'] ?? '') : undefined;
   const nota = hecha.aplicada
     ? `Lo que dijiste que ibas a hacer${que ? ` (${que})` : ''} ya se hizo o está en marcha. Mirá la situación actual (caja, deudas, naves) y contale al jefe cómo salió de verdad, solo eso (sin repetir el parte de la base), con tu forma de ser.`.slice(0, 300)
     : hecha.motivo
