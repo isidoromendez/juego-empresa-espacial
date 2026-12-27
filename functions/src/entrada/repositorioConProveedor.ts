@@ -90,7 +90,7 @@ export class RepositorioConProveedor implements RepositorioMundo, ConsultaMundos
       return fn(envuelta);
     });
     if (final) {
-      await this.llevarAltas(mundoId, final.altasPendientes ?? []).catch(() => undefined); // si falla, siguen esperando en el mundo
+      await this.llevarAltas(mundoId, final.altasPendientes ?? [], semilla).catch(() => undefined); // si falla, siguen esperando en el mundo
       await this.llevarHechos(mundoId, final.hechosPendientes ?? []).catch(() => undefined);
       await this.sincronizarDinero(mundoId, semilla, final).catch(() => undefined);
       await this.sincronizarActivos(mundoId, semilla, final, this.ahora()).catch(() => undefined);
@@ -110,7 +110,7 @@ export class RepositorioConProveedor implements RepositorioMundo, ConsultaMundos
     // Directorio: toda organización simulada existe en el mundo con su miembro de contacto, una persona completa que el proveedor de personas crea.
     const contactos = this.organizaciones ? await this.contactosFaltantes(mundoId, mundo).catch(() => undefined) : undefined;
     const altasDelMundo = [...(mundo.altasPendientes ?? []), ...(contactos?.altas ?? [])];
-    const altasSinLlevar = await this.llevarAltas(mundoId, altasDelMundo).catch(() => altasDelMundo);
+    const altasSinLlevar = await this.llevarAltas(mundoId, altasDelMundo, g.nucleo.azar?.semilla).catch(() => altasDelMundo);
     const hechosSinLlevar = await this.llevarHechos(mundoId, mundo.hechosPendientes ?? []).catch(() => mundo.hechosPendientes ?? []);
     const personas: Record<string, Persona> = { ...mundo.personas, ...(contactos?.personas ?? {}) };
     for (const id of Object.keys(personas)) {
@@ -272,7 +272,7 @@ export class RepositorioConProveedor implements RepositorioMundo, ConsultaMundos
   }
 
   /** Da de alta en el proveedor a las personas pedidas. Devuelve las que no se pudieron dar de alta. */
-  private async llevarAltas(mundoId: string, pendientes: readonly AltaPendiente[]): Promise<readonly AltaPendiente[]> {
+  private async llevarAltas(mundoId: string, pendientes: readonly AltaPendiente[], semilla?: number): Promise<readonly AltaPendiente[]> {
     if (!this.evolucionador || pendientes.length === 0) return pendientes;
     const sinLlevar: AltaPendiente[] = [];
     for (const a of pendientes) {
@@ -287,6 +287,7 @@ export class RepositorioConProveedor implements RepositorioMundo, ConsultaMundos
           ...(a.trataCon ? { trataCon: a.trataCon } : {}),
           ...(a.area ? { areas: [a.area] } : {}),
           ...(a.rol ? { rol: a.rol } : {}),
+          ...(semilla !== undefined ? { semilla } : {}),
           ahoraMs: this.ahora(),
         });
       } catch {
