@@ -7,7 +7,8 @@ import { consultarAdministracion } from '../juego/aplicacion/administracion.js';
 import { ErrorDeComando } from '../juego/aplicacion/ejecutarComando.js';
 import { RepositorioDePersonasFirestore } from '../personas/adaptadores/firestore/repositorioFirestore.js';
 import { tableroEconomico } from '../organizaciones/aplicacion/tablero.js';
-import { RepositorioDeOrganizacionesFirestore } from '../organizaciones/index.js';
+import { aplicarPerilla } from '../organizaciones/aplicacion/perillas.js';
+import { ProveedorDeOrganizaciones, RepositorioDeOrganizacionesFirestore } from '../organizaciones/index.js';
 import { FichasParaAdministracionFirestore } from './fichasAdmin.js';
 
 /**
@@ -19,7 +20,7 @@ export const administracion = onCall({ region: 'us-central1', enforceAppCheck: t
   const token = peticion.auth?.token;
   try {
     return await consultarAdministracion(
-      { reloj: { ahora: () => new Date() }, repositorio: new RepositorioFirestore(db), administracion: new AdministracionFirestore(db), bandeja: new BandejaDeEventosFirestore(db), fichas: new FichasParaAdministracionFirestore(db), cajas: (mundoId) => new RepositorioDeOrganizacionesFirestore(db).listar(mundoId).then((os) => Object.fromEntries(os.map((o) => [o.id, o.caja]))), tablero: async (mundoId, personaIds) => {
+      { reloj: { ahora: () => new Date() }, repositorio: new RepositorioFirestore(db), administracion: new AdministracionFirestore(db), bandeja: new BandejaDeEventosFirestore(db), fichas: new FichasParaAdministracionFirestore(db), cajas: (mundoId) => new RepositorioDeOrganizacionesFirestore(db).listar(mundoId).then((os) => Object.fromEntries(os.map((o) => [o.id, o.caja]))), perilla: (mundoId, perilla, enMs, accionId) => aplicarPerilla(new ProveedorDeOrganizaciones(new RepositorioDeOrganizacionesFirestore(db), { mover: () => Promise.resolve('sin-saldo' as const) }), mundoId, perilla, enMs, accionId), tablero: async (mundoId, personaIds) => {
           const personas = new RepositorioDePersonasFirestore(db);
           const enPersonas = (await Promise.all(personaIds.map((id) => personas.saldoDe(mundoId, id).catch(() => 0)))).reduce((s, x) => s + x, 0);
           return [{ titulo: 'Tablero económico', filas: [...tableroEconomico(await new RepositorioDeOrganizacionesFirestore(db).listar(mundoId), enPersonas).filas] }];

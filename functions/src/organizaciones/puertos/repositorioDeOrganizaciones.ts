@@ -19,6 +19,8 @@ export interface RepositorioDeOrganizaciones {
    * `permiteDescubierto`: puede quedar en negativo (la empresa del jugador: el descubierto es lo que obliga a buscar rescate).
    */
   moverCaja(mundoId: string, id: string, movimientoId: string, delta: number, permiteDescubierto: boolean): Promise<ResultadoDeCaja>;
+  /** Mezcla la política de una organización (la perilla del administrador cambia la tasa del banco, por ejemplo). */
+  ponerPolitica(mundoId: string, id: string, politica: NonNullable<Organizacion['politica']>): Promise<void>;
   /** Guarda un acuerdo nuevo (si ya existe uno con ese id, no lo toca: idempotente). Devuelve true si lo creó. */
   crearAcuerdo(mundoId: string, acuerdo: Acuerdo): Promise<boolean>;
   acuerdos(mundoId: string): Promise<readonly Acuerdo[]>;

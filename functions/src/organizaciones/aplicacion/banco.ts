@@ -26,12 +26,14 @@ export async function pedirPrestamo(prov: ProveedorDeOrganizaciones, o: { readon
   const monto = Math.floor(o.monto);
   if (!Number.isFinite(monto) || monto <= 0) return 'monto-invalido';
   if (!(o.tasaMensual >= 0) || o.tasaMensual > MAX_TASA_MENSUAL_DE_PRESTAMO) return 'tasa-invalida';
+  // Perilla del administrador: el banco no presta por debajo de su tasa vigente (si pidieron menos, se les cobra esa).
+  const tasaMensual = Math.max(o.tasaMensual, (await prov.tasaMinimaDelBanco(o.mundoId)) ?? 0);
   const deuda = deudaDe(await prov.acuerdos(o.mundoId), o.empresaId);
   if (deuda + monto > MAX_DEUDA_TOTAL_CON_EL_BANCO) return 'sobre-el-techo';
   const r = await prov.aplicar(o.mundoId, { id: `pp:${o.id}`, de: parteDeOrganizacion(ORGANIZACION_BANCO), a: parteDeOrganizacion(o.empresaId), monto, concepto: 'prestamo', enMs: o.enMs, nota: 'Préstamo' });
   if (r === 'rechazada') return 'sin-fondos';
   if (r === 'incompleta') throw new Error('La transferencia quedó incompleta: reintentar con el mismo id.');
-  await prov.crearAcuerdo(o.mundoId, { id: acuerdoId, tipo: 'prestamo', estado: 'vigente', empresaId: o.empresaId, contraparteId: ORGANIZACION_BANCO, monto, impuesto: 0, tasaMensual: o.tasaMensual, cobradoHastaMs: o.enMs, mesesAtrasados: 0, creadoMs: o.enMs, clausulas: o.clausulas.slice(0, MAX_CLAUSULAS_POR_ACUERDO).map((c) => c.slice(0, MAX_LARGO_DE_CLAUSULA)) });
+  await prov.crearAcuerdo(o.mundoId, { id: acuerdoId, tipo: 'prestamo', estado: 'vigente', empresaId: o.empresaId, contraparteId: ORGANIZACION_BANCO, monto, impuesto: 0, tasaMensual, cobradoHastaMs: o.enMs, mesesAtrasados: 0, creadoMs: o.enMs, clausulas: o.clausulas.slice(0, MAX_CLAUSULAS_POR_ACUERDO).map((c) => c.slice(0, MAX_LARGO_DE_CLAUSULA)) });
   return 'aplicado';
 }
 

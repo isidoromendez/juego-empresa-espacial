@@ -1,7 +1,25 @@
 import { useEffect } from 'react';
+import { clearIndexedDbPersistence, terminate } from 'firebase/firestore';
+import { db } from './firebase.js';
 import { ahoraDelMundo } from './relojDelMundo.js';
 import { ejecutar } from './api.js';
 import { tocaAbrir } from './apertura.js';
+
+/** Si el servidor dice que ya no hay mundo (lo borró el administrador), lo que quedó guardado en este dispositivo es un residuo: se limpia y se recarga una vez. */
+function olvidarSiNoHayMundo(e: unknown): void {
+  const codigo = (e as { details?: { codigo?: string } } | undefined)?.details?.codigo;
+  if (codigo !== 'sin-partida') return;
+  try {
+    if (sessionStorage.getItem('cacheLimpiada') === '1') return;
+    sessionStorage.setItem('cacheLimpiada', '1');
+  } catch {
+    return;
+  }
+  void terminate(db)
+    .then(() => clearIndexedDbPersistence(db))
+    .catch(() => undefined)
+    .finally(() => location.reload());
+}
 
 /**
  * Pone el mundo al día (eventos que pasaron mientras no estabas: candidatos, pedidos, pagos) al abrir la app,
@@ -14,7 +32,15 @@ export function usePonerAlDia(): void {
     const abrir = () => {
       if (!tocaAbrir(ultima, ahoraDelMundo())) return;
       ultima = ahoraDelMundo();
-      void ejecutar({ tipo: 'abrirSesion' }).catch(() => undefined);
+      void ejecutar({ tipo: 'abrirSesion' })
+        .then(() => {
+          try {
+            sessionStorage.removeItem('cacheLimpiada');
+          } catch {
+            /* sin almacenamiento de sesión */
+          }
+        })
+        .catch(olvidarSiNoHayMundo);
     };
     abrir();
     const alVolver = () => {

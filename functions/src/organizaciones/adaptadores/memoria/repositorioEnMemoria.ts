@@ -31,6 +31,12 @@ export class RepositorioDeOrganizacionesEnMemoria implements RepositorioDeOrgani
     this.aplicadas.set(k, [...previas, movimientoId].slice(-MAX_MOVIMIENTOS_POR_CUENTA));
     return Promise.resolve('aplicado');
   }
+  ponerPolitica(mundoId: string, id: string, politica: NonNullable<Organizacion['politica']>): Promise<void> {
+    const k = `${mundoId}/${id}`;
+    const o = this.organizaciones.get(k);
+    if (o) this.organizaciones.set(k, { ...o, politica: { ...o.politica, ...politica } });
+    return Promise.resolve();
+  }
   readonly acuerdosPorId = new Map<string, Acuerdo>();
   crearAcuerdo(mundoId: string, acuerdo: Acuerdo): Promise<boolean> {
     const k = `${mundoId}/${acuerdo.id}`;

@@ -20,9 +20,11 @@ export const FUNCIONES = [
 ] as const;
 export type FuncionDeOrganizacion = (typeof FUNCIONES)[number];
 
-export interface PoliticaDeGobierno {
-  /** Impuesto sobre toda operación comercial (el comprador lo paga encima del precio). */
-  readonly tasaDeImpuesto: number;
+export interface PoliticaDeOrganizacion {
+  /** Gobierno: impuesto sobre toda operación comercial (el comprador lo paga encima del precio). */
+  readonly tasaDeImpuesto?: number;
+  /** Banco: la tasa mensual mínima a la que presta (perilla del administrador). Sin esto, presta a lo que se charle dentro del tope. */
+  readonly tasaMensualDePrestamo?: number;
 }
 
 export interface Organizacion {
@@ -41,5 +43,5 @@ export interface Organizacion {
   readonly caja: number;
   /** La persona que atiende a quien llega (solo organizaciones simuladas). Se crea al darle vida. */
   readonly contactoId?: string | undefined;
-  readonly politica?: PoliticaDeGobierno | undefined;
+  readonly politica?: PoliticaDeOrganizacion | undefined;
 }

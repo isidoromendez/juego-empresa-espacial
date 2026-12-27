@@ -9,6 +9,15 @@ export const ConsultaAdmin = z.discriminatedUnion('tipo', [
   z.object({ tipo: z.literal('mundos') }),
   z.object({ tipo: z.literal('mundo'), mundoId: z.string().min(1).max(120) }),
   z.object({ tipo: z.literal('miembro'), mundoId: z.string().min(1).max(120), personaId: z.string().min(1).max(120) }),
+  z.object({
+    tipo: z.literal('perilla'),
+    mundoId: z.string().min(1).max(120),
+    perilla: z.discriminatedUnion('tipo', [
+      z.object({ tipo: z.literal('gasto-publico'), monto: z.number().int().positive().max(1_000_000_000) }),
+      z.object({ tipo: z.literal('consumo-final'), monto: z.number().int().positive().max(1_000_000_000) }),
+      z.object({ tipo: z.literal('tasa-del-banco'), tasaMensual: z.number().min(0).max(1) }),
+    ]),
+  }),
   z.object({ tipo: z.literal('eliminar-mundo'), mundoId: z.string().min(1).max(120), confirmacion: z.string().max(120) }),
 ]);
 export type ConsultaAdmin = z.infer<typeof ConsultaAdmin>;
@@ -57,5 +66,6 @@ export const RespuestaAdmin = z.discriminatedUnion('tipo', [
     secciones: z.array(SeccionAdmin),
   }),
   z.object({ tipo: z.literal('mundo-eliminado'), mundoId: z.string() }),
+  z.object({ tipo: z.literal('perilla-aplicada'), mundoId: z.string(), resultado: z.string() }),
 ]);
 export type RespuestaAdmin = z.infer<typeof RespuestaAdmin>;

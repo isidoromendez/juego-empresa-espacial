@@ -157,6 +157,12 @@ export const MAX_MUNDOS_EN_LA_LISTA = 100;
  * Economía cerrada (docs/arquitectura-activos.md, 1.3; decidido por Isidoro el 26/12/2026). Valores de partida: se recalibran
  * jugando con el tablero económico, por eso viven acá y no repartidos por el código.
  */
+/** Mensajes de un miembro a un contacto simulado que esperan su respuesta (con tope: no se acumulan sin límite) y cuánto puede medir cada uno. */
+export const MAX_MENSAJES_A_CONTACTOS_PENDIENTES = 10;
+export const MAX_LARGO_DE_MENSAJE_A_CONTACTO = 600;
+/** Un contacto puede cambiar lo que paga un pedido (regateo): dentro de estas cotas el motor no corrige; fuera de ellas se rompen las cuentas. */
+export const PAGO_MAXIMO_DE_UN_PEDIDO = 500_000;
+export const MAX_CAMBIOS_DE_PAGO_POR_PEDIDO = 5;
 /** Impuesto sobre toda operación comercial, en la política del gobierno al crear el mundo (después es un dato del gobierno). */
 export const TASA_DE_IMPUESTO_INICIAL = 0.1;
 /** Préstamo del banco con el que arranca cada empresa del jugador (créditos) y su interés mensual fijo. */

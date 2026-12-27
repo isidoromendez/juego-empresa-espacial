@@ -7,8 +7,9 @@
  */
 import { MAX_DESPERTARES_DE_GERENTE_POR_PASADA, type Funcion, type SalidaDeDespertar } from '@light-delay/contrato';
 import { uidDeMundo } from '@light-delay/modelo';
-import { type Criterios, type Nucleo, type ResultadoDeDecision, type TareaSumada, aceptarPedidoDespierto, aplicarParteDelMiembro, pedidosCumplibles, despertadoresPendientes, hechosParaElParte, migrar } from '@light-delay/motor';
-import { FUNCION_ACEPTAR_PEDIDO, catalogoDelPedido } from './accionesDelMundo.js';
+import { type Criterios, type Nucleo, type ResultadoDeDecision, type TareaSumada, aceptarPedidoDespierto, aplicarParteDelMiembro, pedidosCumplibles, despertadoresPendientes, contactosSimulados, escribirAlContactoDespierto, hechosParaElParte, migrar } from '@light-delay/motor';
+import { FUNCION_ACEPTAR_PEDIDO, catalogoDelContacto, catalogoDelPedido } from './accionesDelMundo.js';
+import { FUNCION_ESCRIBIR_AL_CONTACTO, datosParaDecidir } from './datosParaDecidir.js';
 import type { Despertador } from '../puertos/despertador.js';
 import type { Huella } from '../puertos/huella.js';
 import type { RepositorioMundo } from '../puertos/repositorioMundo.js';
@@ -34,13 +35,14 @@ export { FUNCION_ACEPTAR_PEDIDO, FUNCION_ESPERAR_CARGA, FUNCION_MANDAR_DE_VUELTA
 
 function textoDelParte(nucleo: Nucleo, empresaId: string, desdeMs: number, hastaMs: number, nota: string | undefined, ahoraMs: number, tambien: readonly TareaSumada[] = []): string {
   const cumplibles = pedidosCumplibles(nucleo, empresaId, ahoraMs);
+  const contactos = contactosSimulados(nucleo).length ? ` Si te sirve, podés escribirle a un contacto con "${FUNCION_ESCRIBIR_AL_CONTACTO}". ${datosParaDecidir(nucleo, empresaId, ahoraMs, [FUNCION_ESCRIBIR_AL_CONTACTO]).join(' ')}` : '';
   const pedidos = cumplibles.length
     ? ` Pedidos abiertos que hoy se podrían cumplir (si te parece, aceptá uno con "aceptar-pedido"): ${cumplibles.slice(0, 5).map((p) => `${p.id} (${p.carga} de ${p.cliente}, ${p.kg} kg, a ${p.destino}, paga ${p.pago} créditos)`).join('; ')}.`
     : '';
   // Si se le sumaron tareas a este despertador (no había lugar para otro), las ve todas, cada una con la hora para la que la había pedido.
   const tareas = [...(nota ? [`"${nota}"`] : []), ...tambien.map((t) => `"${t.nota}" (la habías pedido para las ${horaDeMensaje(t.pedidaMs)})`)];
   const recordatorio = tareas.length ? ` Pediste que te despertaran para esto. Te anotaste: ${tareas.join('; ')}. Mirá si todavía se puede cumplir${tareas.length > 1 ? ' cada cosa' : ''}; si ya no se puede, avisale a tu jefe o jefa con tus palabras.` : '';
-  return `Te toca mandarle tu parte a tu jefe o jefa.${recordatorio} ${hechosParaElParte(nucleo, empresaId, desdeMs, hastaMs)}${pedidos} Escribí el parte con tus palabras, del largo y con el detalle que te parezca (si no hay nada que contar, podés decirlo corto), y pedí que te despierten cuando quieras mandar el próximo.`;
+  return `Te toca mandarle tu parte a tu jefe o jefa.${recordatorio} ${hechosParaElParte(nucleo, empresaId, desdeMs, hastaMs)}${pedidos} Escribí el parte con tus palabras, del largo y con el detalle que te parezca (si no hay nada que contar, podés decirlo corto), y pedí que te despierten cuando quieras mandar el próximo.${contactos}`;
 }
 
 interface Trabajo {
@@ -70,17 +72,19 @@ export async function despertarGerentes(deps: DepsDeGerente, repo: RepositorioMu
         personaId,
         duenoId: empresaId,
         texto: textoDelParte(nucleo, empresaId, desdeMs, hastaMs, nota, ahoraMs, tambien),
-        catalogo: pedidosCumplibles(nucleo, empresaId, ahoraMs).length > 0 ? catalogoDelPedido(true) : [],
+        catalogo: [...(pedidosCumplibles(nucleo, empresaId, ahoraMs).length > 0 ? catalogoDelPedido(true) : []), ...(contactosSimulados(nucleo).length ? catalogoDelContacto() : [])],
         motivo: 'despertador',
         aplicar: (s, criterios) => {
           const texto = s.mensaje?.texto;
           const pedidoId = s.accion?.funcion === FUNCION_ACEPTAR_PEDIDO ? String(s.accion.argumentos['pedidoId'] ?? '') : '';
-          if (!texto && s.pideDespertarEnMs === undefined && !pedidoId) return null; // no hizo nada: sigue pendiente
+          const escribe = s.accion && s.accion.funcion === FUNCION_ESCRIBIR_AL_CONTACTO ? s.accion.argumentos : undefined;
+          if (!texto && s.pideDespertarEnMs === undefined && !pedidoId && !escribe) return null; // no hizo nada: sigue pendiente
           return (n) => {
             const acepto = pedidoId ? aceptarPedidoDespierto(n, pedidoId, personaId, ahoraMs, criterios) : null;
-            const base = acepto?.aplicada ? acepto.nucleo : n;
-            const parte = aplicarParteDelMiembro(base, personaId, { ...(texto ? { texto } : {}), ...(s.pideDespertarEnMs !== undefined ? { proximoEnMs: s.pideDespertarEnMs } : {}), ...(acepto?.aplicada ? { hizoAlgo: true } : {}) }, ahoraMs);
-            return { ...parte, salidas: [...(acepto?.aplicada ? acepto.salidas : []), ...parte.salidas] };
+            const aEscribir = escribe ? escribirAlContactoDespierto(acepto?.aplicada ? acepto.nucleo : n, empresaId, personaId, String(escribe['contactoId'] ?? ''), String(escribe['texto'] ?? ''), ahoraMs) : null;
+            const base = aEscribir?.aplicada ? aEscribir.nucleo : acepto?.aplicada ? acepto.nucleo : n;
+            const parte = aplicarParteDelMiembro(base, personaId, { ...(texto ? { texto } : {}), ...(s.pideDespertarEnMs !== undefined ? { proximoEnMs: s.pideDespertarEnMs } : {}), ...(acepto?.aplicada || aEscribir?.aplicada ? { hizoAlgo: true } : {}) }, ahoraMs);
+            return { ...parte, salidas: [...(acepto?.aplicada ? acepto.salidas : []), ...(aEscribir?.aplicada ? aEscribir.salidas : []), ...parte.salidas] };
           };
         },
       });

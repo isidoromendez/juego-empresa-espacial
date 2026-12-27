@@ -12,6 +12,7 @@ import type { BandejaDeEventos } from '../puertos/bandejaDeEventos.js';
 import { despertarPorBandeja } from './bandejaDespierta.js';
 import { avanzarEnSegundoPlano, mundosParaAvanzar } from './avance.js';
 import { type DepsDeEnrutador, enrutarMundo } from './enrutador.js';
+import { contactosResponden } from './contactosResponden.js';
 import { type DepsDeGerente, despertarGerentes } from './gerenteDespierta.js';
 import { type DepsDeLectura, leerMundo } from './lecturaDelMiembro.js';
 import { type ConfiguracionDelMotor, CONFIGURACION_POR_DEFECTO } from './configuracion.js';
@@ -64,6 +65,7 @@ export async function pasadaDelMotor(
       avanzados++;
       if (lectura) lecturas += await leerMundo(lectura, repo, huella, m.mundoId, ahoraMs);
       if (gerentes) decisiones += await despertarGerentes(gerentes, repo, huella, m.mundoId, ahoraMs);
+      if (gerentes) despertares += await contactosResponden(gerentes, repo, huella, m.mundoId, ahoraMs);
       await enrutar(m.mundoId);
     } catch {
       fallidos.push(m.mundoId);

@@ -52,8 +52,8 @@ describe('datos para decidir', () => {
   it('se le suman a lo que se le cuenta por la bandeja: el catálogo que se ofrece trae sus datos y se ven una sola vez', () => {
     const n = nucleo();
     const a = accionesParaEntidades(n, EMPRESA_DEL_JUGADOR, [], T0, { enCharla: true });
-    expect(a.catalogo.map((f) => f.nombre)).toEqual(['publicar-aviso', 'despedir', 'pedir-prestamo']);
-    expect(a.datos.map((d) => d.split(':')[0])).toEqual(['FINANZAS', 'EQUIPO', 'AVISOS', 'PEDIDOS', 'DESPIDOS']);
+    expect(a.catalogo.map((f) => f.nombre)).toEqual(['publicar-aviso', 'despedir', 'escribir-al-contacto', 'pedir-prestamo']);
+    expect(a.datos.map((d) => d.split(':')[0])).toEqual(['FINANZAS', 'EQUIPO', 'AVISOS', 'PEDIDOS', 'DESPIDOS', 'CONTACTOS']);
   });
 
   it('los candidatos (con su id, lo que piden y el informe) le llegan a cualquier miembro que pueda decidir sobre ellos, no a un id fijo', () => {
