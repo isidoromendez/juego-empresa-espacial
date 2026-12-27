@@ -8,9 +8,17 @@ import { agendarDespertadorPropio, type Nucleo, type ResultadoDeDecision } from 
 export const ESPERA_PARA_ENTERARSE_MS = 30_000;
 
 export function conAvisoDeLoQueNoSePudo(nucleo: Nucleo, personaId: string, hecha: ResultadoDeDecision | undefined | null, ahoraMs: number): Nucleo {
-  if (!hecha || hecha.aplicada || !hecha.motivo) return nucleo;
+  if (!hecha) return nucleo;
   const persona = nucleo.mundo.personas[personaId];
   if (!persona?.empresaId) return nucleo;
-  const nota = `No se pudo hacer lo que dijiste que ibas a hacer: ${hecha.motivo} Contale al jefe qué pasó, sin decirle que está hecho.`.slice(0, 300);
+  // Lo que pasó de verdad le llega al miembro como tarea de su próximo despertar (el mismo patrón del despertador propio): ahí cuenta cómo salió.
+  const salida = hecha.salidas[0];
+  const que = salida ? String((salida.datos as Record<string, unknown> | undefined)?.['que'] ?? salida.tipo) : undefined;
+  const nota = hecha.aplicada
+    ? `Lo que dijiste que ibas a hacer${que ? ` (${que})` : ''} ya se hizo o está en marcha. Mirá la situación actual (caja, deudas, naves) y contale al jefe cómo salió de verdad, con tu forma de ser.`.slice(0, 300)
+    : hecha.motivo
+      ? `No se pudo hacer lo que dijiste que ibas a hacer: ${hecha.motivo} Contale al jefe qué pasó, sin decirle que está hecho.`.slice(0, 300)
+      : undefined;
+  if (!nota) return nucleo;
   return agendarDespertadorPropio(nucleo, personaId, persona.empresaId, ahoraMs + ESPERA_PARA_ENTERARSE_MS, ahoraMs, ahoraMs, nota).nucleo;
 }

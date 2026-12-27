@@ -16,7 +16,7 @@ import { leerMundo } from '../src/juego/aplicacion/lecturaDelMiembro.js';
 import { despertadorDelProveedor, proveedorDePersonas, reflexionadorDelProveedor } from '../src/entrada/despertadorDelProveedor.js';
 import { despertarGerentes } from '../src/juego/aplicacion/gerenteDespierta.js';
 import { ClasificadorDecision2 } from '../src/juego/adaptadores/ia/clasificadorDecision2.js';
-import { interesDeArea } from '@light-delay/motor';
+import { despertadoresDe, interesDeArea } from '@light-delay/motor';
 import { despertarPorBandeja } from '../src/juego/aplicacion/bandejaDespierta.js';
 import { INSTRUCCIONES_DE_BIENVENIDA, INSTRUCCIONES_DE_DESPEGUE, duenoDeCharla, novedadesDeBienvenida, novedadesDeDespegue } from '../src/juego/aplicacion/charla.js';
 import { BandejaDeEventosEnMemoria } from '../src/juego/adaptadores/memoria/bandejaDeEventosEnMemoria.js';
@@ -92,6 +92,25 @@ describe.skipIf(!HAY_CLAVE)('prompts contra Gemini real', () => {
     expect(modelo.llamadas.filter((l) => l.error)).toEqual([]);
     const respuesta = [...repo.mundos.get(mundoDe(UID))!.documentos].find(([ruta]) => ruta.endsWith('-r'));
     expect(respuesta).toBeDefined();
+  });
+
+  it('chat: si RRHH hace algo (publica un aviso), su mensaje es un acuse y queda un despertar con el resultado real para que lo cuente después', async () => {
+    const modelo = new ModeloGrabado();
+    const repo = new RepositorioEnMemoria();
+    await correr(repo, { tipo: 'crearPartida', nombreEmpresa: 'X', rubro: 'y', induccion: false }, undefined);
+    const rrhh = Object.values(nucleoDe(repo).mundo.personas).find((p) => p.id === 'p-1')!;
+    const personas = new RepositorioDePersonasEnMemoria();
+    await proveedorDePersonas(personas, new ModeloGrabado(), () => T0).alta({ identidad: { clienteId: 'light-delay', mundoId: mundoDe(UID) }, personaId: rrhh.id, nombre: rrhh.nombre, trataCon: 'e-jugador', ahoraMs: T0 });
+    const ahora = T0 + 1000;
+    const despertador = despertadorDelProveedor(personas, modelo, () => ahora);
+    await ejecutarComando(UID, pedido({ tipo: 'enviarMensaje', canalId: `c-${rrhh.id}`, texto: 'Publicá ya mismo un aviso para sumar a un piloto.' }), { reloj: { ahora: () => new Date(ahora) }, repositorio: repo, huella: huellaSha256, despertador, cuota: new CuotaEnMemoria() });
+    console.log(modelo.informe());
+    const respuesta = [...repo.mundos.get(mundoDe(UID))!.documentos].find(([ruta]) => ruta.endsWith('-r'));
+    console.log('ACUSE:', JSON.stringify(respuesta?.[1]));
+    const avisos = Object.keys(nucleoDe(repo).mundo.avisos ?? {}).length;
+    console.log('AVISOS:', avisos, 'DESPERTADORES:', JSON.stringify(despertadoresDe(nucleoDe(repo), rrhh.id)));
+    expect(modelo.llamadas.filter((l) => l.error)).toEqual([]);
+    if (avisos > 0) expect(JSON.stringify(despertadoresDe(nucleoDe(repo), rrhh.id))).toContain('ya se hizo o está en marcha');
   });
 
   it('chat: el jefe le pide a RRHH que despida a alguien; ve el costo de la indemnización y decide como persona (despide, consulta al dueño o pregunta)', async () => {
