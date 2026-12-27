@@ -153,3 +153,14 @@ Se construyó todo junto, en capas, con un solo PR. Los valores numéricos son *
 Límites conocidos: la calculadora llega a los miembros como datos ya calculados en su contexto; cuando una acción que el miembro dijo que haría no se puede hacer (el banco rechaza un préstamo, falla una carga de combustible) el juego lo despierta a los 30 segundos con el motivo para que le cuente la verdad al dueño (arreglado el 27/12/2026; el mensaje que ya había escrito no se corrige); las naves varadas reintentan volver cada 24 h; el vuelo de regreso es un cambio de estado más quema; no hay regateo de precios con organizaciones simuladas (precios de lista y cláusulas libres); los miembros todavía no le escriben solos a los contactos simulados; Orbital Sur aún no es cliente; el interés se cobra al leer el mundo; las "perillas" del administrador (gasto del gobierno, tasa del banco, consumo final) **no** se implementaron (nadie las pidió todavía).
 
 Administración (27/12/2026): Empresas muestra la caja verdadera del proveedor de organizaciones; las empresas e-orbital y e-selene son la cara de las organizaciones clientes (o-cliente-2 y o-cliente-1) y no están fuera de la economía. La clave de API de Firebase del navegador quedó restringida a light-delay.web.app y light-delay.firebaseapp.com.
+
+## 9. La charla en dos pasos: acuse y despertar con el resultado real (decidido por Isidoro, 26/12/2026)
+
+Problema: el miembro escribía su mensaje y su acción en una sola llamada, antes de saber si la acción se podía hacer, y afirmaba resultados que no eran (por ejemplo, "préstamo acreditado" cuando el banco había rechazado).
+
+Decisión (Isidoro): partirlo en dos, con acuse, reutilizando el despertador propio que ya existe.
+1. El miembro responde con un **acuse corto y natural** ("dale, me pongo con eso") que no dice si salió ni cómo. Lo pide la instrucción de la charla.
+2. El motor ejecuta la acción. Pase lo que pase (se hizo o no se pudo), el juego agenda un **despertador propio a los 30 segundos** con una nota con el resultado real (el motivo, si se rechazó).
+3. Al despertarse, el miembro ve la situación actual (caja, deudas, naves) y **cuenta cómo salió**, con su forma de ser.
+
+Pendiente de validar (Isidoro lo pidió): que el acuse y el aviso posterior **no suenen robóticos**; se valida jugando en producción. Queda como mejora posible adelantar al contexto lo que el motor ya sabe que va a fallar (propuesta).
