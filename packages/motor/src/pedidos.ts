@@ -17,7 +17,7 @@ import { ORGANIZACION_CLIENTE_DE, PODA_DE_PEDIDOS_MS } from '@light-delay/contra
 export { PODA_DE_PEDIDOS_MS };
 import { type Manejador, type NuevoEvento, type Salida, agendar } from './agenda.js';
 import { type EstadoAzar, enteroEntre } from '@light-delay/comun';
-import { conEstadoDeCliente, conLaEntrega, estadoDeClienteA, necesidadesDeCliente, pagoPorNecesidad } from './necesidades.js';
+import { PERFILES_DE_CLIENTES, conEstadoDeCliente, conLaEntrega, estadoDeClienteA, necesidadesDeCliente, pagoPorNecesidad } from './necesidades.js';
 import { registrarMovimientos } from './dinero.js';
 import { alcanzaElCombustible, calculoDeSalidaDeNave, encolarOperacionesDeActivos, quemadoDeVuelo, puntoDelSitio } from './combustibleDeNaves.js';
 import { calcularSalida } from './vuelo.js';
@@ -55,8 +55,8 @@ const VIGENCIA_INDUCCION_MS = 7 * 24 * HORA;
 export const DESCARGA_MS = 12 * HORA;
 export const REGRESO_MS = 72 * HORA;
 
-/** Los clientes que piden (hoy uno): cada uno tiene su propio estado de existencias en `mundo.clientes` (ver `necesidades.ts`). */
-const CLIENTES: readonly { readonly empresaId: string }[] = [{ empresaId: 'e-selene' }];
+/** Los clientes que piden: todos los de `PERFILES_DE_CLIENTES` que existen en el mundo; cada uno tiene su propio estado de existencias en `mundo.clientes` (ver `necesidades.ts`). */
+const clientesDelMundo = (mundo: DatosMundo): readonly string[] => Object.keys(PERFILES_DE_CLIENTES).filter((id) => !!mundo.empresas[id]);
 const nombreDe = (mundo: DatosMundo, empresaId: string): string => mundo.empresas[empresaId]?.nombre ?? 'Un cliente';
 
 export class PedidoInvalido extends Error {
@@ -119,11 +119,19 @@ export const manejadorPedidoNuevo: Manejador<DatosMundo> = ({ mundo, evento, aza
     };
   }
   // El cliente pide porque le falta o le sobra algo de verdad: la cuenta sale de su existencia, no de un sorteo.
-  const clienteId = CLIENTES[0]!.empresaId;
-  const estado = estadoDeClienteA(mundo, clienteId, evento.en);
-  const enMarcha = Object.values(pedidosDe(mundo)).filter((p) => p.empresaId === empresaId && p.clienteId === clienteId && (p.estado === 'abierto' || p.estado === 'en-curso'));
-  const necesidad = estado ? necesidadesDeCliente(estado, nombreDe(mundo, clienteId), enMarcha)[0] : undefined;
-  if (!estado || !necesidad) return { mundo: estado ? conEstadoDeCliente(mundo, clienteId, estado) : mundo, azar: espera.azar, nuevos: [siguiente] };
+  // Todos los clientes se miran con la misma cuenta; pide el que tiene la necesidad más urgente (si ninguno necesita nada, no pasa nada).
+  let mundoConEstados = mundo;
+  let elegido: { clienteId: string; estado: NonNullable<ReturnType<typeof estadoDeClienteA>>; necesidad: NonNullable<ReturnType<typeof necesidadesDeCliente>[number]> } | undefined;
+  for (const id of clientesDelMundo(mundo)) {
+    const est = estadoDeClienteA(mundo, id, evento.en);
+    if (!est) continue;
+    mundoConEstados = conEstadoDeCliente(mundoConEstados, id, est);
+    const marcha = Object.values(pedidosDe(mundo)).filter((p) => p.empresaId === empresaId && p.clienteId === id && (p.estado === 'abierto' || p.estado === 'en-curso'));
+    const nec = necesidadesDeCliente(est, nombreDe(mundo, id), marcha, PERFILES_DE_CLIENTES[id])[0];
+    if (nec && (!elegido || nec.urgencia > elegido.necesidad.urgencia)) elegido = { clienteId: id, estado: est, necesidad: nec };
+  }
+  if (!elegido) return { mundo: mundoConEstados, azar: espera.azar, nuevos: [siguiente] };
+  const { clienteId, necesidad } = elegido;
   const pago = pagoPorNecesidad(necesidad.kg, necesidad.urgencia);
   const numero = numeroDelProximoPedido(mundo);
   const id = `ped-${numero}`;
@@ -146,7 +154,7 @@ export const manejadorPedidoNuevo: Manejador<DatosMundo> = ({ mundo, evento, aza
   const demora = demoraDeRevisionMs(espera.azar);
   const revision: NuevoEvento[] = [{ en: evento.en + demora.valor, tipo: REVISION_DE_PEDIDO, datos: { pedidoId: id } }];
   return {
-    mundo: { ...conEstadoDeCliente(mundo, clienteId, estado), contadorPedidos: numero, pedidos: { ...podarPedidos(pedidosDe(mundo), evento.en), [id]: pedido } }, // de paso se podan los pedidos viejos
+    mundo: { ...mundoConEstados, contadorPedidos: numero, pedidos: { ...podarPedidos(pedidosDe(mundo), evento.en), [id]: pedido } }, // de paso se podan los pedidos viejos
     azar: demora.azar,
     nuevos: [siguiente, { en: pedido.venceMs, tipo: PEDIDO_VENCE, datos: { pedidoId: id } }, ...revision],
     salidas: [{ tipo: 'pedido-nuevo', datos: { empresaId, pedidoId: id } }],

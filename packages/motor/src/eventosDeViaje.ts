@@ -34,7 +34,8 @@ export const manejadorEventoDeViaje: Manejador<DatosMundo> = ({ mundo, evento, a
   const pedido = mundo.pedidos?.[pedidoId];
   if (!pedido || pedido.estado !== 'en-curso') return { mundo, azar };
   const nave = pedido.activoId ? mundo.activos[pedido.activoId] : undefined;
-  const personaId = clase === 'cliente' ? 'p-selene' : pedido.pilotoId;
+  // Quien se comunica en nombre del cliente es su persona de contacto (la de la empresa que hizo el pedido), sea cual sea el cliente.
+  const personaId = clase === 'cliente' ? Object.values(mundo.personas).find((x) => x.empresaId === pedido.clienteId)?.id : pedido.pilotoId;
   const persona = personaId ? mundo.personas[personaId] : undefined;
   if (!persona || !personaId) return { mundo, azar };
   const desde = clase === 'cliente' ? persona.ubicacion : nave?.trayectoria ? ubicacionEnTrayectoria(nave.trayectoria, evento.en) : persona.ubicacion;

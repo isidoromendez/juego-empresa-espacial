@@ -182,8 +182,8 @@ export const TASA_MENSUAL_DE_ALQUILER = 0.04;
 /** Cuántas operaciones de activos (quemados y cargas de combustible) pueden esperar en el mundo a que la capa de entrada las lleve. */
 export const MAX_OPERACIONES_DE_ACTIVOS_PENDIENTES = 100;
 
-/** Banco: un crédito (y toda la deuda junta) no pasa de tantos meses del gasto mensual de la empresa. Techo duro. */
-export const MAX_MESES_DE_GASTO_EN_DEUDA = 6;
+/** Banco: toda la deuda junta de una empresa no pasa de este monto, en créditos. Techo duro (Isidoro, 27/12/2026: 1 millón; antes eran 6 meses de gasto). */
+export const MAX_DEUDA_TOTAL_CON_EL_BANCO = 1_000_000;
 /** La tasa mensual más alta que el banco puede acordar. */
 export const MAX_TASA_MENSUAL_DE_PRESTAMO = 0.03;
 /** Cada cuánto el banco cobra el interés. */

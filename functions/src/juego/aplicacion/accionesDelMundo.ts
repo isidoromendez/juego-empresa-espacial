@@ -60,7 +60,7 @@ const catalogoDeNaves = (): Funcion[] => [
 const catalogoDelBanco = (hayDeuda: boolean): Funcion[] => [
   {
     nombre: FUNCION_PEDIR_PRESTAMO,
-    descripcion: 'Pedirle un crédito al banco: decidís el monto y la tasa mensual que acordás con el empleado del banco, y si querés cláusulas en palabras. Techo duro: la deuda total no pasa de seis meses de gasto y la tasa mensual no pasa del 3 %. El banco cobra el interés y lleva los atrasos.',
+    descripcion: 'Pedirle un crédito al banco: decidís el monto y la tasa mensual que acordás con el empleado del banco, y si querés cláusulas en palabras. Techo duro: la deuda total no pasa de 1.000.000 de créditos y la tasa mensual no pasa del 3 %. El banco cobra el interés y lleva los atrasos.',
     estado: 'disponible',
     parametros: { monto: 'numero', tasaMensual: 'numero', clausulas: 'texto' },
   },

@@ -34,7 +34,7 @@ import {
   type Identidad,
   type SalidaDeCrear,
 } from '@light-delay/contrato';
-import { nuevoAzar } from '@light-delay/comun';
+import { enteroEntre, nuevoAzar } from '@light-delay/comun';
 import {
   type FichaDelProveedor,
   type Historial,
@@ -162,6 +162,8 @@ export interface DependenciasDelProveedor {
   readonly ahora: () => number;
 }
 
+/** Cada partida tiene su semilla: si el mundo se borra y se vuelve a crear con el mismo id, los sorteos de las personas no se repiten. */
+const sal = (e: { readonly semilla?: number | undefined }): string => (e.semilla === undefined ? '' : `/${e.semilla}`);
 const semillaDe = (texto: string): number => createHash('sha256').update(texto).digest().readUInt32BE(0);
 
 export class ProveedorDePersonas {
@@ -268,7 +270,9 @@ export class ProveedorDePersonas {
   private async identidadDelAlta(e: EntradaDeAlta, rasgos: Rasgos): Promise<{ readonly nombre: string; readonly descripcion: string; readonly sueldoPedido?: number | undefined }> {
     const yaExisten = (await this.d.repo.listar(e.identidad.mundoId)).map((f) => f.nombre);
     const conSueldo = !!e.perfil?.mercado;
-    const contexto = { ...(e.perfil ?? {}), personalidad: describirRasgos(rasgos), yaExisten };
+    // El género lo sortea el proveedor (azar propio, determinístico por persona): si lo decidiera el modelo, saldría siempre parecido.
+    const genero = enteroEntre(nuevoAzar(semillaDe(`${e.identidad.mundoId}/${e.personaId}${sal(e)}/genero`)), 0, 1).valor === 0 ? ('mujer' as const) : ('hombre' as const);
+    const contexto = { ...(e.perfil ?? {}), genero, personalidad: describirRasgos(rasgos), yaExisten };
     const esquema = esquemaDeIdentidad(yaExisten, conSueldo);
     const { p } = await this.generarValida(
       () => this.d.modelo.generar({ sistema: sistemaDeIdentidad(conSueldo), usuario: usuarioDeIdentidad(contexto), limiteTokensSalida: 400, formato: conSueldo ? FORMATO_DE_IDENTIDAD_CON_SUELDO : FORMATO_DE_IDENTIDAD }),
@@ -288,7 +292,7 @@ export class ProveedorDePersonas {
       let rasgos = e.rasgos as Rasgos | undefined;
       let defectos = e.defectos as Defecto[] | undefined;
       if (!rasgos) {
-        const r = generarRasgos(nuevoAzar(semillaDe(`${e.identidad.mundoId}/${e.personaId}`)));
+        const r = generarRasgos(nuevoAzar(semillaDe(`${e.identidad.mundoId}/${e.personaId}${sal(e)}`)));
         rasgos = r.rasgos;
         defectos = defectos ?? [...generarDefectos(r.azar).defectos];
       }

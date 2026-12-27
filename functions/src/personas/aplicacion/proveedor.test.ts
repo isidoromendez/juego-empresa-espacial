@@ -293,6 +293,17 @@ describe('proveedor de personas', () => {
       expect((await t.repo.leer('m-b', 'p-x'))!.rasgos).not.toBeUndefined();
     });
 
+    it('si el mundo se vuelve a crear con el mismo id, la semilla de la partida cambia los sorteos de quien nace', async () => {
+      const rasgosCon = async (semilla: number) => {
+        const t = armar();
+        await t.proveedor.alta(alta({ semilla }));
+        return (await t.repo.leer('m-a', 'p-x'))!.rasgos;
+      };
+      expect(await rasgosCon(1)).toEqual(await rasgosCon(1));
+      const todos = await Promise.all([1, 2, 3, 4, 5].map(async (x) => JSON.stringify(await rasgosCon(x))));
+      expect(new Set(todos).size).toBeGreaterThan(1);
+    });
+
     it('un personaje con rasgos fijos los conserva, y a una ficha existente solo se le suma la relación', async () => {
       const t = armar();
       const rasgos = { cautela: 0.6, ambicion: 0.4, empatia: 0.7, disciplina: 0.7 };

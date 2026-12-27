@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MAX_MESES_DE_GASTO_EN_DEUDA, MS_POR_PERIODO_DE_PRESTAMO, PRESTAMO_INICIAL } from '@light-delay/contrato';
+import { MAX_DEUDA_TOTAL_CON_EL_BANCO, MS_POR_PERIODO_DE_PRESTAMO, PRESTAMO_INICIAL } from '@light-delay/contrato';
 import { guardable, pagarPrestamoDespierto, pedirPrestamoDespierto, crearPartida, type Nucleo } from '@light-delay/motor';
 import { RepositorioEnMemoria } from '../juego/adaptadores/memoria/repositorioEnMemoria.js';
 import { RepositorioDeOrganizacionesEnMemoria } from '../organizaciones/index.js';
@@ -57,11 +57,11 @@ describe('banco', () => {
     expect(interes).toBeGreaterThan(0);
   });
 
-  it('pedir más: respeta el techo de seis meses de gasto y la tasa, y se conserva la plata', async () => {
+  it('pedir más: respeta el techo de deuda y la tasa, y se conserva la plata', async () => {
     const a = armar();
     const n0 = await leer(a);
     const mi = n0.mundo.primerMiembroId!;
-    const techo = MAX_MESES_DE_GASTO_EN_DEUDA * (n0.mundo.empresas['e-jugador']!.finanzas.sueldos.reduce((s, x) => s + x.mensual, 0) + n0.mundo.empresas['e-jugador']!.finanzas.alquileres.reduce((s, x) => s + x.mensual, 0));
+    const techo = MAX_DEUDA_TOTAL_CON_EL_BANCO;
     expect(pedirPrestamoDespierto(n0, 'e-jugador', mi, techo, 0.01, [], T0).aplicada).toBe(false); // ya debe el inicial
     expect(pedirPrestamoDespierto(n0, 'e-jugador', mi, 1000, 0.5, [], T0).aplicada).toBe(false); // tasa fuera de tope
     // Sin deuda previa se puede, pero no más que el techo.

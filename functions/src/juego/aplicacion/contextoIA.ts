@@ -32,13 +32,13 @@ export function hechosDelMundo(nucleo: Nucleo): string {
 
 export const EsquemaEcosistema = z.object({
   orbital: z.string(),
-  selene: z.object({ empresa: z.string(), jefa: z.string() }),
+  selene: z.object({ empresa: z.string() }),
 });
-export const FORMATO_ECOSISTEMA = 'Contestá SOLO con un objeto JSON válido: {"orbital": string, "selene": {"empresa": string, "jefa": string}}.';
+export const FORMATO_ECOSISTEMA = 'Contestá SOLO con un objeto JSON válido: {"orbital": string, "selene": {"empresa": string}}.';
 
 export const SISTEMA_ECOSISTEMA = [
   'Inventás los nombres del entorno de una empresa espacial en un juego de ciencia ficción dura ambientado en el futuro cercano.',
-  'Necesito: el nombre de una empresa de transporte orbital (competencia amistosa), el nombre de una empresa de minería lunar (cliente) y el nombre y apellido de su jefa de planta.',
+  'Necesito: el nombre de una empresa de transporte orbital (competencia amistosa), y el nombre de una empresa de minería lunar (cliente).',
   'Los nombres deben ser creíbles, variados y en castellano o internacionales; sin personajes famosos ni marcas reales. Cada texto tiene a lo sumo 40 caracteres y no usa símbolos raros.',
   'Las dos empresas deben tener nombres distintos entre sí y distintos de la empresa del jugador.',
 ].join('\n');

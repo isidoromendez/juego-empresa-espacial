@@ -24,7 +24,8 @@ export class FichasParaAdministracionFirestore implements FichasParaAdministraci
 
   async eliminarMundo(mundoId: string): Promise<void> {
     if (!mundoId || mundoId.includes('/')) throw new Error('Id de mundo inválido.');
-    await this.db.recursiveDelete(this.db.doc(`proveedorPersonas/${mundoId}`));
+    // Todo lo que los proveedores guardan de ese mundo: si quedara algo, el mundo nuevo con el mismo id lo heredaría.
+    for (const raiz of ['proveedorPersonas', 'proveedorOrganizaciones', 'proveedorActivos']) await this.db.recursiveDelete(this.db.doc(`${raiz}/${mundoId}`));
   }
 }
 

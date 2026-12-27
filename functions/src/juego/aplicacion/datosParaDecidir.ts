@@ -5,7 +5,7 @@
  * Nunca se cuentan rasgos ni defectos de nadie, solo hechos del mundo. Agregar una función del miembro obliga a declarar
  * acá qué datos necesita (la tabla está tipada con todos los nombres) y un test lo comprueba.
  */
-import { MAX_CONTRATACIONES_POR_SEMANA, MAX_MESES_DE_GASTO_EN_DEUDA, MAX_TASA_MENSUAL_DE_PRESTAMO, MESES_DE_GASTO_QUE_DEBE_CUBRIR_LA_CAJA_PARA_CONTRATAR } from '@light-delay/contrato';
+import { MAX_CONTRATACIONES_POR_SEMANA, MAX_DEUDA_TOTAL_CON_EL_BANCO, MAX_TASA_MENSUAL_DE_PRESTAMO, MESES_DE_GASTO_QUE_DEBE_CUBRIR_LA_CAJA_PARA_CONTRATAR } from '@light-delay/contrato';
 import { MESES_DE_INDEMNIZACION, compromisosDe, type Nucleo, candidatosDe, gastoMensual, mesesDeCaja, sitioDeActivo } from '@light-delay/motor';
 
 export const FUNCION_ACEPTAR_PEDIDO = 'aceptar-pedido';
@@ -52,8 +52,8 @@ const finanzas = (nucleo: Nucleo, empresaId: string): string => {
   const alcance = Number.isFinite(meses) ? `, que alcanza para ${meses.toFixed(1)} meses de gastos` : '';
   const cubrir = MESES_DE_GASTO_QUE_DEBE_CUBRIR_LA_CAJA_PARA_CONTRATAR;
   const prestamos = (nucleo.mundo.prestamos ?? []).filter((p) => p.empresaId === empresaId);
-  const techo = Math.round(MAX_MESES_DE_GASTO_EN_DEUDA * gastoMensual(f));
-  const deudas = ` DEUDA CON EL BANCO: ${prestamos.length ? lista(prestamos.map((p) => `${p.id} (debe ${Math.round(p.capital)} al ${(p.tasaMensual * 100).toFixed(1)} % mensual${p.mesesAtrasados ? `, con ${p.mesesAtrasados} períodos de interés sin poder pagar` : ''})`)) : 'no debe nada'}. El banco presta hasta que la deuda total llegue a ${MAX_MESES_DE_GASTO_EN_DEUDA} meses de gasto (${techo} créditos) y la tasa mensual no pasa de ${MAX_TASA_MENSUAL_DE_PRESTAMO * 100} %.`;
+  const techo = MAX_DEUDA_TOTAL_CON_EL_BANCO;
+  const deudas = ` DEUDA CON EL BANCO: ${prestamos.length ? lista(prestamos.map((p) => `${p.id} (debe ${Math.round(p.capital)} al ${(p.tasaMensual * 100).toFixed(1)} % mensual${p.mesesAtrasados ? `, con ${p.mesesAtrasados} períodos de interés sin poder pagar` : ''})`)) : 'no debe nada'}. El banco presta hasta que la deuda total llegue a ${techo} créditos y la tasa mensual no pasa de ${MAX_TASA_MENSUAL_DE_PRESTAMO * 100} %.`;
   return `FINANZAS: hay ${Math.round(f.caja)} créditos en caja y el gasto mensual (sueldos y alquileres) es ${Math.round(gastoMensual(f))}${alcance}. Para contratar, el sistema exige que la caja cubra ${cubrir === 1 ? 'un mes' : `${cubrir} meses`} de gastos con el sueldo nuevo incluido.${deudas}`;
 };
 

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { identidadDeLaSalida, sistemaDeIdentidad, usuarioDeIdentidad } from './identidad.js';
+import { describirRasgos } from './personalidad.js';
 import { SUELDO_PEDIDO_MAXIMO, SUELDO_PEDIDO_MINIMO } from '@light-delay/contrato';
 
 const buena = { nombre: 'Ximena Acosta', descripcion: 'Creció cerca del puerto, voló cargueros cortos varios años y prefiere cerrar lo que empieza.' };
@@ -20,6 +21,12 @@ describe('identidad de una persona que nace', () => {
     expect(u).toContain('Puesto: Piloto');
     expect(u).toContain('Ana Paz');
     expect(sistemaDeIdentidad()).toContain('No repitas');
+  });
+  it('el género llega como dato del pedido (lo sortea el proveedor) y la personalidad no lo da por sentado', () => {
+    expect(usuarioDeIdentidad({ puesto: 'Piloto', genero: 'hombre', personalidad: [], yaExisten: [] })).toContain('Género: hombre');
+    expect(usuarioDeIdentidad({ puesto: 'Piloto', personalidad: [], yaExisten: [] })).not.toContain('Género');
+    const frases = [0, 0.5, 1].flatMap((v) => describirRasgos({ cautela: v, ambicion: v, empatia: v, disciplina: v }));
+    expect(frases.join(' ')).not.toMatch(/\b(cuidadosa|prolija|relajada|seca|correcta)\b/);
   });
 });
 

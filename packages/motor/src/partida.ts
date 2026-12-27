@@ -54,7 +54,7 @@ const ORBITAL_SUR = { id: 'e-orbital', rubro: 'transporte orbital' } as const;
 const SIMULADAS: readonly { readonly empresa: Omit<Empresa, 'finanzas'>; readonly persona: Semilla }[] = [
   {
     empresa: { id: 'e-selene', nombre: 'Selene Minerales', rubro: 'minería lunar', duenoUid: null },
-    persona: { id: 'p-selene', nombre: 'Hana Okafor', puesto: 'Jefa de planta', ubicacion: BASE_SELENE },
+    persona: { id: 'p-selene', nombre: NOMBRE_PENDIENTE, puesto: 'Responsable de planta', ubicacion: BASE_SELENE },
   },
 ];
 
@@ -115,7 +115,13 @@ export function crearPartida(p: ParametrosPartida): Nucleo {
   const eco = ecoNombres;
   for (const s of SIMULADAS) {
     empresas[s.empresa.id] = sinCaja(nuevaEmpresa(s.empresa.id, eco.selene.empresa, s.empresa.rubro, null));
-    personas[s.persona.id] = nuevaPersona({ ...s.persona, nombre: eco.selene.jefa }, s.empresa.id);
+    // Como todas las personas, su contacto nace del proveedor (nombre, historia, rasgos): el mundo solo dice para qué puesto, en qué empresa y de qué rubro.
+    personas[s.persona.id] = { id: s.persona.id, nombre: NOMBRE_PENDIENTE, puesto: s.persona.puesto, empresaId: s.empresa.id, ubicacion: s.persona.ubicacion ?? KOUROU };
+    altas.push({
+      personaId: s.persona.id,
+      perfil: { puesto: s.persona.puesto, empresa: eco.selene.empresa, rubro: s.empresa.rubro, lugar: 'la Luna' },
+      trataCon: s.empresa.id,
+    });
   }
 
   const mat = siguienteMatricula(0, 'LN', 'CG');
