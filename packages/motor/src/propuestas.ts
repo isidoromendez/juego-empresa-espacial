@@ -15,7 +15,7 @@ export type Propuesta =
 /** Puestos que pueden mover plata (propuesta) y hasta cuánto por pedido. */
 export const AUTORIDAD_DE_GASTO: Readonly<Record<string, number>> = {
   'Gerente de operaciones': 10_000,
-  'Jefa de planta': 10_000,
+  'Responsable de planta': 10_000,
 };
 
 export interface Rechazo {

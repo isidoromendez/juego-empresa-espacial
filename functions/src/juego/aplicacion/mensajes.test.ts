@@ -506,16 +506,16 @@ describe('ecosistema de la partida', () => {
   };
   const nombres = (d: Map<string, unknown>) => [...d.entries()].filter(([k]) => /^empresas\/e-(orbital|selene)$/.test(k)).map(([, v]) => String((v as Record<string, unknown>)['nombre']));
 
-  it('si contesta la IA, las empresas y la jefa de planta llevan sus nombres', async () => {
-    const modelo = new ModeloFalso(() => ({ orbital: 'Perihelio Cargo', selene: { empresa: 'Mineras del Mare', jefa: 'Elena Quiroga' } }));
+  it('si contesta la IA, las empresas llevan sus nombres y el contacto de la minera nace del proveedor', async () => {
+    const modelo = new ModeloFalso(() => ({ orbital: 'Perihelio Cargo', selene: { empresa: 'Mineras del Mare' } }));
     const d = await crearCon(modelo);
     expect(nombres(d).sort()).toEqual(['Mineras del Mare', 'Perihelio Cargo']);
-    expect(JSON.stringify([...d.values()])).toContain('Elena Quiroga');
+    expect(JSON.stringify([...d.values()])).toContain('Responsable de planta');
     expect(modelo.pedidos[0]!.tarea).toBe('ecosistema');
   });
 
   it('si la IA devuelve algo inválido o repetido, salen los nombres de la lista y la partida se crea igual', async () => {
-    const d = await crearCon(new ModeloFalso(() => ({ orbital: 'Igual', selene: { empresa: 'igual', jefa: 'Ana Paz' } })));
+    const d = await crearCon(new ModeloFalso(() => ({ orbital: 'Igual', selene: { empresa: 'igual' } })));
     expect(nombres(d)).toHaveLength(2);
     expect(JSON.stringify([...d.values()])).not.toContain('Ana Paz');
   });
@@ -542,7 +542,7 @@ describe('plantilla del rubro al crear la partida', () => {
   const guardada = (m: Awaited<ReturnType<typeof crear>>) => JSON.stringify(m.anexos.filter((a) => (a as { ruta?: string }).ruta?.endsWith('/plantilla/actual')));
 
   it('un rubro hecho a mano no gasta IA', async () => {
-    const modelo = new ModeloFalso(() => ({ orbital: 'Perihelio Cargo', selene: { empresa: 'Mineras del Mare', jefa: 'Elena Quiroga' } }));
+    const modelo = new ModeloFalso(() => ({ orbital: 'Perihelio Cargo', selene: { empresa: 'Mineras del Mare' } }));
     const m = await crear('Minería lunar', modelo);
     expect(modelo.pedidos.map((p) => p.tarea)).toEqual(['ecosistema']);
     expect(guardada(m)).toContain('excavadoras');
@@ -551,7 +551,7 @@ describe('plantilla del rubro al crear la partida', () => {
   it('otro rubro lo arma la IA con módulos del catálogo', async () => {
     const modelo = new ModeloFalso((p) => p.tarea === 'plantilla'
       ? { nombres: { trabajo: 'visita', trabajos: 'visitas', activo: 'cápsula', activos: 'cápsulas' }, modulos: ['trayectoria', 'inventada'], tiposDeTrabajo: ['vuelo corto'] }
-      : { orbital: 'Perihelio Cargo', selene: { empresa: 'Mineras del Mare', jefa: 'Elena Quiroga' } });
+      : { orbital: 'Perihelio Cargo', selene: { empresa: 'Mineras del Mare' } });
     const g = guardada(await crear('turismo orbital', modelo));
     expect(g).toContain('cápsulas');
     expect(g).toContain('"modulos":["trayectoria"]');
@@ -568,7 +568,7 @@ describe('tablero de costo de IA', () => {
     const cuota = new CuotaEnMemoria();
     const ok = new ModeloFalso((p) => p.tarea === 'plantilla'
       ? { nombres: { trabajo: 'visita', trabajos: 'visitas', activo: 'cápsula', activos: 'cápsulas' }, modulos: ['cartera'], tiposDeTrabajo: ['vuelo'] }
-      : { orbital: 'Perihelio Cargo', selene: { empresa: 'Mineras del Mare', jefa: 'Elena Quiroga' } });
+      : { orbital: 'Perihelio Cargo', selene: { empresa: 'Mineras del Mare' } });
     const deps = (modelo: ModeloIA, uid: string) => ({ reloj: { ahora: () => new Date(T0) }, repositorio: new RepositorioEnMemoria(), huella: huellaSha256, modelo, cuota, uid });
     const d1 = deps(ok, 'u1');
     await ejecutarComando('u1', pedido({ tipo: 'crearPartida', nombreEmpresa: 'A', rubro: 'turismo orbital', induccion: false }), d1);
