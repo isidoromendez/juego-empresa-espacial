@@ -27,7 +27,7 @@ export interface DependenciasDeAdministracion {
   readonly bandeja?: Pick<BandejaDeEventos, 'miembrosConEntradasSinVer' | 'entradasDe'>;
   readonly fichas?: FichasParaAdministracion;
   /** Secciones extra del mundo (tablero económico), calculadas por quien conoce a los proveedores. */
-  readonly tablero?: (mundoId: string) => Promise<readonly SeccionAdmin[]>;
+  readonly tablero?: (mundoId: string, personaIds: readonly string[]) => Promise<readonly SeccionAdmin[]>;
   /** Las cajas verdaderas (las del proveedor de organizaciones), por id: el núcleo guardado puede traerlas viejas hasta que alguien lee el mundo. */
   readonly cajas?: (mundoId: string) => Promise<Readonly<Record<string, number>>>;
 }
@@ -61,7 +61,7 @@ export async function consultarAdministracion(deps: DependenciasDeAdministracion
   const nucleo = migrar(guardado.guardado);
   if (consulta.tipo === 'mundo') {
     const conEntradas = new Set(await (deps.bandeja?.miembrosConEntradasSinVer(consulta.mundoId, MAX_MIEMBROS_CON_ENTRADAS) ?? Promise.resolve([])).catch(() => []));
-    return { tipo: 'mundo', mundoId: consulta.mundoId, ahoraMs: enMs, avanzadoHastaMs: nucleo.avanzadoHasta, secciones: [...seccionesDelMundo(nucleo, await deps.cajas?.(consulta.mundoId).catch(() => undefined)), ...((await deps.tablero?.(consulta.mundoId).catch(() => undefined)) ?? [])], miembros: [...miembrosDe(nucleo, conEntradas)] };
+    return { tipo: 'mundo', mundoId: consulta.mundoId, ahoraMs: enMs, avanzadoHastaMs: nucleo.avanzadoHasta, secciones: [...seccionesDelMundo(nucleo, await deps.cajas?.(consulta.mundoId).catch(() => undefined)), ...((await deps.tablero?.(consulta.mundoId, Object.keys(nucleo.mundo.personas)).catch(() => undefined)) ?? [])], miembros: [...miembrosDe(nucleo, conEntradas)] };
   }
   const persona = nucleo.mundo.personas[consulta.personaId];
   if (!persona) throw new ErrorDeComando('sin-partida', 'Ese miembro no existe en el mundo.');
