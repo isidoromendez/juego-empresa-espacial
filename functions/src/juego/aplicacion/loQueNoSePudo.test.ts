@@ -1,0 +1,19 @@
+import { crearPartida, despertadoresDe, pedirPrestamoDespierto } from '@light-delay/motor';
+import { describe, expect, it } from 'vitest';
+import { conAvisoDeLoQueNoSePudo } from './loQueNoSePudo.js';
+
+const T0 = Date.parse('2026-12-12T22:00:00.000Z');
+
+describe('lo que no se pudo hacer', () => {
+  it('si el banco rechaza el préstamo, el miembro se despierta con el motivo; si se pudo, no pasa nada', () => {
+    const n = crearPartida({ semilla: 7, ahoraMs: T0, nombreEmpresa: 'X', rubro: 'logística', duenoUid: 'u1' });
+    const asistente = Object.values(n.mundo.personas).find((p) => p.empresaId === 'e-jugador')!;
+    const rechazado = pedirPrestamoDespierto(n, 'e-jugador', asistente.id, 5_000_000, 0.005, [], T0);
+    expect(rechazado.aplicada).toBe(false);
+    const con = conAvisoDeLoQueNoSePudo(n, asistente.id, rechazado, T0);
+    const notas = JSON.stringify(despertadoresDe(con, asistente.id));
+    expect(notas).toContain('El banco no presta tanto');
+    const bien = pedirPrestamoDespierto(n, 'e-jugador', asistente.id, 1, 0.005, [], T0);
+    expect(conAvisoDeLoQueNoSePudo(n, asistente.id, bien, T0)).toBe(n);
+  });
+});
