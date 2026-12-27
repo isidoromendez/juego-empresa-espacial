@@ -1,9 +1,9 @@
 /**
  * Hablar con el banco (docs/arquitectura-activos.md, 1.3). El motor valida lo que puede ver (que sea de la empresa, que el monto
- * y la tasa tengan sentido y que no pase del techo de seis meses de gasto) y deja la operación pendiente: el banco decide y
+ * y la tasa tengan sentido y que no pase del techo de deuda del banco) y deja la operación pendiente: el banco decide y
  * calcula la deuda y los atrasos; la capa de entrada la lleva.
  */
-import { MAX_CLAUSULAS_POR_ACUERDO, MAX_LARGO_DE_CLAUSULA, MAX_MESES_DE_GASTO_EN_DEUDA, MAX_TASA_MENSUAL_DE_PRESTAMO, type OperacionDeActivo } from '@light-delay/contrato';
+import { MAX_CLAUSULAS_POR_ACUERDO, MAX_LARGO_DE_CLAUSULA, MAX_DEUDA_TOTAL_CON_EL_BANCO, MAX_TASA_MENSUAL_DE_PRESTAMO, type OperacionDeActivo } from '@light-delay/contrato';
 import { encolarOperacionesDeActivos } from './combustibleDeNaves.js';
 import { gastoMensual } from './economia.js';
 import type { Nucleo } from './nucleo.js';
@@ -19,8 +19,8 @@ export function pedirPrestamoDespierto(nucleo: Nucleo, empresaId: string, person
   if (!empresa || !Number.isFinite(cantidad) || cantidad <= 0) return no('Hay que pedir un monto mayor que cero.');
   if (!(tasaMensual >= 0) || tasaMensual > MAX_TASA_MENSUAL_DE_PRESTAMO) return no(`La tasa mensual no puede pasar de ${MAX_TASA_MENSUAL_DE_PRESTAMO * 100} %.`);
   const gasto = gastoMensual(empresa.finanzas);
-  const techo = MAX_MESES_DE_GASTO_EN_DEUDA * gasto;
-  if (deudaDe(nucleo, empresaId) + cantidad > techo) return no(`El banco no presta tanto: la deuda total no puede pasar de ${MAX_MESES_DE_GASTO_EN_DEUDA} meses de gasto (${Math.round(techo)} créditos).`);
+  const techo = MAX_DEUDA_TOTAL_CON_EL_BANCO;
+  if (deudaDe(nucleo, empresaId) + cantidad > techo) return no(`El banco no presta tanto: la deuda total no puede pasar de ${techo} créditos.`);
   const id = `prestamo:${empresaId}:${ahoraMs}:${cantidad}`;
   if ((nucleo.mundo.operacionesDeActivosPendientes ?? []).some((o) => o.tipo === 'pedir-prestamo' && o.id === id)) return no('Ese pedido ya está en marcha.');
   const op: OperacionDeActivo = { tipo: 'pedir-prestamo', id, empresaId, monto: cantidad, tasaMensual, clausulas: clausulas.slice(0, MAX_CLAUSULAS_POR_ACUERDO).map((c) => c.slice(0, MAX_LARGO_DE_CLAUSULA)), gastoMensual: gasto, enMs: ahoraMs };

@@ -1,9 +1,9 @@
 /**
  * El banco (docs/arquitectura-activos.md, 1.3): presta, cobra el interés y lleva la deuda y los atrasos. Las condiciones salen de
- * la charla con el empleado del banco, con un techo duro de seis meses del gasto mensual. La deuda y los períodos de atraso los
+ * la charla con el empleado del banco, con un techo duro de deuda total. La deuda y los períodos de atraso los
  * calcula el banco; qué consecuencia tiene un atraso lo deciden las personas, no una regla. Todo es idempotente por id.
  */
-import { type Acuerdo, MAX_CLAUSULAS_POR_ACUERDO, MAX_LARGO_DE_CLAUSULA, MAX_MESES_DE_GASTO_EN_DEUDA, MAX_PAGOS_RECORDADOS_POR_ACUERDO, MAX_TASA_MENSUAL_DE_PRESTAMO, MS_POR_PERIODO_DE_PRESTAMO, ORGANIZACION_BANCO, PRESTAMO_INICIAL, TASA_MENSUAL_DEL_PRESTAMO_INICIAL, parteDeOrganizacion } from '@light-delay/contrato';
+import { type Acuerdo, MAX_CLAUSULAS_POR_ACUERDO, MAX_LARGO_DE_CLAUSULA, MAX_DEUDA_TOTAL_CON_EL_BANCO, MAX_PAGOS_RECORDADOS_POR_ACUERDO, MAX_TASA_MENSUAL_DE_PRESTAMO, MS_POR_PERIODO_DE_PRESTAMO, ORGANIZACION_BANCO, PRESTAMO_INICIAL, TASA_MENSUAL_DEL_PRESTAMO_INICIAL, parteDeOrganizacion } from '@light-delay/contrato';
 import type { ProveedorDeOrganizaciones } from './proveedor.js';
 
 export type ResultadoDelBanco = 'aplicado' | 'ya-estaba' | 'sobre-el-techo' | 'tasa-invalida' | 'sin-fondos' | 'no-existe' | 'monto-invalido';
@@ -19,7 +19,7 @@ export async function registrarPrestamoInicial(prov: ProveedorDeOrganizaciones, 
   await prov.crearAcuerdo(mundoId, { id: `acu:prestamo-inicial:${empresaId}`, tipo: 'prestamo', estado: 'vigente', empresaId, contraparteId: ORGANIZACION_BANCO, monto: PRESTAMO_INICIAL, impuesto: 0, tasaMensual: TASA_MENSUAL_DEL_PRESTAMO_INICIAL, cobradoHastaMs: enMs, mesesAtrasados: 0, creadoMs: enMs, clausulas: ['Préstamo inicial con las condiciones estándar del banco.'] });
 }
 
-/** Pedir un crédito: techo duro de seis meses de gasto entre lo que ya debe y lo nuevo; tasa dentro del tope. */
+/** Pedir un crédito: techo duro de deuda total (lo que ya debe más lo nuevo); tasa dentro del tope. */
 export async function pedirPrestamo(prov: ProveedorDeOrganizaciones, o: { readonly mundoId: string; readonly id: string; readonly empresaId: string; readonly monto: number; readonly tasaMensual: number; readonly clausulas: readonly string[]; readonly gastoMensual: number; readonly enMs: number }): Promise<ResultadoDelBanco> {
   const acuerdoId = `acu:${o.id}`;
   if ((await prov.acuerdos(o.mundoId)).some((a) => a.id === acuerdoId)) return 'ya-estaba';
@@ -27,7 +27,7 @@ export async function pedirPrestamo(prov: ProveedorDeOrganizaciones, o: { readon
   if (!Number.isFinite(monto) || monto <= 0) return 'monto-invalido';
   if (!(o.tasaMensual >= 0) || o.tasaMensual > MAX_TASA_MENSUAL_DE_PRESTAMO) return 'tasa-invalida';
   const deuda = deudaDe(await prov.acuerdos(o.mundoId), o.empresaId);
-  if (deuda + monto > MAX_MESES_DE_GASTO_EN_DEUDA * o.gastoMensual) return 'sobre-el-techo';
+  if (deuda + monto > MAX_DEUDA_TOTAL_CON_EL_BANCO) return 'sobre-el-techo';
   const r = await prov.aplicar(o.mundoId, { id: `pp:${o.id}`, de: parteDeOrganizacion(ORGANIZACION_BANCO), a: parteDeOrganizacion(o.empresaId), monto, concepto: 'prestamo', enMs: o.enMs, nota: 'Préstamo' });
   if (r === 'rechazada') return 'sin-fondos';
   if (r === 'incompleta') throw new Error('La transferencia quedó incompleta: reintentar con el mismo id.');
