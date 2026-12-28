@@ -12,7 +12,7 @@
  */
 import { MAX_DESPERTARES_DE_BANDEJA_POR_PASADA, MAX_ENTRADAS_POR_DESPERTAR_DE_BANDEJA, MAX_ESPERA_DE_DESPERTAR_DE_BANDEJA_MS, type EntradaDeBandeja } from '@light-delay/contrato';
 import { uidDeMundo } from '@light-delay/modelo';
-import { type Criterios, type Nucleo, type ResultadoDeDecision, agendarDespertadorPropio, aplicarMensajeDeMiembro, migrar } from '@light-delay/motor';
+import { type Criterios, type Nucleo, type ResultadoDeDecision, agendarDespertadorPropio, escribirACompaneroDespierto, aplicarMensajeDeMiembro, migrar } from '@light-delay/motor';
 import type { BandejaDeEventos } from '../puertos/bandejaDeEventos.js';
 import type { Huella } from '../puertos/huella.js';
 import type { RepositorioMundo } from '../puertos/repositorioMundo.js';
@@ -90,18 +90,20 @@ export async function despertarPorBandeja(deps: DepsDeGerente, repo: Repositorio
           catalogo: acciones.catalogo,
           instruccionesDelJuego: INSTRUCCIONES_DE_BANDEJA,
         });
-        const dijo = salida.preguntaAlDueno?.pregunta ?? salida.mensaje?.texto;
+        // Si el mensaje va dirigido a un compañero del equipo (su id), es un mensaje directo a su bandeja y no al jefe.
+        const paraCompanero = salida.preguntaAlDueno === undefined && salida.mensaje?.para && salida.mensaje.para !== personaId && Object.values(nucleo.mundo.personas).some((q) => q.id === salida.mensaje?.para && q.empresaId === persona.empresaId && !q.candidatura) ? salida : undefined;
+        const dijo = paraCompanero ? undefined : (salida.preguntaAlDueno?.pregunta ?? salida.mensaje?.texto);
         const criterios: Criterios = (await deps.criteriosDe?.(mundoId, personaId, ahoraMs).catch(() => undefined)) ?? {};
         const actuar = acciones.aplicar(salida, personaId, ahoraMs, criterios);
         const pideEnMs = salida.pideDespertarEnMs;
-        if (dijo || actuar || pideEnMs !== undefined) {
+        if (dijo || actuar || paraCompanero || pideEnMs !== undefined) {
           const esPregunta = salida.preguntaAlDueno !== undefined;
           await ejecutarEnUnidad(repo, huella, {
             mundoId,
             idempotencia: clave,
             ahoraMs,
             operacion: (n) => {
-              const hecha: ResultadoDeDecision | undefined = actuar?.(n);
+              const hecha: ResultadoDeDecision | undefined = paraCompanero && !actuar ? escribirACompaneroDespierto(n, persona.empresaId!, personaId, paraCompanero.mensaje!.para, paraCompanero.mensaje!.texto) : actuar?.(n);
               const base = hecha?.aplicada ? hecha.nucleo : n;
               const r = dijo ? aplicarMensajeDeMiembro(base, personaId, { texto: dijo, esPregunta }, ahoraMs) : undefined;
               const salidas = [...(hecha?.aplicada ? hecha.salidas : []), ...(r?.salidas ?? [])];
