@@ -1,5 +1,6 @@
 import { VERSION_API, mundoDe, nuevaIdempotencia } from '@light-delay/modelo';
 import type { Pedido, NucleoGuardado } from '@light-delay/motor';
+import { EntradaDeDespertar as ContratoDeEntrada } from '@light-delay/contrato';
 import type { EntradaDeDespertar, SalidaDeDespertar } from '@light-delay/contrato';
 import { describe, expect, it } from 'vitest';
 import { huellaSha256 } from '../adaptadores/huella/sha256.js';
@@ -53,6 +54,19 @@ describe('el miembro despertado por su propio despertador (el parte)', () => {
     const n = (guardado.guardado as NucleoGuardado).nucleo;
     expect(n.mundo.despertadores?.[G]).toBeUndefined();
     expect(n.agenda.find((e) => e.tipo === 'parte-del-miembro')!.en).toBe(proximo);
+  });
+
+  it('en su parte ve las mismas funciones que en la charla y puede publicar el aviso que el jefe le pidió', async () => {
+    const repo = await mundoConPedidoAbierto();
+    const g = repo.mundos.get(mundoDe(UID))!.guardado as NucleoGuardado;
+    (g.nucleo.mundo as { pedidos?: unknown; despertadores?: unknown }).pedidos = {};
+    (g.nucleo.mundo as { despertadores?: unknown }).despertadores = { [G]: { empresaId: 'e-jugador', desdeMs: T0 - 600_000, hastaMs: T0, nota: 'El jefe pidió conseguir un piloto' } };
+    const { d, entradas } = despertador(() => ({ mensaje: { para: 'e-jugador', texto: 'Publiqué el aviso.' }, accion: { funcion: 'publicar-aviso', argumentos: { puesto: 'Piloto' } } }));
+    expect(await correr(repo, d)).toBe(1);
+    expect(entradas[0]!.catalogo.map((f) => f.nombre)).toContain('publicar-aviso');
+    expect(ContratoDeEntrada.safeParse(entradas[0]).success).toBe(true); // el proveedor real la rechaza si no cumple el contrato
+    const n = (repo.mundos.get(mundoDe(UID))!.guardado as NucleoGuardado).nucleo;
+    expect(Object.values(n.mundo.avisos ?? {}).map((a) => a.puesto)).toEqual(['Piloto']);
   });
 
   it('lo que escribe al despertarse también le llega al jefe en el chat del miembro, con la demora de señal', async () => {
