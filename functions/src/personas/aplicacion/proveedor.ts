@@ -57,6 +57,7 @@ import {
   sistemaDeIdentidad,
   usuarioDeIdentidad,
   areaDeLaSalida,
+  funcionDeLaSalida,
   sistemaDeArea,
   usuarioDeArea,
   hastaDeReflexion,
@@ -252,15 +253,17 @@ export class ProveedorDePersonas {
 
   /** Para la migración: sube una persona que ya existía. Idempotente: repetirla deja lo mismo. */
   /** El texto de área del alta: lo escribe el modelo con lo concreto del puesto; si falla o no sirve, queda el de respaldo. */
-  private async areasDelAlta(e: EntradaDeAlta): Promise<readonly string[] | undefined> {
-    if (!e.rol) return e.areas;
+  private async areasDelAlta(e: EntradaDeAlta): Promise<{ readonly areas: readonly string[] | undefined; readonly funcion?: string }> {
+    if (!e.rol) return { areas: e.areas };
     try {
-      const texto = areaDeLaSalida(await this.d.modelo.generar({ sistema: sistemaDeArea(), usuario: usuarioDeArea(e.rol), limiteTokensSalida: 200, formato: FORMATO_DE_AREA }));
-      if (texto) return [texto];
+      const bruta = await this.d.modelo.generar({ sistema: sistemaDeArea(), usuario: usuarioDeArea(e.rol), limiteTokensSalida: 450, formato: FORMATO_DE_AREA });
+      const texto = areaDeLaSalida(bruta);
+      const funcion = funcionDeLaSalida(bruta);
+      if (texto) return { areas: [texto], ...(funcion ? { funcion } : {}) };
     } catch {
       // El alta no se frena porque el modelo falle: queda la plantilla.
     }
-    return e.areas;
+    return { areas: e.areas };
   }
 
   /**
@@ -287,7 +290,9 @@ export class ProveedorDePersonas {
     const e = EntradaDeAlta.parse(entrada);
     const previa = await this.d.repo.leer(e.identidad.mundoId, e.personaId);
     const yaTieneArea = !!previa && interesesDe(previa.memoria, e.ahoraMs).some((i) => i.clase === 'area');
-    const areas = yaTieneArea ? undefined : await this.areasDelAlta(e);
+    const delPuesto = yaTieneArea ? { areas: undefined } : await this.areasDelAlta(e);
+    const areas = delPuesto.areas;
+    const funcion = 'funcion' in delPuesto ? delPuesto.funcion : undefined;
     if (!previa) {
       let rasgos = e.rasgos as Rasgos | undefined;
       let defectos = e.defectos as Defecto[] | undefined;
@@ -301,6 +306,7 @@ export class ProveedorDePersonas {
         personaId: e.personaId,
         nombre: identidad.nombre,
         ...(identidad.descripcion ? { descripcion: identidad.descripcion } : {}),
+        ...(funcion ? { funcion } : {}),
         ...(identidad.sueldoPedido !== undefined ? { pretension: identidad.sueldoPedido } : {}),
         estado: 'activa',
         creadaEnMs: e.ahoraMs,
@@ -315,7 +321,7 @@ export class ProveedorDePersonas {
     let ficha = previa;
     if (e.trataCon && !(e.trataCon in ficha.relaciones)) ficha = { ...ficha, relaciones: { ...ficha.relaciones, [e.trataCon]: RELACION_INICIAL } };
     // Una persona que ya existía (un candidato al que contrataron) recibe lo que le importa por su puesto, una sola vez.
-    if (areas?.length) ficha = { ...ficha, memoria: conAreas(ficha.memoria, areas, e.ahoraMs) };
+    if (areas?.length) ficha = { ...ficha, memoria: conAreas(ficha.memoria, areas, e.ahoraMs), ...(funcion ? { funcion } : {}) };
     if (ficha !== previa) await this.d.repo.guardar(e.identidad.mundoId, ficha);
   }
 
@@ -370,6 +376,7 @@ export class ProveedorDePersonas {
 
       const contexto = armarContexto({
         rol: e.rol,
+        funcion: f.funcion,
         nombre: f.nombre,
         personalidad: [...describirRasgos(f.rasgos), ...(f.descripcion ? [f.descripcion] : [])],
         relacion: describirRelacion(relacionCon(f, e.duenoId)),

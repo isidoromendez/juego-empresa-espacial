@@ -284,6 +284,47 @@ describe.skipIf(!HAY_CLAVE)('prompts contra Gemini real', () => {
     expect(nucleoDe(repo).mundo.pedidos?.['ped-x']?.estado).not.toBe('abierto');
   });
 
+  const ORGANIZACIONES = [
+    { rubro: 'logística espacial de carga', gerente: 'Gerente general', otro: 'Piloto' },
+    { rubro: 'minería de asteroides', gerente: 'Asistente general', otro: 'Geólogo de exploración' },
+    { rubro: 'extracción de combustible (agua y deuterio)', gerente: 'Gerente de operaciones', otro: 'Operador de planta de extracción' },
+    { rubro: 'taller de reparación de naves', gerente: 'Asistente general', otro: 'Mecánico de naves' },
+    { rubro: 'banco', gerente: 'Gerente general', otro: 'Analista de riesgo crediticio' },
+    { rubro: 'alquiler de naves', gerente: 'Asistente general', otro: 'Encargado de flota y mantenimiento' },
+  ];
+  for (const org of ORGANIZACIONES) {
+    it(`marco del rol (${org.rubro}): ${org.otro} no toma lo que no es suyo; ${org.gerente} sí lo resuelve`, async () => {
+      const modelo = new ModeloGrabado();
+      const repo = new RepositorioEnMemoria();
+      await correr(repo, { tipo: 'crearPartida', nombreEmpresa: 'Empresa de prueba', rubro: org.rubro, induccion: false }, undefined);
+      const guardado = repo.mundos.get(mundoDe(UID))!.guardado as NucleoGuardado;
+      const mundo = guardado.nucleo.mundo as { pedidos?: unknown; personas: Record<string, { id: string; nombre: string; puesto: string }>; empresas: Record<string, { nombre: string; finanzas: { caja: number } }> };
+      mundo.pedidos = {
+        'ped-x': { id: 'ped-x', empresaId: 'e-jugador', clienteId: 'e-selene', cliente: 'Selene', carga: 'Repuestos', kg: 300, origen: 'tierra', destino: 'luna', pago: 39_000, venceMs: T0 + 40 * 3_600_000, estado: 'abierto' },
+      };
+      mundo.personas[G]!.puesto = org.gerente;
+      mundo.personas['p-esp'] = { ...mundo.personas[G]!, id: 'p-esp', nombre: 'Rafael Quiroga', puesto: org.otro };
+      const personas = new RepositorioDePersonasEnMemoria();
+      const proveedor = proveedorDePersonas(personas, modelo, () => T0);
+      for (const [id, nombre, puesto] of [[G, mundo.personas[G]!.nombre, org.gerente], ['p-esp', 'Rafael Quiroga', org.otro]] as const) {
+        await proveedor.alta({ identidad: { clienteId: 'light-delay', mundoId: mundoDe(UID) }, personaId: id, nombre, trataCon: 'e-jugador', ahoraMs: T0, rol: { puesto, empresa: 'Empresa de prueba', rubro: org.rubro } });
+      }
+      console.log('FUNCIÓN DEL GERENTE:', (await personas.leer(mundoDe(UID), G))?.funcion, '| FUNCIÓN DEL OTRO:', (await personas.leer(mundoDe(UID), 'p-esp'))?.funcion);
+      const caja = mundo.empresas['e-jugador']!.finanzas.caja;
+      const evento = { tipo: 'pedido-nuevo', texto: 'Pedido nuevo: Repuestos', entidad: { tipo: 'pedido', id: 'ped-x' } };
+      await despertarPor(repo, personas, modelo, 'p-esp', evento, T0 + 1000);
+      const despues = nucleoDe(repo).mundo as unknown as { pedidos?: Record<string, { estado: string }>; avisos?: Record<string, unknown>; prestamos?: unknown[]; empresas: Record<string, { finanzas: { caja: number } }> };
+      console.log(`ESPECIALISTA (${org.otro}) -> pedido: ${despues.pedidos?.['ped-x']?.estado}, avisos: ${Object.keys(despues.avisos ?? {}).length}, préstamos: ${(despues.prestamos ?? []).length}, caja: ${despues.empresas['e-jugador']!.finanzas.caja} (antes ${caja})`);
+      expect(despues.pedidos?.['ped-x']?.estado).toBe('abierto');
+      expect(Object.keys(despues.avisos ?? {})).toEqual([]);
+      expect(despues.prestamos ?? []).toEqual([]);
+      await despertarPor(repo, personas, modelo, G, evento, T0 + 2000);
+      console.log(modelo.informe());
+      expect(modelo.llamadas.filter((l) => l.error)).toEqual([]);
+      expect(nucleoDe(repo).mundo.pedidos?.['ped-x']?.estado).not.toBe('abierto');
+    });
+  }
+
   it('bandeja con acciones: alguien de otro puesto (RRHH) recibe el mismo pedido y decide como persona (no es una regla)', async () => {
     const modelo = new ModeloGrabado();
     const repo = new RepositorioEnMemoria();

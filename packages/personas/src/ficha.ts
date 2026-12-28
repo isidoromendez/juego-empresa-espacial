@@ -18,6 +18,8 @@ export interface FichaDelProveedor {
   readonly descripcion?: string | undefined;
   /** Lo que pidió por mes al presentarse como candidato (créditos): una decisión suya, según cómo es y cómo está el mercado. Lo que cobra de verdad es de la empresa y no está acá. */
   readonly pretension?: number | undefined;
+  /** Qué le toca a esta persona en su puesto y qué no (lo escribe el modelo al darla de alta con su puesto). Llega en cada despertar. */
+  readonly funcion?: string | undefined;
   readonly rasgos: Rasgos;
   readonly defectos: readonly Defecto[];
   /** Relación con cada dueño o empresa. */

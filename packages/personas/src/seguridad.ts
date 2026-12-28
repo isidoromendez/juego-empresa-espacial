@@ -43,6 +43,8 @@ export function renderNovedad(n: Novedad): string {
 
 export interface ContextoDeDespertar {
   readonly rol: string;
+  /** Lo que le toca y lo que no en su puesto (de su ficha). */
+  readonly funcion?: string | undefined;
   readonly nombre: string;
   readonly personalidad: readonly string[];
   readonly relacion: readonly string[];
@@ -66,6 +68,7 @@ export function armarContexto(c: ContextoDeDespertar): string {
   const motivo = c.motivo.detalle ? renderNovedad({ origen: c.motivo.origen, texto: c.motivo.detalle }) : '';
   return [
     `Te llamás ${neutralizar(c.nombre)}. Tu rol: ${neutralizar(c.rol)}.${c.ubicacion ? ` Estás ${neutralizar(c.ubicacion)}.` : ''}`,
+    c.funcion ? `Tu puesto, concretamente: ${neutralizar(c.funcion)}` : '',
     `Cómo sos: ${c.personalidad.join('; ')}.`,
     c.relacion.length ? `Tu relación con tu jefe o jefa: ${c.relacion.join('; ')}.` : '',
     c.memoria.length ? `Lo que recordás:\n${c.memoria.map((m) => `- ${neutralizar(m)}`).join('\n')}` : '',
