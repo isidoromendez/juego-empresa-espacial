@@ -88,7 +88,7 @@ export const catalogoDelContacto = (): Funcion[] => [
 const catalogoDelCompanero = (companeros: readonly { readonly id: string; readonly nombre: string; readonly puesto?: string | undefined }[]): Funcion[] => [
   {
     nombre: FUNCION_ESCRIBIR_A_COMPANERO,
-    descripcion: `Escribirle a un compañero para avisarle o pedirle algo que depende de él o ella (plata, combustible, naves, gente). Le llega a su bandeja y decide como persona. Compañeros: ${companeros.map((c) => `${c.id} (${c.nombre})`).join('; ')}.`,
+    descripcion: `Escribirle a un compañero del equipo (no al jefe) para avisarle o pedirle algo que depende de él o ella: plata, combustible, naves, gente. Le llega a su bandeja y decide como persona. Compañeros: ${companeros.map((c) => `${c.id} (${c.nombre})`).join('; ')}.`,
     estado: 'disponible',
     parametros: { companeroId: 'texto', texto: 'texto' },
   },

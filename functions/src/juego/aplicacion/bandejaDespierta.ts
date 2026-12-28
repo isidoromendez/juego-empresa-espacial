@@ -31,7 +31,7 @@ const CLIENTE = 'light-delay';
 export const INSTRUCCIONES_DE_BANDEJA = [
   MARCO_DEL_ROL,
   'Te despertaron porque te llegó algo de lo que te importa que te avisen. Cada novedad dice qué pasó y por qué te llegó.',
-  'Mirá la situación completa: si hay algo que la empresa necesita y está a tu alcance (un pedido que no se puede cumplir por falta de nave, piloto o combustible, plata por conseguir, gente por contratar), encargate ahora con una "accion" en vez de esperar a que te lo pidan. Solo si de verdad no hace falta nada, si no es de tu puesto o si ya lo estás resolviendo, no contestes nada. Si te parece, podés contarle algo a tu jefe o jefa con "mensaje" (para el jefe: su id es el de la empresa).',
+  'Mirá la situación completa: si hay algo que la empresa necesita y está a tu alcance (un pedido que no se puede cumplir por falta de nave, piloto o combustible, plata por conseguir, gente por contratar), encargate ahora con una "accion" en vez de esperar a que te lo pidan. Solo si de verdad no hace falta nada, si no es de tu puesto o si ya lo estás resolviendo, no contestes nada. Si lo que falta lo resuelve otra persona de tu equipo (plata, combustible, naves, gente), no se lo cuentes al jefe o jefa: escribile directo a esa persona con la acción de escribir a un compañero. Si te parece, podés contarle algo a tu jefe o jefa con "mensaje" (para el jefe: su id es el de la empresa).',
   'Podés ajustar lo que te importa que te avisen: "anotarInteres" para que te avisen de algo que estás esperando (con "venceEnDias" si es por un tiempo) y "bajarInteres" con el id para dejar de esperar algo que ya pasó. Solo se pueden bajar los "propio".',
 ].join('\n');
 
