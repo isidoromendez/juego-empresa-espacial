@@ -39,7 +39,7 @@ describe('datos para decidir', () => {
   it('toda función del miembro que el juego ofrece declara qué datos necesita', () => {
     const n = nucleo();
     const ofrecidas = [
-      ...catalogoDeCharla('Responsable de RRHH'),
+      ...catalogoDeCharla(),
       ...catalogoDelPedido(true),
       ...accionesParaEntidades(n, EMPRESA_DEL_JUGADOR, [], T0, { enCharla: true }).catalogo,
     ].map((f) => f.nombre);

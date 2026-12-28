@@ -55,9 +55,8 @@ describe('lo que se le cuenta a la persona en la charla', () => {
 });
 
 describe('el catálogo de la charla', () => {
-  it('gastar está disponible solo para quien tiene autoridad sobre la plata', () => {
-    expect(catalogoDeCharla('Piloto')[0]!.estado).toBe('no-disponible');
-    expect(catalogoDeCharla('Piloto')[0]!.motivoNoDisponible).toBeTruthy();
+  it('gastar está en el catálogo para todos: quién puede usarlo lo decide su puesto (catálogo del puesto), no una tabla', () => {
+    expect(catalogoDeCharla()[0]!.estado).toBe('disponible');
   });
 });
 

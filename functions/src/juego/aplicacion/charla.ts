@@ -5,10 +5,10 @@
  * lleva con el dueño y qué recuerda lo sabe el proveedor; el motor valida lo que la persona propone.
  */
 import type { EntradaDeDespertar, Funcion } from '@light-delay/contrato';
-import { AUTORIDAD_DE_GASTO, EMPRESA_DEL_JUGADOR, calendarioVisible, candidatosDe, navesEsperandoDecision, type MensajeDelEquipo, type Nucleo } from '@light-delay/motor';
+import { EMPRESA_DEL_JUGADOR, calendarioVisible, candidatosDe, navesEsperandoDecision, type MensajeDelEquipo, type Nucleo } from '@light-delay/motor';
 import { hechosDelMundo } from './contextoIA.js';
 import { legible } from './eventos.js';
-import { accionesParaEntidades, type AccionesOfrecidas } from './accionesDelMundo.js';
+import { accionesParaEntidades, catalogoDelGasto, type AccionesOfrecidas } from './accionesDelMundo.js';
 
 import { FUNCION_GASTAR } from './datosParaDecidir.js';
 import { MARCO_DEL_ROL } from './marcoDelRol.js';
@@ -34,18 +34,7 @@ export const INSTRUCCIONES_DE_CHARLA = [
   'Podés proponer "ajustarRelacion" si te hizo sentir distinto (puede rechazarse; no prometas nada).',
 ].join('\n');
 
-export function catalogoDeCharla(puesto: string): Funcion[] {
-  const limite = AUTORIDAD_DE_GASTO[puesto];
-  return [
-    {
-      nombre: FUNCION_GASTAR,
-      descripcion: 'Pedir plata de la caja de la empresa para algo que el jefe o la jefa te pidió.',
-      estado: limite === undefined ? 'no-disponible' : 'disponible',
-      ...(limite === undefined ? { motivoNoDisponible: `${puesto} no tiene autoridad para mover plata.` } : {}),
-      parametros: { monto: 'numero', concepto: 'texto' },
-    },
-  ];
-}
+export const catalogoDeCharla = (): Funcion[] => catalogoDelGasto();
 
 /** Cuántas cosas de cada tipo se le cuentan a la vez: lo demás se ve después (el motor tiene sus propios topes). */
 const MAX_COSAS_EN_LA_SITUACION = 5;

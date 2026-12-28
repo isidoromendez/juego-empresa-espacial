@@ -8,9 +8,18 @@
 import type { Funcion, SalidaDeDespertar } from '@light-delay/contrato';
 import { type Criterios, type Nucleo, contactosSimulados, escribirAlContactoDespierto, calculoDeSalidaDeNave, aceptarPedidoDespierto, cargarCombustibleDespierto, conseguirNaveDespierto, pagarPrestamoDespierto, pedirPrestamoDespierto, aplicarDecisionDeNave, candidatosDe, conQueCumplirElPedido, contratarDespierto, descartarDespierto, despedirDespierto, informeDespierto, navesEsperandoDecision, origenDe, publicarAvisoDespierto, queFaltaParaElPedido, sitioDeActivo } from '@light-delay/motor';
 
-import { FUNCION_ACEPTAR_PEDIDO, FUNCION_CONTRATAR, FUNCION_DESCARTAR_CANDIDATO, FUNCION_CARGAR_COMBUSTIBLE, FUNCION_CONSEGUIR_NAVE, FUNCION_PAGAR_PRESTAMO, FUNCION_PEDIR_PRESTAMO, FUNCION_DESPEDIR, FUNCION_ESPERAR_CARGA, FUNCION_ESCRIBIR_AL_CONTACTO, FUNCION_INFORME_DEL_CANDIDATO, FUNCION_MANDAR_DE_VUELTA, FUNCION_PUBLICAR_AVISO, datosParaDecidir } from './datosParaDecidir.js';
+import { FUNCION_GASTAR, FUNCION_ACEPTAR_PEDIDO, FUNCION_CONTRATAR, FUNCION_DESCARTAR_CANDIDATO, FUNCION_CARGAR_COMBUSTIBLE, FUNCION_CONSEGUIR_NAVE, FUNCION_PAGAR_PRESTAMO, FUNCION_PEDIR_PRESTAMO, FUNCION_DESPEDIR, FUNCION_ESPERAR_CARGA, FUNCION_ESCRIBIR_AL_CONTACTO, FUNCION_INFORME_DEL_CANDIDATO, FUNCION_MANDAR_DE_VUELTA, FUNCION_PUBLICAR_AVISO, datosParaDecidir } from './datosParaDecidir.js';
 
 export { FUNCION_ESCRIBIR_AL_CONTACTO, FUNCION_CARGAR_COMBUSTIBLE, FUNCION_CONSEGUIR_NAVE, FUNCION_PAGAR_PRESTAMO, FUNCION_PEDIR_PRESTAMO, FUNCION_ACEPTAR_PEDIDO, FUNCION_CONTRATAR, FUNCION_DESCARTAR_CANDIDATO, FUNCION_DESPEDIR, FUNCION_ESPERAR_CARGA, FUNCION_INFORME_DEL_CANDIDATO, FUNCION_MANDAR_DE_VUELTA, FUNCION_PUBLICAR_AVISO };
+
+export const catalogoDelGasto = (): Funcion[] => [
+  {
+    nombre: FUNCION_GASTAR,
+    descripcion: 'Pedir plata de la caja de la empresa para algo que el jefe o la jefa te pidió.',
+    estado: 'disponible',
+    parametros: { monto: 'numero', concepto: 'texto' },
+  },
+];
 
 export function catalogoDelPedido(disponible: boolean, motivoNoDisponible = 'No hay nave y piloto libres.'): Funcion[] {
   return [
@@ -135,7 +144,7 @@ export function textoDeLaNave(nucleo: Nucleo, activoId: string, desdeMs: number 
 
 /** Todas las funciones que el juego le puede ofrecer a un miembro de una empresa (para que el modelo marque cuáles son de cada puesto). */
 export function catalogoCompleto(): Funcion[] {
-  return [...catalogoDelPedido(true), ...catalogoDelAviso(), ...catalogoDeLaNave(), ...catalogoDelCandidato(), ...catalogoDelInforme(), ...catalogoDelDespido(), ...catalogoDelContacto(), ...catalogoDelCombustible(), ...catalogoDelBanco(true), ...catalogoDeNaves()];
+  return [...catalogoDelGasto(), ...catalogoDelPedido(true), ...catalogoDelAviso(), ...catalogoDeLaNave(), ...catalogoDelCandidato(), ...catalogoDelInforme(), ...catalogoDelDespido(), ...catalogoDelContacto(), ...catalogoDelCombustible(), ...catalogoDelBanco(true), ...catalogoDeNaves()];
 }
 
 export interface AccionesOfrecidas {

@@ -322,13 +322,13 @@ describe('enviarMensaje con IA', () => {
     expect(despertador.entradas).toHaveLength(0);
   });
 
-  it('pedirle plata a alguien sin autoridad no cambia la caja', async () => {
+  it('un gasto por encima del tope de una propuesta no cambia la caja', async () => {
     const repo = await conPartida();
     const antes = caja(repo);
-    const despertador = new DespertadorFalso(() => ({ texto: 'Hecho, te transfiero.', gasto: { monto: 9000, concepto: 'regalo' } }));
+    const despertador = new DespertadorFalso(() => ({ texto: 'Hecho, te transfiero.', gasto: { monto: 90_000, concepto: 'regalo' } }));
     await enviar(repo, 'c-p-piloto', despertador);
     expect(caja(repo)).toBe(antes);
-    expect(JSON.stringify(repo.mundos.get(mundoDe('u1'))!.anexos)).toContain('autoridad');
+    expect(JSON.stringify(repo.mundos.get(mundoDe('u1'))!.anexos)).toContain('tope');
   });
 
   it('repetir el envío no vuelve a llamar al modelo', async () => {
