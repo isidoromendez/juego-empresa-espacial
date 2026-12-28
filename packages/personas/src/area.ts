@@ -55,12 +55,11 @@ export function funcionDeLaSalida(bruta: unknown): string | undefined {
 
 /**
  * Qué funciones son del puesto, según el modelo: 'todas' si marcó todas las ofrecidas, la lista (solo nombres que existen) si
- * marcó algunas, o undefined si no contestó algo útil (entonces el miembro conserva el catálogo completo).
+ * marcó algunas, (vacía si ninguna es de su puesto), o undefined si no contestó la lista (entonces el miembro conserva el catálogo completo).
  */
 export function funcionesDeLaSalida(bruta: unknown, ofrecidas: readonly FuncionOfrecida[]): 'todas' | readonly string[] | undefined {
   const p = SalidaDeArea.safeParse(bruta);
   if (!p.success || !p.data.funciones || ofrecidas.length === 0) return undefined;
   const validas = [...new Set(p.data.funciones.filter((n) => ofrecidas.some((f) => f.nombre === n)))];
-  if (validas.length === 0) return undefined;
   return validas.length >= ofrecidas.length ? 'todas' : validas;
 }

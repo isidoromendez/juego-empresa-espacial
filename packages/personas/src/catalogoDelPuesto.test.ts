@@ -24,10 +24,10 @@ describe('catálogo del puesto', () => {
     const r = catalogoDelPuesto(cat, { memoria, funcionesPropias: [] }, 1);
     expect(r.map((f) => f.estado)).toEqual(['disponible', 'no-disponible', 'no-disponible']);
   });
-  it('lo que marca el modelo: solo nombres que existen; todas si marcó todas; nada útil, undefined', () => {
+  it('lo que marca el modelo: solo nombres que existen; todas si marcó todas; sin lista, undefined', () => {
     expect(funcionesDeLaSalida({ interes: 'x'.repeat(30), funciones: ['escribir-al-contacto', 'inventada'] }, ofrecidas)).toEqual(['escribir-al-contacto']);
     expect(funcionesDeLaSalida({ interes: 'x'.repeat(30), funciones: cat.map((f) => f.nombre) }, ofrecidas)).toBe('todas');
-    expect(funcionesDeLaSalida({ interes: 'x'.repeat(30), funciones: ['inventada'] }, ofrecidas)).toBeUndefined();
+    expect(funcionesDeLaSalida({ interes: 'x'.repeat(30), funciones: ['inventada'] }, ofrecidas)).toEqual([]); // ninguna es de su puesto
     expect(funcionesDeLaSalida({ interes: 'x'.repeat(30) }, ofrecidas)).toBeUndefined();
   });
 });
