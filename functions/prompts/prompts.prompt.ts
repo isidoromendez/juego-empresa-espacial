@@ -497,7 +497,7 @@ describe.skipIf(!HAY_CLAVE)('prompts contra Gemini real', () => {
       console.log(`PUNTAJES ${evento.tipo}:`, JSON.stringify(r.puntajes));
       expect(Object.keys(r.puntajes).sort()).toEqual(['c0', 'c1', 'c2', 'c3']);
       // El ayudante general (el primer miembro de una partida nueva) tiene que enterarse de los pedidos nuevos: si no, nadie se despierta.
-      if (evento.tipo === 'pedido-nuevo') expect(r.puntajes['c3'] ?? 0).toBeGreaterThanOrEqual(UMBRAL_DE_CLASIFICACION);
+      if (evento.tipo === 'pedido-nuevo' || evento.tipo === 'candidato-nuevo') expect(r.puntajes['c3'] ?? 0).toBeGreaterThanOrEqual(UMBRAL_DE_CLASIFICACION);
     }
   });
 

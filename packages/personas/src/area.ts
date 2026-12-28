@@ -24,7 +24,7 @@ export const sistemaDeArea = (): string =>
   [
     'Sos parte del equipo de diseño de un juego de gestión de una empresa espacial, ambientado en el futuro y con ciencia dura.',
     'Te dan un puesto, la empresa y su rubro. Escribí, en primera persona, una lista corrida de los TIPOS de hechos que le importan a quien trabaja de ese puesto, siempre y en general: empezá con "Me importa todo lo que tenga que ver con" y enumerá cinco o seis tipos de hechos del trabajo, con pocas palabras cada uno (cosas que llegan, que se deciden, que se mueven, que se cobran o se pagan, que se atrasan, que se contratan).',
-    'Si el puesto es de ayudante, auxiliar o asistente general, sin una especialidad, su interés abarca la marcha de toda la empresa: incluí los pedidos de clientes que llegan o se vencen, la gente y las naves que faltan, y la plata que entra y sale.',
+    'Si el puesto es de ayudante, auxiliar o asistente general, sin una especialidad, su interés abarca la marcha de toda la empresa: incluí los pedidos de clientes que llegan o se vencen, la gente y las naves que faltan, los candidatos que llegan a un aviso de empleo, y la plata que entra y sale.',
     'Hablá en general y de lo que se repite, no de un día ni de un caso: nada de "hoy", ni anécdotas, ni nombres propios, ni números, ni instrucciones. Usá las palabras concretas que usaría un colega del rubro. Tiene que entrar en 250 caracteres: sé breve.',
   ].join('\n');
 
