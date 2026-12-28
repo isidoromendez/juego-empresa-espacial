@@ -1,3 +1,4 @@
+import { Funcion } from '@light-delay/contrato';
 import { EMPRESA_DEL_JUGADOR, agendarDespertadorPropio, crearPartida } from '@light-delay/motor';
 import { describe, expect, it } from 'vitest';
 import { catalogoDeCharla, FUNCION_GASTAR as GASTAR_DE_CHARLA } from './charla.js';
@@ -54,6 +55,11 @@ describe('datos para decidir', () => {
     const a = accionesParaEntidades(n, EMPRESA_DEL_JUGADOR, [], T0, { enCharla: true });
     expect(a.catalogo.map((f) => f.nombre)).toEqual(['publicar-aviso', 'despedir', 'escribir-al-contacto', 'pedir-prestamo']);
     expect(a.datos.map((d) => d.split(':')[0])).toEqual(['FINANZAS', 'EQUIPO', 'AVISOS', 'PEDIDOS', 'DESPIDOS', 'CONTACTOS']);
+  });
+
+  it('todo el catálogo que se ofrece en la charla pasa el contrato del proveedor (descripciones de hasta 300 caracteres)', () => {
+    const a = accionesParaEntidades(nucleo(), EMPRESA_DEL_JUGADOR, [], T0, { enCharla: true });
+    for (const f of a.catalogo) expect(Funcion.safeParse(f).success, f.nombre).toBe(true);
   });
 
   it('los candidatos (con su id, lo que piden y el informe) le llegan a cualquier miembro que pueda decidir sobre ellos, no a un id fijo', () => {
