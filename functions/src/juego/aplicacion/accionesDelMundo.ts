@@ -73,7 +73,7 @@ const catalogoDelBanco = (hayDeuda: boolean): Funcion[] => [
     estado: 'disponible',
     parametros: { monto: 'numero', tasaMensual: 'numero', clausulas: 'texto' },
   },
-  ...(hayDeuda ? [{ nombre: FUNCION_PAGAR_PRESTAMO, descripcion: 'Devolverle capital al banco de una deuda de la empresa (está en FINANZAS con su id): baja la deuda lo que pagás y el interés se calcula sobre lo que queda. Sale de la caja.', estado: 'disponible' as const, parametros: { acuerdoId: 'texto', monto: 'numero' } }] : []),
+  { nombre: FUNCION_PAGAR_PRESTAMO, descripcion: 'Devolverle capital al banco de una deuda de la empresa (está en FINANZAS con su id): baja la deuda lo que pagás y el interés se calcula sobre lo que queda. Sale de la caja.', ...(hayDeuda ? { estado: 'disponible' as const } : { estado: 'no-disponible' as const, motivoNoDisponible: 'La empresa no debe nada al banco.' }), parametros: { acuerdoId: 'texto', monto: 'numero' } },
 ];
 
 export const catalogoDelContacto = (): Funcion[] => [
@@ -157,6 +157,9 @@ export interface AccionesOfrecidas {
   readonly aplicar: (salida: SalidaDeDespertar, personaId: string, ahoraMs: number, criterios: Criterios) => ((n: Nucleo) => ReturnType<typeof aceptarPedidoDespierto>) | null;
 }
 
+/** Una función del catálogo, disponible si hay sobre qué usarla; si no, "no disponible" con el motivo (nunca se la saca del catálogo). */
+const segunHaya = (fs: Funcion[], hay: boolean, motivo: string): Funcion[] => (hay ? fs : fs.map((f) => ({ ...f, estado: 'no-disponible' as const, motivoNoDisponible: motivo })));
+
 /** Las acciones del motor que se pueden hacer hoy con las cosas que mencionan las novedades de un miembro. */
 export function accionesParaEntidades(nucleo: Nucleo, empresaId: string, entidades: readonly { readonly tipo: string; readonly id: string }[], ahoraMs: number, opciones: { readonly enCharla?: boolean; readonly entrevistas?: Readonly<Record<string, string>>; readonly propias?: readonly Funcion[]; readonly personaId?: string } = {}): AccionesOfrecidas {
   const abiertos = [...new Set(entidades.filter((e) => e.tipo === 'pedido').map((e) => e.id))].filter((id) => {
@@ -176,22 +179,23 @@ export function accionesParaEntidades(nucleo: Nucleo, empresaId: string, entidad
   const avisosMencionados = new Set(entidades.filter((e) => e.tipo === 'aviso').map((e) => e.id));
   const personasMencionadas = new Set(entidades.filter((e) => e.tipo === 'persona').map((e) => e.id));
   const candidatos = candidatosDe(nucleo.mundo, empresaId).filter((c) => personasMencionadas.has(c.id) || (c.candidatura && avisosMencionados.has(c.candidatura.avisoId)));
-  // Despedir solo se ofrece cuando el jefe o la jefa le habla al miembro (no por una novedad de la bandeja). Quién es el miembro lo decide quien lo pide.
   const miembros = Object.values(nucleo.mundo.personas).filter((p) => p.empresaId === empresaId && !p.candidatura);
   const ofertas = nucleo.mundo.ofertasDeNaves ?? [];
   const navesConTanque = Object.values(nucleo.mundo.activos).filter((a) => a.empresaId === empresaId && a.fisica && a.unidadId && sitioDeActivo(a) !== null);
-  // Lo que falta para un pedido puede resolverse consiguiendo a alguien: se ofrece publicar un aviso (el puesto lo decide quien publica).
-  const catalogo = [
-    ...(pedidos.length ? catalogoDelPedido(true) : sinCumplir.length ? catalogoDelPedido(false, `Falta ${sinCumplir[0]!.faltan.join(' y ')}.`) : []),
-    ...(sinCumplir.length || opciones.enCharla ? catalogoDelAviso() : []),
-    ...(naves.length ? catalogoDeLaNave() : []),
-    ...(candidatos.length ? catalogoDelCandidato() : []),
-    ...(candidatos.some((c) => !c.candidatura?.informe) ? catalogoDelInforme() : []),
-    ...(opciones.enCharla && miembros.length ? catalogoDelDespido() : []),
-    ...((opciones.enCharla || abiertos.length) && contactosSimulados(nucleo).length ? catalogoDelContacto() : []),
-    ...((opciones.enCharla || sinCumplir.length) && navesConTanque.length ? catalogoDelCombustible() : []),
-    ...(opciones.enCharla || sinCumplir.length ? catalogoDelBanco((nucleo.mundo.prestamos ?? []).some((p) => p.empresaId === empresaId)) : []),
-    ...((opciones.enCharla || sinCumplir.length || !Object.values(nucleo.mundo.activos).some((a) => a.empresaId === empresaId)) && ofertas.length ? catalogoDeNaves() : []),
+  // El catálogo es siempre completo (patrón único): cada función está, y si hoy no hay sobre qué usarla sale "no disponible" con el motivo.
+  const hayDeuda = (nucleo.mundo.prestamos ?? []).some((p) => p.empresaId === empresaId);
+  const catalogo: Funcion[] = [
+    ...catalogoDelGasto(),
+    ...(pedidos.length ? catalogoDelPedido(true) : catalogoDelPedido(false, sinCumplir.length ? `Falta ${sinCumplir[0]!.faltan.join(' y ')}.` : 'No hay pedidos abiertos que se puedan cumplir ahora.')),
+    ...catalogoDelAviso(),
+    ...segunHaya(catalogoDeLaNave(), naves.length > 0, 'No hay naves esperando una decisión.'),
+    ...segunHaya(catalogoDelCandidato(), candidatos.length > 0, 'No hay candidatos esperando una respuesta.'),
+    ...segunHaya(catalogoDelInforme(), candidatos.some((c) => !c.candidatura?.informe), 'No hay candidatos sin informe.'),
+    ...segunHaya(catalogoDelDespido(), miembros.length > 0, 'No hay a quién despedir.'),
+    ...segunHaya(catalogoDelContacto(), contactosSimulados(nucleo).length > 0, 'No hay personas de otras organizaciones con las que hablar.'),
+    ...segunHaya(catalogoDelCombustible(), navesConTanque.length > 0, 'La empresa no tiene naves con tanque.'),
+    ...catalogoDelBanco(hayDeuda),
+    ...segunHaya(catalogoDeNaves(), ofertas.length > 0, 'No hay naves en oferta ahora.'),
   ];
   const datos = datosParaDecidir(nucleo, empresaId, ahoraMs, [...catalogo, ...(opciones.propias ?? [])].map((f) => f.nombre), opciones.personaId);
   const partes = [...pedidos.map((id) => textoDelPedido(nucleo, id)), ...sinCumplir.map((x) => textoDelPedidoSinCumplir(nucleo, x.id, x.faltan)), ...naves.map((n) => textoDeLaNave(nucleo, n.activoId, n.desdeMs)), ...candidatos.map((c) => textoDelCandidato(c, opciones.entrevistas?.[c.id]))];

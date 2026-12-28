@@ -214,7 +214,7 @@ async function respuestaDeCharla(deps: Dependencias, uid: string, personaId: str
       motivo: desde ? { tipo: 'mensaje-de-canal' as const, origen: 'tercero' as const } : { tipo: 'mensaje-del-dueno' as const, origen: 'dueno' as const },
       novedades: novedadesDeCharla(nucleo, personaId, texto, previo.recientes, contexto, situacion),
       rol: persona.puesto,
-      catalogo: [...catalogoDeCharla(), ...(situacion?.catalogo ?? [])],
+      catalogo: situacion ? situacion.catalogo : catalogoDeCharla(),
       memoriaPermitida: { criterio: [...MEMORIA_PERMITIDA.criterio], costumbre: [...MEMORIA_PERMITIDA.costumbre] },
       instruccionesDelJuego: INSTRUCCIONES_DE_CHARLA,
     };

@@ -150,7 +150,7 @@ describe('el miembro despertado por la bandeja puede actuar sobre lo que le lleg
     const bandeja = await conEntradas(delPedido);
     const { d, entradas } = despertador(() => ({ accion: { funcion: 'aceptar-pedido', argumentos: { pedidoId: 'ped-x' } } }));
     expect(await correr(repo, bandeja, d)).toBe(1);
-    expect(entradas[0]!.catalogo[0]).toMatchObject({ nombre: 'aceptar-pedido', estado: 'disponible' });
+    expect(entradas[0]!.catalogo.find((f) => f.nombre === 'aceptar-pedido')).toMatchObject({ estado: 'disponible' });
     expect(entradas[0]!.novedades.map((n) => n.texto).join('\n')).toContain('paga 39000 créditos');
     expect(entradas[0]!.novedades.map((n) => n.texto).join('\n')).toContain('quien no es el indicado avisa a quien corresponde');
     expect(pedidoDe(repo)).toMatchObject({ estado: 'en-curso', decididoPor: G });
@@ -185,7 +185,7 @@ describe('el miembro despertado por la bandeja puede actuar sobre lo que le lleg
       const { d, entradas } = despertador();
       await correr(repo, await conEntradas(delPedido), d);
       expect(entradas[0]!.catalogo.map((f) => [f.nombre, f.estado])).toEqual(expect.arrayContaining([['aceptar-pedido', 'no-disponible'], ['publicar-aviso', 'disponible'], ['escribir-al-contacto', 'disponible'], ['pedir-prestamo', 'disponible']]));
-      expect(entradas[0]!.catalogo[0]!.motivoNoDisponible).toContain('alguien libre que pueda pilotear una nave');
+      expect(entradas[0]!.catalogo.find((f) => f.nombre === 'aceptar-pedido')!.motivoNoDisponible).toContain('alguien libre que pueda pilotear una nave');
       const texto = entradas[0]!.novedades.map((n) => n.texto).join('\n');
       expect(texto).toContain('Hoy no se puede cumplir: falta alguien libre que pueda pilotear una nave');
       expect(texto).not.toMatch(/publicá|contratá|Piloto/);
@@ -216,7 +216,7 @@ describe('el miembro despertado por la bandeja puede actuar sobre lo que le lleg
     const { d, entradas } = despertador(() => ({ accion: { funcion: 'aceptar-pedido', argumentos: { pedidoId: 'ped-x' } } }));
     await correr(repo, bandeja, d);
     expect(entradas.length).toBe(2);
-    expect(entradas[1]!.catalogo.map((f) => f.nombre)).not.toContain('aceptar-pedido'); // el segundo ya ve el mundo cambiado: el pedido ya no está abierto
+    expect(entradas[1]!.catalogo.find((f) => f.nombre === 'aceptar-pedido')!.estado).toBe('no-disponible'); // el segundo ya ve el mundo cambiado: el pedido ya no está abierto
     expect(pedidoDe(repo).decididoPor).toBe(entradas[0]!.personaId);
   });
 
