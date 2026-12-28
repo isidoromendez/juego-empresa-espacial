@@ -15,6 +15,15 @@ describe('lo que no se pudo hacer', () => {
     expect(notas).toContain('El banco no presta tanto');
     const bien = pedirPrestamoDespierto(n, 'e-jugador', asistente.id, 1, 0.005, [], T0);
     // Si se pudo, también se despierta: ahí cuenta cómo salió de verdad.
-    expect(JSON.stringify(despertadoresDe(conAvisoDeLoQueNoSePudo(n, asistente.id, bien, T0), asistente.id))).toContain('ya se hizo o está en marcha');
+    expect(JSON.stringify(despertadoresDe(conAvisoDeLoQueNoSePudo(n, asistente.id, bien, T0), asistente.id))).toContain('Ya se hizo o está en marcha');
+  });
+
+  it('el seguimiento le recuerda lo que el jefe pidió, para que siga con el resto de los pasos', () => {
+    const n = crearPartida({ semilla: 7, ahoraMs: T0, nombreEmpresa: 'X', rubro: 'logística', duenoUid: 'u1' });
+    const asistente = Object.values(n.mundo.personas).find((p) => p.empresaId === 'e-jugador')!;
+    const bien = pedirPrestamoDespierto(n, 'e-jugador', asistente.id, 1, 0.005, [], T0);
+    const notas = JSON.stringify(despertadoresDe(conAvisoDeLoQueNoSePudo(n, asistente.id, bien, T0, 'Alquilá una nave y después publicá el aviso para el piloto.'), asistente.id));
+    expect(notas).toContain('publicá el aviso para el piloto');
+    expect(notas).toContain('hacelo ahora');
   });
 });

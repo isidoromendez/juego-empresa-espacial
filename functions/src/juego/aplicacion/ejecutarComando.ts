@@ -327,7 +327,7 @@ async function enviarAlCanalDeEmpresa(deps: Dependencias, uid: string, empresaId
             eventosDeLoHecho.push(...anexosDeEventos(hecha.salidas, ms, nucleo)); // lo que hizo sobre el mundo es un hecho y queda en el registro
           }
           nucleo = conDespertadorPropio(nucleo, c.personaId, c.despertarEnMs, c.texto, ms);
-          nucleo = conAvisoDeLoQueNoSePudo(nucleo, c.personaId, hecha, ms);
+          nucleo = conAvisoDeLoQueNoSePudo(nucleo, c.personaId, hecha, ms, texto);
           anexos.push({ datos: { tipo: 'uso-ia', enMs: ms, personaId: c.personaId, aplicadas: aJson(validadas?.aplicadas ?? []), rechazadas: aJson(validadas?.rechazadas ?? []) } });
           anexos.push({ ruta: `${ruta}/${idempotencia}-r-${c.personaId}`, datos: { de: 'persona', deId: c.personaId, deNombre: c.nombre, texto: c.texto, txMs: c.envioMs, rxMs: c.llegadaAlJefeMs, ackMs: c.llegadaAlJefeMs, demoraMs: c.demoraAlJefeMs, visibleDesde: c.llegadaAlJefeMs }, marcasDeTiempo: marcas });
           salida.push(itemParaAvisar('mensaje-de-persona', { canalId, nombre: c.nombre, texto: recortar(c.texto) }, ms, ms, c.llegadaAlJefeMs));
@@ -531,7 +531,7 @@ export async function ejecutarComando(uid: string | undefined, datos: unknown, d
             const base0 = hecha?.aplicada ? hecha.nucleo : validadas ? validadas.nucleo : { ...n, azar: p.azar };
             const eventosDeLoHecho = hecha?.aplicada ? anexosDeEventos(hecha.salidas, ms, base0) : []; // lo que hizo sobre el mundo es un hecho y queda en el registro
             return {
-              nucleo: conAvisoDeLoQueNoSePudo(conDespertadorPropio(base0, personaId, ia?.despertarEnMs, texto ?? '', ms), personaId, hecha, ms),
+              nucleo: conAvisoDeLoQueNoSePudo(conDespertadorPropio(base0, personaId, ia?.despertarEnMs, texto ?? '', ms), personaId, hecha, ms, cmd.texto),
               ...(eventosDeLoHecho.length ? { eventosNuevos: true } : {}),
               respuesta,
               anexos: [

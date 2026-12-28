@@ -7,17 +7,19 @@ import { agendarDespertadorPropio, type Nucleo, type ResultadoDeDecision } from 
 /** Cuánto tarda en despertarse para enterarse (el miembro lo "mira" casi enseguida). */
 export const ESPERA_PARA_ENTERARSE_MS = 30_000;
 
-export function conAvisoDeLoQueNoSePudo(nucleo: Nucleo, personaId: string, hecha: ResultadoDeDecision | undefined | null, ahoraMs: number): Nucleo {
+export function conAvisoDeLoQueNoSePudo(nucleo: Nucleo, personaId: string, hecha: ResultadoDeDecision | undefined | null, ahoraMs: number, pedidoDelJefe?: string): Nucleo {
   if (!hecha) return nucleo;
   const persona = nucleo.mundo.personas[personaId];
   if (!persona?.empresaId) return nucleo;
   // Lo que pasó de verdad le llega al miembro como tarea de su próximo despertar (el mismo patrón del despertador propio): ahí cuenta cómo salió.
   const salida = hecha.salidas[0];
   const que = salida ? String((salida.datos as Record<string, unknown> | undefined)?.['que'] ?? '') : undefined;
+  // El miembro no se acuerda de lo que el jefe le pidió salvo que se lo contemos: sin esto cumple el primer paso y se olvida de los demás.
+  const pidio = (n: number): string => (pedidoDelJefe?.trim() ? ` El jefe pidió: "${pedidoDelJefe.trim().slice(0, n)}".` : '');
   const nota = hecha.aplicada
-    ? `Lo que dijiste que ibas a hacer${que ? ` (${que})` : ''} ya se hizo o está en marcha. Mirá la situación actual (caja, deudas, naves) y contale al jefe cómo salió de verdad, solo eso (sin repetir el parte de la base), con tu forma de ser. Si te pidió otras cosas que quedaron sin hacer, seguí ahora con la siguiente (una acción).`.slice(0, 400)
+    ? `Ya se hizo o está en marcha lo que dijiste${que ? ` (${que.slice(0, 50)})` : ''}.${pidio(120)} Si falta algo de eso, hacelo ahora (una acción) y contale al jefe cómo salió.`.slice(0, 300)
     : hecha.motivo
-      ? `No se pudo hacer lo que dijiste que ibas a hacer. Contale al jefe qué pasó, solo eso, sin decirle que está hecho. Motivo: ${hecha.motivo}`.slice(0, 300)
+      ? `No se pudo hacer lo que dijiste. Motivo: ${hecha.motivo.slice(0, 110)}.${pidio(90)} Contale al jefe qué pasó, sin decir que está hecho.`.slice(0, 300)
       : undefined;
   if (!nota) return nucleo;
   return agendarDespertadorPropio(nucleo, personaId, persona.empresaId, ahoraMs + ESPERA_PARA_ENTERARSE_MS, ahoraMs, ahoraMs, nota).nucleo;
