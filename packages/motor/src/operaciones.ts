@@ -19,7 +19,7 @@ import { verificarAceptacion } from './errores.js';
 import { type Manejador, type NuevoEvento, type Salida, agendar } from './agenda.js';
 import { type Criterios, PARTE_POR_DEFECTO_HORAS, REVISION_DE_NAVE_MS, gerenteDe } from './gerencia.js';
 import type { DatosMundo, Nucleo, Pedido, Persona, TareaSumada } from './nucleo.js';
-import { alcanzaElCombustible } from './combustibleDeNaves.js';
+import { alcanzaElCombustible, faltanteParaVolver } from './combustibleDeNaves.js';
 import { DECISION_DE_NAVE, REGRESO_DE_NAVE, REGRESO_MS, REVISION_DE_PEDIDO, PedidoInvalido, aceptarPedido, origenDe, pedidosDe } from './pedidos.js';
 import { sitioDeActivo } from './rutas.js';
 
@@ -181,6 +181,9 @@ export function aplicarDecisionDeNave(nucleo: Nucleo, activoId: string, personaI
   if (d.decision === 'consultar') {
     return { nucleo, aplicada: true, salidas: [{ tipo: 'consulta-de-miembro', datos: { empresaId: nave.empresaId, ...quien(miembro), motivo: 'nave', activoId, prioridad: 'decision', ...(d.texto ? { texto: d.texto } : {}) } }] };
   }
+  // El motor solo cumple lo físicamente posible: si no le alcanza el combustible para volver, no se acepta (y se dice cuánto falta).
+  const falta = faltanteParaVolver(nave, ahoraMs);
+  if (falta) return { nucleo, salidas: [], aplicada: false, motivo: falta.texto };
   const agenda = nucleo.agenda.filter((e) => !(e.tipo === DECISION_DE_NAVE && (e.datos as { activoId?: string } | undefined)?.activoId === activoId));
   const vuelve = agendar({ ...nucleo, agenda }, [{ en: ahoraMs + REGRESO_MS, tipo: REGRESO_DE_NAVE, datos: { activoId, decididoEn: ahoraMs } }]);
   return { nucleo: vuelve, aplicada: true, salidas: [{ tipo: 'resolvio-un-miembro', datos: { empresaId: nave.empresaId, ...quien(miembro), que: 'mando-de-vuelta-la-nave', activoId, prioridad: 'informativo' } }] };
