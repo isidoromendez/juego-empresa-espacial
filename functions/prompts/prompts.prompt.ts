@@ -266,6 +266,24 @@ describe.skipIf(!HAY_CLAVE)('prompts contra Gemini real', () => {
     expect(hechos).toBeGreaterThan(0);
   });
 
+  it('prueba de raíz: el asistente, único miembro, con todo a mano y un pedido que se puede cumplir ya, lo acepta sin que nadie se lo indique', async () => {
+    const modelo = new ModeloGrabado();
+    const repo = new RepositorioEnMemoria();
+    await correr(repo, { tipo: 'crearPartida', nombreEmpresa: 'X', rubro: 'y', induccion: false }, undefined);
+    const guardado = repo.mundos.get(mundoDe(UID))!.guardado as NucleoGuardado;
+    const mundo = guardado.nucleo.mundo as { pedidos?: unknown; personas: Record<string, { puesto: string }> };
+    mundo.pedidos = {
+      'ped-x': { id: 'ped-x', empresaId: 'e-jugador', clienteId: 'e-selene', cliente: 'Selene', carga: 'Repuestos', kg: 300, origen: 'tierra', destino: 'luna', pago: 39_000, venceMs: T0 + 40 * 3_600_000, estado: 'abierto' },
+    };
+    mundo.personas[G]!.puesto = 'Ayudante';
+    const personas = new RepositorioDePersonasEnMemoria();
+    await fichaDeTomas(personas, repo);
+    await despertarPor(repo, personas, modelo, G, { tipo: 'pedido-nuevo', texto: 'Pedido nuevo: Repuestos', entidad: { tipo: 'pedido', id: 'ped-x' } }, T0 + 1000);
+    console.log(modelo.informe());
+    expect(modelo.llamadas.filter((l) => l.error)).toEqual([]);
+    expect(nucleoDe(repo).mundo.pedidos?.['ped-x']?.estado).not.toBe('abierto');
+  });
+
   it('bandeja con acciones: alguien de otro puesto (RRHH) recibe el mismo pedido y decide como persona (no es una regla)', async () => {
     const modelo = new ModeloGrabado();
     const repo = new RepositorioEnMemoria();
