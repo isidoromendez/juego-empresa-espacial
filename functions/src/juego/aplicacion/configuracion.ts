@@ -8,7 +8,7 @@ export interface ConfiguracionDelMotor {
   readonly cuotaDiariaIAPorMiembro: number;
 }
 
-/** Decidido por Isidoro el 04/12/2026: 3 días; se sube cuando haya más jugadores. */
-export const CONFIGURACION_POR_DEFECTO: ConfiguracionDelMotor = { diasHibernacion: 3, cuotaDiariaIA: 100, cuotaDiariaIAPorMiembro: 20 }; // cuotas: (propuesta)
+/** Isidoro, 28/12/2026: se quita la hibernación por ahora (un jugador que vuelve a los 3 o 7 días no debe encontrar al equipo sin haber hecho nada). Se deja la perilla muy alta, no se borra: 10 años equivalen a nunca. Lo que acota el gasto de IA son las cuotas diarias. */
+export const CONFIGURACION_POR_DEFECTO: ConfiguracionDelMotor = { diasHibernacion: 3650, cuotaDiariaIA: 100, cuotaDiariaIAPorMiembro: 20 }; // cuotas: (propuesta)
 
 export const MS_POR_DIA = 24 * 3600 * 1000;
