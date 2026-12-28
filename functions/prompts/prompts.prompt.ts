@@ -285,6 +285,27 @@ describe.skipIf(!HAY_CLAVE)('prompts contra Gemini real', () => {
     expect(nucleoDe(repo).mundo.pedidos?.['ped-x']?.estado).not.toBe('abierto');
   });
 
+  it('bandeja: el asistente, único miembro, recibe un pedido sin nave ni piloto y se hace cargo (no se queda callado)', async () => {
+    const modelo = new ModeloGrabado();
+    const repo = new RepositorioEnMemoria();
+    await correr(repo, { tipo: 'crearPartida', nombreEmpresa: 'X', rubro: 'y', induccion: false }, undefined);
+    const guardado = repo.mundos.get(mundoDe(UID))!.guardado as NucleoGuardado;
+    const mundo = guardado.nucleo.mundo as { pedidos?: unknown; personas: Record<string, { puesto?: string }> };
+    for (const [id, p] of Object.entries(mundo.personas)) if (p.puesto === 'Piloto') delete mundo.personas[id];
+    mundo.pedidos = {
+      'ped-x': { id: 'ped-x', empresaId: 'e-jugador', clienteId: 'e-selene', cliente: 'Selene', carga: 'Repuestos', kg: 300, origen: 'tierra', destino: 'luna', pago: 39_000, venceMs: T0 + 40 * 3_600_000, estado: 'abierto' },
+    };
+    mundo.personas[G]!.puesto = 'Ayudante';
+    const personas = new RepositorioDePersonasEnMemoria();
+    await fichaDeTomas(personas, repo);
+    await despertarPor(repo, personas, modelo, G, { tipo: 'pedido-nuevo', texto: 'Pedido nuevo: Repuestos', entidad: { tipo: 'pedido', id: 'ped-x' } }, T0 + 1000);
+    console.log(modelo.informe());
+    console.log('AVISOS:', JSON.stringify(nucleoDe(repo).mundo.avisos ?? {}), 'ANEXOS:', JSON.stringify(repo.mundos.get(mundoDe(UID))!.anexos));
+    expect(modelo.llamadas.filter((l) => l.error)).toEqual([]);
+    const hizoAlgo = Object.keys(nucleoDe(repo).mundo.avisos ?? {}).length > 0 || (repo.mundos.get(mundoDe(UID))!.anexos ?? []).length > 0 || nucleoDe(repo).mundo.pedidos?.['ped-x']?.estado !== 'abierto';
+    expect(hizoAlgo).toBe(true);
+  });
+
   const ORGANIZACIONES = [
     { rubro: 'logística espacial de carga', gerente: 'Gerente general', otro: 'Piloto' },
     { rubro: 'minería de asteroides', gerente: 'Asistente general', otro: 'Geólogo de exploración' },
