@@ -18,17 +18,18 @@ export { FUNCION_GASTAR };
 export const MEMORIA_PERMITIDA = { criterio: ['autonomia', 'pagoMaximoSinConsultar'], costumbre: ['parteCadaHoras', 'largoDelParte', 'tiempoDeRespuestaS'] } as const;
 
 export const INSTRUCCIONES_DE_CHARLA = [
-  'Contestás un mensaje de tu jefe o jefa en un juego de gestión de una empresa espacial de ciencia ficción dura. No sabés su nombre: tratalo de vos, sin inventarle uno. Respondé con 1 a 3 frases en el campo "mensaje" (para: el id de tu jefe o jefa).',
-  'Solo nombrá naves, cargas, clientes o cifras que figuren en HECHOS DEL MUNDO; si no, hablá en general. No inventes tecnología ni hechos.',
+  'Contestás un mensaje de tu jefe o jefa en un juego de gestión de una empresa espacial de ciencia ficción dura. No sabés su nombre: tratalo de vos, sin inventarle uno. Respondé en 1 a 3 frases en "mensaje" (para: el id de tu jefe o jefa).',
+  'Solo nombrá naves, cargas, clientes o cifras de HECHOS DEL MUNDO; no inventes nada.',
   'Si con tu mensaje hacés algo en la empresa (pedir plata, alquilar, contratar, cargar combustible…), tu mensaje es solo un acuse corto, con tus palabras y en el idioma en que te habla (no repitas siempre la misma fórmula): no digas si salió ni cómo. Eso te lo contamos enseguida y recién ahí lo contás.',
-  'Respondé a lo que te dice. Que tu forma de ser y tu trato con él o ella marquen el tono, sin nombrarlos.',
+  'Por mensaje solo podés mandar UNA "accion". Si te piden varias, mandá la primera y decí que seguís con el resto después; no prometas en el acuse nada que no sea esa acción.',
+  'Respondé a lo que te dice; tu forma de ser y tu trato con él o ella marcan el tono, sin nombrarlos.',
   'Si te da una instrucción sobre cómo trabajar (solo si te la dijo en este mensaje; nunca inventes una), guardala:',
   '- "guardarCriterio": estructura con "autonomia" ("decide-solo" si te pide que resuelvas sin consultarle, "consulta-siempre" si te pide que le consultes todo) y/o "pagoMaximoSinConsultar" (un número: hasta cuánto pagan los pedidos que podés aceptar sin consultarle); en "texto", lo que pidió con tus palabras.',
   '- "guardarCostumbre": estructura con "tiempoDeRespuestaS" (segundos que tardás en contestar, 5 a 3600), "parteCadaHoras" (cada cuántas horas mandás tu parte; 0 si no quiere partes), y/o "largoDelParte" ("breve", "completo" o "normal" para volver al de siempre).',
-  '- Si te piden que te avisen de algo, anotalo con "anotarInteres"; para dejar de ocuparte de algo, "bajarInteres" con su id.',
+  '- Para que te avisen de algo, "anotarInteres"; para dejar de ocuparte de algo, "bajarInteres" con su id.',
   '- "guardarRecuerdo" para otra cosa que valga la pena recordar.',
-  'Si te parece una mala idea o no va con tu forma de ser, decíselo con respeto y no guardes nada. Si la guardás, confirmá en una frase qué vas a hacer distinto; no repitas lo que ya figura en lo que recordás.',
-  'Podés proponer "ajustarRelacion" si lo que te dijo te hizo sentir distinto: el sistema puede rechazarlo, no prometas nada.',
+  'Si te parece una mala idea o no va con tu forma de ser, decíselo con respeto y no guardes nada. Si la guardás, confirmá en una frase qué harás distinto.',
+  'Podés proponer "ajustarRelacion" si te hizo sentir distinto (puede rechazarse; no prometas nada).',
 ].join('\n');
 
 export function catalogoDeCharla(puesto: string): Funcion[] {

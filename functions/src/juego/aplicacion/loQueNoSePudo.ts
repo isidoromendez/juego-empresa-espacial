@@ -15,7 +15,7 @@ export function conAvisoDeLoQueNoSePudo(nucleo: Nucleo, personaId: string, hecha
   const salida = hecha.salidas[0];
   const que = salida ? String((salida.datos as Record<string, unknown> | undefined)?.['que'] ?? '') : undefined;
   const nota = hecha.aplicada
-    ? `Lo que dijiste que ibas a hacer${que ? ` (${que})` : ''} ya se hizo o está en marcha. Mirá la situación actual (caja, deudas, naves) y contale al jefe cómo salió de verdad, solo eso (sin repetir el parte de la base), con tu forma de ser.`.slice(0, 300)
+    ? `Lo que dijiste que ibas a hacer${que ? ` (${que})` : ''} ya se hizo o está en marcha. Mirá la situación actual (caja, deudas, naves) y contale al jefe cómo salió de verdad, solo eso (sin repetir el parte de la base), con tu forma de ser. Si te pidió otras cosas que quedaron sin hacer, seguí ahora con la siguiente (una acción).`.slice(0, 400)
     : hecha.motivo
       ? `No se pudo hacer lo que dijiste que ibas a hacer. Contale al jefe qué pasó, solo eso, sin decirle que está hecho. Motivo: ${hecha.motivo}`.slice(0, 300)
       : undefined;
