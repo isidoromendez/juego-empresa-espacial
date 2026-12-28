@@ -129,6 +129,8 @@ export const EntradaDeAlta = z.object({
   areas: z.array(z.string().trim().min(1).max(300)).max(3).optional(),
   /** Para que el modelo escriba el interés de área con lo concreto del puesto (etapa 7); `areas` queda de respaldo si falla. */
   rol: z.object({ puesto: z.string().min(1).max(80), empresa: z.string().min(1).max(80), rubro: z.string().min(1).max(120) }).optional(),
+  /** Todas las funciones que el juego le puede ofrecer a un miembro (nombre y descripción): el modelo marca cuáles son de su puesto. */
+  funciones: z.array(z.object({ nombre: z.string().min(1).max(60), descripcion: z.string().max(300) })).max(40).optional(),
   /** La semilla del mundo (distinta en cada partida, aunque el mundo se vuelva a crear con el mismo id): los sorteos de quien nace dependen de ella. */
   semilla: z.number().int().optional(),
   ahoraMs: InstanteMs,

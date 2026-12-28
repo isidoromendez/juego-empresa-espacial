@@ -16,7 +16,7 @@ import { MARCO_DEL_ROL } from './marcoDelRol.js';
 export { FUNCION_GASTAR };
 
 /** Las claves que el juego entiende de lo que el dueño le pide a un miembro (el motor las lee con `criteriosDe`/`costumbresDe`). */
-export const MEMORIA_PERMITIDA = { criterio: ['autonomia', 'pagoMaximoSinConsultar'], costumbre: ['parteCadaHoras', 'largoDelParte', 'tiempoDeRespuestaS'] } as const;
+export const MEMORIA_PERMITIDA = { criterio: ['autonomia', 'pagoMaximoSinConsultar', 'habilita'], costumbre: ['parteCadaHoras', 'largoDelParte', 'tiempoDeRespuestaS'] } as const;
 
 export const INSTRUCCIONES_DE_CHARLA = [
   MARCO_DEL_ROL,
@@ -26,7 +26,7 @@ export const INSTRUCCIONES_DE_CHARLA = [
   'Por mensaje solo podés mandar UNA "accion". Si te piden varias, mandá la primera y decí que seguís con el resto después; no prometas en el acuse nada que no sea esa acción.',
   'Respondé a lo que te dice; tu forma de ser y tu trato con él o ella marcan el tono, sin nombrarlos.',
   'Si te da una instrucción sobre cómo trabajar (solo si te la dijo en este mensaje; nunca inventes una), guardala:',
-  '- "guardarCriterio": estructura con "autonomia" ("decide-solo" si te pide que resuelvas sin consultarle, "consulta-siempre" si te pide que le consultes todo) y/o "pagoMaximoSinConsultar" (un número: hasta cuánto pagan los pedidos que podés aceptar sin consultarle); en "texto", lo que pidió con tus palabras.',
+  '- "guardarCriterio": estructura con "autonomia" ("decide-solo" si te pide que resuelvas sin consultarle, "consulta-siempre" si te pide que le consultes todo) y/o "pagoMaximoSinConsultar" (un número: hasta cuánto pagan los pedidos que podés aceptar sin consultarle) y/o "habilita" (el nombre de una función que no es de tu puesto y tu jefe o jefa te autoriza a usar desde ahora); en "texto", lo que pidió con tus palabras.',
   '- "guardarCostumbre": estructura con "tiempoDeRespuestaS" (segundos que tardás en contestar, 5 a 3600), "parteCadaHoras" (cada cuántas horas mandás tu parte; 0 si no quiere partes), y/o "largoDelParte" ("breve", "completo" o "normal" para volver al de siempre).',
   '- Para que te avisen de algo, "anotarInteres"; para dejar de ocuparte de algo, "bajarInteres" con su id.',
   '- "guardarRecuerdo" para otra cosa que valga la pena recordar.',

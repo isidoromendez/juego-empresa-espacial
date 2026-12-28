@@ -20,6 +20,7 @@ import { type ProveedorDeActivos, adquirirNave, cargarEnSitio, precioYAlquiler }
 import type { FisicaDeActivo } from '@light-delay/contrato';
 import { describirRelacion, interesesDe, versionDeIntereses } from '@light-delay/personas';
 import type { CambiosDelMundo, ConsultaMundos, MundoPendiente, RepositorioMundo, TransaccionMundo } from '../juego/puertos/repositorioMundo.js';
+import { catalogoCompleto } from '../juego/aplicacion/accionesDelMundo.js';
 import type { RepositorioDePersonas } from '../personas/puertos/repositorioDePersonas.js';
 
 interface EmpresaDeDatos {
@@ -286,7 +287,7 @@ export class RepositorioConProveedor implements RepositorioMundo, ConsultaMundos
           ...(a.defectos ? { defectos: [...a.defectos] } : {}),
           ...(a.trataCon ? { trataCon: a.trataCon } : {}),
           ...(a.area ? { areas: [a.area] } : {}),
-          ...(a.rol ? { rol: a.rol } : {}),
+          ...(a.rol ? { rol: a.rol, funciones: catalogoCompleto().map((f) => ({ nombre: f.nombre, descripcion: f.descripcion })) } : {}),
           ...(semilla !== undefined ? { semilla } : {}),
           ahoraMs: this.ahora(),
         });

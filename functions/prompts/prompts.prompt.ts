@@ -19,6 +19,7 @@ import { despertarGerentes } from '../src/juego/aplicacion/gerenteDespierta.js';
 import { ClasificadorDecision2 } from '../src/juego/adaptadores/ia/clasificadorDecision2.js';
 import { despertadoresDe, escribirAlContactoDespierto, interesDeArea } from '@light-delay/motor';
 import { contactosConIniciativa, contactosResponden } from '../src/juego/aplicacion/contactosResponden.js';
+import { catalogoCompleto } from '../src/juego/aplicacion/accionesDelMundo.js';
 import { despertarPorBandeja } from '../src/juego/aplicacion/bandejaDespierta.js';
 import { INSTRUCCIONES_DE_BIENVENIDA, INSTRUCCIONES_DE_DESPEGUE, duenoDeCharla, novedadesDeBienvenida, novedadesDeDespegue } from '../src/juego/aplicacion/charla.js';
 import { BandejaDeEventosEnMemoria } from '../src/juego/adaptadores/memoria/bandejaDeEventosEnMemoria.js';
@@ -307,8 +308,9 @@ describe.skipIf(!HAY_CLAVE)('prompts contra Gemini real', () => {
       const personas = new RepositorioDePersonasEnMemoria();
       const proveedor = proveedorDePersonas(personas, modelo, () => T0);
       for (const [id, nombre, puesto] of [[G, mundo.personas[G]!.nombre, org.gerente], ['p-esp', 'Rafael Quiroga', org.otro]] as const) {
-        await proveedor.alta({ identidad: { clienteId: 'light-delay', mundoId: mundoDe(UID) }, personaId: id, nombre, trataCon: 'e-jugador', ahoraMs: T0, rol: { puesto, empresa: 'Empresa de prueba', rubro: org.rubro } });
+        await proveedor.alta({ identidad: { clienteId: 'light-delay', mundoId: mundoDe(UID) }, personaId: id, nombre, trataCon: 'e-jugador', ahoraMs: T0, rol: { puesto, empresa: 'Empresa de prueba', rubro: org.rubro }, funciones: catalogoCompleto().map((f) => ({ nombre: f.nombre, descripcion: f.descripcion })) });
       }
+      console.log('PROPIAS DEL GERENTE:', JSON.stringify((await personas.leer(mundoDe(UID), G))?.funcionesPropias), '| PROPIAS DEL OTRO:', JSON.stringify((await personas.leer(mundoDe(UID), 'p-esp'))?.funcionesPropias));
       console.log('FUNCIÓN DEL GERENTE:', (await personas.leer(mundoDe(UID), G))?.funcion, '| FUNCIÓN DEL OTRO:', (await personas.leer(mundoDe(UID), 'p-esp'))?.funcion);
       const caja = mundo.empresas['e-jugador']!.finanzas.caja;
       const evento = { tipo: 'pedido-nuevo', texto: 'Pedido nuevo: Repuestos', entidad: { tipo: 'pedido', id: 'ped-x' } };

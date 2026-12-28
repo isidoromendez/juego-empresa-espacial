@@ -58,6 +58,8 @@ import {
   usuarioDeIdentidad,
   areaDeLaSalida,
   funcionDeLaSalida,
+  funcionesDeLaSalida,
+  catalogoDelPuesto,
   sistemaDeArea,
   usuarioDeArea,
   hastaDeReflexion,
@@ -253,13 +255,14 @@ export class ProveedorDePersonas {
 
   /** Para la migración: sube una persona que ya existía. Idempotente: repetirla deja lo mismo. */
   /** El texto de área del alta: lo escribe el modelo con lo concreto del puesto; si falla o no sirve, queda el de respaldo. */
-  private async areasDelAlta(e: EntradaDeAlta): Promise<{ readonly areas: readonly string[] | undefined; readonly funcion?: string }> {
+  private async areasDelAlta(e: EntradaDeAlta): Promise<{ readonly areas: readonly string[] | undefined; readonly funcion?: string; readonly funcionesPropias?: 'todas' | readonly string[] }> {
     if (!e.rol) return { areas: e.areas };
     try {
-      const bruta = await this.d.modelo.generar({ sistema: sistemaDeArea(), usuario: usuarioDeArea(e.rol), limiteTokensSalida: 450, formato: FORMATO_DE_AREA });
+      const bruta = await this.d.modelo.generar({ sistema: sistemaDeArea(), usuario: usuarioDeArea(e.rol, e.funciones ?? []), limiteTokensSalida: 700, formato: FORMATO_DE_AREA });
       const texto = areaDeLaSalida(bruta);
       const funcion = funcionDeLaSalida(bruta);
-      if (texto) return { areas: [texto], ...(funcion ? { funcion } : {}) };
+      const funcionesPropias = funcionesDeLaSalida(bruta, e.funciones ?? []);
+      if (texto) return { areas: [texto], ...(funcion ? { funcion } : {}), ...(funcionesPropias ? { funcionesPropias } : {}) };
     } catch {
       // El alta no se frena porque el modelo falle: queda la plantilla.
     }
@@ -293,6 +296,7 @@ export class ProveedorDePersonas {
     const delPuesto = yaTieneArea ? { areas: undefined } : await this.areasDelAlta(e);
     const areas = delPuesto.areas;
     const funcion = 'funcion' in delPuesto ? delPuesto.funcion : undefined;
+    const funcionesPropias = 'funcionesPropias' in delPuesto ? delPuesto.funcionesPropias : undefined;
     if (!previa) {
       let rasgos = e.rasgos as Rasgos | undefined;
       let defectos = e.defectos as Defecto[] | undefined;
@@ -307,6 +311,7 @@ export class ProveedorDePersonas {
         nombre: identidad.nombre,
         ...(identidad.descripcion ? { descripcion: identidad.descripcion } : {}),
         ...(funcion ? { funcion } : {}),
+        ...(funcionesPropias ? { funcionesPropias } : {}),
         ...(identidad.sueldoPedido !== undefined ? { pretension: identidad.sueldoPedido } : {}),
         estado: 'activa',
         creadaEnMs: e.ahoraMs,
@@ -321,7 +326,7 @@ export class ProveedorDePersonas {
     let ficha = previa;
     if (e.trataCon && !(e.trataCon in ficha.relaciones)) ficha = { ...ficha, relaciones: { ...ficha.relaciones, [e.trataCon]: RELACION_INICIAL } };
     // Una persona que ya existía (un candidato al que contrataron) recibe lo que le importa por su puesto, una sola vez.
-    if (areas?.length) ficha = { ...ficha, memoria: conAreas(ficha.memoria, areas, e.ahoraMs), ...(funcion ? { funcion } : {}) };
+    if (areas?.length) ficha = { ...ficha, memoria: conAreas(ficha.memoria, areas, e.ahoraMs), ...(funcion ? { funcion } : {}), ...(funcionesPropias ? { funcionesPropias } : {}) };
     if (ficha !== previa) await this.d.repo.guardar(e.identidad.mundoId, ficha);
   }
 
@@ -374,6 +379,7 @@ export class ProveedorDePersonas {
       const f = await this.fichaActiva(id, e.personaId);
       if ((await this.d.repo.contarDespertares(id.mundoId, e.personaId, e.ahoraMs - HORA_MS)) >= MAX_DESPERTARES_POR_PERSONA_POR_HORA) throw new DemasiadosDespertares();
 
+      const catalogo = catalogoDelPuesto(e.catalogo, f, e.ahoraMs);
       const contexto = armarContexto({
         rol: e.rol,
         funcion: f.funcion,
@@ -385,7 +391,7 @@ export class ProveedorDePersonas {
         ubicacion: e.ubicacion,
         motivo: e.motivo,
         novedades: e.novedades,
-        catalogo: e.catalogo,
+        catalogo,
         ahoraMs: e.ahoraMs,
         instruccionesDelJuego: e.instruccionesDelJuego,
       });
@@ -395,7 +401,7 @@ export class ProveedorDePersonas {
       const descartes: readonly string[] = [...(reintentos > 0 ? ['reintento-por-salida-invalida'] : []), ...(p.success ? [] : ['salida-invalida'])];
       const salidaModelo: z.infer<typeof SalidaDelModelo> = p.success ? p.data : {};
 
-      const limpia = depurarSalida(salidaModelo, { catalogo: e.catalogo, motivo: e.motivo, ahoraMs: e.ahoraMs, secretos: f.defectos, memoriaPermitida: e.memoriaPermitida });
+      const limpia = depurarSalida(salidaModelo, { catalogo, motivo: e.motivo, ahoraMs: e.ahoraMs, secretos: f.defectos, memoriaPermitida: e.memoriaPermitida });
       const todos = [...descartes, ...limpia.descartes];
 
       let ficha: FichaDelProveedor = f;

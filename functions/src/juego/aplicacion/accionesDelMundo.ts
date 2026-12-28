@@ -133,6 +133,11 @@ export function textoDeLaNave(nucleo: Nucleo, activoId: string, desdeMs: number 
   return `La nave ${n?.matricula ?? activoId} (${activoId}) terminó de descargar en la Luna${horas === null ? '' : ` hace ${horas} horas`} y no tiene carga para traer de vuelta. Se puede dejar esperando una carga o mandar vacía a la Tierra.`;
 }
 
+/** Todas las funciones que el juego le puede ofrecer a un miembro de una empresa (para que el modelo marque cuáles son de cada puesto). */
+export function catalogoCompleto(): Funcion[] {
+  return [...catalogoDelPedido(true), ...catalogoDelAviso(), ...catalogoDeLaNave(), ...catalogoDelCandidato(), ...catalogoDelInforme(), ...catalogoDelDespido(), ...catalogoDelContacto(), ...catalogoDelCombustible(), ...catalogoDelBanco(true), ...catalogoDeNaves()];
+}
+
 export interface AccionesOfrecidas {
   readonly catalogo: Funcion[];
   /** Lo que se le cuenta al miembro de lo que puede hacer (vacío si no hay nada). */
