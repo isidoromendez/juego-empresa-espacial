@@ -68,6 +68,20 @@ export async function enrutarEventos(deps: DepsDeEnrutador, mundoId: string, per
       else if (previa.interesIds.length < MAX_INTERESES_EN_UNA_ENTRADA && !previa.interesIds.includes(i.id)) previa.interesIds.push(i.id);
     };
 
+    // 0) Un mensaje de un compañero va directo a su destinatario: no se clasifica.
+    if (evento.paraPersonaId) {
+      const destino = personas.find((p) => p.id === evento.paraPersonaId && p.empresaId === evento.empresaId && !p.candidatura);
+      if (destino && (recibidas.get(destino.id) ?? 0) < MAX_ENTRADAS_POR_MIEMBRO_POR_PASADA) {
+        recibidas.set(destino.id, (recibidas.get(destino.id) ?? 0) + 1);
+        entradas.push({ eventoId: evento.id, personaId: destino.id, empresaId: evento.empresaId, enMs: evento.enMs, enrutadaEnMs: ahoraMs, tipo: evento.tipo, ...(evento.entidad ? { entidad: evento.entidad } : {}), texto: evento.texto, interesIds: ['i-directo'], motivo: 'Un compañero de tu equipo te escribió', via: 'filtro' });
+        decisiones.push({ eventoId: evento.id, empresaId: evento.empresaId, tipo: evento.tipo, enMs: evento.enMs, enrutadaEnMs: ahoraMs, clasificado: false, deCache: false, puntajes: {}, entregados: [{ personaId: destino.id, via: 'filtro' }], descartadas: 0 });
+      } else {
+        decisiones.push({ eventoId: evento.id, empresaId: evento.empresaId, tipo: evento.tipo, enMs: evento.enMs, enrutadaEnMs: ahoraMs, clasificado: false, deCache: false, puntajes: {}, entregados: [], descartadas: destino ? 1 : 0 });
+      }
+      enrutados.push(evento.id);
+      continue;
+    }
+
     // 1) Filtros exactos. Un interés con filtro se resuelve solo así; uno sin filtro va al clasificador.
     const libres: Libre[] = [];
     for (const p of miembros) {

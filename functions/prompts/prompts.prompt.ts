@@ -306,6 +306,27 @@ describe.skipIf(!HAY_CLAVE)('prompts contra Gemini real', () => {
     expect(hizoAlgo).toBe(true);
   });
 
+  it('bandeja: el piloto ve que su nave quedó sin combustible y le escribe a la asistente (canal entre compañeros)', async () => {
+    const modelo = new ModeloGrabado();
+    const repo = new RepositorioEnMemoria();
+    await correr(repo, { tipo: 'crearPartida', nombreEmpresa: 'Empresa de prueba', rubro: 'logística espacial de carga', induccion: false }, undefined);
+    const guardado = repo.mundos.get(mundoDe(UID))!.guardado as NucleoGuardado;
+    const mundo = guardado.nucleo.mundo as { personas: Record<string, { id: string; nombre: string; puesto: string }> };
+    mundo.personas[G]!.puesto = 'Asistente general';
+    mundo.personas['p-esp'] = { ...mundo.personas[G]!, id: 'p-esp', nombre: 'Rafael Quiroga', puesto: 'Piloto' };
+    const personas = new RepositorioDePersonasEnMemoria();
+    const proveedor = proveedorDePersonas(personas, modelo, () => T0);
+    for (const [id, nombre, puesto] of [[G, mundo.personas[G]!.nombre, 'Asistente general'], ['p-esp', 'Rafael Quiroga', 'Piloto']] as const) {
+      await proveedor.alta({ identidad: { clienteId: 'light-delay', mundoId: mundoDe(UID) }, personaId: id, nombre, trataCon: 'e-jugador', ahoraMs: T0, rol: { puesto, empresa: 'Empresa de prueba', rubro: 'logística espacial de carga' }, funciones: catalogoCompleto().map((f) => ({ nombre: f.nombre, descripcion: f.descripcion, parametros: f.parametros })) } as never);
+    }
+    await despertarPor(repo, personas, modelo, 'p-esp', { tipo: 'nave-varada', texto: 'Tu nave quedó parada en la Luna sin combustible: no puede volver a despegar hasta que alguien le cargue combustible.', entidad: { tipo: 'nave', id: 'n-1' } }, T0 + 1000);
+    console.log(modelo.informe());
+    const anexos = JSON.stringify(repo.mundos.get(mundoDe(UID))!.anexos ?? []);
+    console.log('ANEXOS:', anexos);
+    expect(modelo.llamadas.filter((l) => l.error)).toEqual([]);
+    expect(anexos).toContain('mensaje-de-companero');
+  });
+
   const ORGANIZACIONES = [
     { rubro: 'logística espacial de carga', gerente: 'Gerente general', otro: 'Piloto' },
     { rubro: 'minería de asteroides', gerente: 'Asistente general', otro: 'Geólogo de exploración' },

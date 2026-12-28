@@ -22,6 +22,8 @@ export const Evento = z.object({
   entidad: Entidad.optional(),
   estado: Etiqueta.optional(),
   texto: z.string().trim().min(1).max(MAX_LARGO_DE_EVENTO),
+  /** Si el evento es para una sola persona (un mensaje de un compañero), el router se lo entrega a ella sin clasificar. */
+  paraPersonaId: Id.optional(),
 });
 export type Evento = z.infer<typeof Evento>;
 

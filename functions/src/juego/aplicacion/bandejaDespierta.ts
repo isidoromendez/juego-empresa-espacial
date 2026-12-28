@@ -12,7 +12,7 @@
  */
 import { MAX_DESPERTARES_DE_BANDEJA_POR_PASADA, MAX_ENTRADAS_POR_DESPERTAR_DE_BANDEJA, MAX_ESPERA_DE_DESPERTAR_DE_BANDEJA_MS, type EntradaDeBandeja } from '@light-delay/contrato';
 import { uidDeMundo } from '@light-delay/modelo';
-import { type Criterios, type Nucleo, type ResultadoDeDecision, agendarDespertadorPropio, aplicarMensajeDeMiembro, migrar } from '@light-delay/motor';
+import { type Criterios, type Nucleo, type ResultadoDeDecision, agendarDespertadorPropio, escribirACompaneroDespierto, aplicarMensajeDeMiembro, migrar } from '@light-delay/motor';
 import type { BandejaDeEventos } from '../puertos/bandejaDeEventos.js';
 import type { Huella } from '../puertos/huella.js';
 import type { RepositorioMundo } from '../puertos/repositorioMundo.js';
@@ -31,7 +31,7 @@ const CLIENTE = 'light-delay';
 export const INSTRUCCIONES_DE_BANDEJA = [
   MARCO_DEL_ROL,
   'Te despertaron porque te llegó algo de lo que te importa que te avisen. Cada novedad dice qué pasó y por qué te llegó.',
-  'Mirá la situación completa: si hay algo que la empresa necesita y está a tu alcance (un pedido que no se puede cumplir por falta de nave, piloto o combustible, plata por conseguir, gente por contratar), encargate ahora con una "accion" en vez de esperar a que te lo pidan. Solo si de verdad no hace falta nada, si no es de tu puesto o si ya lo estás resolviendo, no contestes nada. Si te parece, podés contarle algo a tu jefe o jefa con "mensaje" (para el jefe: su id es el de la empresa).',
+  'Mirá la situación completa: si hay algo que la empresa necesita y está a tu alcance (un pedido que no se puede cumplir por falta de nave, piloto o combustible, plata por conseguir, gente por contratar), encargate ahora con una "accion" en vez de esperar a que te lo pidan. Solo si de verdad no hace falta nada, si no es de tu puesto o si ya lo estás resolviendo, no contestes nada. Si lo que falta lo resuelve otra persona de tu equipo (plata, combustible, naves, gente), no se lo cuentes al jefe o jefa: escribile directo a esa persona con la acción de escribir a un compañero. Si te parece, podés contarle algo a tu jefe o jefa con "mensaje" (para el jefe: su id es el de la empresa).',
   'Podés ajustar lo que te importa que te avisen: "anotarInteres" para que te avisen de algo que estás esperando (con "venceEnDias" si es por un tiempo) y "bajarInteres" con el id para dejar de esperar algo que ya pasó. Solo se pueden bajar los "propio".',
 ].join('\n');
 
@@ -90,18 +90,20 @@ export async function despertarPorBandeja(deps: DepsDeGerente, repo: Repositorio
           catalogo: acciones.catalogo,
           instruccionesDelJuego: INSTRUCCIONES_DE_BANDEJA,
         });
-        const dijo = salida.preguntaAlDueno?.pregunta ?? salida.mensaje?.texto;
+        // Si el mensaje va dirigido a un compañero del equipo (su id), es un mensaje directo a su bandeja y no al jefe.
+        const paraCompanero = salida.preguntaAlDueno === undefined && salida.mensaje?.para && salida.mensaje.para !== personaId && Object.values(nucleo.mundo.personas).some((q) => q.id === salida.mensaje?.para && q.empresaId === persona.empresaId && !q.candidatura) ? salida : undefined;
+        const dijo = paraCompanero ? undefined : (salida.preguntaAlDueno?.pregunta ?? salida.mensaje?.texto);
         const criterios: Criterios = (await deps.criteriosDe?.(mundoId, personaId, ahoraMs).catch(() => undefined)) ?? {};
         const actuar = acciones.aplicar(salida, personaId, ahoraMs, criterios);
         const pideEnMs = salida.pideDespertarEnMs;
-        if (dijo || actuar || pideEnMs !== undefined) {
+        if (dijo || actuar || paraCompanero || pideEnMs !== undefined) {
           const esPregunta = salida.preguntaAlDueno !== undefined;
           await ejecutarEnUnidad(repo, huella, {
             mundoId,
             idempotencia: clave,
             ahoraMs,
             operacion: (n) => {
-              const hecha: ResultadoDeDecision | undefined = actuar?.(n);
+              const hecha: ResultadoDeDecision | undefined = paraCompanero && !actuar ? escribirACompaneroDespierto(n, persona.empresaId!, personaId, paraCompanero.mensaje!.para, paraCompanero.mensaje!.texto) : actuar?.(n);
               const base = hecha?.aplicada ? hecha.nucleo : n;
               const r = dijo ? aplicarMensajeDeMiembro(base, personaId, { texto: dijo, esPregunta }, ahoraMs) : undefined;
               const salidas = [...(hecha?.aplicada ? hecha.salidas : []), ...(r?.salidas ?? [])];

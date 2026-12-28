@@ -6,11 +6,11 @@
  * la acción siga siendo posible. La IA propone, el motor dispone.
  */
 import type { Funcion, SalidaDeDespertar } from '@light-delay/contrato';
-import { type Criterios, type Nucleo, contactosSimulados, escribirAlContactoDespierto, calculoDeSalidaDeNave, aceptarPedidoDespierto, cargarCombustibleDespierto, conseguirNaveDespierto, pagarPrestamoDespierto, pedirPrestamoDespierto, aplicarDecisionDeNave, candidatosDe, conQueCumplirElPedido, contratarDespierto, descartarDespierto, despedirDespierto, informeDespierto, navesEsperandoDecision, origenDe, publicarAvisoDespierto, queFaltaParaElPedido, sitioDeActivo } from '@light-delay/motor';
+import { type Criterios, type Nucleo, escribirACompaneroDespierto, contactosSimulados, escribirAlContactoDespierto, calculoDeSalidaDeNave, aceptarPedidoDespierto, cargarCombustibleDespierto, conseguirNaveDespierto, pagarPrestamoDespierto, pedirPrestamoDespierto, aplicarDecisionDeNave, candidatosDe, conQueCumplirElPedido, contratarDespierto, descartarDespierto, despedirDespierto, informeDespierto, navesEsperandoDecision, origenDe, publicarAvisoDespierto, queFaltaParaElPedido, sitioDeActivo } from '@light-delay/motor';
 
-import { FUNCION_GASTAR, FUNCION_ACEPTAR_PEDIDO, FUNCION_CONTRATAR, FUNCION_DESCARTAR_CANDIDATO, FUNCION_CARGAR_COMBUSTIBLE, FUNCION_CONSEGUIR_NAVE, FUNCION_PAGAR_PRESTAMO, FUNCION_PEDIR_PRESTAMO, FUNCION_DESPEDIR, FUNCION_ESPERAR_CARGA, FUNCION_ESCRIBIR_AL_CONTACTO, FUNCION_INFORME_DEL_CANDIDATO, FUNCION_MANDAR_DE_VUELTA, FUNCION_PUBLICAR_AVISO, datosParaDecidir } from './datosParaDecidir.js';
+import { FUNCION_GASTAR, FUNCION_ACEPTAR_PEDIDO, FUNCION_CONTRATAR, FUNCION_DESCARTAR_CANDIDATO, FUNCION_CARGAR_COMBUSTIBLE, FUNCION_CONSEGUIR_NAVE, FUNCION_PAGAR_PRESTAMO, FUNCION_PEDIR_PRESTAMO, FUNCION_DESPEDIR, FUNCION_ESPERAR_CARGA, FUNCION_ESCRIBIR_AL_CONTACTO, FUNCION_ESCRIBIR_A_COMPANERO, FUNCION_INFORME_DEL_CANDIDATO, FUNCION_MANDAR_DE_VUELTA, FUNCION_PUBLICAR_AVISO, datosParaDecidir } from './datosParaDecidir.js';
 
-export { FUNCION_ESCRIBIR_AL_CONTACTO, FUNCION_CARGAR_COMBUSTIBLE, FUNCION_CONSEGUIR_NAVE, FUNCION_PAGAR_PRESTAMO, FUNCION_PEDIR_PRESTAMO, FUNCION_ACEPTAR_PEDIDO, FUNCION_CONTRATAR, FUNCION_DESCARTAR_CANDIDATO, FUNCION_DESPEDIR, FUNCION_ESPERAR_CARGA, FUNCION_INFORME_DEL_CANDIDATO, FUNCION_MANDAR_DE_VUELTA, FUNCION_PUBLICAR_AVISO };
+export { FUNCION_ESCRIBIR_A_COMPANERO, FUNCION_ESCRIBIR_AL_CONTACTO, FUNCION_CARGAR_COMBUSTIBLE, FUNCION_CONSEGUIR_NAVE, FUNCION_PAGAR_PRESTAMO, FUNCION_PEDIR_PRESTAMO, FUNCION_ACEPTAR_PEDIDO, FUNCION_CONTRATAR, FUNCION_DESCARTAR_CANDIDATO, FUNCION_DESPEDIR, FUNCION_ESPERAR_CARGA, FUNCION_INFORME_DEL_CANDIDATO, FUNCION_MANDAR_DE_VUELTA, FUNCION_PUBLICAR_AVISO };
 
 export const catalogoDelGasto = (): Funcion[] => [
   {
@@ -82,6 +82,15 @@ export const catalogoDelContacto = (): Funcion[] => [
     descripcion: 'Escribirle a una persona de otra organización (cliente, banco, taller...) para proponerle o consultarle algo, por ejemplo regatear lo que paga un pedido. Contesta como es y su respuesta te vuelve como un aviso tuyo.',
     estado: 'disponible',
     parametros: { contactoId: 'texto', texto: 'texto' },
+  },
+];
+
+const catalogoDelCompanero = (companeros: readonly { readonly id: string; readonly nombre: string; readonly puesto?: string | undefined }[]): Funcion[] => [
+  {
+    nombre: FUNCION_ESCRIBIR_A_COMPANERO,
+    descripcion: `Escribirle a un compañero del equipo (no al jefe) para avisarle o pedirle algo que depende de él o ella: plata, combustible, naves, gente. Le llega a su bandeja y decide como persona. Compañeros: ${companeros.map((c) => `${c.id} (${c.nombre})`).join('; ')}.`,
+    estado: 'disponible',
+    parametros: { companeroId: 'texto', texto: 'texto' },
   },
 ];
 
@@ -192,6 +201,7 @@ export function accionesParaEntidades(nucleo: Nucleo, empresaId: string, entidad
     ...segunHaya(catalogoDelCandidato(), candidatos.length > 0, 'No hay candidatos esperando una respuesta.'),
     ...segunHaya(catalogoDelInforme(), candidatos.some((c) => !c.candidatura?.informe), 'No hay candidatos sin informe.'),
     ...segunHaya(catalogoDelDespido(), miembros.length > 0, 'No hay a quién despedir.'),
+    ...segunHaya(catalogoDelCompanero(miembros.filter((m) => m.id !== opciones.personaId)), miembros.some((m) => m.id !== opciones.personaId), 'No tenés compañeros en el equipo.'),
     ...segunHaya(catalogoDelContacto(), contactosSimulados(nucleo).length > 0, 'No hay personas de otras organizaciones con las que hablar.'),
     ...segunHaya(catalogoDelCombustible(), navesConTanque.length > 0, 'La empresa no tiene naves con tanque.'),
     ...catalogoDelBanco(hayDeuda),
@@ -222,6 +232,10 @@ export function accionesParaEntidades(nucleo: Nucleo, empresaId: string, entidad
       if (a.funcion === FUNCION_PUBLICAR_AVISO) {
         const puesto = String(a.argumentos['puesto'] ?? '');
         return sinCumplir.length || opciones.enCharla ? (n) => publicarAvisoDespierto(n, empresaId, personaId, puesto, ahora) : null;
+      }
+      if (a.funcion === FUNCION_ESCRIBIR_A_COMPANERO) {
+        const id = String(a.argumentos['companeroId'] ?? '');
+        return miembros.some((m) => m.id === id) ? (n) => escribirACompaneroDespierto(n, empresaId, personaId, id, String(a.argumentos['texto'] ?? '')) : null;
       }
       if (a.funcion === FUNCION_DESPEDIR) {
         const id = String(a.argumentos['personaId'] ?? '');

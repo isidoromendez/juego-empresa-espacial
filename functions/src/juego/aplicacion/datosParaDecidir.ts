@@ -22,12 +22,14 @@ export const FUNCION_CONSEGUIR_NAVE = 'conseguir-nave';
 export const FUNCION_PEDIR_PRESTAMO = 'pedir-prestamo';
 export const FUNCION_PAGAR_PRESTAMO = 'pagar-prestamo';
 export const FUNCION_ESCRIBIR_AL_CONTACTO = 'escribir-al-contacto';
+export const FUNCION_ESCRIBIR_A_COMPANERO = 'escribir-a-companero';
 
 export type GrupoDeDatos = 'finanzas' | 'equipo' | 'avisos' | 'recursos' | 'pedidos' | 'indemnizaciones' | 'contactos';
 
 /** Qué necesita ver quien decide cada función del miembro. Tipada con todos los nombres: no se puede olvidar una. */
-export const DATOS_QUE_NECESITA: Readonly<Record<typeof FUNCION_ACEPTAR_PEDIDO | typeof FUNCION_ESPERAR_CARGA | typeof FUNCION_MANDAR_DE_VUELTA | typeof FUNCION_CONTRATAR | typeof FUNCION_DESCARTAR_CANDIDATO | typeof FUNCION_PUBLICAR_AVISO | typeof FUNCION_INFORME_DEL_CANDIDATO | typeof FUNCION_GASTAR | typeof FUNCION_DESPEDIR | typeof FUNCION_CARGAR_COMBUSTIBLE | typeof FUNCION_CONSEGUIR_NAVE | typeof FUNCION_PEDIR_PRESTAMO | typeof FUNCION_PAGAR_PRESTAMO | typeof FUNCION_ESCRIBIR_AL_CONTACTO, readonly GrupoDeDatos[]>> = {
+export const DATOS_QUE_NECESITA: Readonly<Record<typeof FUNCION_ACEPTAR_PEDIDO | typeof FUNCION_ESPERAR_CARGA | typeof FUNCION_MANDAR_DE_VUELTA | typeof FUNCION_CONTRATAR | typeof FUNCION_DESCARTAR_CANDIDATO | typeof FUNCION_PUBLICAR_AVISO | typeof FUNCION_INFORME_DEL_CANDIDATO | typeof FUNCION_GASTAR | typeof FUNCION_DESPEDIR | typeof FUNCION_ESCRIBIR_A_COMPANERO | typeof FUNCION_CARGAR_COMBUSTIBLE | typeof FUNCION_CONSEGUIR_NAVE | typeof FUNCION_PEDIR_PRESTAMO | typeof FUNCION_PAGAR_PRESTAMO | typeof FUNCION_ESCRIBIR_AL_CONTACTO, readonly GrupoDeDatos[]>> = {
   [FUNCION_ESCRIBIR_AL_CONTACTO]: ['contactos', 'pedidos'],
+  [FUNCION_ESCRIBIR_A_COMPANERO]: ['equipo', 'recursos', 'pedidos'],
   [FUNCION_ACEPTAR_PEDIDO]: ['recursos', 'pedidos'],
   [FUNCION_ESPERAR_CARGA]: ['recursos', 'pedidos'],
   [FUNCION_MANDAR_DE_VUELTA]: ['recursos', 'pedidos'],
