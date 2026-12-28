@@ -54,6 +54,9 @@ export function fichaPublica(f: FichaDelProveedor, duenoId?: string): {
 
 export type { Hecho };
 
+/** Funciones que son de cualquier puesto: hablar con un compañero no es especialidad de nadie. */
+const FUNCIONES_DE_TODOS: ReadonlySet<string> = new Set(['escribir-a-companero']);
+
 /** Texto de lo que no es del puesto: el motivo que ve el miembro. */
 export const MOTIVO_NO_ES_DE_TU_PUESTO = 'No es de tu puesto: avisale a tu jefe o jefa, o a quien le toque.';
 
@@ -70,5 +73,5 @@ export function catalogoDelPuesto<F extends { readonly nombre: string; readonly 
       .flatMap((d) => String(d.estructura?.['habilita'] ?? '').split(',').map((x) => x.trim()))
       .filter(Boolean),
   );
-  return catalogo.map((x) => (propias.includes(x.nombre) || habilitadas.has(x.nombre) ? x : { ...x, estado: 'no-disponible', motivoNoDisponible: MOTIVO_NO_ES_DE_TU_PUESTO }));
+  return catalogo.map((x) => (propias.includes(x.nombre) || habilitadas.has(x.nombre) || FUNCIONES_DE_TODOS.has(x.nombre) ? x : { ...x, estado: 'no-disponible', motivoNoDisponible: MOTIVO_NO_ES_DE_TU_PUESTO }));
 }

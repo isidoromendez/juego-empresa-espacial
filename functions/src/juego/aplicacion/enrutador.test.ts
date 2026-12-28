@@ -43,6 +43,15 @@ describe('el router de la bandeja', () => {
     expect(r.decisiones[0]).toMatchObject({ clasificado: true, deCache: false, puntajes: { 'ana|i1': 0.95, 'beto|i1': 0.4 }, entregados: [{ personaId: 'ana', via: 'clasificador' }] });
   });
 
+  it('un mensaje de un compañero va directo a su destinatario, sin clasificar, aunque no tenga intereses', async () => {
+    const { deps, clasificador } = armar();
+    const r = await enrutarEventos(deps, 'm1', [persona('ana', []), persona('beto', [])], [evento('ev1', 'mensaje-de-companero', { paraPersonaId: 'ana', texto: 'Beto te escribe: falta combustible' })], T0);
+    expect(clasificador.llamadas).toHaveLength(0);
+    expect(r.entradas).toHaveLength(1);
+    expect(r.entradas[0]).toMatchObject({ personaId: 'ana', eventoId: 'ev1', texto: 'Beto te escribe: falta combustible' });
+    expect(r.enrutados).toEqual(['ev1']);
+  });
+
   it('el umbral es inclusivo', async () => {
     const { deps } = armar(() => UMBRAL_DE_CLASIFICACION);
     const r = await enrutarEventos(deps, 'm1', [persona('ana', [interes('i1', 'ana')])], [evento('ev1')], T0);

@@ -71,6 +71,7 @@ export function eventosDeSalidas(salidas: readonly { readonly tipo: string; read
       tipo: s.tipo,
       ...(entidad ? { entidad } : {}),
       ...(estado ? { estado } : {}),
+      ...(esTexto(d['paraPersonaId']) ? { paraPersonaId: d['paraPersonaId'] } : {}),
       texto,
     });
     if (r.success) eventos.push(r.data);
