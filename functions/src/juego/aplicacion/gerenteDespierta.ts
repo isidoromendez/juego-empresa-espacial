@@ -8,7 +8,7 @@
 import { MAX_DESPERTARES_DE_GERENTE_POR_PASADA, type Funcion, type SalidaDeDespertar } from '@light-delay/contrato';
 import { uidDeMundo } from '@light-delay/modelo';
 import { type Criterios, type Nucleo, type ResultadoDeDecision, type TareaSumada, aplicarParteDelMiembro, pedidosCumplibles, despertadoresPendientes, contactosSimulados, hechosParaElParte, migrar } from '@light-delay/motor';
-import { entrevistasDe } from './accionesDelMundo.js';
+import { entrevistasDe, esMensajeParaCompanero } from './accionesDelMundo.js';
 import { FUNCION_ESCRIBIR_AL_CONTACTO, datosParaDecidir } from './datosParaDecidir.js';
 import type { Despertador } from '../puertos/despertador.js';
 import type { Huella } from '../puertos/huella.js';
@@ -78,7 +78,8 @@ export async function despertarGerentes(deps: DepsDeGerente, repo: RepositorioMu
         catalogo: situacion.catalogo,
         motivo: 'despertador',
         aplicar: (s, criterios) => {
-          const texto = s.preguntaAlDueno?.pregunta ?? s.mensaje?.texto;
+          const paraCompanero = !s.accion && esMensajeParaCompanero(s, Object.values(nucleo.mundo.personas).filter((q) => q.empresaId === empresaId && !q.candidatura), personaId);
+          const texto = paraCompanero ? undefined : (s.preguntaAlDueno?.pregunta ?? s.mensaje?.texto);
           const actuar = situacion.aplicar(s, personaId, ahoraMs, criterios);
           if (!texto && s.pideDespertarEnMs === undefined && !actuar) return null; // no hizo nada: sigue pendiente
           return (n) => {

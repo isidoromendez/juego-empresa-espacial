@@ -85,6 +85,12 @@ export const catalogoDelContacto = (): Funcion[] => [
   },
 ];
 
+/** ¿El mensaje va dirigido al id de un compañero del equipo (y no al jefe)? */
+export function esMensajeParaCompanero(salida: { readonly mensaje?: { readonly para: string } | undefined; readonly preguntaAlDueno?: unknown; readonly accion?: unknown }, miembros: readonly { readonly id: string }[], personaId: string): boolean {
+  const para = salida.mensaje?.para;
+  return !!para && salida.preguntaAlDueno === undefined && para !== personaId && miembros.some((m) => m.id === para);
+}
+
 const catalogoDelCompanero = (companeros: readonly { readonly id: string; readonly nombre: string; readonly puesto?: string | undefined }[]): Funcion[] => [
   {
     nombre: FUNCION_ESCRIBIR_A_COMPANERO,
@@ -218,7 +224,8 @@ export function accionesParaEntidades(nucleo: Nucleo, empresaId: string, entidad
     datos,
     aplicar: (salida, personaId, ahora, criterios) => {
       const a = salida.accion;
-      if (!a) return null;
+      // Un mensaje dirigido al id de un compañero es un mensaje directo a su bandeja (no una acción ni un aviso al jefe).
+      if (!a) return esMensajeParaCompanero(salida, miembros, personaId) ? (n) => escribirACompaneroDespierto(n, empresaId, personaId, salida.mensaje!.para, salida.mensaje!.texto) : null;
       if (a.funcion === FUNCION_ACEPTAR_PEDIDO) {
         const id = String(a.argumentos['pedidoId'] ?? '');
         const tambien = String(a.argumentos['tambien'] ?? '').split(',').map((x) => x.trim()).filter((x) => x && x !== id);
