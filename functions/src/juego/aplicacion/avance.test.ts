@@ -106,10 +106,10 @@ describe('segundo plano', () => {
     expect(caja(repo)).toBe(c);
   });
 
-  it('un mundo sin abrir hace más de 3 días hiberna: el segundo plano no lo toca', async () => {
+  it('con la perilla en 3 días, un mundo sin abrir hace más de 3 días hiberna: el segundo plano no lo toca', async () => {
     const repo = new RepositorioEnMemoria();
     await run(repo, T0, crear);
-    expect(await mundosParaAvanzar(repo, T0 + 20 * DIA)).toEqual([]); // 3 días por defecto
+    expect(await mundosParaAvanzar(repo, T0 + 20 * DIA, { diasHibernacion: 3 })).toEqual([]);
     expect(await mundosParaAvanzar(repo, T0 + 20 * DIA, { diasHibernacion: 30 })).toHaveLength(1);
   });
 

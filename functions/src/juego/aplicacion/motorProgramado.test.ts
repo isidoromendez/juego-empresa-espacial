@@ -36,7 +36,7 @@ describe('pasadaDelMotor', () => {
   it('no avanza mundos hibernados (más de 3 días sin abrir)', async () => {
     const repo = new RepositorioEnMemoria();
     await crear(repo, 'u1');
-    const r = await pasadaDelMotor(repo, huellaSha256, T0 + 35 * MS_POR_DIA);
+    const r = await pasadaDelMotor(repo, huellaSha256, T0 + 35 * MS_POR_DIA, { diasHibernacion: 3, cuotaDiariaIA: 100, cuotaDiariaIAPorMiembro: 20 });
     expect(r.candidatos).toBe(0);
   });
 
