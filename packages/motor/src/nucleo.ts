@@ -186,6 +186,12 @@ export interface MensajeAContacto {
   readonly llegaMs: number;
 }
 
+/** Cuándo se despierta un contacto por su cuenta y lo que le contestaron mientras tanto. */
+export interface IniciativaDeContacto {
+  readonly proximoMs: number;
+  readonly notas: readonly string[];
+}
+
 export interface DatosMundo {
   readonly empresas: Readonly<Record<string, Empresa>>;
   readonly personas: Readonly<Record<string, Persona>>;
@@ -226,6 +232,8 @@ export interface DatosMundo {
   readonly despertadores?: Readonly<Record<string, DespertadorPendiente>>;
   /** Lo que los miembros le escribieron a contactos simulados y todavía no contestaron (la capa de entrada los despierta y los saca de acá). */
   readonly mensajesAContactos?: readonly MensajeAContacto[];
+  /** Los contactos simulados con iniciativa propia: cuándo se despiertan (ellos deciden cuándo volver) y lo que les contestaron. */
+  readonly iniciativaDeContactos?: Readonly<Record<string, IniciativaDeContacto>>;
 }
 
 /** Una tarea que se sumó a un despertador que ya existía: lo que prometió el miembro y para qué hora lo había pedido. */

@@ -17,7 +17,7 @@ import { despertadorDelProveedor, proveedorDePersonas, reflexionadorDelProveedor
 import { despertarGerentes } from '../src/juego/aplicacion/gerenteDespierta.js';
 import { ClasificadorDecision2 } from '../src/juego/adaptadores/ia/clasificadorDecision2.js';
 import { despertadoresDe, escribirAlContactoDespierto, interesDeArea } from '@light-delay/motor';
-import { contactosResponden } from '../src/juego/aplicacion/contactosResponden.js';
+import { contactosConIniciativa, contactosResponden } from '../src/juego/aplicacion/contactosResponden.js';
 import { despertarPorBandeja } from '../src/juego/aplicacion/bandejaDespierta.js';
 import { INSTRUCCIONES_DE_BIENVENIDA, INSTRUCCIONES_DE_DESPEGUE, duenoDeCharla, novedadesDeBienvenida, novedadesDeDespegue } from '../src/juego/aplicacion/charla.js';
 import { BandejaDeEventosEnMemoria } from '../src/juego/adaptadores/memoria/bandejaDeEventosEnMemoria.js';
@@ -244,6 +244,25 @@ describe.skipIf(!HAY_CLAVE)('prompts contra Gemini real', () => {
     expect(modelo.llamadas.filter((l) => l.error)).toEqual([]);
     expect(hechos).toBe(1);
     expect(nucleoDe(repo).mundo.mensajesAContactos ?? []).toHaveLength(0);
+  });
+
+  it('contacto con iniciativa: un contacto se despierta solo, ve a los otros contactos y decide si le escribe a alguien y cuándo vuelve (sin reglas)', async () => {
+    const modelo = new ModeloGrabado();
+    const repo = new RepositorioEnMemoria();
+    await correr(repo, { tipo: 'crearPartida', nombreEmpresa: 'X', rubro: 'y', induccion: false }, undefined);
+    const guardado = repo.mundos.get(mundoDe(UID))!.guardado as NucleoGuardado;
+    const personasMundo = guardado.nucleo.mundo.personas as Record<string, unknown>;
+    personasMundo['p-otro'] = { ...guardado.nucleo.mundo.personas['p-selene']!, id: 'p-otro', nombre: 'Tomás Beltrán' };
+    const personas = new RepositorioDePersonasEnMemoria();
+    await altasDelMundo(personas, repo);
+    const deps = (ahora: number) => ({ reloj: { ahora: () => new Date(ahora) }, cuota: new CuotaEnMemoria(), despertador: despertadorDelProveedor(personas, modelo, () => ahora) });
+    await contactosConIniciativa(deps(T0), repo, huellaSha256, mundoDe(UID), T0);
+    const toca = Math.max(...Object.values(nucleoDe(repo).mundo.iniciativaDeContactos ?? {}).map((i) => i.proximoMs));
+    const hechos = await contactosConIniciativa(deps(toca), repo, huellaSha256, mundoDe(UID), toca);
+    console.log(modelo.informe());
+    console.log('INICIATIVAS:', JSON.stringify(nucleoDe(repo).mundo.iniciativaDeContactos), 'MENSAJES:', JSON.stringify(nucleoDe(repo).mundo.mensajesAContactos));
+    expect(modelo.llamadas.filter((l) => l.error)).toEqual([]);
+    expect(hechos).toBeGreaterThan(0);
   });
 
   it('bandeja con acciones: alguien de otro puesto (RRHH) recibe el mismo pedido y decide como persona (no es una regla)', async () => {

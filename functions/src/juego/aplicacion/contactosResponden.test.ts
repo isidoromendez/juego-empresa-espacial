@@ -1,12 +1,12 @@
 import type { EntradaDeDespertar, SalidaDeDespertar } from '@light-delay/contrato';
 import { VERSION_API, mundoDe, nuevaIdempotencia } from '@light-delay/modelo';
-import { escribirAlContactoDespierto, type NucleoGuardado, type Pedido } from '@light-delay/motor';
+import { contactosSimulados, escribirAlContactoDespierto, type NucleoGuardado, type Pedido } from '@light-delay/motor';
 import { describe, expect, it } from 'vitest';
 import { huellaSha256 } from '../adaptadores/huella/sha256.js';
 import { CuotaEnMemoria } from '../adaptadores/memoria/cuotaEnMemoria.js';
 import { RepositorioEnMemoria } from '../adaptadores/memoria/repositorioEnMemoria.js';
 import type { Despertador } from '../puertos/despertador.js';
-import { FUNCION_FIJAR_PAGO, contactosResponden } from './contactosResponden.js';
+import { FUNCION_FIJAR_PAGO, contactosConIniciativa, contactosResponden } from './contactosResponden.js';
 import { ejecutarComando } from './ejecutarComando.js';
 
 const T0 = Date.parse('2026-12-01T10:00:00.000Z');
@@ -106,5 +106,57 @@ describe('el miembro le escribe a un contacto y el contacto contesta como es', (
     expect(escribirAlContactoDespierto(n, 'e-jugador', MIEMBRO, MIEMBRO, 'hola', T0).aplicada).toBe(false);
     expect(escribirAlContactoDespierto(n, 'e-selene', MIEMBRO, CONTACTO, 'hola', T0).aplicada).toBe(false);
     expect(escribirAlContactoDespierto(n, 'e-jugador', MIEMBRO, CONTACTO, '   ', T0).aplicada).toBe(false);
+  });
+});
+
+describe('los contactos se despiertan solos y hablan con otros contactos', () => {
+  it('se les sortea un primer despertar, deciden a quién escribirle, el otro contesta y el primero se entera en su próximo despertar', async () => {
+    const repo = await mundoConPedido();
+    const n0 = nucleoDe(repo);
+    (n0.mundo.personas as Record<string, unknown>)['p-otro'] = { ...n0.mundo.personas[CONTACTO]!, id: 'p-otro', nombre: 'Otro Contacto' };
+    const contactos = contactosSimulados(n0);
+    expect(contactos.length).toBeGreaterThanOrEqual(2);
+    const [a, b] = [contactos[0]!, contactos[1]!];
+    // Primera pasada: se siembran los despertares y todavía no le toca a nadie.
+    const sinIA = despertador({});
+    expect(await contactosConIniciativa(deps(sinIA.d), repo, huellaSha256, M, T0)).toBe(0);
+    const iniciativas = nucleoDe(repo).mundo.iniciativaDeContactos!;
+    expect(Object.keys(iniciativas).length).toBe(contactos.length);
+    const tocaA = iniciativas[a.id]!.proximoMs;
+    expect(tocaA).toBeGreaterThan(T0);
+    // Llega la hora de A: decide escribirle a B y pide volver en dos días.
+    const ahora = tocaA;
+    const escribe = despertador({ accion: { funcion: 'escribir-al-contacto', argumentos: { contactoId: b.id, texto: 'Hola, ¿tenés lugar en tu próximo vuelo?' } }, pideDespertarEnMs: ahora + 2 * 24 * HORA });
+    await contactosConIniciativa(deps(escribe.d), repo, huellaSha256, M, ahora);
+    const entradaA = escribe.entradas.find((e) => e.personaId === a.id)!;
+    expect(entradaA.novedades[0]!.texto).toContain(b.id);
+    const n1 = nucleoDe(repo);
+    const msg = n1.mundo.mensajesAContactos!.find((m) => m.deId === a.id && m.aId === b.id);
+    expect(msg).toBeDefined();
+    expect(n1.mundo.iniciativaDeContactos![a.id]!.proximoMs).toBe(ahora + 2 * 24 * HORA);
+    // B lo recibe y contesta.
+    const contesta = despertador({ mensaje: { para: a.id, texto: 'Sí, sobra lugar el jueves.' } });
+    await contactosResponden(deps(contesta.d), repo, huellaSha256, M, msg!.llegaMs);
+    expect(contesta.entradas[0]).toMatchObject({ personaId: b.id });
+    const n2 = nucleoDe(repo);
+    expect(n2.mundo.mensajesAContactos ?? []).toHaveLength(0);
+    // A tiene la respuesta anotada para su próximo despertar, que se adelantó.
+    expect(n2.mundo.iniciativaDeContactos![a.id]!.notas[0]).toContain('te contestó');
+    expect(n2.mundo.iniciativaDeContactos![a.id]!.proximoMs).toBeLessThan(ahora + 2 * 24 * HORA);
+    // La charla queda en un canal privado que el dueño puede leer.
+    const rutas = (repo.mundos.get(M)!.anexos as { ruta?: string }[]).map((x) => x.ruta ?? '');
+    expect(rutas.some((r) => r.includes(`/canales/conv-${a.id}-${b.id}`))).toBe(true);
+  });
+
+  it('si no pide cuándo volver, vuelve a los 3 días, y nunca antes de las 6 horas', async () => {
+    const repo = await mundoConPedido();
+    await contactosConIniciativa(deps(despertador({}).d), repo, huellaSha256, M, T0);
+    const a = contactosSimulados(nucleoDe(repo))[0]!;
+    const toca = nucleoDe(repo).mundo.iniciativaDeContactos![a.id]!.proximoMs;
+    await contactosConIniciativa(deps(despertador({}).d), repo, huellaSha256, M, toca);
+    expect(nucleoDe(repo).mundo.iniciativaDeContactos![a.id]!.proximoMs).toBe(toca + 3 * 24 * HORA);
+    const toca2 = toca + 3 * 24 * HORA;
+    await contactosConIniciativa(deps(despertador({ pideDespertarEnMs: toca2 + 1000 }).d), repo, huellaSha256, M, toca2);
+    expect(nucleoDe(repo).mundo.iniciativaDeContactos![a.id]!.proximoMs).toBe(toca2 + 6 * HORA);
   });
 });

@@ -163,6 +163,12 @@ export const MAX_LARGO_DE_MENSAJE_A_CONTACTO = 600;
 /** Un contacto puede cambiar lo que paga un pedido (regateo): dentro de estas cotas el motor no corrige; fuera de ellas se rompen las cuentas. */
 export const PAGO_MAXIMO_DE_UN_PEDIDO = 500_000;
 export const MAX_CAMBIOS_DE_PAGO_POR_PEDIDO = 5;
+/** Iniciativa de los contactos (decidido por Isidoro el 27/12/2026): cada contacto se despierta solo y decide cuándo volver; estas cotas solo cuidan el costo de IA, no su conducta. */
+export const MIN_INTERVALO_DE_INICIATIVA_DE_CONTACTO_MS = 6 * 3_600_000;
+export const MAX_INTERVALO_DE_INICIATIVA_DE_CONTACTO_MS = 30 * 86_400_000;
+/** Cuánto espera un contacto, como mucho, hasta su primer despertar propio (se sortea entre 1 día y esto). */
+export const PRIMERA_INICIATIVA_DE_CONTACTO_MAX_MS = 4 * 86_400_000;
+export const MAX_NOTAS_DE_CONTACTO = 3;
 /** Impuesto sobre toda operación comercial, en la política del gobierno al crear el mundo (después es un dato del gobierno). */
 export const TASA_DE_IMPUESTO_INICIAL = 0.1;
 /** Préstamo del banco con el que arranca cada empresa del jugador (créditos) y su interés mensual fijo. */

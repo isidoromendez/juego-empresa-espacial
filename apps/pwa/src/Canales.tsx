@@ -55,19 +55,31 @@ export function Canales({ uid }: { uid: string }) {
   if (canal && canal.tipo !== 'persona' && canal.tipo !== 'empresa' && canal.tipo !== 'conversacion') return <CanalDeNave canal={canal} volver={() => setAbierto(null)} />;
   if (canal) return <Conversacion uid={uid} canal={canal} volver={() => setAbierto(null)} />;
 
+  // Los canales donde el jugador participa y las conversaciones privadas de otras personas, que por ahora puede leer sin escribir (provisorio, para ver cómo se comportan).
+  const propios = canales.filter((c) => c.tipo !== 'conversacion');
+  const privados = canales.filter((c) => c.tipo === 'conversacion');
+  const fila = (c: Canal) => (
+    <li key={c.id}>
+      <button type="button" className="fila" onClick={() => setAbierto(c.id)}>
+        <span>
+          {c.titulo} <span className="vacio">{c.subtitulo}</span>
+        </span>
+        <span className="vacio">{c.lugar ? NOMBRE_DE_LUGAR[c.lugar] : ''}</span>
+      </button>
+    </li>
+  );
   return (
-    <ul className="lista lista-toque">
-      {canales.map((c) => (
-        <li key={c.id}>
-          <button type="button" className="fila" onClick={() => setAbierto(c.id)}>
-            <span>
-              {c.titulo} <span className="vacio">{c.subtitulo}</span>
-            </span>
-            <span className="vacio">{c.lugar ? NOMBRE_DE_LUGAR[c.lugar] : ''}</span>
-          </button>
-        </li>
-      ))}
-    </ul>
+    <>
+      <h3 className="subtitulo">Tus canales</h3>
+      <ul className="lista lista-toque">{propios.map(fila)}</ul>
+      {privados.length > 0 && (
+        <>
+          <h3 className="subtitulo">Conversaciones privadas de otros</h3>
+          <p className="vacio">No participás: las podés leer, pero no escribir.</p>
+          <ul className="lista lista-toque">{privados.map(fila)}</ul>
+        </>
+      )}
+    </>
   );
 }
 
