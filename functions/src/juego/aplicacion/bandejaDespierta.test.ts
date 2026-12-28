@@ -152,7 +152,7 @@ describe('el miembro despertado por la bandeja puede actuar sobre lo que le lleg
     expect(await correr(repo, bandeja, d)).toBe(1);
     expect(entradas[0]!.catalogo[0]).toMatchObject({ nombre: 'aceptar-pedido', estado: 'disponible' });
     expect(entradas[0]!.novedades.map((n) => n.texto).join('\n')).toContain('paga 39000 créditos');
-    expect(entradas[0]!.novedades.map((n) => n.texto).join('\n')).toContain('preguntale con "preguntaAlDueno"');
+    expect(entradas[0]!.novedades.map((n) => n.texto).join('\n')).toContain('quien no es el indicado avisa a quien corresponde');
     expect(pedidoDe(repo)).toMatchObject({ estado: 'en-curso', decididoPor: G });
   });
 

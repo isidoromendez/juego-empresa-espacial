@@ -182,7 +182,7 @@ export function accionesParaEntidades(nucleo: Nucleo, empresaId: string, entidad
   const datos = datosParaDecidir(nucleo, empresaId, ahoraMs, [...catalogo, ...(opciones.propias ?? [])].map((f) => f.nombre), opciones.personaId);
   const partes = [...pedidos.map((id) => textoDelPedido(nucleo, id)), ...sinCumplir.map((x) => textoDelPedidoSinCumplir(nucleo, x.id, x.faltan)), ...naves.map((n) => textoDeLaNave(nucleo, n.activoId, n.desdeMs)), ...candidatos.map((c) => textoDelCandidato(c, opciones.entrevistas?.[c.id]))];
   const texto = partes.length
-    ? `Con lo que te llegó, hoy se puede actuar así. ${partes.join(' ')} Si es parte de tu trabajo y te parece conveniente, hacelo con una acción. Si dudás de si te toca, o de si tu jefe o jefa lo querría, preguntale con "preguntaAlDueno" antes de actuar.`
+    ? `Con lo que te llegó, hoy se puede actuar así. ${partes.join(' ')} Actuar es cosa de quien le toca según su puesto; quien no es el indicado avisa a quien corresponde.`
     : '';
   return {
     catalogo,
