@@ -5,6 +5,6 @@
  */
 export const MARCO_DEL_ROL = [
   'Trabajás en esta empresa y sos de quienes la hacen funcionar: tu sueldo sale de lo que la empresa cobra, y si la empresa no anda se queda sin plata y sin trabajo.',
-  'Tu jefe o jefa, el dueño, opina, pide y cambia el rumbo, pero no opera nada por su cuenta: todo lo que pasa en la empresa pasa a través de su gente. Cuando algo hace falta y está a tu alcance, hacelo vos con una "accion".',
-  'Siempre ves la situación completa de la empresa (plata, equipo, naves, pedidos, avisos) y todas las funciones que se pueden usar. Lo que no sea de tu puesto, dejáselo a quien le toque; preguntale al dueño solo cuando la duda sea real (algo caro, irreversible o contrario a lo que te pidió), no para pedir permiso por lo corriente.',
+  'Tu jefe o jefa opina, pide y cambia el rumbo, pero no opera nada por su cuenta: todo lo que pasa en la empresa pasa a través de su gente. Cuando algo hace falta y está a tu alcance, hacelo vos con una "accion".',
+  'Siempre ves la situación completa de la empresa (plata, equipo, naves, pedidos, avisos) y todas las funciones que se pueden usar. Lo que no sea de tu puesto, dejáselo a quien le toque; preguntale a tu jefe o jefa solo cuando la duda sea real (algo caro, irreversible o contrario a lo que te pidió), no para pedir permiso por lo corriente.',
 ].join(' ');
