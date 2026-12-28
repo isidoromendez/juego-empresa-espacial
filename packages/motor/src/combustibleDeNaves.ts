@@ -31,3 +31,21 @@ export function alcanzaElCombustible(nave: Activo, p: Pedido, origen: Sitio, aho
 /** La orden de quemar lo que gasta un vuelo (ausente si la nave no tiene unidad en el proveedor). */
 export const quemadoDeVuelo = (nave: Activo, claveDelVuelo: string, kg: number, enMs: number): OperacionDeActivo | undefined =>
   nave.unidadId ? { tipo: 'quemar', id: `quemar:${claveDelVuelo}`, unidadId: nave.unidadId, kg, enMs } : undefined;
+
+/**
+ * Lo que le falta a una nave parada en la Luna para volver vacía a la Tierra, dicho con hechos (la calculadora de salidas):
+ * undefined si le alcanza (o no tiene ficha física). El miembro decide qué hacer con el dato (por ejemplo, cargar lo que falta).
+ */
+export function faltanteParaVolver(nave: Activo, ahoraMs: number): { readonly necesarioKg: number; readonly abordoKg: number; readonly faltanteKg: number; readonly lugarEnTanqueKg: number; readonly texto: string } | undefined {
+  const calculo = calculoDeSalidaDeNave(nave, 'luna', 'tierra', 0, ahoraMs);
+  if (!calculo || calculo.factible || !nave.fisica) return undefined;
+  const lugar = Math.max(0, Math.floor(nave.fisica.tanqueKg - nave.fisica.combustibleKg));
+  const faltante = Math.ceil(calculo.faltanteKg);
+  return {
+    necesarioKg: calculo.combustibleNecesarioKg,
+    abordoKg: Math.round(calculo.combustibleABordoKg),
+    faltanteKg: faltante,
+    lugarEnTanqueKg: lugar,
+    texto: `Para volver vacía a la Tierra necesita ${calculo.combustibleNecesarioKg} kg de combustible y tiene ${Math.round(calculo.combustibleABordoKg)}: faltan ${faltante} kg (en el tanque entran ${lugar} kg más). Se puede cargar en la estación de la Luna.`,
+  };
+}

@@ -19,7 +19,7 @@ import { type Manejador, type NuevoEvento, type Salida, agendar } from './agenda
 import { type EstadoAzar, enteroEntre } from '@light-delay/comun';
 import { PERFILES_DE_CLIENTES, conEstadoDeCliente, conLaEntrega, estadoDeClienteA, necesidadesDeCliente, pagoPorNecesidad } from './necesidades.js';
 import { registrarMovimientos } from './dinero.js';
-import { alcanzaElCombustible, calculoDeSalidaDeNave, encolarOperacionesDeActivos, quemadoDeVuelo, puntoDelSitio } from './combustibleDeNaves.js';
+import { alcanzaElCombustible, faltanteParaVolver, calculoDeSalidaDeNave, encolarOperacionesDeActivos, quemadoDeVuelo, puntoDelSitio } from './combustibleDeNaves.js';
 import { calcularSalida } from './vuelo.js';
 import { type Movimiento, cobrar } from './economia.js';
 import { NOMBRE_DEL_SITIO, type Sitio } from './lugares.js';
@@ -174,7 +174,14 @@ export function queFaltaParaCumplir(mundo: DatosMundo, p: Pedido): readonly stri
     // La calculadora dice la razón verdadera: no siempre es combustible (puede faltar la capacidad de aterrizar o entrar la carga).
     const motivos = naves.map((a) => calculoDeSalidaDeNave(a, origen, p.destino, p.kg, p.venceMs)).flatMap((c) => (c && c.motivo ? [c] : []));
     const soloFaltaCargar = motivos.length === 0 || motivos.every((c) => c.faltanteKg > 0 && /a bordo: faltan/.test(c.motivo));
-    return soloFaltaCargar ? ['combustible en el tanque de la nave para ese vuelo (hay que cargarlo en una estación)'] : [`una nave que pueda hacer ese vuelo (la que hay no sirve: ${[...new Set(motivos.map((c) => c.motivo))].join(' ')})`];
+    if (soloFaltaCargar) {
+      // Con la cuenta hecha por la calculadora: de qué nave se trata y cuántos kg faltan, para que quien decide sepa cuánto cargar.
+      const mejor = naves.map((a) => ({ a, c: calculoDeSalidaDeNave(a, origen, p.destino, p.kg, p.venceMs) })).filter((x) => x.c).sort((x, y) => (x.c!.faltanteKg - y.c!.faltanteKg))[0];
+      const lugar = mejor?.a.fisica ? Math.max(0, Math.floor(mejor.a.fisica.tanqueKg - mejor.a.fisica.combustibleKg)) : 0;
+      const cuenta = mejor?.c ? ` (${mejor.a.matricula}, ${mejor.a.id}: el vuelo pide ${mejor.c.combustibleNecesarioKg} kg y tiene ${Math.round(mejor.c.combustibleABordoKg)}: faltan ${Math.ceil(mejor.c.faltanteKg)} kg; en el tanque entran ${lugar} kg más)` : '';
+      return [`combustible en el tanque de la nave para ese vuelo${cuenta}: hay que cargarlo en la estación de ${origen === 'luna' ? 'la Luna' : 'la Tierra'} con cargar-combustible`];
+    }
+    return [`una nave que pueda hacer ese vuelo (la que hay no sirve: ${[...new Set(motivos.map((c) => c.motivo))].join(' ')})`];
   }
   if (origen === 'luna') return naves.some((a) => a.pilotoId !== undefined) ? [] : ['una nave de la empresa esperando en la Luna con su piloto a bordo'];
   const ocupados = new Set(Object.values(mundo.activos).flatMap((a) => (a.pilotoId ? [a.pilotoId] : [])));
@@ -348,7 +355,7 @@ export const manejadorRegresoDeNave: Manejador<DatosMundo> = ({ mundo, evento, a
   // Volver vacía también cuesta combustible: si no le alcanza, se queda en la Luna hasta cargar y lo vuelve a intentar.
   const calculo = nave.fisica ? calcularSalida({ fisica: nave.fisica, origen: puntoDelSitio('luna'), destino: puntoDelSitio('tierra'), salidaMs: evento.en, cargaKg: 0 }) : undefined;
   if (calculo && !calculo.factible) {
-    return { mundo, azar, nuevos: [{ en: evento.en + REINTENTO_DE_REGRESO_MS, tipo: REGRESO_DE_NAVE, datos: evento.datos }], salidas: [{ tipo: 'nave-sin-combustible', datos: { empresaId: nave.empresaId, activoId, texto: `La nave ${nave.matricula} no puede volver a la Tierra: ${calculo.motivo}` } }] };
+    return { mundo, azar, nuevos: [{ en: evento.en + REINTENTO_DE_REGRESO_MS, tipo: REGRESO_DE_NAVE, datos: evento.datos }], salidas: [{ tipo: 'nave-sin-combustible', datos: { empresaId: nave.empresaId, activoId, texto: `La nave ${nave.matricula} no puede volver a la Tierra y sigue en la Luna. ${faltanteParaVolver(nave, evento.en)?.texto ?? calculo.motivo}` } }] };
   }
   const { pilotoId: _libre, ...libre } = nave;
   void _libre;

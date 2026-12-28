@@ -6,7 +6,7 @@
  * la acción siga siendo posible. La IA propone, el motor dispone.
  */
 import type { Funcion, SalidaDeDespertar } from '@light-delay/contrato';
-import { type Criterios, type Nucleo, escribirACompaneroDespierto, contactosSimulados, escribirAlContactoDespierto, calculoDeSalidaDeNave, aceptarPedidoDespierto, cargarCombustibleDespierto, conseguirNaveDespierto, pagarPrestamoDespierto, pedirPrestamoDespierto, aplicarDecisionDeNave, candidatosDe, conQueCumplirElPedido, contratarDespierto, descartarDespierto, despedirDespierto, informeDespierto, navesEsperandoDecision, origenDe, publicarAvisoDespierto, queFaltaParaElPedido, sitioDeActivo } from '@light-delay/motor';
+import { type Criterios, type Nucleo, faltanteParaVolver, escribirACompaneroDespierto, contactosSimulados, escribirAlContactoDespierto, calculoDeSalidaDeNave, aceptarPedidoDespierto, cargarCombustibleDespierto, conseguirNaveDespierto, pagarPrestamoDespierto, pedirPrestamoDespierto, aplicarDecisionDeNave, candidatosDe, conQueCumplirElPedido, contratarDespierto, descartarDespierto, despedirDespierto, informeDespierto, navesEsperandoDecision, origenDe, publicarAvisoDespierto, queFaltaParaElPedido, sitioDeActivo } from '@light-delay/motor';
 
 import { FUNCION_GASTAR, FUNCION_ACEPTAR_PEDIDO, FUNCION_CONTRATAR, FUNCION_DESCARTAR_CANDIDATO, FUNCION_CARGAR_COMBUSTIBLE, FUNCION_CONSEGUIR_NAVE, FUNCION_PAGAR_PRESTAMO, FUNCION_PEDIR_PRESTAMO, FUNCION_DESPEDIR, FUNCION_ESPERAR_CARGA, FUNCION_ESCRIBIR_AL_CONTACTO, FUNCION_ESCRIBIR_A_COMPANERO, FUNCION_INFORME_DEL_CANDIDATO, FUNCION_MANDAR_DE_VUELTA, FUNCION_PUBLICAR_AVISO, datosParaDecidir } from './datosParaDecidir.js';
 
@@ -154,7 +154,7 @@ export function textoDelPedido(nucleo: Nucleo, pedidoId: string): string {
 export function textoDeLaNave(nucleo: Nucleo, activoId: string, desdeMs: number | undefined): string {
   const n = nucleo.mundo.activos[activoId];
   const horas = desdeMs === undefined ? null : Math.max(0, Math.round((nucleo.avanzadoHasta - desdeMs) / 3_600_000));
-  return `La nave ${n?.matricula ?? activoId} (${activoId}) terminó de descargar en la Luna${horas === null ? '' : ` hace ${horas} horas`} y no tiene carga para traer de vuelta. Se puede dejar esperando una carga o mandar vacía a la Tierra.`;
+  return `La nave ${n?.matricula ?? activoId} (${activoId}) terminó de descargar en la Luna${horas === null ? '' : ` hace ${horas} horas`} y no tiene carga para traer de vuelta. Se puede dejar esperando una carga o mandar vacía a la Tierra.${n ? ` ${faltanteParaVolver(n, nucleo.avanzadoHasta)?.texto ?? 'Le alcanza el combustible para volver vacía.'}` : ''}`;
 }
 
 /** Todas las funciones que el juego le puede ofrecer a un miembro de una empresa (para que el modelo marque cuáles son de cada puesto). */
