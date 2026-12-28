@@ -45,6 +45,13 @@ describe('combustible de las naves en el motor', () => {
     expect(queFaltaParaCumplir(n.mundo, pedidosDe(n.mundo)[pedidoId]!).join(' ')).toMatch(/combustible/);
   });
 
+  it('si la carga no entra en la bodega, el motivo no es el combustible: dice que hace falta una nave que pueda hacer el vuelo', () => {
+    const { n, pedidoId } = conNave({ ...FISICA, bodegaKg: 10 });
+    const falta = queFaltaParaCumplir(n.mundo, pedidosDe(n.mundo)[pedidoId]!).join(' ');
+    expect(falta).toMatch(/nave que pueda hacer ese vuelo/);
+    expect(falta).toMatch(/no entra en la bodega/);
+  });
+
   it('sin ficha física (el motor solo, en los tests) no se exige combustible', () => {
     const base = nuevo();
     const n = avanzarMundo(base, base.avanzadoHasta + 12 * HORA).nucleo;
