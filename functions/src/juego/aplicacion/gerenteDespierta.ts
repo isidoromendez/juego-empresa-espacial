@@ -49,7 +49,7 @@ interface Trabajo {
   readonly clave: string;
   readonly personaId: string;
   readonly duenoId: string;
-  readonly texto: string;
+  readonly novedades: readonly string[];
   readonly catalogo: Funcion[];
   readonly motivo?: 'despertador';
   /** Lo que el motor aplica con lo que propuso la persona (o `null` si no decidió nada). */
@@ -73,7 +73,7 @@ export async function despertarGerentes(deps: DepsDeGerente, repo: RepositorioMu
         clave: `parte-${personaId}-${hastaMs}`.slice(0, 64),
         personaId,
         duenoId: empresaId,
-        texto: [textoDelParte(nucleo, empresaId, desdeMs, hastaMs, nota, ahoraMs, tambien), situacion.texto, ...situacion.datos.map((d) => d.slice(0, 1900))].filter(Boolean).join(' '),
+        novedades: [textoDelParte(nucleo, empresaId, desdeMs, hastaMs, nota, ahoraMs, tambien), situacion.texto, ...situacion.datos].filter(Boolean).map((t) => t.slice(0, 1900)),
         catalogo: situacion.catalogo,
         motivo: 'despertador',
         aplicar: (s, criterios) => {
@@ -112,7 +112,7 @@ export async function despertarGerentes(deps: DepsDeGerente, repo: RepositorioMu
           idempotencia: t.clave,
           ahoraMs,
           motivo: { tipo: 'despertador', origen: 'sistema' },
-          novedades: [{ origen: 'sistema', texto: t.texto }],
+          novedades: t.novedades.map((texto) => ({ origen: 'sistema' as const, texto })),
           rol: persona.puesto,
           catalogo: t.catalogo,
         });

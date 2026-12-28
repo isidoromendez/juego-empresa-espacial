@@ -1,5 +1,6 @@
 import { VERSION_API, mundoDe, nuevaIdempotencia } from '@light-delay/modelo';
 import type { Pedido, NucleoGuardado } from '@light-delay/motor';
+import { EntradaDeDespertar as ContratoDeEntrada } from '@light-delay/contrato';
 import type { EntradaDeDespertar, SalidaDeDespertar } from '@light-delay/contrato';
 import { describe, expect, it } from 'vitest';
 import { huellaSha256 } from '../adaptadores/huella/sha256.js';
@@ -63,6 +64,7 @@ describe('el miembro despertado por su propio despertador (el parte)', () => {
     const { d, entradas } = despertador(() => ({ mensaje: { para: 'e-jugador', texto: 'Publiqué el aviso.' }, accion: { funcion: 'publicar-aviso', argumentos: { puesto: 'Piloto' } } }));
     expect(await correr(repo, d)).toBe(1);
     expect(entradas[0]!.catalogo.map((f) => f.nombre)).toContain('publicar-aviso');
+    expect(ContratoDeEntrada.safeParse(entradas[0]).success).toBe(true); // el proveedor real la rechaza si no cumple el contrato
     const n = (repo.mundos.get(mundoDe(UID))!.guardado as NucleoGuardado).nucleo;
     expect(Object.values(n.mundo.avisos ?? {}).map((a) => a.puesto)).toEqual(['Piloto']);
   });
