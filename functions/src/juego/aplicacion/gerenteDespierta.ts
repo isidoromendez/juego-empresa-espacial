@@ -7,15 +7,15 @@
  */
 import { MAX_DESPERTARES_DE_GERENTE_POR_PASADA, type Funcion, type SalidaDeDespertar } from '@light-delay/contrato';
 import { uidDeMundo } from '@light-delay/modelo';
-import { type Criterios, type Nucleo, type ResultadoDeDecision, type TareaSumada, aceptarPedidoDespierto, aplicarParteDelMiembro, pedidosCumplibles, despertadoresPendientes, contactosSimulados, escribirAlContactoDespierto, hechosParaElParte, migrar } from '@light-delay/motor';
-import { FUNCION_ACEPTAR_PEDIDO, catalogoDelContacto, catalogoDelPedido } from './accionesDelMundo.js';
+import { type Criterios, type Nucleo, type ResultadoDeDecision, type TareaSumada, aplicarParteDelMiembro, pedidosCumplibles, despertadoresPendientes, contactosSimulados, hechosParaElParte, migrar } from '@light-delay/motor';
+import { entrevistasDe } from './accionesDelMundo.js';
 import { FUNCION_ESCRIBIR_AL_CONTACTO, datosParaDecidir } from './datosParaDecidir.js';
 import type { Despertador } from '../puertos/despertador.js';
 import type { Huella } from '../puertos/huella.js';
 import type { RepositorioMundo } from '../puertos/repositorioMundo.js';
 import type { Dependencias } from './ejecutarComando.js';
 import { CONFIGURACION_POR_DEFECTO } from './configuracion.js';
-import { horaDeMensaje } from './charla.js';
+import { horaDeMensaje, situacionDeLaEmpresa } from './charla.js';
 import { anexosDeEventos } from './eventos.js';
 import { mensajesAlChat } from './mensajesAlChat.js';
 import { anexoDeNovedad } from './novedades.js';
@@ -67,24 +67,24 @@ export async function despertarGerentes(deps: DepsDeGerente, repo: RepositorioMu
     const nucleo: Nucleo = migrar(guardado.guardado);
     const trabajos: Trabajo[] = [];
     for (const { personaId, empresaId, desdeMs, hastaMs, nota, tambien } of despertadoresPendientes(nucleo)) {
+      // En su parte (y en el seguimiento de lo que le pidió el jefe) ve las mismas funciones que en la charla: puede seguir con lo que quedó pendiente.
+      const situacion = situacionDeLaEmpresa(nucleo, empresaId, ahoraMs, await entrevistasDe(nucleo, empresaId, deps.entrevistaDe, mundoId), [], personaId);
       trabajos.push({
         clave: `parte-${personaId}-${hastaMs}`.slice(0, 64),
         personaId,
         duenoId: empresaId,
-        texto: textoDelParte(nucleo, empresaId, desdeMs, hastaMs, nota, ahoraMs, tambien),
-        catalogo: [...(pedidosCumplibles(nucleo, empresaId, ahoraMs).length > 0 ? catalogoDelPedido(true) : []), ...(contactosSimulados(nucleo).length ? catalogoDelContacto() : [])],
+        texto: [textoDelParte(nucleo, empresaId, desdeMs, hastaMs, nota, ahoraMs, tambien), situacion.texto, ...situacion.datos.map((d) => d.slice(0, 1900))].filter(Boolean).join(' '),
+        catalogo: situacion.catalogo,
         motivo: 'despertador',
         aplicar: (s, criterios) => {
           const texto = s.mensaje?.texto;
-          const pedidoId = s.accion?.funcion === FUNCION_ACEPTAR_PEDIDO ? String(s.accion.argumentos['pedidoId'] ?? '') : '';
-          const escribe = s.accion && s.accion.funcion === FUNCION_ESCRIBIR_AL_CONTACTO ? s.accion.argumentos : undefined;
-          if (!texto && s.pideDespertarEnMs === undefined && !pedidoId && !escribe) return null; // no hizo nada: sigue pendiente
+          const actuar = situacion.aplicar(s, personaId, ahoraMs, criterios);
+          if (!texto && s.pideDespertarEnMs === undefined && !actuar) return null; // no hizo nada: sigue pendiente
           return (n) => {
-            const acepto = pedidoId ? aceptarPedidoDespierto(n, pedidoId, personaId, ahoraMs, criterios) : null;
-            const aEscribir = escribe ? escribirAlContactoDespierto(acepto?.aplicada ? acepto.nucleo : n, empresaId, personaId, String(escribe['contactoId'] ?? ''), String(escribe['texto'] ?? ''), ahoraMs) : null;
-            const base = aEscribir?.aplicada ? aEscribir.nucleo : acepto?.aplicada ? acepto.nucleo : n;
-            const parte = aplicarParteDelMiembro(base, personaId, { ...(texto ? { texto } : {}), ...(s.pideDespertarEnMs !== undefined ? { proximoEnMs: s.pideDespertarEnMs } : {}), ...(acepto?.aplicada || aEscribir?.aplicada ? { hizoAlgo: true } : {}) }, ahoraMs);
-            return { ...parte, salidas: [...(acepto?.aplicada ? acepto.salidas : []), ...(aEscribir?.aplicada ? aEscribir.salidas : []), ...parte.salidas] };
+            const hecha = actuar?.(n);
+            const base = hecha?.aplicada ? hecha.nucleo : n;
+            const parte = aplicarParteDelMiembro(base, personaId, { ...(texto ? { texto } : {}), ...(s.pideDespertarEnMs !== undefined ? { proximoEnMs: s.pideDespertarEnMs } : {}), ...(hecha?.aplicada ? { hizoAlgo: true } : {}) }, ahoraMs);
+            return { ...parte, salidas: [...(hecha?.aplicada ? hecha.salidas : []), ...parte.salidas] };
           };
         },
       });
