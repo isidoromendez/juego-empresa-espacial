@@ -170,7 +170,12 @@ export function queFaltaParaCumplir(mundo: DatosMundo, p: Pedido): readonly stri
   const origen = origenDe(p);
   const naves = Object.values(mundo.activos).filter((a) => a.empresaId === p.empresaId && sitioDeActivo(a) === origen);
   const conCombustible = naves.filter((a) => alcanzaElCombustible(a, p, origen, p.venceMs));
-  if (naves.length > 0 && conCombustible.length === 0) return ['combustible en el tanque de la nave para ese vuelo (hay que cargarlo en una estación)'];
+  if (naves.length > 0 && conCombustible.length === 0) {
+    // La calculadora dice la razón verdadera: no siempre es combustible (puede faltar la capacidad de aterrizar o entrar la carga).
+    const motivos = naves.map((a) => calculoDeSalidaDeNave(a, origen, p.destino, p.kg, p.venceMs)).flatMap((c) => (c && c.motivo ? [c] : []));
+    const soloFaltaCargar = motivos.length === 0 || motivos.every((c) => c.faltanteKg > 0 && /a bordo: faltan/.test(c.motivo));
+    return soloFaltaCargar ? ['combustible en el tanque de la nave para ese vuelo (hay que cargarlo en una estación)'] : [`una nave que pueda hacer ese vuelo (la que hay no sirve: ${[...new Set(motivos.map((c) => c.motivo))].join(' ')})`];
+  }
   if (origen === 'luna') return naves.some((a) => a.pilotoId !== undefined) ? [] : ['una nave de la empresa esperando en la Luna con su piloto a bordo'];
   const ocupados = new Set(Object.values(mundo.activos).flatMap((a) => (a.pilotoId ? [a.pilotoId] : [])));
   const hayPiloto = Object.values(mundo.personas).some((x) => x.empresaId === p.empresaId && x.puesto === 'Piloto' && !ocupados.has(x.id));
