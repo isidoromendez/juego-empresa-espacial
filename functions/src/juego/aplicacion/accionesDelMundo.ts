@@ -28,7 +28,7 @@ export function catalogoDelPedido(disponible: boolean, motivoNoDisponible = 'No 
 const catalogoDelAviso = (): Funcion[] => [
   {
     nombre: FUNCION_PUBLICAR_AVISO,
-    descripcion: 'Publicar un aviso para conseguir a alguien que la empresa necesita: llegan postulantes de a uno, con el sueldo que pide cada uno, y después se contrata o se descarta. Puede haber un solo aviso abierto por puesto.',
+    descripcion: 'Publicar un aviso para conseguir a alguien (un piloto, por ejemplo). Sin aviso abierto no llega ningún candidato: es el primer paso, no hay que esperar a que haya. Llegan de a uno, con el sueldo que pide cada uno. Un solo aviso abierto por puesto.',
     estado: 'disponible',
     parametros: { puesto: 'texto' },
   },
