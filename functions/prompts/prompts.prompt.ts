@@ -3,6 +3,7 @@
  * y la respuesta, y falla si la respuesta no pasa el esquema o no sirve para lo que la app hace con ella.
  * Para agregar un caso: otro `it` acá, armado con el mismo código de la app (no copies prompts a mano).
  */
+import { UMBRAL_DE_CLASIFICACION } from '@light-delay/contrato';
 import { VERSION_API, mundoDe, nuevaIdempotencia } from '@light-delay/modelo';
 import { type NucleoGuardado } from '@light-delay/motor';
 import { altaDeInteres, anotarHecho, interesesDe } from '@light-delay/personas';
@@ -474,7 +475,7 @@ describe.skipIf(!HAY_CLAVE)('prompts contra Gemini real', () => {
     const modelo = new ModeloGrabado();
     const personas = new RepositorioDePersonasEnMemoria();
     const proveedor = proveedorDePersonas(personas, modelo, () => T0);
-    const puestos = ['Gerente de operaciones', 'RRHH', 'Piloto'];
+    const puestos = ['Gerente de operaciones', 'RRHH', 'Piloto', 'Ayudante'];
     const intereses = [];
     for (const [i, puesto] of puestos.entries()) {
       const rol = { puesto, empresa: 'Astilleros del Plata', rubro: 'transporte orbital' };
@@ -494,7 +495,9 @@ describe.skipIf(!HAY_CLAVE)('prompts contra Gemini real', () => {
     for (const evento of eventos) {
       const r = await c.clasificar({ evento, intereses });
       console.log(`PUNTAJES ${evento.tipo}:`, JSON.stringify(r.puntajes));
-      expect(Object.keys(r.puntajes).sort()).toEqual(['c0', 'c1', 'c2']);
+      expect(Object.keys(r.puntajes).sort()).toEqual(['c0', 'c1', 'c2', 'c3']);
+      // El ayudante general (el primer miembro de una partida nueva) tiene que enterarse de los pedidos nuevos: si no, nadie se despierta.
+      if (evento.tipo === 'pedido-nuevo') expect(r.puntajes['c3'] ?? 0).toBeGreaterThanOrEqual(UMBRAL_DE_CLASIFICACION);
     }
   });
 
