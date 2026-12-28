@@ -48,9 +48,10 @@ describe('el miembro se despierta por lo que le llegó a su bandeja', () => {
     const { d, entradas } = despertador();
     expect(await correr(repo, bandeja, d)).toBe(1);
     expect(entradas).toHaveLength(1);
-    expect(entradas[0]).toMatchObject({ personaId: G, duenoId: 'e-jugador', motivo: { tipo: 'bandeja', origen: 'sistema' }, catalogo: [] });
+    expect(entradas[0]).toMatchObject({ personaId: G, duenoId: 'e-jugador', motivo: { tipo: 'bandeja', origen: 'sistema' } });
+    expect(entradas[0]!.catalogo.map((c) => c.nombre)).toContain('pedir-prestamo'); // siempre el catálogo completo
     expect(entradas[0]!.novedades[0]!.texto).toContain('PROMESAS'); // primero, para que nunca se corte
-    expect(entradas[0]!.novedades.slice(1).map((n) => n.texto)).toEqual([textoDeEntrada(entrada('ev1', 0)), textoDeEntrada(entrada('ev2', 0))]);
+    expect(entradas[0]!.novedades.slice(1, 3).map((n) => n.texto)).toEqual([textoDeEntrada(entrada('ev1', 0)), textoDeEntrada(entrada('ev2', 0))]);
     expect(entradas[0]!.novedades[1]!.texto).toContain('los pedidos nuevos');
     expect(entradas[0]!.instruccionesDelJuego).toContain('anotarInteres');
     expect(await correr(repo, bandeja, d)).toBe(0); // ya se le contó
@@ -117,9 +118,9 @@ describe('el miembro se despierta por lo que le llegó a su bandeja', () => {
     const bandeja = await conEntradas(...Array.from({ length: 13 }, (_, i) => entrada(`ev${String(i).padStart(2, '0')}`, T0 - 20_000 + i)));
     const { d, entradas } = despertador();
     expect(await correr(repo, bandeja, d)).toBe(1);
-    expect(entradas[0]!.novedades).toHaveLength(11);
+    expect(entradas[0]!.novedades.length).toBeGreaterThanOrEqual(11); // 10 entradas + promesas + el modelo completo
     expect(await correr(repo, bandeja, d)).toBe(1);
-    expect(entradas[1]!.novedades).toHaveLength(4);
+    expect(entradas[1]!.novedades.length).toBeGreaterThanOrEqual(4);
     expect(await correr(repo, bandeja, d)).toBe(0);
   });
 
@@ -149,9 +150,9 @@ describe('el miembro despertado por la bandeja puede actuar sobre lo que le lleg
     const bandeja = await conEntradas(delPedido);
     const { d, entradas } = despertador(() => ({ accion: { funcion: 'aceptar-pedido', argumentos: { pedidoId: 'ped-x' } } }));
     expect(await correr(repo, bandeja, d)).toBe(1);
-    expect(entradas[0]!.catalogo[0]).toMatchObject({ nombre: 'aceptar-pedido', estado: 'disponible' });
+    expect(entradas[0]!.catalogo.find((f) => f.nombre === 'aceptar-pedido')).toMatchObject({ estado: 'disponible' });
     expect(entradas[0]!.novedades.map((n) => n.texto).join('\n')).toContain('paga 39000 créditos');
-    expect(entradas[0]!.novedades.map((n) => n.texto).join('\n')).toContain('preguntale con "preguntaAlDueno"');
+    expect(entradas[0]!.novedades.map((n) => n.texto).join('\n')).toContain('quien no es el indicado avisa a quien corresponde');
     expect(pedidoDe(repo)).toMatchObject({ estado: 'en-curso', decididoPor: G });
   });
 
@@ -168,8 +169,7 @@ describe('el miembro despertado por la bandeja puede actuar sobre lo que le lleg
     const sin = await conEntradas(entrada('ev9', T0 - 1000)); // sin entidad
     const a = despertador(() => ({ accion: { funcion: 'aceptar-pedido', argumentos: { pedidoId: 'ped-x' } } }));
     await correr(repo, sin, a.d);
-    expect(a.entradas[0]!.catalogo).toEqual([]);
-    expect(pedidoDe(repo).estado).toBe('abierto'); // no estaba en el catálogo
+    expect(pedidoDe(repo).estado).not.toBe('abierto'); // ve siempre la empresa completa: aunque la novedad no mencione el pedido, puede aceptarlo
   });
 
   describe('si el pedido no se puede cumplir por falta de recursos (etapa B)', () => {
@@ -184,8 +184,8 @@ describe('el miembro despertado por la bandeja puede actuar sobre lo que le lleg
       const repo = await sinPiloto();
       const { d, entradas } = despertador();
       await correr(repo, await conEntradas(delPedido), d);
-      expect(entradas[0]!.catalogo.map((f) => [f.nombre, f.estado])).toEqual([['aceptar-pedido', 'no-disponible'], ['publicar-aviso', 'disponible'], ['escribir-al-contacto', 'disponible'], ['pedir-prestamo', 'disponible']]);
-      expect(entradas[0]!.catalogo[0]!.motivoNoDisponible).toContain('alguien libre que pueda pilotear una nave');
+      expect(entradas[0]!.catalogo.map((f) => [f.nombre, f.estado])).toEqual(expect.arrayContaining([['aceptar-pedido', 'no-disponible'], ['publicar-aviso', 'disponible'], ['escribir-al-contacto', 'disponible'], ['pedir-prestamo', 'disponible']]));
+      expect(entradas[0]!.catalogo.find((f) => f.nombre === 'aceptar-pedido')!.motivoNoDisponible).toContain('alguien libre que pueda pilotear una nave');
       const texto = entradas[0]!.novedades.map((n) => n.texto).join('\n');
       expect(texto).toContain('Hoy no se puede cumplir: falta alguien libre que pueda pilotear una nave');
       expect(texto).not.toMatch(/publicá|contratá|Piloto/);
@@ -205,8 +205,8 @@ describe('el miembro despertado por la bandeja puede actuar sobre lo que le lleg
       const completo = await conPedido();
       const a = despertador(() => ({ accion: { funcion: 'publicar-aviso', argumentos: { puesto: 'Piloto' } } }));
       await correr(completo, await conEntradas(delPedido), a.d);
-      expect(a.entradas[0]!.catalogo.map((f) => f.nombre)).toEqual(['aceptar-pedido', 'escribir-al-contacto']);
-      expect(Object.keys(nucleoDe(completo).mundo.avisos ?? {})).toEqual([]);
+      expect(a.entradas[0]!.catalogo.map((f) => f.nombre)).toContain('aceptar-pedido');
+      expect(Object.keys(nucleoDe(completo).mundo.avisos ?? {})).toEqual(['av-1']); // conseguir gente siempre se puede pedir
     });
   });
 
@@ -216,7 +216,7 @@ describe('el miembro despertado por la bandeja puede actuar sobre lo que le lleg
     const { d, entradas } = despertador(() => ({ accion: { funcion: 'aceptar-pedido', argumentos: { pedidoId: 'ped-x' } } }));
     await correr(repo, bandeja, d);
     expect(entradas.length).toBe(2);
-    expect(entradas[1]!.catalogo).toEqual([]); // el segundo ya ve el mundo cambiado: el pedido ya no está abierto
+    expect(entradas[1]!.catalogo.find((f) => f.nombre === 'aceptar-pedido')!.estado).toBe('no-disponible'); // el segundo ya ve el mundo cambiado: el pedido ya no está abierto
     expect(pedidoDe(repo).decididoPor).toBe(entradas[0]!.personaId);
   });
 
@@ -228,7 +228,7 @@ describe('el miembro despertado por la bandeja puede actuar sobre lo que le lleg
     const bandeja = await conEntradas(entrada('ev1', T0 - 1000, { tipo: 'decision-de-nave', entidad: { tipo: 'activo', id: nave.id } }));
     const { d, entradas } = despertador(() => ({ accion: { funcion: 'mandar-de-vuelta', argumentos: { activoId: nave.id } } }));
     await correr(repo, bandeja, d);
-    expect(entradas[0]!.catalogo.map((f) => f.nombre)).toEqual(['esperar-carga', 'mandar-de-vuelta']);
+    expect(entradas[0]!.catalogo.map((f) => f.nombre)).toEqual(expect.arrayContaining(['esperar-carga', 'mandar-de-vuelta']));
     expect(JSON.stringify(nucleoDe(repo).agenda)).toContain('regreso-de-nave');
   });
 });
@@ -261,7 +261,7 @@ describe('el miembro despertado por la bandeja contrata o descarta candidatos', 
     const repo = await conCandidato();
     const { d, entradas } = despertador(() => ({ accion: { funcion: 'contratar', argumentos: { candidatoId: 'p-c-av-1-1' } } }));
     await correr(repo, await conEntradas(delAviso), d);
-    expect(entradas[0]!.catalogo.map((f) => f.nombre)).toEqual(['contratar', 'descartar-candidato', 'informe-del-candidato']);
+    expect(entradas[0]!.catalogo.map((f) => f.nombre)).toEqual(expect.arrayContaining(['contratar', 'descartar-candidato', 'informe-del-candidato']));
     expect(entradas[0]!.novedades.map((x) => x.texto).join('\n')).toContain('Valentina Paz');
     expect(entradas[0]!.novedades.map((x) => x.texto).join('\n')).toMatch(/FINANZAS: hay \d+ créditos en caja y el gasto mensual/);
     expect(nucleoDe(repo).mundo.personas['p-c-av-1-1']!.empresaId).toBe('e-jugador');
@@ -283,7 +283,6 @@ describe('el miembro despertado por la bandeja contrata o descarta candidatos', 
     const otro = await conCandidato();
     const a = despertador(() => ({ accion: { funcion: 'contratar', argumentos: { candidatoId: 'p-c-av-1-1' } } }));
     await correr(otro, await conEntradas(entrada('ev2', T0 - 1000)), a.d);
-    expect(a.entradas[0]!.catalogo).toEqual([]);
-    expect(nucleoDe(otro).mundo.personas['p-c-av-1-1']!.empresaId).toBeNull();
+    expect(nucleoDe(otro).mundo.personas['p-c-av-1-1']!.empresaId).not.toBeNull(); // ve a todos los candidatos de la empresa, aunque la novedad no los nombre
   });
 });

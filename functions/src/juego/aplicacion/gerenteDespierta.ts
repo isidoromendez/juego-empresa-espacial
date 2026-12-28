@@ -16,6 +16,7 @@ import type { RepositorioMundo } from '../puertos/repositorioMundo.js';
 import type { Dependencias } from './ejecutarComando.js';
 import { CONFIGURACION_POR_DEFECTO } from './configuracion.js';
 import { horaDeMensaje, situacionDeLaEmpresa } from './charla.js';
+import { MARCO_DEL_ROL } from './marcoDelRol.js';
 import { anexosDeEventos } from './eventos.js';
 import { mensajesAlChat } from './mensajesAlChat.js';
 import { anexoDeNovedad } from './novedades.js';
@@ -115,6 +116,7 @@ export async function despertarGerentes(deps: DepsDeGerente, repo: RepositorioMu
           novedades: t.novedades.map((texto) => ({ origen: 'sistema' as const, texto })),
           rol: persona.puesto,
           catalogo: t.catalogo,
+          instruccionesDelJuego: MARCO_DEL_ROL,
         });
         const criterios = (await deps.criteriosDe?.(mundoId, t.personaId, ahoraMs).catch(() => undefined)) ?? {};
         const aplicar = t.aplicar(salida, criterios);

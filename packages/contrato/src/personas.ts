@@ -69,7 +69,7 @@ export const EntradaDeDespertar = z.object({
   /** Lo que el juego les pide recordar con estructura: qué claves puede tener un criterio o una costumbre del dueño. Sin esto la persona solo guarda recuerdos en texto. */
   memoriaPermitida: z.object({ criterio: z.array(z.string().min(1).max(40)).max(8), costumbre: z.array(z.string().min(1).max(40)).max(8) }).optional(),
   /** Qué significan esas claves y cómo usar el catálogo, en palabras del juego. Texto del juego (no de terceros). */
-  instruccionesDelJuego: z.string().max(2000).optional(),
+  instruccionesDelJuego: z.string().max(4000).optional(),
 });
 export type EntradaDeDespertar = z.infer<typeof EntradaDeDespertar>;
 
@@ -129,6 +129,8 @@ export const EntradaDeAlta = z.object({
   areas: z.array(z.string().trim().min(1).max(300)).max(3).optional(),
   /** Para que el modelo escriba el interés de área con lo concreto del puesto (etapa 7); `areas` queda de respaldo si falla. */
   rol: z.object({ puesto: z.string().min(1).max(80), empresa: z.string().min(1).max(80), rubro: z.string().min(1).max(120) }).optional(),
+  /** Todas las funciones que el juego le puede ofrecer a un miembro (nombre y descripción): el modelo marca cuáles son de su puesto. */
+  funciones: z.array(z.object({ nombre: z.string().min(1).max(60), descripcion: z.string().max(300) })).max(40).optional(),
   /** La semilla del mundo (distinta en cada partida, aunque el mundo se vuelva a crear con el mismo id): los sorteos de quien nace dependen de ella. */
   semilla: z.number().int().optional(),
   ahoraMs: InstanteMs,

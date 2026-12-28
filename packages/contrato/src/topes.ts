@@ -10,6 +10,9 @@ export const DIA_MS = 24 * HORA_MS;
 
 // Topes nuevos del proveedor de personas (docs/arquitectura-miembros-y-modelos.md, secciones 20 y 21). (propuesta)
 /** Largo máximo de un texto que entra al proveedor en un despertar. */
+/** Lo máximo que se puede pedir de la caja en una sola propuesta de gasto (quién puede pedirla lo decide su puesto, no el motor). */
+export const MAX_GASTO_POR_PROPUESTA = 10_000;
+
 export const MAX_LARGO_DE_NOVEDAD = 2000;
 /** Cantidad máxima de novedades en un solo despertar. */
 export const MAX_NOVEDADES_POR_DESPERTAR = 20;

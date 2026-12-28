@@ -204,7 +204,7 @@ async function respuestaDeCharla(deps: Dependencias, uid: string, personaId: str
       ...(desde ? { deCompanero: desde.deNombre } : {}),
       ...(opciones.enCanalDeEmpresa ? { canalDeEmpresa: { noLeidos: noLeidosDelCanal(nucleo, personaId, delCanal, recibidoMs, MAX_MENSAJES_SIN_LEER_POR_DESPERTAR) } } : {}),
     };
-    const situacion = persona.empresaId ? situacionDeLaEmpresa(nucleo, persona.empresaId, ahoraMs, await entrevistasDe(nucleo, persona.empresaId, deps.entrevistaDe, mundoDe(uid)), catalogoDeCharla(persona.puesto), personaId) : undefined;
+    const situacion = persona.empresaId ? situacionDeLaEmpresa(nucleo, persona.empresaId, ahoraMs, await entrevistasDe(nucleo, persona.empresaId, deps.entrevistaDe, mundoDe(uid)), catalogoDeCharla(), personaId) : undefined;
     const entrada = {
       identidad: { clienteId: 'light-delay', mundoId: mundoDe(uid) },
       personaId,
@@ -214,7 +214,7 @@ async function respuestaDeCharla(deps: Dependencias, uid: string, personaId: str
       motivo: desde ? { tipo: 'mensaje-de-canal' as const, origen: 'tercero' as const } : { tipo: 'mensaje-del-dueno' as const, origen: 'dueno' as const },
       novedades: novedadesDeCharla(nucleo, personaId, texto, previo.recientes, contexto, situacion),
       rol: persona.puesto,
-      catalogo: [...catalogoDeCharla(persona.puesto), ...(situacion?.catalogo ?? [])],
+      catalogo: situacion ? situacion.catalogo : catalogoDeCharla(),
       memoriaPermitida: { criterio: [...MEMORIA_PERMITIDA.criterio], costumbre: [...MEMORIA_PERMITIDA.costumbre] },
       instruccionesDelJuego: INSTRUCCIONES_DE_CHARLA,
     };

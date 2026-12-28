@@ -102,7 +102,7 @@ describe('el miembro despertado por su propio despertador (el parte)', () => {
     expect(entradas[0]).toMatchObject({ personaId: G, motivo: { tipo: 'despertador' } });
     expect(entradas[0]!.novedades[0]!.texto).toContain('Cuando aterrice la nave acepto lo de Selene.');
     expect(entradas[0]!.novedades[0]!.texto).toContain('ped-x');
-    expect(entradas[0]!.catalogo[0]).toMatchObject({ nombre: 'aceptar-pedido', estado: 'disponible' });
+    expect(entradas[0]!.catalogo.find((f) => f.nombre === 'aceptar-pedido')).toMatchObject({ estado: 'disponible' });
     expect(pedidoDe(repo)).toMatchObject({ estado: 'en-curso', decididoPor: G });
     expect(((repo.mundos.get(mundoDe(UID))!.guardado as NucleoGuardado).nucleo.mundo.despertadores ?? {})[G]).toBeUndefined();
   });

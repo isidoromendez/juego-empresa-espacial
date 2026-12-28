@@ -8,10 +8,10 @@ const n = () => crearPartida({ semilla: 1, ahoraMs: 0, duenoUid: 'u1', nombreEmp
 const caja = (x: ReturnType<typeof n>) => x.mundo.empresas['e-jugador']!.finanzas.caja;
 
 describe('propuestas validadas por el motor', () => {
-  it('alguien sin autoridad no mueve la caja', () => {
-    const r = aplicarPropuestas(n(), 'p-piloto', [{ tipo: 'gastar', monto: 5000, concepto: 'combustible' }]);
+  it('un gasto sobre el tope por propuesta no mueve la caja', () => {
+    const r = aplicarPropuestas(n(), 'p-piloto', [{ tipo: 'gastar', monto: 50_000, concepto: 'combustible' }]);
     expect(caja(r.nucleo)).toBe(PRESTAMO_INICIAL);
-    expect(r.rechazadas[0]!.motivo).toMatch(/autoridad/);
+    expect(r.rechazadas[0]!.motivo).toMatch(/tope/);
     expect(r.aplicadas).toEqual([]);
   });
 

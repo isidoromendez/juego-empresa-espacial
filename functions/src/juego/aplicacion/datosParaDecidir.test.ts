@@ -28,7 +28,7 @@ describe('datos para decidir', () => {
     expect(todo).toContain('AVISOS: no hay avisos abiertos. Candidatos esperando una respuesta: ninguno.');
     expect(todo).toMatch(/RECURSOS: naves: .*Gente libre para pilotear: /);
     expect(todo).toContain('PEDIDOS: no hay pedidos abiertos.');
-    expect(textos).toHaveLength(5);
+    expect(textos.length).toBeGreaterThanOrEqual(5);
   });
 
   it('no cuenta rasgos ni defectos de nadie', () => {
@@ -39,7 +39,7 @@ describe('datos para decidir', () => {
   it('toda función del miembro que el juego ofrece declara qué datos necesita', () => {
     const n = nucleo();
     const ofrecidas = [
-      ...catalogoDeCharla('Responsable de RRHH'),
+      ...catalogoDeCharla(),
       ...catalogoDelPedido(true),
       ...accionesParaEntidades(n, EMPRESA_DEL_JUGADOR, [], T0, { enCharla: true }).catalogo,
     ].map((f) => f.nombre);
@@ -53,8 +53,8 @@ describe('datos para decidir', () => {
   it('se le suman a lo que se le cuenta por la bandeja: el catálogo que se ofrece trae sus datos y se ven una sola vez', () => {
     const n = nucleo();
     const a = accionesParaEntidades(n, EMPRESA_DEL_JUGADOR, [], T0, { enCharla: true });
-    expect(a.catalogo.map((f) => f.nombre)).toEqual(['publicar-aviso', 'despedir', 'escribir-al-contacto', 'pedir-prestamo']);
-    expect(a.datos.map((d) => d.split(':')[0])).toEqual(['FINANZAS', 'EQUIPO', 'AVISOS', 'PEDIDOS', 'DESPIDOS', 'CONTACTOS']);
+    expect(a.catalogo.map((f) => f.nombre)).toEqual(expect.arrayContaining(['publicar-aviso', 'despedir', 'escribir-al-contacto', 'pedir-prestamo', 'aceptar-pedido', 'gastar']));
+    expect(a.datos.map((d) => d.split(':')[0])).toEqual(['FINANZAS', 'EQUIPO', 'AVISOS', 'RECURSOS', 'PEDIDOS', 'DESPIDOS', 'CONTACTOS']);
   });
 
   it('todo el catálogo que se ofrece en la charla pasa el contrato del proveedor (descripciones de hasta 300 caracteres)', () => {

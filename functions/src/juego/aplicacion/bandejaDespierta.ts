@@ -18,8 +18,9 @@ import type { Huella } from '../puertos/huella.js';
 import type { RepositorioMundo } from '../puertos/repositorioMundo.js';
 import { CONFIGURACION_POR_DEFECTO } from './configuracion.js';
 import type { DepsDeGerente } from './gerenteDespierta.js';
-import { accionesParaEntidades, entrevistasDe } from './accionesDelMundo.js';
-import { recordatorioDePromesas } from './charla.js';
+import { entrevistasDe } from './accionesDelMundo.js';
+import { recordatorioDePromesas, situacionDeLaEmpresa } from './charla.js';
+import { MARCO_DEL_ROL } from './marcoDelRol.js';
 import { anexosDeEventos } from './eventos.js';
 import { anexoDeNovedad } from './novedades.js';
 import { mensajesAlChat } from './mensajesAlChat.js';
@@ -28,8 +29,9 @@ import { ejecutarEnUnidad } from './unidadDeTrabajo.js';
 const CLIENTE = 'light-delay';
 
 export const INSTRUCCIONES_DE_BANDEJA = [
+  MARCO_DEL_ROL,
   'Te despertaron porque te llegó algo de lo que te importa que te avisen. Cada novedad dice qué pasó y por qué te llegó.',
-  'No estás obligado a hacer nada: si no hace falta nada, si no es de tu área, o si ya te lo avisaron por otro lado o ya lo estás resolviendo, no contestes nada. Si te parece, podés decirle algo a tu jefe o jefa con "mensaje" (para el jefe: su id es el de la empresa), o preguntarle con "preguntaAlDueno" si no sabés qué conviene.',
+  'Si no hace falta nada, si no es de tu puesto o si ya lo estás resolviendo, no contestes nada. Si te parece, podés contarle algo a tu jefe o jefa con "mensaje" (para el jefe: su id es el de la empresa).',
   'Podés ajustar lo que te importa que te avisen: "anotarInteres" para que te avisen de algo que estás esperando (con "venceEnDias" si es por un tiempo) y "bajarInteres" con el id para dejar de esperar algo que ya pasó. Solo se pueden bajar los "propio".',
 ].join('\n');
 
@@ -74,7 +76,8 @@ export async function despertarPorBandeja(deps: DepsDeGerente, repo: Repositorio
           global = true;
         }
         const clave = `bandeja-${personaId}-${hasta}`.slice(0, 64);
-        const acciones = accionesParaEntidades(nucleo, persona.empresaId, entradas.flatMap((e) => (e.entidad ? [e.entidad] : [])), ahoraMs, { entrevistas: await entrevistasDe(nucleo, persona.empresaId, deps.entrevistaDe, mundoId), personaId });
+        // Siempre la situación completa de la empresa y todas sus funciones: lo que llegó a la bandeja es solo el motivo del despertar.
+        const acciones = situacionDeLaEmpresa(nucleo, persona.empresaId, ahoraMs, await entrevistasDe(nucleo, persona.empresaId, deps.entrevistaDe, mundoId), [], personaId);
         const salida = await deps.despertador.despertar({
           identidad: { clienteId: CLIENTE, mundoId },
           personaId,

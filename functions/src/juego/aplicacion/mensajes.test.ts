@@ -322,13 +322,13 @@ describe('enviarMensaje con IA', () => {
     expect(despertador.entradas).toHaveLength(0);
   });
 
-  it('pedirle plata a alguien sin autoridad no cambia la caja', async () => {
+  it('un gasto por encima del tope de una propuesta no cambia la caja', async () => {
     const repo = await conPartida();
     const antes = caja(repo);
-    const despertador = new DespertadorFalso(() => ({ texto: 'Hecho, te transfiero.', gasto: { monto: 9000, concepto: 'regalo' } }));
+    const despertador = new DespertadorFalso(() => ({ texto: 'Hecho, te transfiero.', gasto: { monto: 90_000, concepto: 'regalo' } }));
     await enviar(repo, 'c-p-piloto', despertador);
     expect(caja(repo)).toBe(antes);
-    expect(JSON.stringify(repo.mundos.get(mundoDe('u1'))!.anexos)).toContain('autoridad');
+    expect(JSON.stringify(repo.mundos.get(mundoDe('u1'))!.anexos)).toContain('tope');
   });
 
   it('repetir el envío no vuelve a llamar al modelo', async () => {
@@ -430,7 +430,7 @@ describe('informe del candidato (lo escribe RRHH por su cuenta)', () => {
     for (const [i, c] of todos.entries()) await rrhhHace(repo, 'informe-del-candidato', { candidatoId: c, informe: 'Me pareció algo ególatra, pero capaz.' }, ms + 1000 + i);
     const despertador2 = new DespertadorFalso(() => ({ texto: 'Listo.' }));
     await ejecutarComando('u1', pedido({ tipo: 'enviarMensaje', canalId: 'c-p-1', texto: 'Gracias.' }), { ...d, reloj: { ahora: () => new Date(ms + 9000) }, despertador: despertador2 });
-    expect(despertador2.entradas[0]!.catalogo.map((f) => f.nombre)).not.toContain('informe-del-candidato');
+    expect(despertador2.entradas[0]!.catalogo.find((f) => f.nombre === 'informe-del-candidato')!.estado).toBe('no-disponible');
     expect(JSON.stringify(despertador2.entradas[0]!.novedades)).toContain('Informe que se hizo: Me pareció algo ególatra');
   });
 
@@ -715,7 +715,8 @@ describe('la charla le muestra al miembro la situación de la empresa y le ofrec
     const d = new DespertadorFalso(() => ({ texto: 'Lo miro.' }));
     await hablar(repo, 'c-p-1', d);
     const entrada = d.entradas[0]!;
-    expect(entrada.catalogo.map((f) => f.nombre)).toEqual(['gastar', 'aceptar-pedido', 'publicar-aviso', 'despedir', 'escribir-al-contacto', 'pedir-prestamo']);
+    expect(entrada.catalogo.map((f) => f.nombre)).toEqual(expect.arrayContaining(['gastar', 'aceptar-pedido', 'publicar-aviso', 'despedir', 'escribir-al-contacto', 'pedir-prestamo', 'pagar-prestamo', 'contratar', 'cargar-combustible', 'conseguir-nave']));
+    expect(new Set(entrada.catalogo.map((f) => f.nombre)).size).toBe(entrada.catalogo.length); // sin repetidos
     expect(d.novedades[0]).toContain('SITUACIÓN DE LA EMPRESA');
     expect(d.novedades[0]).toContain('paga 39000 créditos');
     expect(d.novedades[0]).toContain('AVISOS: no hay avisos abiertos');
