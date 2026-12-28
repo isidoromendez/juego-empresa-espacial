@@ -77,7 +77,7 @@ export async function despertarGerentes(deps: DepsDeGerente, repo: RepositorioMu
         catalogo: situacion.catalogo,
         motivo: 'despertador',
         aplicar: (s, criterios) => {
-          const texto = s.mensaje?.texto;
+          const texto = s.preguntaAlDueno?.pregunta ?? s.mensaje?.texto;
           const actuar = situacion.aplicar(s, personaId, ahoraMs, criterios);
           if (!texto && s.pideDespertarEnMs === undefined && !actuar) return null; // no hizo nada: sigue pendiente
           return (n) => {
