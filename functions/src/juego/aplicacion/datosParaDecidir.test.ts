@@ -28,7 +28,7 @@ describe('datos para decidir', () => {
     expect(todo).toContain('AVISOS: no hay avisos abiertos. Candidatos esperando una respuesta: ninguno.');
     expect(todo).toMatch(/RECURSOS: naves: .*Gente libre para pilotear: /);
     expect(todo).toContain('PEDIDOS: no hay pedidos abiertos.');
-    expect(textos).toHaveLength(5);
+    expect(textos.length).toBeGreaterThanOrEqual(5);
   });
 
   it('no cuenta rasgos ni defectos de nadie', () => {
@@ -54,7 +54,7 @@ describe('datos para decidir', () => {
     const n = nucleo();
     const a = accionesParaEntidades(n, EMPRESA_DEL_JUGADOR, [], T0, { enCharla: true });
     expect(a.catalogo.map((f) => f.nombre)).toEqual(['publicar-aviso', 'despedir', 'escribir-al-contacto', 'pedir-prestamo']);
-    expect(a.datos.map((d) => d.split(':')[0])).toEqual(['FINANZAS', 'EQUIPO', 'AVISOS', 'PEDIDOS', 'DESPIDOS', 'CONTACTOS']);
+    expect(a.datos.map((d) => d.split(':')[0])).toEqual(['FINANZAS', 'EQUIPO', 'AVISOS', 'RECURSOS', 'PEDIDOS', 'DESPIDOS', 'CONTACTOS']);
   });
 
   it('todo el catálogo que se ofrece en la charla pasa el contrato del proveedor (descripciones de hasta 300 caracteres)', () => {

@@ -115,7 +115,9 @@ export function gruposParaDecidir(funciones: readonly string[]): readonly GrupoD
 
 /** Lo que se le cuenta a quien puede ejecutar esas funciones, para que decida con los datos en la mano. */
 export function datosParaDecidir(nucleo: Nucleo, empresaId: string, ahoraMs: number, funciones: readonly string[], personaId?: string): readonly string[] {
-  const deLaEmpresa = gruposParaDecidir(funciones).map((g) => ARMADORES[g](nucleo, empresaId, ahoraMs)).filter((t) => t !== '');
+  // El modelo completo de la empresa, siempre: quien decide no puede hacerlo con partes faltantes (las funciones solo dicen qué puede hacer).
+  void funciones;
+  const deLaEmpresa = ORDEN.map((g) => ARMADORES[g](nucleo, empresaId, ahoraMs)).filter((t) => t !== '');
   const propios = personaId ? compromisos(nucleo, personaId, ahoraMs) : '';
   return propios ? [propios, ...deLaEmpresa] : deLaEmpresa;
 }

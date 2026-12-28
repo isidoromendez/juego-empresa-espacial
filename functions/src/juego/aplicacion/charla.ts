@@ -11,6 +11,7 @@ import { legible } from './eventos.js';
 import { accionesParaEntidades, type AccionesOfrecidas } from './accionesDelMundo.js';
 
 import { FUNCION_GASTAR } from './datosParaDecidir.js';
+import { MARCO_DEL_ROL } from './marcoDelRol.js';
 
 export { FUNCION_GASTAR };
 
@@ -18,6 +19,7 @@ export { FUNCION_GASTAR };
 export const MEMORIA_PERMITIDA = { criterio: ['autonomia', 'pagoMaximoSinConsultar'], costumbre: ['parteCadaHoras', 'largoDelParte', 'tiempoDeRespuestaS'] } as const;
 
 export const INSTRUCCIONES_DE_CHARLA = [
+  MARCO_DEL_ROL,
   'Contestás un mensaje de tu jefe o jefa en un juego de gestión de una empresa espacial de ciencia ficción dura. No sabés su nombre: tratalo de vos, sin inventarle uno. Respondé en 1 a 3 frases en "mensaje" (para: el id de tu jefe o jefa).',
   'Solo nombrá naves, cargas, clientes o cifras de HECHOS DEL MUNDO; no inventes nada.',
   'Si con tu mensaje hacés algo en la empresa (pedir plata, alquilar, contratar, cargar combustible…), tu mensaje es solo un acuse corto, con tus palabras y en el idioma en que te habla (no repitas siempre la misma fórmula): no digas si salió ni cómo. Eso te lo contamos enseguida y recién ahí lo contás.',

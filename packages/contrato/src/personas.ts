@@ -69,7 +69,7 @@ export const EntradaDeDespertar = z.object({
   /** Lo que el juego les pide recordar con estructura: qué claves puede tener un criterio o una costumbre del dueño. Sin esto la persona solo guarda recuerdos en texto. */
   memoriaPermitida: z.object({ criterio: z.array(z.string().min(1).max(40)).max(8), costumbre: z.array(z.string().min(1).max(40)).max(8) }).optional(),
   /** Qué significan esas claves y cómo usar el catálogo, en palabras del juego. Texto del juego (no de terceros). */
-  instruccionesDelJuego: z.string().max(2000).optional(),
+  instruccionesDelJuego: z.string().max(4000).optional(),
 });
 export type EntradaDeDespertar = z.infer<typeof EntradaDeDespertar>;
 
