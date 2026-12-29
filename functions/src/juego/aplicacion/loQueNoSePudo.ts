@@ -16,8 +16,9 @@ export function conAvisoDeLoQueNoSePudo(nucleo: Nucleo, personaId: string, hecha
   const que = salida ? String((salida.datos as Record<string, unknown> | undefined)?.['que'] ?? '') : undefined;
   // El miembro no se acuerda de lo que el jefe le pidió salvo que se lo contemos: sin esto cumple el primer paso y se olvida de los demás.
   const pidio = (n: number): string => (pedidoDelJefe?.trim() ? ` El jefe pidió: "${pedidoDelJefe.trim().slice(0, n)}".` : '');
+  const monto = Number((salida?.datos as Record<string, unknown> | undefined)?.['monto']);
   const nota = hecha.aplicada
-    ? `Ya se hizo o está en marcha lo que dijiste${que ? ` (${que.slice(0, 50)})` : ''}.${pidio(120)} Si falta algo de eso, hacelo ahora (una acción) y contale al jefe cómo salió.`.slice(0, 300)
+    ? `Ya está hecho${que ? ` (${que.slice(0, 40)}${Number.isFinite(monto) && monto > 0 ? `, ${Math.round(monto)} créditos` : ''})` : ''}: no lo repitas.${pidio(110)} Si el jefe pidió algo más que todavía no hiciste, hacelo ahora (una acción). Contale cómo salió.`.slice(0, 300)
     : hecha.motivo
       ? `No se pudo hacer lo que dijiste. Motivo: ${hecha.motivo.slice(0, 110)}.${pidio(90)} Contale al jefe qué pasó, sin decir que está hecho.`.slice(0, 300)
       : undefined;
