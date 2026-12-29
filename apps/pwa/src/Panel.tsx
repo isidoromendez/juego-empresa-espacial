@@ -1,10 +1,15 @@
 import { EMPRESA_DEL_JUGADOR, PlantillaDeRubro, mundoDe } from '@light-delay/modelo';
-import { collection, doc, onSnapshot } from 'firebase/firestore';
+import { collection, doc, limit, onSnapshot, orderBy, query } from 'firebase/firestore';
 import { useEffect, useState } from 'react';
 import { ahoraDelMundo, useDesfaseDelMundo } from './relojDelMundo.js';
 import { ejecutar } from './api.js';
 import { db } from './firebase.js';
-import { type Lugar, MAPA, NOMBRE_DE_LUGAR, type TrayectoriaVista, mesesDeCajaVista, posicionEnMapa, progresoDelViaje, textoCreditos, textoMeses } from './mapa.js';
+import { type Lugar, NOMBRE_DE_LUGAR, type TrayectoriaVista, mesesDeCajaVista, progresoDelViaje, textoCreditos, textoMeses } from './mapa.js';
+import { ActividadDelEquipo, BarrasHorizontales, GraficoDeCaja, GraficoDeFlujo } from './Graficos.js';
+import { type Actividad, agruparFlujos, contarHechos, estadoGeneral, leerActividad, tendenciaDeCaja } from './graficos.js';
+import { RecordatorioDeAvisos } from './Avisos.js';
+import { PrimerosPasos } from './PrimerosPasos.js';
+import type { PestanaId } from './pestanas.js';
 import { enLinea } from './conexion.js';
 import { textoDeError } from './errores.js';
 
@@ -313,12 +318,13 @@ function Pedidos({ uid, naves, ahora }: { uid: string; naves: Nave[]; ahora: num
           <h3 className="subtitulo">En curso</h3>
           <ul className="lista">
             {enCurso.map((t) => (
-              <li key={t.id} className="pedido">
+              <li key={t.id} className={detalle === t.id ? 'pedido' : undefined}>
                 {detalle === t.id ? (
                   <DetalleDeOperacion t={t} naves={naves} pilotos={pilotos} ahora={ahora} cerrar={() => setDetalle(null)} />
                 ) : (
-                  <button type="button" className="boton" onClick={() => setDetalle(t.id)}>
-                    {t.carga} · {t.kg} kg · llega en {t.llegadaMs ? textoHoras(t.llegadaMs - ahora) : '?'}
+                  <button type="button" className="tarjeta-boton" onClick={() => setDetalle(t.id)}>
+                    <strong className="tarjeta-titulo">{t.carga}</strong>
+                    <span className="vacio">{t.kg} kg · llega en {t.llegadaMs ? textoHoras(t.llegadaMs - ahora) : '?'}</span>
                   </button>
                 )}
               </li>
@@ -353,11 +359,18 @@ function PlantillaDelRubro({ uid }: { uid: string }) {
   );
 }
 
-/** Vista general de Operaciones en vivo (PR 2.4): se actualiza sola con los listeners de Firestore. */
-export function Panel({ uid }: { uid: string }) {
+/** Cuántas operaciones de actividad se leen para los gráficos (las más nuevas). */
+const ACTIVIDAD_A_LEER = 600;
+
+const NOMBRE_DE_ESTADO_DE_PEDIDO: Readonly<Record<string, string>> = { abierto: 'Abiertos', 'en-curso': 'En curso', entregado: 'Entregados', vencido: 'Vencidos' };
+
+/** Lo que el dueño mira primero: cómo está la empresa, cómo viene y qué hizo cada uno. Todo en vivo con los listeners de Firestore. */
+export function Panel({ uid, irA, abrirAjustes }: { uid: string; irA: (p: PestanaId) => void; abrirAjustes: () => void }) {
   const [empresa, setEmpresa] = useState<Empresa | null>(null);
   const [finanzas, setFinanzas] = useState<Finanzas | null>(null);
   const [naves, setNaves] = useState<Nave[]>([]);
+  const [actividad, setActividad] = useState<Actividad>({ cajas: [], flujos: [], hechos: [] });
+  const [estadosDePedidos, setEstadosDePedidos] = useState<Record<string, number>>({});
   const [ahora, setAhora] = useState(ahoraDelMundo());
   const desfaseDelMundo = useDesfaseDelMundo();
   useEffect(() => setAhora(ahoraDelMundo()), [desfaseDelMundo]);
@@ -385,6 +398,16 @@ export function Panel({ uid }: { uid: string }) {
           })),
         ),
       ),
+      onSnapshot(query(collection(db, `${base}/actividad`), orderBy('enMs', 'desc'), limit(ACTIVIDAD_A_LEER)), (q) => setActividad(leerActividad(q.docs.map((d) => d.data()))), () => undefined),
+      onSnapshot(
+        collection(db, `${base}/trabajos`),
+        (q) => {
+          const cuenta: Record<string, number> = {};
+          for (const d of q.docs) cuenta[String(d.get('estado'))] = (cuenta[String(d.get('estado'))] ?? 0) + 1;
+          setEstadosDePedidos(cuenta);
+        },
+        () => undefined,
+      ),
     ];
     const reloj = setInterval(() => setAhora(ahoraDelMundo()), 30_000);
     return () => {
@@ -395,48 +418,80 @@ export function Panel({ uid }: { uid: string }) {
 
   if (!empresa) return <p className="vacio">Cargando…</p>;
   const meses = finanzas ? mesesDeCajaVista(finanzas.caja, finanzas.gastoMensual) : null;
-  const alerta = meses !== null && meses < 1;
+  const tendencia = tendenciaDeCaja(actividad.cajas, finanzas?.caja ?? null, ahora);
+  const estado = estadoGeneral(meses, tendencia);
+  const flujo = agruparFlujos(actividad.flujos, ahora);
+  const delEquipo = contarHechos(actividad.hechos);
+  const textoTendencia =
+    tendencia.tipo === 'sin-datos'
+      ? 'Sin historia todavía'
+      : tendencia.tipo === 'estable'
+        ? 'Estable en el último mes'
+        : `${tendencia.cambio > 0 ? '+' : '−'}${textoCreditos(Math.abs(tendencia.cambio))}${tendencia.porcentaje === null ? '' : ` (${tendencia.cambio > 0 ? '+' : '−'}${Math.abs(Math.round(tendencia.porcentaje))} %)`} en el último mes`;
 
   return (
     <>
-      <h2 className="subtitulo">{empresa.nombre}</h2>
-      <p className="vacio">Rubro: {empresa.rubro}</p>
+      <PrimerosPasos uid={uid} irA={irA} />
 
-      <svg className="mapa" viewBox={`0 0 ${MAPA.ancho} ${MAPA.alto}`} role="img" aria-label="Mapa esquemático Tierra–Luna">
-        <circle cx={MAPA.tierra.x} cy={MAPA.tierra.y} r={MAPA.orbitaTierra} className="mapa-orbita" />
-        <circle cx={MAPA.luna.x} cy={MAPA.luna.y} r={MAPA.orbitaLuna} className="mapa-orbita" />
-        <circle cx={MAPA.tierra.x} cy={MAPA.tierra.y} r={MAPA.tierra.r} className="mapa-cuerpo" />
-        <circle cx={MAPA.luna.x} cy={MAPA.luna.y} r={MAPA.luna.r} className="mapa-cuerpo" />
-        <text x={MAPA.tierra.x} y={MAPA.alto - 10} className="mapa-texto" textAnchor="middle">TIERRA</text>
-        <text x={MAPA.luna.x} y={MAPA.alto - 10} className="mapa-texto" textAnchor="middle">LUNA</text>
-        {naves.map((n) => {
-          const p = posicionEnMapa(n.lugar, n.trayectoria, ahora);
-          return (
-            <g key={n.id}>
-              <circle cx={p.x} cy={p.y} r={3.5} className="mapa-nave" />
-              <text x={p.x} y={p.y - 7} className="mapa-texto" textAnchor="middle">{n.matricula}</text>
-            </g>
-          );
-        })}
-      </svg>
+      <header className="empresa-cabecera">
+        <div>
+          <p className="etiqueta">Rubro</p>
+          <h2 className="empresa-nombre">{empresa.rubro}</h2>
+        </div>
+        <span className={`estado estado-${estado.nivel}`}>{estado.titulo}</span>
+      </header>
+      <p className="estado-detalle">{estado.detalle}</p>
 
-      <section className="bloque" aria-label="Empresa">
-        <h3 className="subtitulo">Empresa</h3>
+      <section className="bloque" aria-label="Caja">
+        <h3 className="subtitulo">Caja</h3>
         {finanzas ? (
-          <dl className="datos">
-            <dt>Caja</dt>
-            <dd>{textoCreditos(finanzas.caja)}</dd>
-            <dt>Gasto mensual</dt>
-            <dd>{textoCreditos(finanzas.gastoMensual)}</dd>
-            <dt>Alcanza para</dt>
-            <dd className={alerta ? 'alerta' : undefined}>{textoMeses(meses)}</dd>
-            <dt>Sueldos</dt>
-            <dd>el día {finanzas.diaPagoSueldos} de cada mes</dd>
-          </dl>
+          <div className="tarjetas">
+            <div className="tarjeta">
+              <span className="etiqueta">Caja</span>
+              <span className="tarjeta-valor">{textoCreditos(finanzas.caja)}</span>
+              <span className="tarjeta-nota vacio">{textoTendencia}</span>
+            </div>
+            <div className="tarjeta">
+              <span className="etiqueta">Alcanza para</span>
+              <span className={meses !== null && meses < 3 ? 'tarjeta-valor alerta' : 'tarjeta-valor'}>{textoMeses(meses)}</span>
+              <span className="tarjeta-nota vacio">con el gasto actual</span>
+            </div>
+            <div className="tarjeta">
+              <span className="etiqueta">Gasto mensual</span>
+              <span className="tarjeta-valor">{textoCreditos(finanzas.gastoMensual)}</span>
+              <span className="tarjeta-nota vacio">sueldos y alquileres</span>
+            </div>
+            <div className="tarjeta">
+              <span className="etiqueta">Sueldos</span>
+              <span className="tarjeta-valor">día {finanzas.diaPagoSueldos}</span>
+              <span className="tarjeta-nota vacio">de cada mes</span>
+            </div>
+          </div>
         ) : (
           <p className="vacio">Sin datos de caja todavía.</p>
         )}
       </section>
+
+      <section className="bloque" aria-label="Cómo va la empresa">
+        <h3 className="subtitulo">Cómo va la empresa</h3>
+        <h4 className="grafico-titulo">Caja en el tiempo</h4>
+        <GraficoDeCaja serie={actividad.cajas} cajaActual={finanzas?.caja ?? null} ahoraMs={ahora} />
+        <h4 className="grafico-titulo">Ingresos y gastos</h4>
+        <GraficoDeFlujo cubetas={flujo.cubetas} paso={flujo.paso} />
+        <h4 className="grafico-titulo">Pedidos por estado</h4>
+        <BarrasHorizontales
+          vacio="Todavía no hay pedidos."
+          filas={Object.entries(NOMBRE_DE_ESTADO_DE_PEDIDO).map(([id, nombre]) => ({ nombre, valor: estadosDePedidos[id] ?? 0 }))}
+        />
+      </section>
+
+      <section className="bloque" aria-label="Tu equipo en acción">
+        <h3 className="subtitulo">Tu equipo en acción</h3>
+        <p className="vacio nota-seccion">Cuántas operaciones hizo cada persona y cuáles, en los últimos 60 días.</p>
+        <ActividadDelEquipo actividad={delEquipo} />
+      </section>
+
+      <Decisiones uid={uid} ahora={ahora} />
 
       {naves.find((n) => n.id === naveAbierta) && (
         <PaginaDeNave uid={uid} nave={naves.find((n) => n.id === naveAbierta)!} ahora={ahora} cerrar={() => setNaveAbierta(null)} />
@@ -450,8 +505,9 @@ export function Panel({ uid }: { uid: string }) {
           <ul className="lista">
             {naves.map((n) => (
               <li key={n.id}>
-                <button type="button" className="boton" onClick={() => setNaveAbierta(n.id)}>
-                  {n.matricula} <span className="vacio">{n.modelo} · {NOMBRE_DE_LUGAR[n.lugar]}</span>
+                <button type="button" className="tarjeta-boton" onClick={() => setNaveAbierta(n.id)}>
+                  <strong className="tarjeta-titulo">{n.matricula}</strong>
+                  <span className="vacio">{n.modelo} · {NOMBRE_DE_LUGAR[n.lugar]}</span>
                 </button>
               </li>
             ))}
@@ -459,16 +515,11 @@ export function Panel({ uid }: { uid: string }) {
         )}
       </section>
 
-      <PlantillaDelRubro uid={uid} />
-
-      <Decisiones uid={uid} ahora={ahora} />
-
       <Pedidos uid={uid} naves={naves} ahora={ahora} />
 
-      <section className="bloque" aria-label="Meta">
-        <h3 className="subtitulo">Meta actual</h3>
-        <p className="vacio">Todavía no hay una meta fijada.</p>
-      </section>
+      <PlantillaDelRubro uid={uid} />
+
+      <RecordatorioDeAvisos uid={uid} irAAjustes={abrirAjustes} />
     </>
   );
 }

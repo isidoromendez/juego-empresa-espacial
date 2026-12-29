@@ -53,7 +53,7 @@ export function Avisos({ uid }: { uid: string }) {
   );
 }
 
-/** En Hoy: un recordatorio corto mientras los avisos se puedan activar y no lo estén. */
+/** En Operaciones: un recordatorio corto mientras los avisos se puedan activar y no lo estén. */
 export function RecordatorioDeAvisos({ uid, irAAjustes }: { uid: string; irAAjustes: () => void }) {
   const [estado] = useEstadoDeAvisos(uid);
   if (estado !== 'por-activar') return null;

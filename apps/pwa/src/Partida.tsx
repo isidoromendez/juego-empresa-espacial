@@ -3,6 +3,7 @@ import { doc, getDoc } from 'firebase/firestore';
 import { useCallback, useEffect, useState } from 'react';
 import { ejecutar } from './api.js';
 import { Panel } from './Panel.js';
+import type { PestanaId } from './pestanas.js';
 import { db } from './firebase.js';
 import { enLinea } from './conexion.js';
 import { textoDeError } from './errores.js';
@@ -47,8 +48,8 @@ const RUBROS = [
   { valor: 'Minería lunar', detalle: 'Extraer agua helada y regolito en la Luna' },
 ] as const;
 
-/** Contenido de Operaciones hasta que exista la vista general (PR 2.4): crear la partida y ver lo básico. */
-export function Partida({ uid }: { uid: string }) {
+/** Operaciones, la pantalla principal: si todavía no hay empresa se la crea; si hay, el estado de la empresa. */
+export function Partida({ uid, irA, abrirAjustes }: { uid: string; irA: (p: PestanaId) => void; abrirAjustes: () => void }) {
   const [estado, setEstado] = useState<Estado>({ tipo: 'cargando' });
   const [nombre, setNombre] = useState('');
   const [elegido, setElegido] = useState<string>(RUBROS[0]!.valor);
@@ -76,7 +77,7 @@ export function Partida({ uid }: { uid: string }) {
   }
 
   if (estado.tipo === 'cargando') return <p className="vacio">Cargando…</p>;
-  if (estado.tipo === 'con-partida') return <Panel uid={uid} />;
+  if (estado.tipo === 'con-partida') return <Panel uid={uid} irA={irA} abrirAjustes={abrirAjustes} />;
   const rubro = elegido === OTRO ? libre : elegido;
   const valido = nombre.trim() !== '' && rubro.trim() !== '';
   return (

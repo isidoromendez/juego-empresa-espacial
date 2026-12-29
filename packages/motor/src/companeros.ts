@@ -18,5 +18,5 @@ export function escribirACompaneroDespierto(nucleo: Nucleo, empresaId: string, p
   const limpio = texto.replace(/\s+/g, ' ').trim().slice(0, LARGO_MAXIMO_DEL_MENSAJE_A_COMPANERO);
   if (limpio.length < 3) return no('El mensaje quedó vacío.');
   const quien = `${de?.nombre ?? 'Un compañero'}${de?.puesto ? ` (${de.puesto})` : ''}`;
-  return { nucleo, salidas: [{ tipo: 'mensaje-de-companero', datos: { empresaId, personaId, paraPersonaId: companeroId, texto: `${quien} te escribe: ${limpio}` } }], aplicada: true };
+  return { nucleo, salidas: [{ tipo: 'mensaje-de-companero', datos: { empresaId, personaId, paraPersonaId: companeroId, texto: `${quien} te escribe: ${limpio}`, mensaje: limpio } }], aplicada: true };
 }

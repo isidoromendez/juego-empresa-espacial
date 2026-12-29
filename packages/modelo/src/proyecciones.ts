@@ -96,10 +96,13 @@ export const ActivoProyectado = z.strictObject({
     .nullable(),
 });
 
+/** Quién integra un canal (además del dueño, que está en todos los suyos). */
+export const IntegranteDeCanal = z.strictObject({ nombre: z.string().min(1), puesto: z.string() });
+
 export const CanalProyectado = z.discriminatedUnion('tipo', [
   /** El canal de la empresa: todos los miembros y el dueño. */
-  z.strictObject({ tipo: z.literal('empresa'), titulo: z.string().min(1), subtitulo: z.string(), empresaId: z.string().min(1) }),
-  z.strictObject({ tipo: z.literal('persona'), titulo: z.string().min(1), subtitulo: z.string(), personaId: z.string().min(1), lugar: Lugar }),
+  z.strictObject({ tipo: z.literal('empresa'), titulo: z.string().min(1), subtitulo: z.string(), empresaId: z.string().min(1), miembros: z.array(IntegranteDeCanal) }),
+  z.strictObject({ tipo: z.literal('persona'), titulo: z.string().min(1), subtitulo: z.string(), personaId: z.string().min(1), lugar: Lugar, miembros: z.array(IntegranteDeCanal) }),
   z.strictObject({
     tipo: z.enum(['puente', 'telemetria', 'alertas']),
     titulo: z.string().min(1),
