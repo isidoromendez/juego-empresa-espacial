@@ -79,11 +79,20 @@ const catalogoDelBanco = (hayDeuda: boolean): Funcion[] => [
 export const catalogoDelContacto = (): Funcion[] => [
   {
     nombre: FUNCION_ESCRIBIR_AL_CONTACTO,
-    descripcion: 'Escribirle a una persona de otra organización (cliente, banco, taller...) para proponerle o consultarle algo, por ejemplo regatear lo que paga un pedido. Contesta como es y su respuesta te vuelve como un aviso tuyo.',
+    descripcion: 'Escribirle a una persona de otra organización (cliente, banco, taller...) para regatear lo que paga un pedido o consultarle algo. Hablar no cambia nada en la empresa: un crédito, una nave o un pago solo existen si lo hacés con su función (pedir-prestamo, conseguir-nave…).',
     estado: 'disponible',
     parametros: { contactoId: 'texto', texto: 'texto' },
   },
 ];
+
+/** Los modelos acortan los ids ("prestamo-inicial" por "acu:prestamo-inicial:e-jugador"): si lo que dijo identifica una sola deuda de la empresa, es esa; si no, queda tal cual y el motor lo rechaza. */
+export function deudaPorNombre(deudas: readonly { readonly id: string }[], dicho: string): string {
+  const d = dicho.trim();
+  if (deudas.some((x) => x.id === d)) return d;
+  if (d === '' && deudas.length === 1) return deudas[0]!.id;
+  const parecidas = d === '' ? [] : deudas.filter((x) => x.id.includes(d) || d.includes(x.id));
+  return parecidas.length === 1 ? parecidas[0]!.id : d;
+}
 
 /** ¿El mensaje va dirigido al id de un compañero del equipo (y no al jefe)? */
 export function esMensajeParaCompanero(salida: { readonly mensaje?: { readonly para: string } | undefined; readonly preguntaAlDueno?: unknown; readonly accion?: unknown }, miembros: readonly { readonly id: string }[], personaId: string): boolean {
@@ -253,7 +262,8 @@ export function accionesParaEntidades(nucleo: Nucleo, empresaId: string, entidad
         return opciones.enCharla || sinCumplir.length ? (n) => pedirPrestamoDespierto(n, empresaId, personaId, Number(a.argumentos['monto']), Number(a.argumentos['tasaMensual']), clausulas, ahora) : null;
       }
       if (a.funcion === FUNCION_PAGAR_PRESTAMO) {
-        return (opciones.enCharla || sinCumplir.length) && (nucleo.mundo.prestamos ?? []).some((p) => p.empresaId === empresaId) ? (n) => pagarPrestamoDespierto(n, empresaId, personaId, String(a.argumentos['acuerdoId'] ?? ''), Number(a.argumentos['monto']), ahora) : null;
+        const deudas = (nucleo.mundo.prestamos ?? []).filter((p) => p.empresaId === empresaId);
+        return (opciones.enCharla || sinCumplir.length) && deudas.length ? (n) => pagarPrestamoDespierto(n, empresaId, personaId, deudaPorNombre(deudas, String(a.argumentos['acuerdoId'] ?? '')), Number(a.argumentos['monto']), ahora) : null;
       }
       if (a.funcion === FUNCION_CONSEGUIR_NAVE) {
         const clausulas = String(a.argumentos['clausulas'] ?? '').split(/[;\n]/).map((c) => c.trim()).filter(Boolean);
