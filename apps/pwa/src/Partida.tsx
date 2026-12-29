@@ -2,6 +2,8 @@ import { EMPRESA_DEL_JUGADOR, mundoDe } from '@light-delay/modelo';
 import { doc, getDoc } from 'firebase/firestore';
 import { useCallback, useEffect, useState } from 'react';
 import { ejecutar } from './api.js';
+import { AjustesDeIA, useIA } from './AjustesDeIA.js';
+import { puedeCrearEmpresa } from './ia.js';
 import { Panel } from './Panel.js';
 import type { PestanaId } from './pestanas.js';
 import { db } from './firebase.js';
@@ -56,6 +58,7 @@ export function Partida({ uid, irA, abrirAjustes }: { uid: string; irA: (p: Pest
   const [libre, setLibre] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [creando, setCreando] = useState(false);
+  const { situacion } = useIA(uid);
 
   const cargar = useCallback(() => leer(uid).then(setEstado), [uid]);
   useEffect(() => {
@@ -78,6 +81,11 @@ export function Partida({ uid, irA, abrirAjustes }: { uid: string; irA: (p: Pest
 
   if (estado.tipo === 'cargando') return <p className="vacio">Cargando…</p>;
   if (estado.tipo === 'con-partida') return <Panel uid={uid} irA={irA} abrirAjustes={abrirAjustes} />;
+  // Sin una IA que ande no se crea la empresa: el primer miembro y todo lo que sigue necesitan pensar.
+  if (situacion.tipo === 'cargando') return <p className="vacio">Cargando…</p>;
+  if (!puedeCrearEmpresa(situacion)) {
+    return <AjustesDeIA uid={uid} intro="Antes de crear tu empresa necesitás tu propia API key de IA: tu equipo piensa con ella y los tokens los pagás vos a tu proveedor. Elegí el proveedor y el modelo que quieras." />;
+  }
   const rubro = elegido === OTRO ? libre : elegido;
   const valido = nombre.trim() !== '' && rubro.trim() !== '';
   return (

@@ -6,6 +6,7 @@ import { huellaSha256 } from '../adaptadores/huella/sha256.js';
 import { ClasificadorFalso } from '../adaptadores/ia/clasificadorFalso.js';
 import { BandejaDeEventosEnMemoria } from '../adaptadores/memoria/bandejaDeEventosEnMemoria.js';
 import { RepositorioEnMemoria } from '../adaptadores/memoria/repositorioEnMemoria.js';
+import { mundoActual } from '../puertos/contextoDeMundo.js';
 import { MS_POR_DIA } from './configuracion.js';
 import { ejecutarComando } from './ejecutarComando.js';
 import { pasadaDelMotor } from './motorProgramado.js';
@@ -84,6 +85,25 @@ describe('pasadaDelMotor y la bandeja de eventos', () => {
     const llegadas = await bandeja.entradasDe(mundoId, gerenteId, 0, 100);
     expect(llegadas.length).toBe(r.entradas);
     expect(llegadas.every((e) => e.tipo === elQueImporta)).toBe(true);
+  });
+
+  it('cada mundo se trabaja marcado con su id (la IA de cada jugador depende de eso) y un mundo sin IA propia avanza pero no piensa', async () => {
+    const { repo, mundoId } = await mundoConInteres();
+    const bandeja = new BandejaDeEventosEnMemoria();
+    const registrar = new Proxy(bandeja, { get: (o, p) => (p === 'eventosSinEnrutar' ? async (m: string, l: number) => (trasladarEventos(repo, o, m), o.eventosSinEnrutar(m, l)) : Reflect.get(o, p, o) as unknown) });
+    const vistos: (string | undefined)[] = [];
+    const clasificador = new ClasificadorFalso(() => { vistos.push(mundoActual()); return 1; });
+    const consultados: string[] = [];
+    // Sin IA propia: el mundo avanza pero no se enruta nada.
+    const pausada = await pasadaDelMotor(repo, huellaSha256, T0 + 6 * MS_POR_DIA, LARGA, undefined, undefined, undefined, { clasificador, cache: bandeja, huella: huellaSha256, bandeja: registrar }, async (id) => { consultados.push(id); return false; });
+    expect(pausada.avanzados).toBe(1);
+    expect(pausada.entradas).toBe(0);
+    expect(vistos).toEqual([]);
+    expect(consultados).toContain(mundoId);
+    // Con IA propia: se enruta, y el clasificador ve el mundo en el que está.
+    const activa = await pasadaDelMotor(repo, huellaSha256, T0 + 6 * MS_POR_DIA, LARGA, undefined, undefined, undefined, { clasificador, cache: bandeja, huella: huellaSha256, bandeja: registrar }, async () => true);
+    expect(activa.entradas).toBeGreaterThan(0);
+    expect(new Set(vistos)).toEqual(new Set([mundoId]));
   });
 
   it('el router se corre en la misma pasada que avanza el mundo', async () => {

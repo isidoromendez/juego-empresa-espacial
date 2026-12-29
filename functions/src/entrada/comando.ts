@@ -4,7 +4,6 @@ import { proveedorDeOrganizaciones } from './proveedorDeOrganizaciones.js';
 import { RepositorioDeOrganizacionesFirestore } from '../organizaciones/index.js';
 import { defineSecret } from 'firebase-functions/params';
 import { HttpsError, onCall } from 'firebase-functions/v2/https';
-import { ModeloGemini } from '../juego/adaptadores/genkit/modeloGemini.js';
 import { ErrorDeComando, ejecutarComando } from '../juego/aplicacion/ejecutarComando.js';
 import { baseDeDatos } from '../juego/adaptadores/firestore/baseDeDatos.js';
 import { CuotaFirestore } from '../juego/adaptadores/firestore/cuotaFirestore.js';
@@ -17,7 +16,8 @@ import { comoSeMostroEnLaEntrevista, costumbresDe, criteriosDe } from '@light-de
 import { despertadorDelProveedor, proveedorDePersonas } from './despertadorDelProveedor.js';
 import { huellaSha256 } from '../juego/adaptadores/huella/sha256.js';
 import { RelojConDesfase, esAdministradorPorUid, guardarDesfase, leerDesfase } from './relojDeAdministrador.js';
-import { clasificadorDeEventos } from './clasificador.js';
+import { enMundo } from '../juego/puertos/contextoDeMundo.js';
+import { iaPorJugador } from './iaPorJugador.js';
 import { correrPasada } from './pasada.js';
 import { mundoDe } from '@light-delay/modelo';
 
@@ -30,13 +30,14 @@ export const comando = onCall(
   async (peticion) => {
     const db = baseDeDatos();
     const personas = new RepositorioDePersonasFirestore(db);
-    const modelo = new ModeloGemini(() => GEMINI_API_KEY.value());
+    const ia = iaPorJugador(db, () => GEMINI_API_KEY.value());
+    const modelo = ia.modelo;
     const uid = peticion.auth?.uid;
     // Los administradores pueden tener el reloj de su mundo adelantado; el resto usa la hora real.
     const reloj = new RelojConDesfase(uid ? await leerDesfase(db, uid) : 0);
     const ahora = () => reloj.ahora().getTime();
     try {
-      return await ejecutarComando(uid, peticion.data, {
+      return await enMundo(uid ? mundoDe(uid) : '', () => ejecutarComando(uid, peticion.data, {
         reloj,
         pruebas: {
           adelantarReloj: async (quien, ms) => {
@@ -44,7 +45,7 @@ export const comando = onCall(
             reloj.sumar(ms);
             await guardarDesfase(db, quien, reloj.desfase);
             // El segundo plano de este mundo corre ya con la hora nueva, así se ven los efectos sin esperar la pasada de cada 10 minutos.
-            await correrPasada(db, modelo, reloj, (id) => id === mundoDe(quien), clasificadorDeEventos(() => GEMINI_API_KEY.value(), modelo)).catch(() => undefined);
+            await correrPasada(db, modelo, reloj, (id) => id === mundoDe(quien), ia.clasificador, ia.iaDelMundo).catch(() => undefined);
             return reloj.desfase;
           },
           forzarImprevisto: async (quien, tipo, objetivoId, ahoraMs) => {
@@ -64,7 +65,7 @@ export const comando = onCall(
         criteriosDe: (mundoId, personaId, ahoraMs) => personas.leer(mundoId, personaId).then((f) => (f ? criteriosDe(f.memoria, ahoraMs) : {})),
         modelo,
         despertador: despertadorDelProveedor(personas, modelo, ahora),
-      });
+      }));
     } catch (e) {
       if (e instanceof ErrorDeComando) {
         const codigo = { 'no-autenticado': 'unauthenticated', 'pedido-invalido': 'invalid-argument', 'sin-partida': 'failed-precondition', 'no-permitido': 'permission-denied' } as const;

@@ -20,7 +20,7 @@ import { RepositorioConProveedor } from './repositorioConProveedor.js';
  * Una pasada del segundo plano con el reloj dado. Con `leToca` solo avanza los mundos que le tocan a ese reloj (ver `pasadasPorReloj`:
  * cada mundo vive en un solo reloj). Con un clasificador, los eventos nuevos pasan por el router de la bandeja.
  */
-export async function correrPasada(db: Firestore, modelo: ModeloIA, reloj: Reloj, leToca?: (mundoId: string) => boolean, clasificador?: ClasificadorDeEventos): Promise<ResumenDePasada> {
+export async function correrPasada(db: Firestore, modelo: ModeloIA, reloj: Reloj, leToca?: (mundoId: string) => boolean, clasificador?: ClasificadorDeEventos, iaDelMundo?: (mundoId: string) => Promise<boolean>): Promise<ResumenDePasada> {
   const ahora = () => reloj.ahora().getTime();
   const personas = new RepositorioDePersonasFirestore(db);
   const cuota = new CuotaFirestore(db);
@@ -36,6 +36,7 @@ export async function correrPasada(db: Firestore, modelo: ModeloIA, reloj: Reloj
     { reloj, cuota, bandeja: new BandejaDeCasosFirestore(db, huellaSha256), reflexionador: reflexionadorDelProveedor(personas, modelo, ahora) },
     { reloj, cuota, despertador: despertadorDelProveedor(personas, modelo, ahora), criteriosDe: (mundoId, personaId, ahoraMs) => personas.leer(mundoId, personaId).then((f) => (f ? criteriosDe(f.memoria, ahoraMs) : {})), entrevistaDe: async (mundoId, personaId) => { const f = await personas.leer(mundoId, personaId); return f ? comoSeMostroEnLaEntrevista(f.defectos) : null; } },
     clasificador ? { clasificador, cache: bandejaDeEventos, huella: huellaSha256, bandeja: bandejaDeEventos } : undefined,
+    iaDelMundo,
   );
 }
 

@@ -347,3 +347,9 @@ body {
 .adm-mail { text-transform: none; letter-spacing: 0.02em; overflow-wrap: anywhere; }
 .adm-cabecera .boton { white-space: nowrap; }
 .adm-cabecera .boton { display: inline-flex; align-items: center; }
+
+/* IA del jugador */
+.ia-actual { margin: 8px 0 12px; font-size: 0.9rem; overflow-wrap: anywhere; }
+.aviso-ia { margin-bottom: 16px; padding: 12px 14px; border: 1px solid var(--gris); display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.aviso-ia p { margin: 0; }
+.aviso-ia-pausa { border-color: var(--ambar); }

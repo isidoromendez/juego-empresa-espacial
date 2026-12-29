@@ -5,6 +5,7 @@
  * queda para cuando haya tantos mundos que una pasada no alcance.
  */
 import { TOPE_POR_PASADA } from '@light-delay/contrato';
+import { enMundo } from '../puertos/contextoDeMundo.js';
 export { TOPE_POR_PASADA };
 import type { Huella } from '../puertos/huella.js';
 import type { ConsultaMundos, RepositorioMundo } from '../puertos/repositorioMundo.js';
@@ -44,6 +45,8 @@ export async function pasadaDelMotor(
   gerentes?: DepsDeGerente,
   /** Con esto, los eventos nuevos pasan por el router y llegan a las bandejas de los miembros. Sin esto, quedan registrados sin enrutar. */
   enrutador?: DepsDeEnrutador & { readonly bandeja: BandejaDeEventos },
+  /** Si el mundo puede pensar (tiene IA propia válida). Sin esto, todos pueden. Un mundo que no puede sigue avanzando (reloj, viajes, economía) pero no hace lecturas, decisiones, respuestas ni enrutado: queda pausado para lo que necesita IA. */
+  iaDelMundo?: (mundoId: string) => Promise<boolean>,
 ): Promise<ResumenDePasada> {
   const pendientes = await mundosParaAvanzar(repo, ahoraMs, config);
   const fallidos: string[] = [];
@@ -59,15 +62,19 @@ export async function pasadaDelMotor(
     // Lo que les llegó a los miembros los despierta (si hay con qué despertarlos).
     if (gerentes) despertares += await despertarPorBandeja(gerentes, repo, enrutador.bandeja, huella, mundoId, ahoraMs);
   };
+  const piensa = async (mundoId: string): Promise<boolean> => (iaDelMundo ? iaDelMundo(mundoId).catch(() => false) : true);
   for (const m of pendientes.slice(0, tope)) {
     try {
-      await avanzarEnSegundoPlano(repo, huella, m.mundoId, m.proximoEventoMs, ahoraMs);
-      avanzados++;
-      if (lectura) lecturas += await leerMundo(lectura, repo, huella, m.mundoId, ahoraMs);
-      if (gerentes) decisiones += await despertarGerentes(gerentes, repo, huella, m.mundoId, ahoraMs);
-      if (gerentes) despertares += await contactosResponden(gerentes, repo, huella, m.mundoId, ahoraMs);
-      if (gerentes) despertares += await contactosConIniciativa(gerentes, repo, huella, m.mundoId, ahoraMs);
-      await enrutar(m.mundoId);
+      await enMundo(m.mundoId, async () => {
+        await avanzarEnSegundoPlano(repo, huella, m.mundoId, m.proximoEventoMs, ahoraMs);
+        avanzados++;
+        if (!(await piensa(m.mundoId))) return;
+        if (lectura) lecturas += await leerMundo(lectura, repo, huella, m.mundoId, ahoraMs);
+        if (gerentes) decisiones += await despertarGerentes(gerentes, repo, huella, m.mundoId, ahoraMs);
+        if (gerentes) despertares += await contactosResponden(gerentes, repo, huella, m.mundoId, ahoraMs);
+        if (gerentes) despertares += await contactosConIniciativa(gerentes, repo, huella, m.mundoId, ahoraMs);
+        await enrutar(m.mundoId);
+      });
     } catch {
       fallidos.push(m.mundoId);
     }
@@ -76,7 +83,7 @@ export async function pasadaDelMotor(
     // Mundos con eventos sin enrutar que no tenían nada vencido en la agenda (por ejemplo, los que dejó una sesión abierta).
     const vistos = new Set(pendientes.slice(0, tope).map((m) => m.mundoId));
     const otros = await repo.mundosConEventosSinEnrutar().catch(() => [] as readonly string[]);
-    for (const id of otros.filter((x) => !vistos.has(x)).slice(0, tope)) await enrutar(id);
+    for (const id of otros.filter((x) => !vistos.has(x)).slice(0, tope)) if (await piensa(id)) await enMundo(id, () => enrutar(id));
   }
   return { candidatos: pendientes.length, avanzados, fallidos, lecturas, decisiones, entradas, despertaresDeBandeja: despertares };
 }
