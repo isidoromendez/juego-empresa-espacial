@@ -44,7 +44,7 @@ export const comando = onCall(
             reloj.sumar(ms);
             await guardarDesfase(db, quien, reloj.desfase);
             // El segundo plano de este mundo corre ya con la hora nueva, así se ven los efectos sin esperar la pasada de cada 10 minutos.
-            await correrPasada(db, modelo, reloj, mundoDe(quien), clasificadorDeEventos(() => GEMINI_API_KEY.value(), modelo)).catch(() => undefined);
+            await correrPasada(db, modelo, reloj, (id) => id === mundoDe(quien), clasificadorDeEventos(() => GEMINI_API_KEY.value(), modelo)).catch(() => undefined);
             return reloj.desfase;
           },
           forzarImprevisto: async (quien, tipo, objetivoId, ahoraMs) => {
