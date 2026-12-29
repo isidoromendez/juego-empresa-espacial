@@ -59,11 +59,11 @@ export function Equipo({ uid }: { uid: string }) {
       </button>
       <ul className="lista lista-toque" style={{ marginTop: 12 }}>
         {personas.map((p) => (
-          <li key={p.id} style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-            <button type="button" className="fila" style={{ flex: 1 }} onClick={() => setAbierta(p.id)}>
+          <li key={p.id} className="fila-equipo">
+            <button type="button" className="fila" onClick={() => setAbierta(p.id)}>
               <span>{p.nombre}</span> <span className="vacio">{p.puesto}</span>
             </button>
-            <button type="button" className="boton" aria-label={`Hablar con ${p.nombre}`} onClick={() => setHablando({ personaId: p.id })}>
+            <button type="button" className="boton boton-chico" aria-label={`Hablar con ${p.nombre}`} onClick={() => setHablando({ personaId: p.id })}>
               Hablar
             </button>
           </li>

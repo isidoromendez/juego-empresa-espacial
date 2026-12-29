@@ -119,7 +119,7 @@ async function contestar(deps: DepsDeGerente, repo: RepositorioMundo, huella: Hu
         const canalId = canalDeContacto(m.deId, m.aId);
         const base = `empresas/${EMPRESA_DEL_JUGADOR}/canales/${canalId}`;
         const anexos: Anexo[] = [
-          { ruta: base, datos: { titulo: `${miembro.nombre} ↔ ${contacto.nombre}`, subtitulo: `${contacto.puesto ?? 'Contacto'} · ${n.mundo.empresas[contacto.empresaId ?? '']?.nombre ?? ''}`, tipo: 'conversacion' } },
+          { ruta: base, datos: { titulo: `${miembro.nombre} ↔ ${contacto.nombre}`, subtitulo: `${contacto.puesto ?? 'Contacto'} · ${n.mundo.empresas[contacto.empresaId ?? '']?.nombre ?? ''}`, tipo: 'conversacion', miembros: [{ nombre: miembro.nombre, puesto: miembro.puesto ?? '' }, { nombre: contacto.nombre, puesto: contacto.puesto ?? '' }] } },
           { ruta: `${base}/mensajes/${m.id.slice(0, 80).replace(/\//g, '_')}`, datos: { de: 'persona', deNombre: miembro.nombre, texto: m.texto, txMs: m.enMs, rxMs: m.llegaMs, ackMs: m.llegaMs, demoraMs: m.llegaMs - m.enMs, visibleDesde: m.enMs }, marcasDeTiempo: ['visibleDesde'] },
         ];
         let nucleoFinal = n;

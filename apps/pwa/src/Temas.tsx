@@ -3,7 +3,7 @@ import { TEMAS, aplicarTema, guardarTema, leerTema, type TemaId } from './temas.
 
 const barra = () => document.querySelector('meta[name="theme-color"]');
 
-/** Selector de tema (en Hoy › Más). Se recuerda en este dispositivo. */
+/** Selector de tema (en Ajustes). Se recuerda en este dispositivo. */
 export function Temas() {
   const [actual, setActual] = useState<TemaId>(() => leerTema(localStorage));
 

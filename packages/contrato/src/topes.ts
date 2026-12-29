@@ -100,6 +100,8 @@ export const MAX_DESPERTARES_DE_GERENTE_POR_PASADA = 3;
 
 /** (propuesta, bandeja de eventos, sección 23) El registro de eventos se guarda 7 días (decidido por Isidoro, 20/12/2026). */
 export const GUARDAR_EVENTOS_DIAS = 7;
+/** Cuántos días se guarda la actividad que ve el dueño en la app (caja, ingresos y gastos, hechos de los miembros). */
+export const GUARDAR_ACTIVIDAD_DIAS = 60;
 /** (propuesta) Cuántos eventos se registran como máximo en una sola pasada del avance (el resto se descarta; el mundo sigue igual). */
 export const MAX_EVENTOS_REGISTRADOS_POR_PASADA = 200;
 /** (propuesta, a calibrar en la etapa 7) Desde qué puntaje del clasificador un evento le importa a un interés. */

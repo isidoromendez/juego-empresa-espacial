@@ -117,7 +117,7 @@ export function proyectar(nucleo: Nucleo): readonly Proyeccion[] {
   // Canales: el de la empresa y uno por persona con la que el dueño puede hablar (su equipo y los contactos sin dueño).
   for (const d of Object.values(empresas)) {
     if (d.duenoUid === null) continue;
-    salida.push({ ruta: `empresas/${d.id}/canales/${idDeCanalDeEmpresa(d.id)}`, datos: { titulo: d.nombre, subtitulo: 'Todo el equipo', tipo: 'empresa', empresaId: d.id } });
+    salida.push({ ruta: `empresas/${d.id}/canales/${idDeCanalDeEmpresa(d.id)}`, datos: { titulo: d.nombre, subtitulo: 'Todo el equipo', tipo: 'empresa', empresaId: d.id, miembros: Object.values(personas).filter((q) => q.empresaId === d.id && !q.candidatura).map((q) => ({ nombre: q.nombre, puesto: q.puesto ?? '' })) } });
     for (const p of Object.values(personas)) {
       const empresaDeP = p.empresaId === null ? undefined : empresas[p.empresaId];
       if (p.empresaId !== d.id && empresaDeP?.duenoUid !== null) continue;
@@ -129,6 +129,7 @@ export function proyectar(nucleo: Nucleo): readonly Proyeccion[] {
           tipo: 'persona',
           personaId: p.id,
           lugar: lugar(p.ubicacion),
+          miembros: [{ nombre: p.nombre, puesto: p.puesto ?? '' }],
         },
       });
     }

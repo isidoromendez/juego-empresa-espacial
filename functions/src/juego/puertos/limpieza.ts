@@ -4,6 +4,7 @@ export interface ResumenDeLimpieza {
   readonly anexos: number;
   readonly comandos: number;
   readonly eventos: number;
+  readonly actividad: number;
 }
 
 /**
@@ -12,5 +13,5 @@ export interface ResumenDeLimpieza {
  * anexos con ruta propia (mensajes de los canales).
  */
 export interface Limpieza {
-  limpiar(cortes: { readonly salidaMs: number; readonly anexosMs: number; readonly comandosMs: number; readonly eventosMs: number }): Promise<ResumenDeLimpieza>;
+  limpiar(cortes: { readonly salidaMs: number; readonly anexosMs: number; readonly comandosMs: number; readonly eventosMs: number; readonly actividadMs: number }): Promise<ResumenDeLimpieza>;
 }

@@ -14,6 +14,7 @@
 import { Evento, MAX_EVENTOS_REGISTRADOS_POR_PASADA, MAX_LARGO_DE_EVENTO } from '@light-delay/contrato';
 import { type EventoAgendado, type Json, type Nucleo, duenoDelEvento } from '@light-delay/motor';
 import type { Anexo } from '../puertos/repositorioMundo.js';
+import { anexosVisibles } from './registroVisible.js';
 
 type Datos = Readonly<Record<string, unknown>>;
 
@@ -102,6 +103,8 @@ export function anexoDeEvento(e: Evento): Anexo {
   return { ruta: `eventos/${e.id}`, datos: { ...(e as unknown as { readonly [k: string]: Json }), ruteado: false } };
 }
 
-/** Los anexos de todos los eventos de estas salidas, listos para sumar a los de la operación. */
-export const anexosDeEventos = (salidas: readonly { readonly tipo: string; readonly datos?: unknown }[], enMs: number, nucleo: Nucleo): readonly Anexo[] =>
-  eventosDeSalidas(salidas, enMs, nucleo).map(anexoDeEvento);
+/** Los anexos de todos los eventos de estas salidas, listos para sumar a los de la operación, y lo que dejan a la vista del dueño (registroVisible.ts): todo hecho pasa por acá. */
+export const anexosDeEventos = (salidas: readonly { readonly tipo: string; readonly datos?: unknown }[], enMs: number, nucleo: Nucleo): readonly Anexo[] => [
+  ...eventosDeSalidas(salidas, enMs, nucleo).map(anexoDeEvento),
+  ...anexosVisibles(salidas, enMs, nucleo),
+];

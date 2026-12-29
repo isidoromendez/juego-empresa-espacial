@@ -11,7 +11,7 @@ import { Engranaje } from './Engranaje.js';
 import { Equipo } from './Equipo.js';
 import { Ingreso } from './Ingreso.js';
 import { Partida } from './Partida.js';
-import { Hoy } from './Hoy.js';
+import { PlenoContext } from './pleno.js';
 import { PESTANAS, pestanaDeLaDireccion, type PestanaId } from './pestanas.js';
 import { usePonerAlDia } from './ponerAlDia.js';
 import { useRelojDelMundo } from './relojDelMundo.js';
@@ -52,6 +52,8 @@ function Consola({ uid }: { uid: string }) {
   const [activa, setActivaPestana] = useState<PestanaId>(() => pestanaDeLaDireccion(location.search));
   // Ajustes (engranaje de la cabecera). `#diagnostico` en la dirección abre directo el diagnóstico.
   const [ajustes, setAjustes] = useState<PantallaDeAjustes | null>(() => pantallaDeLaDireccion(location.hash));
+  // Una charla abierta ocupa toda la pantalla, sin el título de la pestaña.
+  const [pleno, setPleno] = useState(false);
   const setActiva = (p: PestanaId) => {
     setAjustes(null);
     setActivaPestana(p);
@@ -86,14 +88,14 @@ function Consola({ uid }: { uid: string }) {
       )}
       {!enLinea && <p className="sin-conexion" role="status">Sin conexión: ves lo último que se guardó. Los pedidos y mensajes se pueden enviar cuando vuelva.</p>}
 
-      <main className="contenido" id={`panel-${pestana.id}`} role="tabpanel" aria-labelledby={`tab-${pestana.id}`}>
+      <main className={pleno && ajustes === null ? 'contenido pleno' : 'contenido'} id={`panel-${pestana.id}`} role="tabpanel" aria-labelledby={`tab-${pestana.id}`}>
         {ajustes !== null ? (
           <Ajustes uid={uid} pantalla={ajustes} nombreDeEmpresa={cabecera.marca === null ? null : cabecera.titulo} ir={setAjustes} />
         ) : (
-          <>
-            <h1 className="titulo">{pestana.titulo}</h1>
-            {pestana.id === 'operaciones' ? <Partida uid={uid} /> : pestana.id === 'equipo' ? <Equipo uid={uid} /> : pestana.id === 'canales' ? <Canales uid={uid} /> : pestana.id === 'hoy' ? <Hoy uid={uid} irA={setActiva} abrirAjustes={() => setAjustes('juego')} /> : null}
-          </>
+          <PlenoContext.Provider value={setPleno}>
+            {!pleno && <h1 className="titulo">{pestana.titulo}</h1>}
+            {pestana.id === 'operaciones' ? <Partida uid={uid} irA={setActiva} abrirAjustes={() => setAjustes('juego')} /> : pestana.id === 'equipo' ? <Equipo uid={uid} /> : <Canales uid={uid} />}
+          </PlenoContext.Provider>
         )}
       </main>
 
