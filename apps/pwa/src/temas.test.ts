@@ -7,15 +7,15 @@ const fakeAlmacen = (inicial: Record<string, string> = {}) => {
 };
 
 describe('temas de la consola', () => {
-  it('son seis: tres oscuros y tres claros, con ids únicos', () => {
-    expect(TEMAS).toHaveLength(6);
-    expect(TEMAS.filter((t) => t.modo === 'oscuro')).toHaveLength(3);
+  it('son siete: cuatro oscuros y tres claros, con ids únicos', () => {
+    expect(TEMAS).toHaveLength(7);
+    expect(TEMAS.filter((t) => t.modo === 'oscuro')).toHaveLength(4);
     expect(TEMAS.filter((t) => t.modo === 'claro')).toHaveLength(3);
-    expect(new Set(TEMAS.map((t) => t.id)).size).toBe(6);
+    expect(new Set(TEMAS.map((t) => t.id)).size).toBe(7);
   });
 
-  it('el inicial es el de siempre, Consola', () => {
-    expect(TEMA_INICIAL).toBe('consola');
+  it('el inicial es Plano', () => {
+    expect(TEMA_INICIAL).toBe('plano');
     expect(esTema(TEMA_INICIAL)).toBe(true);
   });
 

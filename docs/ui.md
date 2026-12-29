@@ -60,11 +60,11 @@ Maquetas: lienzo "Light Delay — maquetas" (páginas V1 a V4 y "Rubro · Astill
 
 Isidoro pidió que el jugador pueda elegir el tema de la interfaz, siempre minimalista (fondo, texto, un gris, una línea fina y **un solo acento**), moderno y simple, con alternativas **oscuras y claras**, y sin perder ningún elemento. Boceto en el lienzo "Light Delay — bocetos de temas".
 
-- **Seis temas:** oscuros Consola ámbar (el de siempre, el inicial), Grafito hielo y Medianoche menta; claros Papel ámbar, Nieve azul y Blanco verde azulado.
+- **Siete temas:** oscuros Plano azul (azul de plano técnico con cuadrícula y naranja; el inicial desde el 29/12/2026), Consola ámbar (el de antes), Grafito hielo y Medianoche menta; claros Papel ámbar, Nieve azul y Blanco verde azulado.
 - **Solo cambian los colores.** Las pestañas, los elementos, las tipografías, las esquinas rectas y la estructura son los mismos en todos.
 - **Dónde se elige:** Hoy › Tema. Se recuerda en este dispositivo (no en el mundo) y se aplica antes del primer dibujo para que no parpadee; también tiñe la barra del navegador.
 - **Cómo está hecho:** cada tema es un juego de variables CSS (`[data-tema]` en `estilos.css`); la lista y los nombres están en `apps/pwa/src/temas.ts`. Un tema nuevo es un bloque de variables más una entrada en la lista.
-- **Contraste:** los colores de texto y acento pasan 4,5:1 sobre el fondo en los seis.
+- **Contraste:** los colores de texto y acento pasan 4,5:1 sobre el fondo en los siete.
 - **Fuera de este corte:** seguir el modo claro/oscuro del dispositivo ("automático") y elegir el tema antes de ingresar.
 
 ## Cabecera (18/12/2026)

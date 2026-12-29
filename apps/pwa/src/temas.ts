@@ -1,7 +1,8 @@
 /** Temas de la consola: solo cambian los colores (docs/ui.md). Cada uno es minimalista: fondo, texto, un gris, una línea fina y un único acento.
  *  Los valores están en `estilos.css` (`[data-tema]`); acá van el orden, los nombres y el color de la barra del navegador. */
 export const TEMAS = [
-  { id: 'consola', nombre: 'Consola ámbar', modo: 'oscuro', fondo: '#000000', acento: '#ffb000', detalle: 'Negro puro y ámbar. El de siempre.' },
+  { id: 'plano', nombre: 'Plano azul', modo: 'oscuro', fondo: '#0a2766', acento: '#ff8a3d', detalle: 'Azul de plano técnico con cuadrícula y naranja. El inicial.' },
+  { id: 'consola', nombre: 'Consola ámbar', modo: 'oscuro', fondo: '#000000', acento: '#ffb000', detalle: 'Negro puro y ámbar. El de antes.' },
   { id: 'grafito', nombre: 'Grafito hielo', modo: 'oscuro', fondo: '#15171a', acento: '#7cc4ff', detalle: 'Gris carbón suave y celeste.' },
   { id: 'medianoche', nombre: 'Medianoche menta', modo: 'oscuro', fondo: '#0a1020', acento: '#5eead4', detalle: 'Azul noche y menta.' },
   { id: 'papel', nombre: 'Papel ámbar', modo: 'claro', fondo: '#f6f4ee', acento: '#a14a00', detalle: 'Blanco cálido y ámbar oscuro.' },
@@ -11,7 +12,7 @@ export const TEMAS = [
 
 export type TemaId = (typeof TEMAS)[number]['id'];
 
-export const TEMA_INICIAL: TemaId = 'consola';
+export const TEMA_INICIAL: TemaId = 'plano';
 
 /** Clave con la que se recuerda el tema en este dispositivo. */
 export const CLAVE_DE_TEMA = 'ld-tema';
