@@ -53,6 +53,8 @@ export interface Dependencias {
   entrevistaDe?: (mundoId: string, personaId: string) => Promise<string | null>;
   /** Solo para administradores: suma `ms` al desfase del reloj del mundo y devuelve el desfase total. Sin esto (o con otra cuenta) el comando se niega. */
   pruebas?: { adelantarReloj(uid: string, ms: number): Promise<number>; forzarImprevisto?(uid: string, tipo: 'tormenta-solar' | 'falla-de-componente' | 'escasez-de-combustible', objetivoId: string | undefined, ahoraMs: number): Promise<string> };
+  /** Si el jugador tiene una IA que ande (la suya, o la de la casa si es administrador). Sin esto no se exige. */
+  iaDelJugador?: (uid: string) => Promise<{ readonly ok: true } | { readonly ok: false; readonly motivo: string }>;
   /** Para el push de prueba del diagnóstico; sin esto el comando no manda nada. */
   avisos?: { registro: RegistroDeAvisos; notificador: Notificador };
 }
@@ -462,6 +464,11 @@ export async function ejecutarComando(uid: string | undefined, datos: unknown, d
 
   const { cmd, idempotencia } = pedido.data;
   const ahora = deps.reloj.ahora();
+  // Lo que necesita IA (crear la empresa y hablar con el equipo) no se hace sin una IA que ande: nadie juega con los tokens de otro ni con respuestas de plantilla.
+  if ((cmd.tipo === 'crearPartida' || cmd.tipo === 'enviarMensaje') && deps.iaDelJugador) {
+    const ia = await deps.iaDelJugador(uid);
+    if (!ia.ok) throw new ErrorDeComando('no-permitido', ia.motivo);
+  }
   switch (cmd.tipo) {
     case 'ping':
       return { tipo: 'pong', uid, ahora: ahora.toISOString() };

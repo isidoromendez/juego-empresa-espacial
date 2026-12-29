@@ -64,6 +64,7 @@ export const comando = onCall(
         costumbresDe: (mundoId, personaId, ahoraMs) => personas.leer(mundoId, personaId).then((f) => (f ? costumbresDe(f.memoria, ahoraMs) : {})),
         criteriosDe: (mundoId, personaId, ahoraMs) => personas.leer(mundoId, personaId).then((f) => (f ? criteriosDe(f.memoria, ahoraMs) : {})),
         modelo,
+        iaDelJugador: async (quien) => { const r = await modelo.resolver(mundoDe(quien)); return r.tipo === 'ninguna' ? { ok: false, motivo: r.motivo } : { ok: true }; },
         despertador: despertadorDelProveedor(personas, modelo, ahora),
       }));
     } catch (e) {
