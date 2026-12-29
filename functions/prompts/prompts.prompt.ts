@@ -97,6 +97,31 @@ describe.skipIf(!HAY_CLAVE)('prompts contra Gemini real', () => {
     expect(respuesta).toBeDefined();
   });
 
+  it('chat: el jefe le pide al asistente un préstamo y un pago al banco; con la deuda a la vista, la acción sale con los datos correctos', async () => {
+    for (const [texto, tipo] of [
+      ['Pedile al banco un préstamo de 200000 créditos a la tasa más baja que te den.', 'pedir-prestamo'],
+      ['Pagale al banco 50000 de la deuda que tenemos.', 'pagar-prestamo'],
+    ] as const) {
+      const modelo = new ModeloGrabado();
+      const repo = new RepositorioEnMemoria();
+      await correr(repo, { tipo: 'crearPartida', nombreEmpresa: 'X', rubro: 'y', induccion: false }, undefined);
+      const mundo = nucleoDe(repo).mundo as unknown as { prestamos?: unknown[]; operacionesDeActivosPendientes?: { tipo: string; acuerdoId?: string; monto?: number; tasaMensual?: number }[] };
+      mundo.prestamos = [{ id: 'acu:prestamo-inicial:e-jugador', empresaId: 'e-jugador', capital: 700000, tasaMensual: 0.005, mesesAtrasados: 0 }];
+      const ayudante = Object.values(nucleoDe(repo).mundo.personas).find((p) => p.id === 'p-1')!;
+      const personas = new RepositorioDePersonasEnMemoria();
+      await proveedorDePersonas(personas, new ModeloGrabado(), () => T0).alta({ identidad: { clienteId: 'light-delay', mundoId: mundoDe(UID) }, personaId: ayudante.id, nombre: ayudante.nombre, trataCon: 'e-jugador', ahoraMs: T0 });
+      const ahora = T0 + 1000;
+      const despertador = despertadorDelProveedor(personas, modelo, () => ahora);
+      await ejecutarComando(UID, pedido({ tipo: 'enviarMensaje', canalId: `c-${ayudante.id}`, texto }), { reloj: { ahora: () => new Date(ahora) }, repositorio: repo, huella: huellaSha256, despertador, cuota: new CuotaEnMemoria() });
+      console.log(modelo.informe());
+      const ops = mundo.operacionesDeActivosPendientes ?? [];
+      console.log(`BANCO (${tipo}): operaciones =`, JSON.stringify(ops));
+      expect(modelo.llamadas.filter((l) => l.error)).toEqual([]);
+      expect(ops.some((o) => o.tipo === tipo)).toBe(true);
+      if (tipo === 'pagar-prestamo') expect(ops.find((o) => o.tipo === tipo)?.acuerdoId).toBe('acu:prestamo-inicial:e-jugador');
+    }
+  });
+
   it('chat: si RRHH hace algo (publica un aviso), su mensaje es un acuse y queda un despertar con el resultado real para que lo cuente después', async () => {
     const modelo = new ModeloGrabado();
     const repo = new RepositorioEnMemoria();
