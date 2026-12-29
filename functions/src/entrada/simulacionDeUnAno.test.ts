@@ -14,7 +14,7 @@ import { CuotaEnMemoria } from '../juego/adaptadores/memoria/cuotaEnMemoria.js';
 import { RepositorioEnMemoria } from '../juego/adaptadores/memoria/repositorioEnMemoria.js';
 import { huellaSha256 } from '../juego/adaptadores/huella/sha256.js';
 import { pasadaDelMotor } from '../juego/aplicacion/motorProgramado.js';
-import { ProveedorDeActivos, RepositorioDeActivosEnMemoria } from '../activos/index.js';
+import { ProveedorDeActivos, RepositorioDeActivosEnMemoria, forzarImprevisto } from '../activos/index.js';
 import { RepositorioDeOrganizacionesEnMemoria } from '../organizaciones/index.js';
 import { RepositorioDePersonasEnMemoria } from '../personas/adaptadores/memoria/repositorioEnMemoria.js';
 import { ProveedorDePersonas } from '../personas/aplicacion/proveedor.js';
@@ -29,7 +29,7 @@ const MUNDO = mundoDe(UID);
 
 type Politica = (e: EntradaDeDespertar, texto: string) => { funcion: string; argumentos: Record<string, unknown> } | null;
 
-async function simular(politica: Politica, dias: number, semilla = 7) {
+async function simular(politica: Politica, dias: number, semilla = 7, forzados: readonly { readonly dia: number; readonly tipo: 'tormenta-solar' | 'falla-de-componente' | 'escasez-de-combustible' }[] = []) {
   const base = new RepositorioEnMemoria();
   const personas = new RepositorioDePersonasEnMemoria();
   const orgs = new RepositorioDeOrganizacionesEnMemoria();
@@ -57,7 +57,10 @@ async function simular(politica: Politica, dias: number, semilla = 7) {
   const config = { diasHibernacion: 36500, cuotaDiariaIA: 1000, cuotaDiariaIAPorMiembro: 1000 };
   const enrutador = { clasificador: new ClasificadorFalso(() => 1), cache: bandeja, huella: huellaSha256, bandeja };
   const traza: string[] = [];
+  const provActivos = new ProveedorDeActivos(activosRepo);
+  const notas: string[] = [];
   for (let t = T0; t <= T0 + dias * DIA; t += 6 * HORA) {
+    for (const f of forzados) if (t === T0 + f.dia * DIA) notas.push(`${f.dia}d ${f.tipo}: ${await forzarImprevisto(provActivos, MUNDO, { tipo: f.tipo, empresaId: 'e-jugador', ahoraMs: t })}`);
     const res = await pasadaDelMotor(repo, huellaSha256, t, config, 50, undefined, { reloj: { ahora: () => new Date(t) }, cuota, despertador, cuotaDiariaIA: 1000, cuotaDiariaIAPorMiembro: 1000 }, enrutador);
     { const m = base.mundos.get(MUNDO)!; const ag = ((m.guardado as NucleoGuardado).nucleo.agenda ?? []) as readonly { en: number }[]; m.meta.proximoEventoMs = ag.length ? ag.reduce((x, e) => Math.min(x, e.en), Infinity) : null; }
     if (res.fallidos.length && !traza.some((x) => x.startsWith('FALLO'))) traza.push(`FALLO a los ${Math.round((t - T0) / DIA)}d ${JSON.stringify(res)}`);
@@ -68,7 +71,7 @@ async function simular(politica: Politica, dias: number, semilla = 7) {
   }
   const conteo: Record<string, number> = {};
   for (const ids of orgs.aplicadas.values()) for (const id of ids) { const k = id.split(':')[0] ?? id; conteo[k] = (conteo[k] ?? 0) + 1; }
-  return { vistos, traza, repo, base, conteo, orgs };
+  return { vistos, traza, repo, base, conteo, orgs, notas };
 }
 
 /** Un gerente razonable: solo usa lo que el juego le muestra en pantalla (el texto y el catálogo). */
@@ -84,17 +87,28 @@ const gerenteRazonable: Politica = (e, t) => {
   return null;
 };
 
-describe('simulación de punta a punta', () => {
-  it('con un gerente razonable la empresa vuela y no queda ningún estado varado (la nave siempre cambia de estado en pocos días)', async () => {
-    const r = await simular(gerenteRazonable, 90);
+function sinNaveVarada(traza: readonly string[]): void {
     // Cada línea de la traza es de 6 horas: la huella de la nave (estado y combustible) tiene que cambiar al menos cada 25 días.
     let desde = 0;
     let huellaPrevia = '';
-    r.traza.forEach((x, i) => {
+    traza.forEach((x, i) => {
       const huella = x.replace(/^\d+d caja=-?\d+ /, '');
       if (huella !== huellaPrevia) { huellaPrevia = huella; desde = i; }
       expect(i - desde, `nave varada desde la línea ${desde}: ${huella}`).toBeLessThan(25 * 4);
     });
+}
+
+describe('simulación de punta a punta', () => {
+  it('con imprevistos forzados (tormenta, falla y escasez) la empresa sigue operando', async () => {
+    const r = await simular(gerenteRazonable, 60, 7, [{ dia: 12, tipo: 'tormenta-solar' }, { dia: 30, tipo: 'falla-de-componente' }, { dia: 45, tipo: 'escasez-de-combustible' }]);
+    expect(r.notas.filter((n) => /u-inicial/.test(n))).toHaveLength(2);
+    sinNaveVarada(r.traza);
+    expect(r.traza.some((x) => /en-viaje/.test(x))).toBe(true);
+  }, 300_000);
+
+  it('con un gerente razonable la empresa vuela y no queda ningún estado varado (la nave siempre cambia de estado en pocos días)', async () => {
+    const r = await simular(gerenteRazonable, 90);
+    sinNaveVarada(r.traza);
     expect(r.traza.some((x) => /en-luna/.test(x)) && r.traza.some((x) => /en-viaje/.test(x))).toBe(true);
     expect(r.traza.some((x) => x.startsWith('FALLO'))).toBe(false);
     expect(Object.keys(r.conteo)).toContain('cobro');
