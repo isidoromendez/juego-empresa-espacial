@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Light Delay · ¿Pueden los agentes gestionar tu empresa?</title>
+<meta name="description" content="Probá esto: dirigí una empresa de logística espacial solo conversando. Tu equipo son agentes de IA y vos sos el único humano.">
+<meta name="theme-color" content="#0a2766">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icons/icon-192.png">
+<link rel="apple-touch-icon" href="/icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0;background:#0a2766;color:#f2f6ff;font-family:Inter,system-ui,sans-serif;line-height:1.5;background-image:linear-gradient(rgba(255,255,255,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.06) 1px,transparent 1px);background-size:40px 40px;overflow-x:hidden}
+a{color:#fff}a:hover{color:#ffc58a}
+button{font-family:inherit;cursor:pointer}
+:focus-visible{outline:3px solid #ffc58a;outline-offset:3px}
+.mono{font-family:'IBM Plex Mono',monospace;letter-spacing:.08em;text-transform:uppercase}
+.cond{font-family:'Barlow Condensed',sans-serif;text-transform:uppercase}
+.wrap{max-width:1200px;margin:0 auto;padding:0 32px}
+header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px;padding-top:24px;padding-bottom:24px;font-size:13px}
+.marca{display:flex;align-items:center;gap:14px}
+.marca b{border:1.5px solid #fff;padding:6px 10px;font-weight:500}
+.marca span{font-size:22px;font-weight:700;letter-spacing:.14em}
+nav{display:flex;flex-wrap:wrap;align-items:center;gap:12px 24px}
+nav a{text-decoration:none;color:#d3defa}
+#musica-boton{display:none;align-items:center;gap:10px;min-height:44px;padding:0 16px;background:transparent;color:#fff;border:1.5px solid #fff;font-size:13px;letter-spacing:.08em;text-transform:uppercase}
+#musica-boton.on{background:#f2f6ff;color:#0a2766}
+.eq{display:inline-flex;align-items:flex-end;gap:3px;height:14px}
+.eq i{display:block;width:3px;height:4px;background:currentColor}
+.on .eq i{animation:eqb 700ms steps(4,end) infinite alternate}
+.on .eq i:nth-child(2){animation-delay:-250ms}.on .eq i:nth-child(3){animation-delay:-500ms}
+@keyframes eqb{from{height:3px}to{height:14px}}
+@media (prefers-reduced-motion:reduce){.on .eq i{animation:none;height:10px}}
+.hero{display:flex;flex-wrap:wrap;align-items:center;gap:56px;padding-top:48px;padding-bottom:80px}
+.hero>div:first-child{flex:1 1 460px;min-width:0}
+.pregunta{margin:0 0 20px;font-size:18px;line-height:1.4;color:#ffc58a}
+.pregunta span{color:#f2f6ff}
+h1{margin:0;font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:88px;line-height:.92;letter-spacing:.01em;text-transform:uppercase}
+.sub{margin:28px 0 0;font-size:19px;line-height:1.55;color:#d3defa;max-width:540px}
+.botones{margin-top:36px;display:flex;flex-wrap:wrap;gap:14px}
+.btn{display:inline-flex;align-items:center;min-height:54px;padding:0 30px;background:#ff8a3d;color:#1a0d02;border:0;font-weight:500;font-size:15px;text-decoration:none}
+.btn:hover{background:#ffa062;color:#1a0d02}
+.btn.sec{background:transparent;color:#fff;border:1.5px solid #fff;padding:0 24px}
+.btn.sec:hover{background:rgba(255,255,255,.12);color:#fff}
+.nota{margin:18px 0 0;font-size:12px;color:#d3defa}
+.cel{flex:0 1 340px;margin:0 auto}
+.cel>div{width:300px;max-width:100%;margin:0 auto;border:1.5px solid #f2f6ff;background:#081f55;padding:16px;display:flex;flex-direction:column;gap:12px}
+.cel .cab{display:flex;justify-content:space-between;gap:8px;padding-bottom:12px;border-bottom:1px solid rgba(242,246,255,.4);font-size:12px}
+.cel .cab em{font-style:normal;color:#ffc58a}
+.burbuja{max-width:88%;padding:10px 14px;font-size:14px;line-height:1.4;background:#12337d}
+.burbuja.yo{align-self:flex-end;background:#ff8a3d;color:#1a0d02;max-width:84%}
+.burbuja small{display:block;font-size:11px;color:#ffc58a;margin-bottom:3px}
+.pildora{align-self:center;font-size:11px;border:1px dashed rgba(242,246,255,.6);padding:6px 12px;text-align:center}
+.campo{margin-top:4px;border:1px solid rgba(242,246,255,.5);padding:12px 14px;font-size:14px;color:#d3defa}
+section{padding-bottom:88px}
+.dos{display:flex;flex-wrap:wrap;gap:48px;align-items:center}
+.dos>div{min-width:0}
+.eyebrow{margin:0 0 14px;font-size:13px;letter-spacing:.14em;color:#ffc58a}
+h2{margin:0;font-family:'Barlow Condensed',sans-serif;font-weight:600;text-transform:uppercase;line-height:.98}
+.dos h2{font-size:56px}
+.dos p.txt{margin:20px 0 0;font-size:17px;color:#d3defa}
+svg{max-width:100%;height:auto}
+.epi{margin:8px 0 0;font-size:12px;color:#d3defa}
+dl{margin:0;display:flex;flex-wrap:wrap;border-top:1.5px solid #f2f6ff}
+dl>div{flex:1 1 360px;padding:22px 24px 22px 0;border-bottom:1px solid rgba(242,246,255,.4);display:flex;gap:20px}
+dt{flex:0 0 120px;font-size:13px;color:#ffc58a;padding-top:4px}
+dd{margin:0;font-size:17px}
+.lista-h2{font-size:44px;letter-spacing:.04em;margin-bottom:28px}
+.caja{border:1.5px solid #f2f6ff;background:rgba(10,39,102,.92);padding:48px 40px;display:flex;flex-wrap:wrap;gap:48px}
+.caja>div{flex:1 1 340px;min-width:0}
+.caja h2{font-size:56px}
+.caja p.txt{margin:20px 0 28px;font-size:17px;color:#d3defa}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:22px}
+.tabs button{min-height:44px;padding:0 16px;font-size:13px;border:1.5px solid #f2f6ff;background:transparent;color:#f2f6ff}
+.tabs button[aria-pressed=true]{background:#f2f6ff;color:#0a2766}
+ol{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:16px}
+ol li{display:flex;gap:16px;align-items:flex-start;font-size:17px}
+ol b{flex:0 0 40px;font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:36px;line-height:1;color:#ff8a3d}
+ol span{padding-top:4px}
+#ayuda{display:none;margin:16px 0 0;font-size:14px;color:#ffc58a}
+.chico{margin:26px 0 0;font-size:14px;color:#d3defa}
+footer{padding-bottom:48px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;font-size:12px;color:#d3defa}
+@media (max-width:640px){
+.wrap{padding:0 20px}
+h1{font-size:46px;overflow-wrap:anywhere}
+.dos h2,.caja h2{font-size:40px}
+.hero{gap:36px;padding-top:24px}
+.pregunta{font-size:15px}
+.caja{padding:32px 22px}
+dt{flex-basis:96px}
+}
+</style>
+</head>
+<body>
+<header class="wrap mono">
+<div class="marca"><b>LD-01</b><span class="cond">Light Delay</span></div>
+<nav>
+<a href="#mundo">El mundo</a>
+<a href="#instalar">Instalar</a>
+<button id="musica-boton" type="button" aria-pressed="false"><span class="eq" aria-hidden="true"><i></i><i></i><i></i></span><span id="musica-texto">Música: no</span></button>
+</nav>
+</header>
+
+<main>
+<div class="wrap hero">
+<div>
+<p class="pregunta mono">¿Pueden los agentes gestionar tu empresa? <span>Probá esto.</span></p>
+<h1>Dirigí una empresa espacial solo conversando.</h1>
+<p class="sub">Armás una empresa de logística espacial sin menús ni planillas. Le escribís a tu equipo, ellos piensan, negocian con otras empresas y te traen lo importante. Todos los que habitan este mundo son simulados: vos sos el único humano.</p>
+<div class="botones">
+<a class="btn mono" href="#instalar">Probá la empresa de logística</a>
+<a class="btn sec mono" href="#mundo">Cómo funciona</a>
+</div>
+<p class="nota mono">Se instala desde el navegador · sin tienda</p>
+</div>
+<div class="cel">
+<div>
+<div class="cab mono"><span>Operaciones</span><em>3 en línea</em></div>
+<div class="burbuja yo">Necesito combustible en la base lunar antes del viernes.</div>
+<div class="burbuja"><small class="mono">Selene · asistente</small>Entendido. Le pido cotización a Orbital Sur y negocio el precio.</div>
+<div class="pildora mono">Selene habla con Orbital Sur</div>
+<div class="burbuja"><small class="mono">Selene · asistente</small>Cerré dos viajes con descuento. ¿Lo aprobás?</div>
+<div class="campo">Escribile a tu equipo…</div>
+</div>
+</div>
+</div>
+
+<section id="mundo" class="wrap">
+<div class="dos">
+<div style="flex:1 1 360px">
+<p class="eyebrow mono">Un mundo hecho de conversaciones</p>
+<h2>Vos hablás con tu equipo. Tu equipo habla con el mundo.</h2>
+<p class="txt">Cada integrante decide como una persona: resuelve solo, te consulta, deduce o delega. Y las otras empresas, bancos y proveedores también conversan, regatean y tienen sus propios intereses. La pregunta es simple: ¿pueden los agentes gestionar una empresa entera? Acá se prueba hablando.</p>
+</div>
+<div style="flex:1 1 480px">
+<svg viewBox="0 0 760 400" width="100%" role="img" aria-label="Diagrama: vos hablás con tu equipo y tu equipo habla con bancos, astilleros, proveedores y clientes simulados">
+<g font-family="IBM Plex Mono, monospace" font-size="13" letter-spacing="1"><text x="300" y="20" fill="#ffc58a" text-anchor="middle">TU EMPRESA</text><text x="640" y="20" fill="#ffc58a" text-anchor="middle">EL MUNDO</text></g>
+<g stroke="#f2f6ff" stroke-width="1.4" fill="none"><path d="M160 210L240 80"/><path d="M160 210L240 170"/><path d="M160 210L240 260"/><path d="M160 210L240 350"/></g>
+<g stroke="#ff8a3d" stroke-width="1.4" stroke-dasharray="6 5" fill="none"><path d="M360 170L580 60"/><path d="M360 170L580 150"/><path d="M360 260L580 240"/><path d="M360 80L580 330"/></g>
+<g fill="#0a2766" stroke="#f2f6ff" stroke-width="1.5"><rect x="60" y="190" width="100" height="40"/><rect x="240" y="63" width="120" height="34"/><rect x="240" y="153" width="120" height="34"/><rect x="240" y="243" width="120" height="34"/><rect x="240" y="333" width="120" height="34"/><rect x="580" y="43" width="120" height="34"/><rect x="580" y="133" width="120" height="34"/><rect x="580" y="223" width="120" height="34"/><rect x="580" y="313" width="120" height="34"/></g>
+<rect x="60" y="190" width="100" height="40" fill="#ff8a3d"/>
+<g font-family="IBM Plex Mono, monospace" font-size="13" fill="#f2f6ff" text-anchor="middle"><text x="110" y="215" fill="#1a0d02" font-weight="500">VOS</text><text x="300" y="85">Asistente</text><text x="300" y="175">Gerente</text><text x="300" y="265">Piloto</text><text x="300" y="355">RR. HH.</text><text x="640" y="65">Banco</text><text x="640" y="155">Astillero</text><text x="640" y="245">Combustible</text><text x="640" y="335">Cliente</text></g>
+</svg>
+<p class="epi mono">Cada línea es una conversación. Solo vos sos humano.</p>
+</div>
+</div>
+</section>
+
+<section class="wrap">
+<h2 class="lista-h2">Lo que vas a poder hacer</h2>
+<dl>
+<div><dt class="mono">Conversar</dt><dd>Pedís, preguntás y negociás escribiendo. Nada de menús para cada cosa.</dd></div>
+<div><dt class="mono">Delegar</dt><dd>Tu equipo resuelve solo, te consulta, deduce o delega según su puesto y su personalidad.</dd></div>
+<div><dt class="mono">Tu empresa</dt><dd>Una empresa de logística espacial: mover carga entre la Tierra, la órbita y la Luna.</dd></div>
+<div><dt class="mono">Mundo vivo</dt><dd>Bancos, astilleros y clientes simulados que conversan y regatean entre sí.</dd></div>
+<div><dt class="mono">Tiempo</dt><dd>Real. El mundo sigue en marcha aunque cierres la app, y es un sandbox sin final.</dd></div>
+<div><dt class="mono">Ciencia</dt><dd>Física real. Un detalle: los mensajes tardan según la distancia a la que esté cada uno.</dd></div>
+</dl>
+</section>
+
+<section id="instalar" class="wrap">
+<div class="caja">
+<div>
+<p class="eyebrow mono">Es una idea en prueba</p>
+<h2>Probá tu empresa de logística espacial.</h2>
+<p class="txt">Es una app web: no pasa por ninguna tienda. Queda en tu pantalla de inicio y abre a pantalla completa. Puede tener errores y seguir cambiando.</p>
+<div class="botones" style="margin-top:0">
+<button id="instalar-boton" class="btn mono" type="button">Instalar ahora</button>
+<a class="btn sec mono" href="/">Abrir la app</a>
+</div>
+<p id="ayuda">Este navegador no instala con un toque. Seguí los pasos de al lado.</p>
+</div>
+<div>
+<div class="tabs mono" role="group" aria-label="Dispositivo">
+<button type="button" id="tab-android" aria-pressed="true">Android / PC</button>
+<button type="button" id="tab-ios" aria-pressed="false">iPhone / iPad</button>
+</div>
+<ol id="pasos"></ol>
+<p class="chico">Para que tu equipo piense necesitás tu propia clave de IA; se carga una sola vez, dentro del juego.</p>
+</div>
+</div>
+</section>
+</main>
+
+<footer class="wrap mono"><span>Light Delay · LD-01</span><span>Sin final · ciencia dura · mensajes que tardan según la distancia</span></footer>
+
+<script>
+(function () {
+  var PASOS = {
+    android: ['Tocá “Instalar ahora” o el ícono de instalar en la barra del navegador.', 'Confirmá. Light Delay aparece entre tus apps.', 'Abrilo, cargá tu clave de IA y creá tu empresa de logística.'],
+    ios: ['Abrí esta página en Safari y tocá Compartir.', 'Elegí “Agregar a inicio”.', 'Abrí Light Delay desde el ícono, cargá tu clave de IA y creá tu empresa de logística.']
+  };
+  var lista = document.getElementById('pasos');
+  var tabA = document.getElementById('tab-android');
+  var tabI = document.getElementById('tab-ios');
+  function mostrar(plat) {
+    lista.innerHTML = '';
+    PASOS[plat].forEach(function (t, i) {
+      var li = document.createElement('li');
+      var n = document.createElement('b'); n.textContent = '0' + (i + 1);
+      var s = document.createElement('span'); s.textContent = t;
+      li.appendChild(n); li.appendChild(s); lista.appendChild(li);
+    });
+    tabA.setAttribute('aria-pressed', plat === 'android');
+    tabI.setAttribute('aria-pressed', plat === 'ios');
+  }
+  tabA.addEventListener('click', function () { mostrar('android'); });
+  tabI.addEventListener('click', function () { mostrar('ios'); });
+  mostrar(/iPhone|iPad|iPod/.test(navigator.userAgent) ? 'ios' : 'android');
+
+  // Instalación: el navegador avisa cuándo se puede instalar con un toque; si no, se muestran los pasos.
+  var oferta = null;
+  window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); oferta = e; });
+  document.getElementById('instalar-boton').addEventListener('click', function () {
+    if (oferta) { oferta.prompt(); oferta = null; return; }
+    document.getElementById('ayuda').style.display = 'block';
+  });
+  // El service worker de la app permite que el navegador ofrezca instalar desde esta página.
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(function () {});
+
+  // Música: el botón aparece solo si el archivo existe (/musica/tema.mp3).
+  var boton = document.getElementById('musica-boton');
+  var texto = document.getElementById('musica-texto');
+  var audio = null;
+  fetch('/musica/tema.mp3', { method: 'HEAD' }).then(function (r) {
+    if (!r.ok || !/audio/.test(r.headers.get('content-type') || '')) return;
+    audio = new Audio('/musica/tema.mp3'); audio.loop = true; audio.preload = 'none';
+    boton.style.display = 'inline-flex';
+  }).catch(function () {});
+  boton.addEventListener('click', function () {
+    if (!audio) return;
+    var prender = audio.paused;
+    if (prender) { audio.play().catch(function () { prender = false; }); } else { audio.pause(); }
+    boton.classList.toggle('on', prender);
+    boton.setAttribute('aria-pressed', prender);
+    texto.textContent = prender ? 'Música: sí' : 'Música: no';
+  });
+})();
+</script>
+</body>
+</html>
