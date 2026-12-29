@@ -41,21 +41,14 @@ async function leer(uid: string): Promise<Estado> {
   }
 }
 
-const OTRO = '__otro__';
-
-/** (propuesta) Plantillas hechas a mano (decisiones.md) más la salida libre: el rubro sigue siendo libre. */
-const RUBROS = [
-  { valor: 'Logística', detalle: 'Mover carga entre la Tierra, la órbita y la Luna' },
-  { valor: 'Taller y astillero', detalle: 'Construir, alquilar y reparar naves' },
-  { valor: 'Minería lunar', detalle: 'Extraer agua helada y regolito en la Luna' },
-] as const;
+/** Alcance reducido para la presentación (Isidoro, 29/12/2026): al crear la empresa solo se ofrece logística. */
+const RUBROS = [{ valor: 'Logística', detalle: 'Mover carga entre la Tierra, la órbita y la Luna' }] as const;
 
 /** Operaciones, la pantalla principal: si todavía no hay empresa se la crea; si hay, el estado de la empresa. */
 export function Partida({ uid, irA, abrirAjustes }: { uid: string; irA: (p: PestanaId) => void; abrirAjustes: () => void }) {
   const [estado, setEstado] = useState<Estado>({ tipo: 'cargando' });
   const [nombre, setNombre] = useState('');
-  const [elegido, setElegido] = useState<string>(RUBROS[0]!.valor);
-  const [libre, setLibre] = useState('');
+  const [elegido, setElegido] = useState<string>(RUBROS[0].valor);
   const [error, setError] = useState<string | null>(null);
   const [creando, setCreando] = useState(false);
   const { situacion } = useIA(uid);
@@ -86,8 +79,8 @@ export function Partida({ uid, irA, abrirAjustes }: { uid: string; irA: (p: Pest
   if (!puedeCrearEmpresa(situacion)) {
     return <AjustesDeIA uid={uid} intro="Antes de crear tu empresa necesitás tu propia API key de IA: tu equipo piensa con ella y los tokens los pagás vos a tu proveedor. Elegí el proveedor y el modelo que quieras." />;
   }
-  const rubro = elegido === OTRO ? libre : elegido;
-  const valido = nombre.trim() !== '' && rubro.trim() !== '';
+  const rubro = elegido;
+  const valido = nombre.trim() !== '';
   return (
     <form
       className="formulario"
@@ -96,7 +89,7 @@ export function Partida({ uid, irA, abrirAjustes }: { uid: string; irA: (p: Pest
         if (valido) void crear(rubro);
       }}
     >
-      <p className="intro">Todavía no tenés una empresa. Elegí cómo se llama y a qué se dedica.</p>
+      <p className="intro">Todavía no tenés una empresa. Elegí cómo se llama tu empresa de logística espacial.</p>
       <label className="campo">
         <span className="etiqueta">Nombre</span>
         <input className="entrada" value={nombre} maxLength={60} autoComplete="off" onChange={(e) => setNombre(e.target.value)} />
@@ -110,14 +103,7 @@ export function Partida({ uid, irA, abrirAjustes }: { uid: string; irA: (p: Pest
               <span className="opcion-detalle">{r.detalle}</span>
             </button>
           ))}
-          <button type="button" className="opcion" aria-pressed={elegido === OTRO} onClick={() => setElegido(OTRO)}>
-            <span className="opcion-titulo">Otro rubro</span>
-            <span className="opcion-detalle">Lo describís vos y el juego lo arma</span>
-          </button>
         </div>
-        {elegido === OTRO && (
-          <input className="entrada" value={libre} maxLength={60} placeholder="Por ejemplo: turismo orbital" aria-label="Tu rubro" autoComplete="off" onChange={(e) => setLibre(e.target.value)} />
-        )}
       </fieldset>
       <button type="submit" className="boton" disabled={!valido || creando}>
         {creando ? 'Creando…' : 'Crear empresa'}
