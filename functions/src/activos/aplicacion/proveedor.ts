@@ -28,6 +28,8 @@ export class ProveedorDeActivos {
       // Nace con el tanque lleno: el combustible de arranque se crea con el mundo, igual que la plata.
       const u = { ...generarUnidad({ id, serie: barata, duenoId: ORGANIZACION_ARRENDADOR_DE_NAVES, enMs, usada: true, azar: nuevoAzar(semilla ^ hash(id)) }).unidad, combustibleKg: barata.tanqueKg };
       await this.repo.crearSiFaltan(mundoId, [], [u]);
+      // Es un alquiler: la usa la empresa (así los imprevistos y las herramientas del administrador la cuentan como suya).
+      await this.repo.asignarUsuario(mundoId, id, empresaId, { enMs, tipo: 'traspaso', nota: 'alquiler inicial' });
     }
   }
 
