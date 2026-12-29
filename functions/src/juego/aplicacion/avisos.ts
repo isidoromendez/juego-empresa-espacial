@@ -58,7 +58,7 @@ export function novedadDeItem(item: Pick<ItemDeSalida, 'tipo' | 'datos'>): Noved
       return { titulo: `${quien} te escribió`, texto, linea: `${quien} te escribió`, enlace: '/?pestana=canales' };
     }
     case 'candidato-nuevo':
-      return { titulo: 'Candidato nuevo', texto: 'Llegó un candidato para tu aviso. Mirá su informe en Equipo.', linea: 'Candidato nuevo', enlace: '/?pestana=equipo' };
+      return { titulo: 'Candidato nuevo', texto: 'Llegó un candidato para tu aviso. Tu equipo te va a contar por el chat.', linea: 'Candidato nuevo', enlace: '/?pestana=canales' };
     case 'pedido-nuevo':
       return { titulo: 'Pedido nuevo', texto: 'Entró un pedido para tu empresa.', linea: 'Pedido nuevo', enlace: '/?pestana=operaciones' };
     case 'pedido-entregado':

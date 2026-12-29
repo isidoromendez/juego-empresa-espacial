@@ -126,7 +126,7 @@ describe('una sola notificación con varias novedades', () => {
 
   it('si todas llevan al mismo lugar, el toque va ahí', () => {
     const a = avisoDeLote([{ tipo: 'candidato-nuevo', datos: null }, { tipo: 'candidato-nuevo', datos: null }], TARDE);
-    expect(a.enlace).toBe('/?pestana=equipo');
+    expect(a.enlace).toBe('/?pestana=canales');
   });
 });
 

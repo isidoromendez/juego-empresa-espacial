@@ -94,7 +94,7 @@ function Consola({ uid }: { uid: string }) {
         ) : (
           <PlenoContext.Provider value={setPleno}>
             {!pleno && <h1 className="titulo">{pestana.titulo}</h1>}
-            {pestana.id === 'operaciones' ? <Partida uid={uid} irA={setActiva} abrirAjustes={() => setAjustes('juego')} /> : pestana.id === 'equipo' ? <Equipo uid={uid} /> : <Canales uid={uid} />}
+            {pestana.id === 'operaciones' ? <Partida uid={uid} abrirAjustes={() => setAjustes('juego')} /> : pestana.id === 'equipo' ? <Equipo uid={uid} /> : <Canales uid={uid} />}
           </PlenoContext.Provider>
         )}
       </main>
