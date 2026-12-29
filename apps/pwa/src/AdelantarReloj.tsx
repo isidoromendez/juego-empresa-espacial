@@ -28,15 +28,15 @@ export function AdelantarReloj() {
     }
   }
   return (
-    <section className="bloque" aria-label="Adelantar el reloj">
-      <h3 className="subtitulo">Adelantar el reloj del mundo</h3>
-      <p>
+    <section className="adm-tarjeta" aria-label="Adelantar el reloj">
+      <h3 className="adm-titulo">Adelantar el reloj del mundo</h3>
+      <div className="adm-botones">
         {PASOS_DEL_RELOJ.map((p) => (
-          <button key={p.minutos} type="button" className="boton" disabled={trabajando} onClick={() => void adelantar(p.minutos)}>
+          <button key={p.minutos} type="button" className="boton boton-chico" disabled={trabajando} onClick={() => void adelantar(p.minutos)}>
             {p.texto}
           </button>
         ))}
-      </p>
+      </div>
       <p className="vacio">{estado}</p>
     </section>
   );

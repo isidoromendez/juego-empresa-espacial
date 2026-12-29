@@ -27,15 +27,15 @@ export function ForzarImprevisto() {
     }
   }
   return (
-    <section className="bloque" aria-label="Forzar un imprevisto">
-      <h3 className="subtitulo">Forzar un imprevisto</h3>
-      <p>
+    <section className="adm-tarjeta" aria-label="Forzar un imprevisto">
+      <h3 className="adm-titulo">Forzar un imprevisto</h3>
+      <div className="adm-botones">
         {IMPREVISTOS.map((i) => (
-          <button key={i.tipo} type="button" className="boton" disabled={trabajando} onClick={() => void forzar(i.tipo)}>
+          <button key={i.tipo} type="button" className="boton boton-chico" disabled={trabajando} onClick={() => void forzar(i.tipo)}>
             {i.texto}
           </button>
         ))}
-      </p>
+      </div>
       <p className="vacio">{estado}</p>
     </section>
   );

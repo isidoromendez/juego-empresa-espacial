@@ -31,6 +31,8 @@ export interface DependenciasDeAdministracion {
   /** Secciones extra del mundo (tablero económico), calculadas por quien conoce a los proveedores. */
   readonly tablero?: (mundoId: string, personaIds: readonly string[]) => Promise<readonly SeccionAdmin[]>;
   /** Las cajas verdaderas (las del proveedor de organizaciones), por id: el núcleo guardado puede traerlas viejas hasta que alguien lee el mundo. */
+  /** Mail de cada dueño, por uid (el mundo es `m-{uid}`): lo sabe Firebase Auth, no el juego. */
+  readonly correos?: (uids: readonly string[]) => Promise<Readonly<Record<string, string>>>;
   readonly cajas?: (mundoId: string) => Promise<Readonly<Record<string, number>>>;
 }
 
@@ -51,7 +53,12 @@ export async function consultarAdministracion(deps: DependenciasDeAdministracion
   if (!permitida) throw new ErrorDeComando('no-permitido', 'Esta cuenta no es de administración.');
   if (!parseado.success) throw new ErrorDeComando('pedido-invalido', 'Consulta inválida.');
   const consulta = parseado.data;
-  if (consulta.tipo === 'mundos') return { tipo: 'mundos', mundos: [...(await deps.administracion.listarMundos(MAX_MUNDOS_EN_LA_LISTA))] };
+  if (consulta.tipo === 'mundos') {
+    const lista = await deps.administracion.listarMundos(MAX_MUNDOS_EN_LA_LISTA);
+    const uidDe = (mundoId: string): string => (mundoId.startsWith('m-') ? mundoId.slice(2) : '');
+    const correos = deps.correos ? await deps.correos(lista.map((m) => uidDe(m.mundoId)).filter((u) => u !== '')).catch(() => ({})) : {};
+    return { tipo: 'mundos', mundos: lista.map((m) => { const correo = (correos as Record<string, string>)[uidDe(m.mundoId)]; return correo ? { ...m, correo } : { ...m }; }) };
+  }
   if (consulta.tipo === 'eliminar-mundo') {
     if (consulta.confirmacion !== consulta.mundoId) throw new ErrorDeComando('pedido-invalido', 'Para eliminar el mundo hay que escribir su id completo como confirmación.');
     await deps.administracion.eliminarMundo(consulta.mundoId);
