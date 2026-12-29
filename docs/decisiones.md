@@ -628,3 +628,7 @@ Cómo quedó (la implementación es mía; lo marcado "propuesta" no lo pidió é
 - **Clasificador de eventos:** con IA de Google usa Gemini Decision 2 (con la key del jugador) y, si falla, el modelo del jugador; con cualquier otro proveedor, el modelo del jugador.
 - **Dirección propia:** solo https, sin usuario, sin nombres internos ni direcciones privadas (se resuelve el nombre y se rechaza si apunta adentro), para que nadie use al servidor para llegar a lo interno.
 - **Pendiente:** el costo de IA que muestra el diagnóstico usa precios de Gemini; para otros modelos no hay precios.
+
+## Alcance reducido para la presentación: solo logística (29/12/2026)
+
+Decidido por Isidoro: para cerrar y presentar el juego, la pantalla de crear empresa ofrece solamente logística espacial. Se sacaron las otras opciones y el rubro libre de la pantalla; el servidor y el motor no se tocaron, así que el rubro libre sigue siendo una regla de diseño y se reabre cuando termine la presentación.

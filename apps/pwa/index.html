@@ -3,13 +3,14 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#000000" />
+    <meta name="theme-color" content="#0a2766" />
     <meta name="description" content="Light Delay: manejá tu empresa en el espacio desde la Tierra." />
     <link rel="icon" href="/icons/icon-192.png" />
     <link rel="apple-touch-icon" href="/icons/icon-192.png" />
     <title>Light Delay</title>
     <script>
-      // Pone el tema guardado antes del primer dibujo, para que no parpadee. Mismo nombre que temas.ts (CLAVE_DE_TEMA).
+      // Pone el tema guardado (o Plano, el inicial) antes del primer dibujo, para que no parpadee. Mismo nombre que temas.ts (CLAVE_DE_TEMA).
+      document.documentElement.setAttribute('data-tema', 'plano');
       try { var t = localStorage.getItem('ld-tema'); if (t) document.documentElement.setAttribute('data-tema', t); } catch (e) {}
     </script>
   </head>

@@ -14,7 +14,10 @@
   color-scheme: dark;
 }
 
-/* Temas (docs/ui.md): solo cambian los colores; el de siempre, Consola, es el de :root. Cada uno tiene un único acento. */
+/* Temas (docs/ui.md): solo cambian los colores; Consola, el de antes, es el de :root; el inicial ahora es Plano. Cada uno tiene un único acento. */
+:root[data-tema='plano'] { --fondo: #0a2766; --texto: #f2f6ff; --gris: #b4c3ea; --linea: #2f4f9a; --ambar: #ff8a3d; --campo: #081f55; --aviso-fondo: #4a2c0f; --aviso-texto: #ffd3a8; color-scheme: dark; }
+/* Plano: azul de plano técnico con una cuadrícula fina detrás (la estética de la página de instalación). */
+:root[data-tema='plano'] body { background-image: linear-gradient(rgba(255, 255, 255, 0.06) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 255, 255, 0.06) 1px, transparent 1px); background-size: 40px 40px; }
 :root[data-tema='grafito'] { --fondo: #15171a; --texto: #e8eaed; --gris: #9aa0a8; --linea: #2d3137; --ambar: #7cc4ff; --campo: #1b1e22; --aviso-fondo: #12324d; --aviso-texto: #bfe3ff; color-scheme: dark; }
 :root[data-tema='medianoche'] { --fondo: #0a1020; --texto: #e6ecf5; --gris: #8f9bb0; --linea: #222c44; --ambar: #5eead4; --campo: #0f1730; --aviso-fondo: #0f3a3a; --aviso-texto: #b5f5ea; color-scheme: dark; }
 :root[data-tema='papel'] { --fondo: #f6f4ee; --texto: #16150f; --gris: #6a665c; --linea: #d9d5c8; --ambar: #a14a00; --campo: #ffffff; --aviso-fondo: #f1dfc3; --aviso-texto: #5c2d00; color-scheme: light; }
