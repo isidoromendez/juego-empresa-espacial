@@ -183,7 +183,7 @@ Isidoro notó que todos los pedidos iban de la Tierra a la Luna: no era casualid
 - **(propuesta)** En la inducción los candidatos a un aviso llegan en minutos (cada uno entre 1 y 2 minutos del anterior, el primero entre 1 y 2 minutos del aviso). Fuera de la inducción siguen los tiempos reales.
 - **(propuesta)** Al minuto de crear la empresa llega un primer envío fácil: 250 kg de víveres para la base, 45.000 de pago y una semana para aceptarlo.
 - **(propuesta)** La inducción termina al aceptar ese primer envío: desde ahí todo corre en tiempo real y el viaje dura lo que tiene que durar.
-- **(propuesta)** En Hoy hay "Primeros pasos", que te dice el siguiente paso según lo que ya hiciste, hasta que sale tu primer envío.
+- **Reemplazado (Isidoro, 29/12/2026):** el cartel "Primeros pasos" de Operaciones se sacó. Cuando llega un candidato o falta algo, el miembro que corresponda te escribe por el chat con sus palabras (como cualquier otro hecho que pide tu decisión); el aviso push de candidato nuevo abre Canales.
 - **Pendiente:** que la IA arme la plantilla de la empresa a partir de tu descripción y que Marina se presente con un mensaje propio. Las empresas que ya existían (como la tuya) no cambian.
 
 ## Propuestas del 13/12/2026 (ecosistema generado por IA, PR 8.2)
@@ -632,3 +632,7 @@ Cómo quedó (la implementación es mía; lo marcado "propuesta" no lo pidió é
 ## Alcance reducido para la presentación: solo logística (29/12/2026)
 
 Decidido por Isidoro: para cerrar y presentar el juego, la pantalla de crear empresa ofrece solamente logística espacial. Se sacaron las otras opciones y el rubro libre de la pantalla; el servidor y el motor no se tocaron, así que el rubro libre sigue siendo una regla de diseño y se reabre cuando termine la presentación.
+
+## Sin carteles fijos: todo pasa por el chat del miembro (29/12/2026)
+
+Decidido por Isidoro: el cartel de Primeros pasos se saca del todo. Qué hace el asistente con un candidato (entrevistar y recomendar, o avisar de cada uno) lo decide él como persona, según su personalidad y su relación con el dueño; el juego no fija la regla. Lo común a todos los miembros es el canal: cuando algo necesita la decisión del dueño, el miembro escribe por su chat.

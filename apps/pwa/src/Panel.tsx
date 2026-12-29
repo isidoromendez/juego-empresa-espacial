@@ -9,8 +9,6 @@ import { ActividadDelEquipo, BarrasHorizontales, GraficoDeCaja, GraficoDeFlujo }
 import { type Actividad, agruparFlujos, contarHechos, estadoGeneral, leerActividad, tendenciaDeCaja } from './graficos.js';
 import { RecordatorioDeAvisos } from './Avisos.js';
 import { AvisoDeIA } from './AjustesDeIA.js';
-import { PrimerosPasos } from './PrimerosPasos.js';
-import type { PestanaId } from './pestanas.js';
 import { enLinea } from './conexion.js';
 import { textoDeError } from './errores.js';
 
@@ -366,7 +364,7 @@ const ACTIVIDAD_A_LEER = 600;
 const NOMBRE_DE_ESTADO_DE_PEDIDO: Readonly<Record<string, string>> = { abierto: 'Abiertos', 'en-curso': 'En curso', entregado: 'Entregados', vencido: 'Vencidos' };
 
 /** Lo que el dueño mira primero: cómo está la empresa, cómo viene y qué hizo cada uno. Todo en vivo con los listeners de Firestore. */
-export function Panel({ uid, irA, abrirAjustes }: { uid: string; irA: (p: PestanaId) => void; abrirAjustes: () => void }) {
+export function Panel({ uid, abrirAjustes }: { uid: string; abrirAjustes: () => void }) {
   const [empresa, setEmpresa] = useState<Empresa | null>(null);
   const [finanzas, setFinanzas] = useState<Finanzas | null>(null);
   const [naves, setNaves] = useState<Nave[]>([]);
@@ -433,7 +431,6 @@ export function Panel({ uid, irA, abrirAjustes }: { uid: string; irA: (p: Pestan
   return (
     <>
       <AvisoDeIA uid={uid} abrirAjustes={abrirAjustes} />
-      <PrimerosPasos uid={uid} irA={irA} />
 
       <header className="empresa-cabecera">
         <div>

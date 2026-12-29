@@ -5,7 +5,6 @@ import { ejecutar } from './api.js';
 import { AjustesDeIA, useIA } from './AjustesDeIA.js';
 import { puedeCrearEmpresa } from './ia.js';
 import { Panel } from './Panel.js';
-import type { PestanaId } from './pestanas.js';
 import { db } from './firebase.js';
 import { enLinea } from './conexion.js';
 import { textoDeError } from './errores.js';
@@ -45,7 +44,7 @@ async function leer(uid: string): Promise<Estado> {
 const RUBROS = [{ valor: 'Logística', detalle: 'Mover carga entre la Tierra, la órbita y la Luna' }] as const;
 
 /** Operaciones, la pantalla principal: si todavía no hay empresa se la crea; si hay, el estado de la empresa. */
-export function Partida({ uid, irA, abrirAjustes }: { uid: string; irA: (p: PestanaId) => void; abrirAjustes: () => void }) {
+export function Partida({ uid, abrirAjustes }: { uid: string; abrirAjustes: () => void }) {
   const [estado, setEstado] = useState<Estado>({ tipo: 'cargando' });
   const [nombre, setNombre] = useState('');
   const [elegido, setElegido] = useState<string>(RUBROS[0].valor);
@@ -73,7 +72,7 @@ export function Partida({ uid, irA, abrirAjustes }: { uid: string; irA: (p: Pest
   }
 
   if (estado.tipo === 'cargando') return <p className="vacio">Cargando…</p>;
-  if (estado.tipo === 'con-partida') return <Panel uid={uid} irA={irA} abrirAjustes={abrirAjustes} />;
+  if (estado.tipo === 'con-partida') return <Panel uid={uid} abrirAjustes={abrirAjustes} />;
   // Sin una IA que ande no se crea la empresa: el primer miembro y todo lo que sigue necesitan pensar.
   if (situacion.tipo === 'cargando') return <p className="vacio">Cargando…</p>;
   if (!puedeCrearEmpresa(situacion)) {
