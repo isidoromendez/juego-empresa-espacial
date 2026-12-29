@@ -47,7 +47,7 @@ export type MiembroAdmin = z.infer<typeof MiembroAdmin>;
 export const RespuestaAdmin = z.discriminatedUnion('tipo', [
   z.object({
     tipo: z.literal('mundos'),
-    mundos: z.array(z.object({ mundoId: z.string(), proximoEventoMs: z.number().optional(), ultimaAperturaMs: z.number().optional() })),
+    mundos: z.array(z.object({ mundoId: z.string(), /** Mail del dueño del mundo, para saber de quién es. */ correo: z.string().optional(), proximoEventoMs: z.number().optional(), ultimaAperturaMs: z.number().optional() })),
   }),
   z.object({
     tipo: z.literal('mundo'),

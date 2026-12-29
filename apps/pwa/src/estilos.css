@@ -311,3 +311,39 @@ body {
 .fila-equipo { display: flex; gap: 12px; align-items: center; }
 .lista .fila-equipo .fila { flex: 1; width: auto; min-width: 0; flex-direction: column; justify-content: center; align-items: flex-start; gap: 2px; padding: 10px 4px; }
 .lista .fila-equipo .boton-chico { flex: none; width: auto; min-height: 44px; padding: 0 16px; font-size: 0.8rem; }
+
+/* Administración */
+.adm { padding-bottom: 48px; }
+.adm-cabecera { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 16px; }
+.adm-cabecera .titulo { margin: 0; font-size: 1.5rem; }
+.adm-estado { margin-bottom: 12px; padding: 8px 12px; border: 1px solid var(--linea); font-family: var(--numeros); font-size: 0.8rem; color: var(--gris); }
+.adm-barra { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 20px 0 12px; }
+.adm-barra .subtitulo { margin: 0; }
+.adm-herramientas { border: 1px solid var(--linea); padding: 0 12px; }
+.adm-herramientas > summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-family: var(--numeros); font-size: 0.85rem; color: var(--gris); }
+.adm-herramientas[open] > summary { color: var(--texto); }
+.adm-herramientas .adm-tarjeta { margin: 0 0 12px; }
+.adm-lista { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.adm-tarjeta { margin: 0 0 12px; padding: 14px; border: 1px solid var(--linea); }
+.adm-lista > .adm-tarjeta { margin: 0; }
+.adm-titulo { margin-bottom: 10px; font-family: var(--titulos); font-weight: 700; font-size: 0.95rem; letter-spacing: 0.08em; text-transform: uppercase; }
+.adm-seccion { margin: 24px 0 10px; font-family: var(--numeros); font-size: 0.75rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--gris); }
+.adm-fila + .adm-fila { margin-top: 8px; }
+.adm-etiqueta { display: block; font-size: 0.8rem; color: var(--ambar); }
+.adm-valor { margin: 2px 0 0; white-space: pre-wrap; word-break: break-word; font-family: var(--numeros); font-size: 0.8rem; line-height: 1.45; }
+.adm-mundo { width: 100%; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 14px; background: transparent; color: var(--texto); border: 1px solid var(--linea); font: inherit; text-align: left; cursor: pointer; }
+.adm-mundo:hover, .adm-mundo:focus-visible { border-color: var(--ambar); outline: none; }
+.adm-mundo-mail { font-size: 1rem; overflow-wrap: anywhere; }
+.adm-mundo-id { font-family: var(--numeros); font-size: 0.72rem; color: var(--gris); overflow-wrap: anywhere; }
+.adm-migas { margin-bottom: 12px; }
+.adm-miembro { width: 100%; display: flex; align-items: center; gap: 4px; min-height: 44px; padding: 0; background: transparent; color: var(--texto); border: 0; font: inherit; text-align: left; cursor: pointer; }
+.adm-flecha { margin-left: auto; color: var(--ambar); font-size: 1.4rem; }
+.adm-pendientes { list-style: none; padding: 8px 0 0; margin: 0; display: flex; flex-direction: column; gap: 4px; border-top: 1px solid var(--linea); font-size: 0.8rem; }
+.adm-campo { width: 100%; min-height: 44px; margin: 8px 0; padding: 0 12px; background: transparent; color: var(--texto); border: 1px solid var(--linea); font: inherit; }
+.adm-botones { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+.adm-botones .boton-chico { margin: 0; }
+.adm-peligro { border-color: var(--gris); border-style: dashed; }
+.adm .boton + .boton { margin-left: 0; }
+.adm-mail { text-transform: none; letter-spacing: 0.02em; overflow-wrap: anywhere; }
+.adm-cabecera .boton { white-space: nowrap; }
+.adm-cabecera .boton { display: inline-flex; align-items: center; }

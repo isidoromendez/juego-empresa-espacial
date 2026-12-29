@@ -9,18 +9,16 @@ type Mundos = Extract<RespuestaAdmin, { tipo: 'mundos' }>;
 type Mundo = Extract<RespuestaAdmin, { tipo: 'mundo' }>;
 type Miembro = Extract<RespuestaAdmin, { tipo: 'miembro' }>;
 
-const pre = { whiteSpace: 'pre-wrap', wordBreak: 'break-word', margin: '2px 0 10px', fontFamily: 'var(--numeros)', fontSize: '0.8rem' } as const;
-
 function Secciones({ secciones }: { secciones: readonly SeccionAdmin[] }) {
   return (
     <>
       {secciones.map((s, i) => (
-        <section key={i} className="bloque">
-          <h3 className="subtitulo">{s.titulo}</h3>
+        <section key={i} className="adm-tarjeta">
+          <h3 className="adm-titulo">{s.titulo}</h3>
           {s.filas.map((f, j) => (
-            <div key={j}>
-              {f.etiqueta && <strong style={{ fontSize: '0.85rem' }}>{f.etiqueta}</strong>}
-              <pre style={pre}>{f.valor}</pre>
+            <div key={j} className="adm-fila">
+              {f.etiqueta && <strong className="adm-etiqueta">{f.etiqueta}</strong>}
+              <pre className="adm-valor">{f.valor}</pre>
             </div>
           ))}
         </section>
@@ -85,29 +83,43 @@ export function PantallaAdmin() {
     }
   };
 
+  const correoDe = (id: string): string | undefined => mundos?.mundos.find((m) => m.mundoId === id)?.correo;
+
   return (
     <div className="consola">
-      <main className="contenido">
-        <p>
-          <a className="boton" href="#" onClick={() => { location.hash = ''; }}>Volver al juego</a>
-        </p>
-        <h1 className="titulo">Administración</h1>
-        <p>
-          <button type="button" className="boton" disabled={trabajando} onClick={() => void verMundos()}>
-            {mundos ? 'Actualizar mundos' : 'Ver mundos'}
-          </button>
-        </p>
-        {estado && <p className="vacio">{estado}</p>}
-        <AdelantarReloj />
-        <ForzarImprevisto />
+      <main className="contenido adm">
+        <header className="adm-cabecera">
+          <h1 className="titulo">Administración</h1>
+          <a className="boton boton-chico" href="#" onClick={() => { location.hash = ''; }}>Al juego</a>
+        </header>
+        {estado && <p className="adm-estado" role="status">{estado}</p>}
+
+        {!mundo && (
+          <>
+            <details className="adm-herramientas">
+              <summary>Herramientas de prueba: reloj e imprevistos</summary>
+              <AdelantarReloj />
+              <ForzarImprevisto />
+            </details>
+            <div className="adm-barra">
+              <h2 className="subtitulo">Mundos{mundos ? ` (${mundos.mundos.length})` : ''}</h2>
+              <button type="button" className="boton boton-chico" disabled={trabajando} onClick={() => void verMundos()}>
+                {mundos ? 'Actualizar' : 'Ver mundos'}
+              </button>
+            </div>
+          </>
+        )}
 
         {mundos && !mundo && (
-          <ul className="lista">
+          <ul className="adm-lista">
             {mundos.mundos.length === 0 && <li className="vacio">No hay mundos.</li>}
             {mundos.mundos.map((m) => (
               <li key={m.mundoId}>
-                <button type="button" className="boton" disabled={trabajando} onClick={() => void verMundo(m.mundoId)}>{m.mundoId}</button>{' '}
-                <span className="vacio">{m.ultimaAperturaMs ? `abierto el ${horaDeAdmin(m.ultimaAperturaMs)}` : 'sin aperturas'}</span>
+                <button type="button" className="adm-mundo" disabled={trabajando} onClick={() => void verMundo(m.mundoId)}>
+                  <strong className="adm-mundo-mail">{m.correo ?? 'Dueño sin mail conocido'}</strong>
+                  <span className="adm-mundo-id">{m.mundoId}</span>
+                  <span className="vacio">{m.ultimaAperturaMs ? `Abierto el ${horaDeAdmin(m.ultimaAperturaMs)}` : 'Sin aperturas'}</span>
+                </button>
               </li>
             ))}
           </ul>
@@ -115,50 +127,54 @@ export function PantallaAdmin() {
 
         {mundo && !miembro && (
           <>
-            <p><button type="button" className="boton" onClick={() => setMundo(null)}>Volver a los mundos</button></p>
-            <h2 className="subtitulo">Mundo {mundo.mundoId}</h2>
+            <nav className="adm-migas"><button type="button" className="boton boton-chico" onClick={() => setMundo(null)}>‹ Mundos</button></nav>
+            <h2 className="subtitulo adm-mail">{correoDe(mundo.mundoId) ?? 'Mundo'}</h2>
+            <p className="adm-mundo-id">{mundo.mundoId}</p>
             <p className="vacio">
-              Hora del servidor {horaDeAdmin(mundo.ahoraMs)}; el mundo avanzó hasta {horaDeAdmin(mundo.avanzadoHastaMs)} (atraso: {atrasoEnMinutos(mundo.ahoraMs, mundo.avanzadoHastaMs)} min).
+              Servidor: {horaDeAdmin(mundo.ahoraMs)} · Mundo avanzado hasta: {horaDeAdmin(mundo.avanzadoHastaMs)} (atraso de {atrasoEnMinutos(mundo.ahoraMs, mundo.avanzadoHastaMs)} min)
             </p>
-            <Secciones secciones={mundo.secciones} />
-            <h3 className="subtitulo">Miembros</h3>
-            <ul className="lista">
+            <h3 className="adm-seccion">Miembros</h3>
+            <ul className="adm-lista">
               {mundo.miembros.map((m) => (
-                <li key={m.id}>
-                  <button type="button" className="boton" disabled={trabajando} onClick={() => void verMiembro(mundo.mundoId, m.id)}>
-                    {m.nombre}{m.puesto ? ` (${m.puesto})` : ''}
+                <li key={m.id} className="adm-tarjeta">
+                  <button type="button" className="adm-miembro" disabled={trabajando} onClick={() => void verMiembro(mundo.mundoId, m.id)}>
+                    <strong>{m.nombre}</strong>{m.puesto && <span className="vacio"> · {m.puesto}</span>}<span className="adm-flecha" aria-hidden="true">›</span>
                   </button>
-                  <ul>{renglonesDelMiembro(m).map((r, i) => <li key={i} className="vacio">{r}</li>)}</ul>
+                  <ul className="adm-pendientes">{renglonesDelMiembro(m).map((r, i) => <li key={i} className="vacio">{r.trim()}</li>)}</ul>
                 </li>
               ))}
             </ul>
-            <section className="bloque" aria-label="Perillas de la economía">
-              <h3 className="subtitulo">Perillas de la economía</h3>
+            <h3 className="adm-seccion">Estado del mundo</h3>
+            <Secciones secciones={mundo.secciones} />
+            <h3 className="adm-seccion">Acciones</h3>
+            <section className="adm-tarjeta" aria-label="Perillas de la economía">
+              <h3 className="adm-titulo">Perillas de la economía</h3>
               <p className="vacio">Único mecanismo de ajuste: no hay reglas automáticas. El gasto y el consumo mueven plata (el total se conserva); la tasa rige para los préstamos nuevos.</p>
-              <input className="campo" type="number" inputMode="decimal" value={valorPerilla} onChange={(e) => setValorPerilla(e.target.value)} placeholder="monto en créditos o tasa mensual en % (ej. 1.5)" aria-label="Valor de la perilla" />
-              <p>
-                <button type="button" className="boton" disabled={trabajando || !valorPerilla} onClick={() => void perilla(mundo.mundoId, { tipo: 'gasto-publico', monto: Math.round(Number(valorPerilla)) })}>Gasto del gobierno</button>{' '}
-                <button type="button" className="boton" disabled={trabajando || !valorPerilla} onClick={() => void perilla(mundo.mundoId, { tipo: 'consumo-final', monto: Math.round(Number(valorPerilla)) })}>Consumo final</button>{' '}
-                <button type="button" className="boton" disabled={trabajando || !valorPerilla} onClick={() => void perilla(mundo.mundoId, { tipo: 'tasa-del-banco', tasaMensual: Number(valorPerilla) / 100 })}>Tasa del banco (%)</button>
-              </p>
+              <input className="adm-campo" type="number" inputMode="decimal" value={valorPerilla} onChange={(e) => setValorPerilla(e.target.value)} placeholder="Monto en créditos o tasa mensual en % (ej. 1.5)" aria-label="Valor de la perilla" />
+              <div className="adm-botones">
+                <button type="button" className="boton boton-chico" disabled={trabajando || !valorPerilla} onClick={() => void perilla(mundo.mundoId, { tipo: 'gasto-publico', monto: Math.round(Number(valorPerilla)) })}>Gasto del gobierno</button>
+                <button type="button" className="boton boton-chico" disabled={trabajando || !valorPerilla} onClick={() => void perilla(mundo.mundoId, { tipo: 'consumo-final', monto: Math.round(Number(valorPerilla)) })}>Consumo final</button>
+                <button type="button" className="boton boton-chico" disabled={trabajando || !valorPerilla} onClick={() => void perilla(mundo.mundoId, { tipo: 'tasa-del-banco', tasaMensual: Number(valorPerilla) / 100 })}>Tasa del banco (%)</button>
+              </div>
             </section>
-            <section className="bloque">
-              <h3 className="subtitulo">Eliminar este mundo</h3>
+            <section className="adm-tarjeta adm-peligro">
+              <h3 className="adm-titulo">Eliminar este mundo</h3>
               <p className="vacio">Borra el mundo completo y lo que el proveedor guarda de sus miembros. No se puede deshacer. Para confirmar, escribí el id del mundo: {mundo.mundoId}</p>
-              <input className="campo" value={confirmar} onChange={(e) => setConfirmar(e.target.value)} placeholder="id del mundo" aria-label="Confirmación: id del mundo" />
-              <p>
-                <button type="button" className="boton" disabled={trabajando || confirmar !== mundo.mundoId} onClick={() => void eliminar(mundo.mundoId)}>
+              <input className="adm-campo" value={confirmar} onChange={(e) => setConfirmar(e.target.value)} placeholder="Id del mundo" aria-label="Confirmación: id del mundo" />
+              <div className="adm-botones">
+                <button type="button" className="boton boton-chico" disabled={trabajando || confirmar !== mundo.mundoId} onClick={() => void eliminar(mundo.mundoId)}>
                   Eliminar el mundo definitivamente
                 </button>
-              </p>
+              </div>
             </section>
           </>
         )}
 
         {mundo && miembro && (
           <>
-            <p><button type="button" className="boton" onClick={() => setMiembro(null)}>Volver al mundo</button></p>
-            <h2 className="subtitulo">{miembro.nombre} ({miembro.personaId})</h2>
+            <nav className="adm-migas"><button type="button" className="boton boton-chico" onClick={() => setMiembro(null)}>‹ Mundo</button></nav>
+            <h2 className="subtitulo">{miembro.nombre}</h2>
+            <p className="adm-mundo-id">{miembro.personaId}</p>
             <Secciones secciones={miembro.secciones} />
           </>
         )}

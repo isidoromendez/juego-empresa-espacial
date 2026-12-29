@@ -43,6 +43,14 @@ describe('la consulta de administración', () => {
     expect(admin.registro).toEqual([{ enMs: T0, email: 'isidoro@ejemplo.com', uid: 'admin-1', consulta: { tipo: 'mundos' }, permitida: true }]);
   });
 
+  it('en la lista de mundos agrega el mail del dueño si se sabe, y sigue andando si no se puede averiguar', async () => {
+    const admin = new AdministracionEnMemoria(['admin-1'], [{ mundoId: 'm-ana', proximoEventoMs: T0 }, { mundoId: 'm-beto' }]);
+    const con = await consultarAdministracion({ ...deps(await mundo(), admin), correos: async () => ({ ana: 'ana@ejemplo.com' }) }, ADMIN, { tipo: 'mundos' });
+    expect(con).toEqual({ tipo: 'mundos', mundos: [{ mundoId: 'm-ana', proximoEventoMs: T0, correo: 'ana@ejemplo.com' }, { mundoId: 'm-beto' }] });
+    const falla = await consultarAdministracion({ ...deps(await mundo(), admin), correos: async () => { throw new Error('auth caído'); } }, ADMIN, { tipo: 'mundos' });
+    expect(falla).toEqual({ tipo: 'mundos', mundos: [{ mundoId: 'm-ana', proximoEventoMs: T0 }, { mundoId: 'm-beto' }] });
+  });
+
   it('en Empresas muestra la caja verdadera del proveedor de organizaciones, no la vieja del núcleo guardado', async () => {
     const admin = new AdministracionEnMemoria(['admin-1']);
     const r = await consultarAdministracion({ ...deps(await mundo(), admin), cajas: async () => ({ 'e-jugador': 123_456 }) }, ADMIN, { tipo: 'mundo', mundoId: mundoDe(UID) });
