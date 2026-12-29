@@ -18,7 +18,7 @@ export function conAvisoDeLoQueNoSePudo(nucleo: Nucleo, personaId: string, hecha
   const pidio = (n: number): string => (pedidoDelJefe?.trim() ? ` El jefe pidió: "${pedidoDelJefe.trim().slice(0, n)}".` : '');
   const monto = Number((salida?.datos as Record<string, unknown> | undefined)?.['monto']);
   const nota = hecha.aplicada
-    ? `Ya está hecho${que ? ` (${que.slice(0, 40)}${Number.isFinite(monto) && monto > 0 ? `, ${Math.round(monto)} créditos` : ''})` : ''}: no lo repitas.${pidio(110)} Si el jefe pidió algo más que todavía no hiciste, hacelo ahora (una acción). Contale cómo salió.`.slice(0, 300)
+    ? `Dato del juego, no lo cites: se aplicó${que ? ` ${que.slice(0, 40)}` : ''}${Number.isFinite(monto) && monto > 0 ? ` (${Math.round(monto)} créditos)` : ''} y no hay que repetirlo.${pidio(110)} Si el jefe pidió algo más que todavía no hiciste, hacelo ahora (una acción). Contale cómo salió con tus palabras.`.slice(0, 300)
     : hecha.motivo
       ? `No se pudo hacer lo que dijiste. Motivo: ${hecha.motivo.slice(0, 110)}.${pidio(90)} Contale al jefe qué pasó, sin decir que está hecho.`.slice(0, 300)
       : undefined;

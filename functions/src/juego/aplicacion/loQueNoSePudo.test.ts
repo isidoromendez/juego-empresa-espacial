@@ -15,7 +15,7 @@ describe('lo que no se pudo hacer', () => {
     expect(notas).toContain('El banco no presta tanto');
     const bien = pedirPrestamoDespierto(n, 'e-jugador', asistente.id, 1, 0.005, [], T0);
     // Si se pudo, también se despierta: ahí cuenta cómo salió de verdad.
-    expect(JSON.stringify(despertadoresDe(conAvisoDeLoQueNoSePudo(n, asistente.id, bien, T0), asistente.id))).toContain('Ya está hecho');
+    expect(JSON.stringify(despertadoresDe(conAvisoDeLoQueNoSePudo(n, asistente.id, bien, T0), asistente.id))).toContain('se aplicó');
   });
 
   it('el seguimiento le recuerda lo que el jefe pidió, para que siga con el resto de los pasos', () => {
