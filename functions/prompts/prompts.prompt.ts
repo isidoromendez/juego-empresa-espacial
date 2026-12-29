@@ -138,7 +138,7 @@ describe.skipIf(!HAY_CLAVE)('prompts contra Gemini real', () => {
     const avisos = Object.keys(nucleoDe(repo).mundo.avisos ?? {}).length;
     console.log('AVISOS:', avisos, 'DESPERTADORES:', JSON.stringify(despertadoresDe(nucleoDe(repo), rrhh.id)));
     expect(modelo.llamadas.filter((l) => l.error)).toEqual([]);
-    if (avisos > 0) expect(JSON.stringify(despertadoresDe(nucleoDe(repo), rrhh.id))).toContain('Ya se hizo o está en marcha');
+    if (avisos > 0) expect(JSON.stringify(despertadoresDe(nucleoDe(repo), rrhh.id))).toContain('Ya está hecho');
   });
 
   it('chat: el jefe le pide a RRHH que despida a alguien; ve el costo de la indemnización y decide como persona (despide, consulta al dueño o pregunta)', async () => {
