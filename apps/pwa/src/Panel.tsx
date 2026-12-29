@@ -8,6 +8,7 @@ import { type Lugar, NOMBRE_DE_LUGAR, type TrayectoriaVista, mesesDeCajaVista, p
 import { ActividadDelEquipo, BarrasHorizontales, GraficoDeCaja, GraficoDeFlujo } from './Graficos.js';
 import { type Actividad, agruparFlujos, contarHechos, estadoGeneral, leerActividad, tendenciaDeCaja } from './graficos.js';
 import { RecordatorioDeAvisos } from './Avisos.js';
+import { AvisoDeIA } from './AjustesDeIA.js';
 import { PrimerosPasos } from './PrimerosPasos.js';
 import type { PestanaId } from './pestanas.js';
 import { enLinea } from './conexion.js';
@@ -431,6 +432,7 @@ export function Panel({ uid, irA, abrirAjustes }: { uid: string; irA: (p: Pestan
 
   return (
     <>
+      <AvisoDeIA uid={uid} abrirAjustes={abrirAjustes} />
       <PrimerosPasos uid={uid} irA={irA} />
 
       <header className="empresa-cabecera">

@@ -1,13 +1,12 @@
 import { defineSecret } from 'firebase-functions/params';
 import { onSchedule } from 'firebase-functions/v2/scheduler';
-import { ModeloGemini } from '../juego/adaptadores/genkit/modeloGemini.js';
 import { barridoDeAvisos } from '../juego/aplicacion/avisos.js';
 import { BandejaFirestore } from '../juego/adaptadores/firestore/bandejaFirestore.js';
 import { baseDeDatos } from '../juego/adaptadores/firestore/baseDeDatos.js';
 import { NotificadorFcm } from '../juego/adaptadores/firestore/notificadorFcm.js';
 import { RegistroFirestore } from '../juego/adaptadores/firestore/registroFirestore.js';
 import { relojDelSistema } from '../juego/adaptadores/reloj/relojDelSistema.js';
-import { clasificadorDeEventos } from './clasificador.js';
+import { iaPorJugador } from './iaPorJugador.js';
 import { correrPasada } from './pasada.js';
 import { cuentasConDesfase } from './relojDeAdministrador.js';
 import { pasadasPorReloj } from './relojesPorMundo.js';
@@ -19,11 +18,10 @@ export const motorProgramado = onSchedule(
   { region: 'us-central1', secrets: [GEMINI_API_KEY], schedule: 'every 1 minutes', maxInstances: 1, timeoutSeconds: 300, memory: '512MiB' },
   async () => {
     const db = baseDeDatos();
-    const modelo = new ModeloGemini(() => GEMINI_API_KEY.value());
-    const clasificador = clasificadorDeEventos(() => GEMINI_API_KEY.value(), modelo);
+    const ia = iaPorJugador(db, () => GEMINI_API_KEY.value());
     // Cada mundo avanza una sola vez por minuto y con su propio reloj: el real, o el adelantado de su administrador.
     for (const p of pasadasPorReloj(relojDelSistema, await cuentasConDesfase(db))) {
-      const r = await correrPasada(db, modelo, p.reloj, p.leToca, clasificador);
+      const r = await correrPasada(db, ia.modelo, p.reloj, p.leToca, ia.clasificador, ia.iaDelMundo);
       console.log(JSON.stringify({ motorProgramado: p.etiqueta, ...r }));
     }
     const avisos = await barridoDeAvisos({ registro: new RegistroFirestore(db), notificador: new NotificadorFcm(), bandeja: new BandejaFirestore(db) }, relojDelSistema.ahora().getTime());

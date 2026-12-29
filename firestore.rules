@@ -30,6 +30,9 @@ service cloud.firestore {
     // que se carga a mano desde la consola) y auditoriaAdmin/{id}: el registro de cada consulta que hicieron. Solo el servidor.
     match /administradores/{mail} { allow read, write: if false; }
     match /auditoriaAdmin/{id} { allow read, write: if false; }
+    // Las API keys cifradas de los jugadores y la sal del cifrado: solo el servidor.
+    match /iaSecretos/{uid} { allow read, write: if false; }
+    match /sistema/{doc} { allow read, write: if false; }
 
     match /respaldos/{m} {
       allow read, write: if false;
@@ -58,6 +61,8 @@ service cloud.firestore {
       // Gasto de IA por día (PR 8.4): lo escribe el servidor; cada persona lee el suyo.
       // Reloj adelantado de los administradores (lo escribe solo el servidor): la PWA lo lee para mostrar la hora del mundo.
       match /admin/{doc} { allow read: if request.auth != null && request.auth.uid == uid; }
+      // La IA que eligió el jugador (proveedor, modelo, últimos 4 de la key y estado). La key entera no está acá: va cifrada en iaSecretos.
+      match /ia/{doc} { allow read: if request.auth != null && request.auth.uid == uid; }
 
       match /usoIA/{dia} { allow read: if request.auth != null && request.auth.uid == uid; }
 

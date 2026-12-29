@@ -613,3 +613,18 @@ Idea de Isidoro, a partir de una prueba: los pedidos y las naves son inertes, no
 - En el chat, Tomás ve una AGENDA de su empresa con la hora exacta de lo que está por pasar y puede pedir que lo despierten (`pideDespertarEnMs`). El calendario decide si lo acepta (a futuro, con tope y separación) y el despertador guarda lo que dijo, para acordarse de qué prometió.
 - Al despertarse por su despertador, ve esa nota y los pedidos abiertos que hoy se podrían cumplir, y puede aceptar uno con los límites de siempre. Si no se despierta o decide otra cosa, nadie lo corre.
 - Por ahora solo funciona para el gerente de operaciones (el único miembro cuyo despertador atiende el motor).
+
+## Cada jugador usa su propia IA (29/12/2026)
+
+Decidido por Isidoro: cada jugador carga su API key y gasta sus propios tokens; el juego es multiproveedor y multimodelo desde ya, y el jugador elige el proveedor y el modelo que quiera. Sus respuestas a las preguntas de diseño: la key se guarda cifrada en Firestore; un mundo sin key válida se pausa y se avisa; proveedores: Google AI Studio (Gemini), Anthropic (Claude), OpenAI y compatibles con OpenAI con dirección propia; el modelo es texto libre con sugeridos.
+
+Cómo quedó (la implementación es mía; lo marcado "propuesta" no lo pidió él):
+
+- **Carga:** Ajustes → Light Delay → Inteligencia artificial. Función aparte `ia` (la key no pasa por `comando`). Antes de guardar se prueba con una llamada mínima; si falla no se guarda nada. La PWA nunca vuelve a leer la key: solo ve los últimos 4 caracteres y el estado.
+- **Guardado:** `iaSecretos/{uid}` (cifrado AES-256-GCM, las reglas lo niegan todo) y `usuarios/{uid}/ia/config` (lo que la PWA lee). La clave de cifrado sale de una sal al azar en `sistema/clavesIA` y del secreto `GEMINI_API_KEY` (propuesta: así no hace falta un secreto nuevo; si se cambia ese secreto, hay que volver a cargar las keys y la PWA lo avisa).
+- **Quién usa qué:** el motor y los comandos marcan el mundo en el que trabajan (`contextoDeMundo`) y `ModeloPorJugador` resuelve la IA del dueño. Un patrón común: ningún miembro ni flujo sabe de proveedores.
+- **Pausa:** sin key, o con la key rechazada (401/403), el mundo sigue avanzando (reloj, viajes, economía) pero no lee, decide, contesta ni enruta eventos. "Sin crédito" y fallos sueltos solo avisan. La PWA muestra un aviso arriba de Operaciones. Sin key tampoco se puede crear la empresa.
+- **Administradores (propuesta):** un administrador sin IA propia usa la key de la casa, para que los mundos de prueba y el de Isidoro sigan andando.
+- **Clasificador de eventos:** con IA de Google usa Gemini Decision 2 (con la key del jugador) y, si falla, el modelo del jugador; con cualquier otro proveedor, el modelo del jugador.
+- **Dirección propia:** solo https, sin usuario, sin nombres internos ni direcciones privadas (se resuelve el nombre y se rechaza si apunta adentro), para que nadie use al servidor para llegar a lo interno.
+- **Pendiente:** el costo de IA que muestra el diagnóstico usa precios de Gemini; para otros modelos no hay precios.

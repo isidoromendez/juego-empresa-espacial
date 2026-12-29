@@ -1,6 +1,7 @@
 import { EMPRESA_DEL_JUGADOR, mundoDe } from '@light-delay/modelo';
 import { doc, onSnapshot } from 'firebase/firestore';
 import { useEffect, useState } from 'react';
+import { AjustesDeIA } from './AjustesDeIA.js';
 import { tituloDeAjustes, volverDe, type PantallaDeAjustes } from './ajustes.js';
 import { Avisos } from './Avisos.js';
 import { Diagnostico } from './Diagnostico.js';
@@ -27,7 +28,7 @@ export function Ajustes({ uid, pantalla, nombreDeEmpresa, ir }: Props) {
         <div className="opciones ajustes-indice">
           <button type="button" className="opcion" onClick={() => ir('juego')}>
             <span className="opcion-titulo">Light Delay</span>
-            <span className="opcion-detalle">Tema, avisos, costo de IA y cuenta</span>
+            <span className="opcion-detalle">Tema, tu IA, avisos, costo de IA y cuenta</span>
           </button>
           <button type="button" className="opcion" onClick={() => ir('empresa')}>
             <span className="opcion-titulo">{nombreDeEmpresa ?? 'Tu empresa'}</span>
@@ -49,6 +50,7 @@ function AjustesDelJuego({ uid, ir }: { uid: string; ir: Props['ir'] }) {
   return (
     <>
       <Temas />
+      <AjustesDeIA uid={uid} />
       <Avisos uid={uid} />
       <section className="bloque" aria-label="Costo de IA y diagnóstico">
         <h3 className="subtitulo">Costo de IA y diagnóstico</h3>
