@@ -17,15 +17,15 @@ import { despertadorDelProveedor, proveedorDePersonas, reflexionadorDelProveedor
 import { RepositorioConProveedor } from './repositorioConProveedor.js';
 
 /**
- * Una pasada del segundo plano con el reloj dado. Con `soloMundo` solo avanza ese mundo (lo usan los administradores
- * con el reloj adelantado, que tienen otra hora que el resto). Con un clasificador, los eventos nuevos pasan por el router de la bandeja.
+ * Una pasada del segundo plano con el reloj dado. Con `leToca` solo avanza los mundos que le tocan a ese reloj (ver `pasadasPorReloj`:
+ * cada mundo vive en un solo reloj). Con un clasificador, los eventos nuevos pasan por el router de la bandeja.
  */
-export async function correrPasada(db: Firestore, modelo: ModeloIA, reloj: Reloj, soloMundo?: string, clasificador?: ClasificadorDeEventos): Promise<ResumenDePasada> {
+export async function correrPasada(db: Firestore, modelo: ModeloIA, reloj: Reloj, leToca?: (mundoId: string) => boolean, clasificador?: ClasificadorDeEventos): Promise<ResumenDePasada> {
   const ahora = () => reloj.ahora().getTime();
   const personas = new RepositorioDePersonasFirestore(db);
   const cuota = new CuotaFirestore(db);
   const base = new RepositorioConProveedor(new RepositorioFirestore(db), personas, ahora, proveedorDePersonas(personas, modelo, ahora), proveedorDeOrganizaciones(new RepositorioDeOrganizacionesFirestore(db), personas), new ProveedorDeActivos(new RepositorioDeActivosFirestore(db)));
-  const repo = soloMundo === undefined ? base : soloEse(base, soloMundo);
+  const repo = leToca === undefined ? base : soloLosQueLeTocan(base, leToca);
   const bandejaDeEventos = new BandejaDeEventosFirestore(db);
   return pasadaDelMotor(
     repo,
@@ -39,15 +39,15 @@ export async function correrPasada(db: Firestore, modelo: ModeloIA, reloj: Reloj
   );
 }
 
-/** El mismo repositorio, pero la búsqueda de mundos pendientes solo devuelve el indicado. */
-function soloEse(repo: RepositorioConProveedor, mundoId: string): RepositorioConProveedor {
+/** El mismo repositorio, pero la búsqueda de mundos pendientes solo devuelve los que le tocan a esta pasada. */
+function soloLosQueLeTocan(repo: RepositorioConProveedor, leToca: (mundoId: string) => boolean): RepositorioConProveedor {
   return new Proxy(repo, {
     get(objetivo, propiedad) {
       if (propiedad === 'mundosConEventosVencidos') {
-        return async (ahoraMs: number) => (await objetivo.mundosConEventosVencidos(ahoraMs)).filter((m) => m.mundoId === mundoId);
+        return async (ahoraMs: number) => (await objetivo.mundosConEventosVencidos(ahoraMs)).filter((m) => leToca(m.mundoId));
       }
       if (propiedad === 'mundosConEventosSinEnrutar') {
-        return async () => (await objetivo.mundosConEventosSinEnrutar()).filter((id) => id === mundoId);
+        return async () => (await objetivo.mundosConEventosSinEnrutar()).filter((id) => leToca(id));
       }
       const v: unknown = Reflect.get(objetivo, propiedad, objetivo);
       return typeof v === 'function' ? (v as (...a: unknown[]) => unknown).bind(objetivo) : v;

@@ -1,4 +1,3 @@
-import { mundoDe } from '@light-delay/modelo';
 import { defineSecret } from 'firebase-functions/params';
 import { onSchedule } from 'firebase-functions/v2/scheduler';
 import { ModeloGemini } from '../juego/adaptadores/genkit/modeloGemini.js';
@@ -10,7 +9,8 @@ import { RegistroFirestore } from '../juego/adaptadores/firestore/registroFirest
 import { relojDelSistema } from '../juego/adaptadores/reloj/relojDelSistema.js';
 import { clasificadorDeEventos } from './clasificador.js';
 import { correrPasada } from './pasada.js';
-import { RelojConDesfase, cuentasConDesfase } from './relojDeAdministrador.js';
+import { cuentasConDesfase } from './relojDeAdministrador.js';
+import { pasadasPorReloj } from './relojesPorMundo.js';
 
 const GEMINI_API_KEY = defineSecret('GEMINI_API_KEY');
 
@@ -21,12 +21,10 @@ export const motorProgramado = onSchedule(
     const db = baseDeDatos();
     const modelo = new ModeloGemini(() => GEMINI_API_KEY.value());
     const clasificador = clasificadorDeEventos(() => GEMINI_API_KEY.value(), modelo);
-    const r = await correrPasada(db, modelo, relojDelSistema, undefined, clasificador);
-    console.log(JSON.stringify({ motorProgramado: r }));
-    // Los administradores con el reloj adelantado viven en otra hora: su mundo avanza aparte, con su desfase.
-    for (const c of await cuentasConDesfase(db)) {
-      const p = await correrPasada(db, modelo, new RelojConDesfase(c.desfaseMs), mundoDe(c.uid), clasificador);
-      console.log(JSON.stringify({ motorProgramadoDePrueba: mundoDe(c.uid), ...p }));
+    // Cada mundo avanza una sola vez por minuto y con su propio reloj: el real, o el adelantado de su administrador.
+    for (const p of pasadasPorReloj(relojDelSistema, await cuentasConDesfase(db))) {
+      const r = await correrPasada(db, modelo, p.reloj, p.leToca, clasificador);
+      console.log(JSON.stringify({ motorProgramado: p.etiqueta, ...r }));
     }
     const avisos = await barridoDeAvisos({ registro: new RegistroFirestore(db), notificador: new NotificadorFcm(), bandeja: new BandejaFirestore(db) }, relojDelSistema.ahora().getTime());
     console.log(JSON.stringify({ barridoDeAvisos: avisos }));
