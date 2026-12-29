@@ -114,7 +114,7 @@ describe.skipIf(!HAY_CLAVE)('prompts contra Gemini real', () => {
       const despertador = despertadorDelProveedor(personas, modelo, () => ahora);
       await ejecutarComando(UID, pedido({ tipo: 'enviarMensaje', canalId: `c-${ayudante.id}`, texto }), { reloj: { ahora: () => new Date(ahora) }, repositorio: repo, huella: huellaSha256, despertador, cuota: new CuotaEnMemoria() });
       console.log(modelo.informe());
-      const ops = mundo.operacionesDeActivosPendientes ?? [];
+      const ops = (nucleoDe(repo).mundo as unknown as typeof mundo).operacionesDeActivosPendientes ?? [];
       console.log(`BANCO (${tipo}): operaciones =`, JSON.stringify(ops));
       expect(modelo.llamadas.filter((l) => l.error)).toEqual([]);
       expect(ops.some((o) => o.tipo === tipo)).toBe(true);
