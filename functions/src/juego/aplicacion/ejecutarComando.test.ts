@@ -38,6 +38,20 @@ describe('ejecutarComando', () => {
   });
 });
 
+describe('sin una IA que ande no se juega', () => {
+  const sinIA = { ...deps(), iaDelJugador: async () => ({ ok: false as const, motivo: 'Cargá tu API key.' }) };
+  it('no se crea la empresa ni se escribe al equipo, y no queda nada creado', async () => {
+    const repo = new RepositorioEnMemoria();
+    expect(await codigoDeError(ejecutarComando('u1', pedido(crear), { ...sinIA, repositorio: repo }))).toBe('no-permitido');
+    expect(await codigoDeError(ejecutarComando('u1', pedido({ tipo: 'enviarMensaje', canalId: 'c-p1', texto: 'hola' }), { ...sinIA, repositorio: repo }))).toBe('no-permitido');
+    expect(repo.mundos.size).toBe(0);
+  });
+  it('lo que no necesita IA sigue andando, y con IA que anda se crea', async () => {
+    expect((await ejecutarComando('u1', pedido(), sinIA)).tipo).toBe('pong');
+    expect((await ejecutarComando('u1', pedido(crear), { ...deps(), iaDelJugador: async () => ({ ok: true as const }) })).tipo).toBe('partida-creada');
+  });
+});
+
 describe('adelantarReloj (solo administradores)', () => {
   const adelantar = { tipo: 'adelantarReloj', minutos: 90 };
 
