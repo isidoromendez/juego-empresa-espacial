@@ -109,6 +109,28 @@ describe('la consulta de administración', () => {
     expect(f.secciones.flatMap((x) => x.filas).some((x) => x.valor === 'Te llamo en un rato')).toBe(true);
   });
 
+  it('del detalle del mundo da el reloj, la agenda, las bandejas, cada parte del mundo en crudo y lo del dueño y su IA, y marca un evento vencido', async () => {
+    const admin = new AdministracionEnMemoria(['admin-1']);
+    const repo = await mundo();
+    const bandeja = new BandejaDeEventosEnMemoria();
+    await bandeja.anotarMotivoSinDespertar(mundoDe(UID), 'p-1', 'No se lo despierta: cupo', T0);
+    const r = await consultarAdministracion({ ...deps(repo, admin, bandeja), iaDelDueno: async (uid, dia) => [{ etiqueta: 'Dueño (uid)', valor: uid }, { etiqueta: 'Día', valor: dia }] }, ADMIN, { tipo: 'detalle', mundoId: mundoDe(UID) });
+    if (r.tipo !== 'detalle') throw new Error('se esperaba el detalle');
+    const todo = JSON.stringify(r.secciones);
+    expect(r.secciones.map((x) => x.titulo)).toEqual(['Reloj y agenda', 'Bandejas y despertares', 'Partes del mundo (JSON)', 'Dueño e IA']);
+    expect(todo).toContain('Próximo evento de la agenda');
+    expect(todo).toContain('mundo.empresas');
+    expect(todo).toContain('mundo.personas');
+    expect(todo).toContain('Día');
+    expect(todo).toContain('2026-12-25');
+  });
+
+  it('del detalle sigue andando si la IA del dueño no se puede leer', async () => {
+    const admin = new AdministracionEnMemoria(['admin-1']);
+    const r = await consultarAdministracion({ ...deps(await mundo(), admin), iaDelDueno: async () => { throw new Error('sin permiso'); } }, ADMIN, { tipo: 'detalle', mundoId: mundoDe(UID) });
+    expect(JSON.stringify(r)).toContain('No se pudo leer: sin permiso');
+  });
+
   it('eliminar un mundo exige escribir su id; con la confirmación borra el mundo y lo del proveedor, y queda registrado', async () => {
     const admin = new AdministracionEnMemoria(['admin-1']);
     const borradosDelProveedor: string[] = [];

@@ -9,6 +9,7 @@ export const ConsultaAdmin = z.discriminatedUnion('tipo', [
   z.object({ tipo: z.literal('mundos') }),
   z.object({ tipo: z.literal('mundo'), mundoId: z.string().min(1).max(120) }),
   z.object({ tipo: z.literal('miembro'), mundoId: z.string().min(1).max(120), personaId: z.string().min(1).max(120) }),
+  z.object({ tipo: z.literal('detalle'), mundoId: z.string().min(1).max(120) }),
   z.object({
     tipo: z.literal('perilla'),
     mundoId: z.string().min(1).max(120),
@@ -67,6 +68,7 @@ export const RespuestaAdmin = z.discriminatedUnion('tipo', [
     nombre: z.string(),
     secciones: z.array(SeccionAdmin),
   }),
+  z.object({ tipo: z.literal('detalle'), mundoId: z.string(), secciones: z.array(SeccionAdmin) }),
   z.object({ tipo: z.literal('mundo-eliminado'), mundoId: z.string() }),
   z.object({ tipo: z.literal('perilla-aplicada'), mundoId: z.string(), resultado: z.string() }),
 ]);

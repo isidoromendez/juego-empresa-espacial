@@ -28,7 +28,17 @@ export const administracion = onCall({ region: 'us-central1', enforceAppCheck: t
           for (const u of r.users) if (u.email) salida[u.uid] = u.email;
         }
         return salida;
-      }, perilla: (mundoId, perilla, enMs, accionId) => aplicarPerilla(new ProveedorDeOrganizaciones(new RepositorioDeOrganizacionesFirestore(db), { mover: () => Promise.resolve('sin-saldo' as const) }), mundoId, perilla, enMs, accionId), tablero: async (mundoId, personaIds) => {
+      }, iaDelDueno: async (uid, dia) => {
+          const cfg = (await db.doc(`usuarios/${uid}/ia/config`).get()).data();
+          const admin = (await db.doc(`administradores/${uid}`).get()).exists;
+          const uso = (await db.doc(`usuarios/${uid}/usoIA/${dia}`).get()).data();
+          return [
+            { etiqueta: 'Dueño (uid)', valor: uid },
+            { etiqueta: 'Es administrador', valor: admin ? 'sí (sin IA propia usa la de la casa)' : 'no' },
+            { etiqueta: 'IA propia', valor: cfg ? JSON.stringify({ proveedor: cfg.proveedor, modelo: cfg.modelo, estado: cfg.estado ?? 'ok', mensaje: cfg.mensaje, ultimos4: cfg.ultimos4, actualizadoMs: cfg.actualizadoMs }, null, 2) : 'No cargó una IA propia' },
+            { etiqueta: `Uso de IA de hoy (${dia}, hora UTC)`, valor: uso ? JSON.stringify(uso, null, 2) : 'Sin llamadas hoy' },
+          ];
+        }, perilla: (mundoId, perilla, enMs, accionId) => aplicarPerilla(new ProveedorDeOrganizaciones(new RepositorioDeOrganizacionesFirestore(db), { mover: () => Promise.resolve('sin-saldo' as const) }), mundoId, perilla, enMs, accionId), tablero: async (mundoId, personaIds) => {
           const personas = new RepositorioDePersonasFirestore(db);
           const enPersonas = (await Promise.all(personaIds.map((id) => personas.saldoDe(mundoId, id).catch(() => 0)))).reduce((s, x) => s + x, 0);
           return [{ titulo: 'Tablero económico', filas: [...tableroEconomico(await new RepositorioDeOrganizacionesFirestore(db).listar(mundoId), enPersonas).filas] }];
