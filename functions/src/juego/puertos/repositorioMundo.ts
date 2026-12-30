@@ -91,4 +91,6 @@ export interface ConsultaMundos {
   mundosConEventosVencidos(ahoraMs: number): Promise<readonly MundoPendiente[]>;
   /** Los mundos con eventos registrados que el router de la bandeja todavía no miró. */
   mundosConEventosSinEnrutar(): Promise<readonly string[]>;
+  /** Todos los mundos con la última vez que se abrió la sesión, para revisar su agenda aunque no tengan nada vencido. */
+  todosLosMundos(): Promise<readonly { readonly mundoId: string; readonly ultimaAperturaMs: number }[]>;
 }

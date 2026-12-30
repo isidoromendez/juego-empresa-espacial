@@ -11,7 +11,7 @@ import type { Huella } from '../puertos/huella.js';
 import type { ConsultaMundos, RepositorioMundo } from '../puertos/repositorioMundo.js';
 import type { BandejaDeEventos } from '../puertos/bandejaDeEventos.js';
 import { despertarPorBandeja } from './bandejaDespierta.js';
-import { avanzarEnSegundoPlano, mundosParaAvanzar } from './avance.js';
+import { MINUTOS_ENTRE_REVISIONES_DE_AGENDA, avanzarEnSegundoPlano, completarAgendaEnSegundoPlano, mundosParaAvanzar, mundosQuietosParaCompletarAgenda } from './avance.js';
 import { type DepsDeEnrutador, enrutarMundo } from './enrutador.js';
 import { contactosConIniciativa, contactosResponden } from './contactosResponden.js';
 import { type DepsDeGerente, despertarGerentes } from './gerenteDespierta.js';
@@ -77,6 +77,18 @@ export async function pasadaDelMotor(
       });
     } catch {
       fallidos.push(m.mundoId);
+    }
+  }
+  // Una vez por hora, los mundos quietos (sin nada vencido) reciben lo que les falte en la agenda; no usa IA.
+  if (Math.floor(ahoraMs / 60_000) % MINUTOS_ENTRE_REVISIONES_DE_AGENDA < 3) {
+    const vistos = new Set(pendientes.map((m) => m.mundoId));
+    const quietos = await mundosQuietosParaCompletarAgenda(repo, ahoraMs, vistos, config).catch(() => [] as readonly string[]);
+    for (const id of quietos.slice(0, tope)) {
+      try {
+        await enMundo(id, async () => { await completarAgendaEnSegundoPlano(repo, huella, id, ahoraMs); });
+      } catch {
+        fallidos.push(id);
+      }
     }
   }
   if (enrutador) {

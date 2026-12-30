@@ -23,6 +23,11 @@ export class RepositorioFirestore implements RepositorioMundo, ConsultaMundos {
     return q.docs.map((d) => d.id);
   }
 
+  async todosLosMundos(): Promise<readonly { readonly mundoId: string; readonly ultimaAperturaMs: number }[]> {
+    const q = await this.db.collection('mundos').select('ultimaAperturaMs').get();
+    return q.docs.map((d) => ({ mundoId: d.id, ultimaAperturaMs: (d.get('ultimaAperturaMs') as number | undefined) ?? 0 }));
+  }
+
   /** Un solo campo en la consulta (no hace falta índice compuesto); el resto se filtra en código. */
   async mundosConEventosVencidos(ahoraMs: number): Promise<readonly MundoPendiente[]> {
     const q = await this.db.collection('mundos').where('proximoEventoMs', '<=', ahoraMs).get();

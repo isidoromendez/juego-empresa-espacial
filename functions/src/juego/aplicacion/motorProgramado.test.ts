@@ -34,6 +34,21 @@ describe('pasadaDelMotor', () => {
     expect(proximoSueldo(repo, 'u1')).toBeGreaterThan(T0 + 35 * MS_POR_DIA); // se pagaron los sueldos del mes
   });
 
+  it('una vez por hora completa la agenda de un mundo quieto (sin nada vencido), sin usar IA', async () => {
+    const repo = new RepositorioEnMemoria();
+    await crear(repo, 'u1');
+    const mundo = repo.mundos.get(mundoDe('u1'))!;
+    const g = mundo.guardado as NucleoGuardado;
+    const sinParte = { ...g, nucleo: { ...g.nucleo, agenda: g.nucleo.agenda.filter((e) => e.tipo !== 'parte-del-miembro') } };
+    mundo.guardado = sinParte;
+    const tieneParte = () => (repo.mundos.get(mundoDe('u1'))!.guardado as NucleoGuardado).nucleo.agenda.some((e) => e.tipo === 'parte-del-miembro');
+    expect(tieneParte()).toBe(false);
+    const r = await pasadaDelMotor(repo, huellaSha256, T0 + 1000, LARGA); // la hora en punto (22:00): revisa y completa
+    expect(r.avanzados).toBe(0);
+    expect(r.fallidos).toEqual([]);
+    expect(tieneParte()).toBe(true);
+  });
+
   it('no avanza mundos hibernados (más de 3 días sin abrir)', async () => {
     const repo = new RepositorioEnMemoria();
     await crear(repo, 'u1');
