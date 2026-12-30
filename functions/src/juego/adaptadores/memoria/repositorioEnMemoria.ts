@@ -53,6 +53,10 @@ export class RepositorioEnMemoria implements RepositorioMundo, ConsultaMundos {
     return [...this.mundos.entries()].filter(([, m]) => m.meta.eventosSinEnrutar === true).map(([id]) => id);
   }
 
+  async todosLosMundos(): Promise<readonly { readonly mundoId: string; readonly ultimaAperturaMs: number }[]> {
+    return [...this.mundos.entries()].map(([mundoId, m]) => ({ mundoId, ultimaAperturaMs: m.meta.ultimaAperturaMs ?? 0 }));
+  }
+
   async mundosConEventosVencidos(ahoraMs: number): Promise<readonly MundoPendiente[]> {
     const r: MundoPendiente[] = [];
     for (const [mundoId, m] of this.mundos) {

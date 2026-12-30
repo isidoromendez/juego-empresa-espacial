@@ -3,7 +3,7 @@
  * Los efectos de lo que pasó se reparten: lo que se acumula como historia (movimientos, resúmenes)
  * va a los anexos; lo que después dispara avisos (caja baja) va a la bandeja de salida.
  */
-import { DIAS_PARA_RESUMIR, EMPRESA_DEL_JUGADOR, type Json, type Nucleo, avanzarMundo, avanzarResumido, personaDeCanal } from '@light-delay/motor';
+import { DIAS_PARA_RESUMIR, asegurarAgenda, EMPRESA_DEL_JUGADOR, type Json, type Nucleo, avanzarMundo, avanzarResumido, personaDeCanal } from '@light-delay/motor';
 import { TIPOS_QUE_AVISAN, itemParaAvisar, recortar } from './avisos.js';
 import { anexoDeEvento, anexosDeEventos, eventosDeReloj } from './eventos.js';
 import { anexoDeNovedad } from './novedades.js';
@@ -74,5 +74,33 @@ export function avanzarEnSegundoPlano(repo: RepositorioMundo, huella: Huella, mu
     idempotencia: `motor-${mundoId}-${proximoEventoMs}`,
     ahoraMs,
     operacion: operacionDeAvance(ahoraMs),
+  });
+}
+
+/** Cada cuántos minutos se revisan las agendas de todos los mundos (una vez por hora). */
+export const MINUTOS_ENTRE_REVISIONES_DE_AGENDA = 60;
+
+/** Mundos no hibernados que no están ya en la lista de los que avanzan: son los quietos, sin nada vencido. */
+export async function mundosQuietosParaCompletarAgenda(
+  consulta: ConsultaMundos,
+  ahoraMs: number,
+  yaAvanzados: ReadonlySet<string>,
+  config: ConfiguracionDelMotor = CONFIGURACION_POR_DEFECTO,
+): Promise<readonly string[]> {
+  const corte = ahoraMs - config.diasHibernacion * MS_POR_DIA;
+  return (await consulta.todosLosMundos()).filter((m) => m.ultimaAperturaMs >= corte && !yaAvanzados.has(m.mundoId)).map((m) => m.mundoId);
+}
+
+/**
+ * Completa la agenda de un mundo quieto con lo que le falte (pagos, pedido, despertador diario de quien lleva la empresa):
+ * `asegurarAgenda` solo corre al avanzar, y un mundo sin nada vencido no avanza. No usa IA. Una vez por hora por mundo.
+ */
+export function completarAgendaEnSegundoPlano(repo: RepositorioMundo, huella: Huella, mundoId: string, ahoraMs: number) {
+  const hora = Math.floor(ahoraMs / (MINUTOS_ENTRE_REVISIONES_DE_AGENDA * 60_000));
+  return ejecutarEnUnidad(repo, huella, {
+    mundoId,
+    idempotencia: `agenda-${mundoId}-${hora}`,
+    ahoraMs,
+    operacion: (n) => ({ nucleo: asegurarAgenda(n), respuesta: { completada: true } }),
   });
 }

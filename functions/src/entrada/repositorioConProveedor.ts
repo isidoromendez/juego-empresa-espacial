@@ -63,6 +63,11 @@ export class RepositorioConProveedor implements RepositorioMundo, ConsultaMundos
     return this.base.mundosConEventosVencidos(ahoraMs);
   }
 
+  todosLosMundos(): Promise<readonly { readonly mundoId: string; readonly ultimaAperturaMs: number }[]> {
+    if (!this.base.todosLosMundos) throw new Error('El repositorio base no consulta mundos.');
+    return this.base.todosLosMundos();
+  }
+
   mundosConEventosSinEnrutar(): Promise<readonly string[]> {
     if (!this.base.mundosConEventosSinEnrutar) throw new Error('El repositorio base no consulta mundos.');
     return this.base.mundosConEventosSinEnrutar();

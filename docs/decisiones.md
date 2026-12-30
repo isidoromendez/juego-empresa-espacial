@@ -656,3 +656,7 @@ Hallado en el mundo de Isidoro: el despertador diario que evita que alguien qued
 ## El despertador diario por defecto también rige durante la inducción (30/12/2026)
 
 Hallado en el mundo de Isidoro: antes del primer envío (fase de inducción) no se agendaba el despertador diario, y la asistente, tras prometer "te aviso cuando esté disponible" sin pedir un despertador, no tenía nada que la despertara y la partida quedaba quieta. Como quien lleva la empresa es la asistente desde el primer momento, la excepción ya no se justifica: el despertador diario por defecto vale también en la inducción (un llamado por día a quien lleva la empresa, como ya decidió Isidoro el 30/12/2026).
+
+## Una vez por hora el segundo plano completa la agenda de los mundos quietos (30/12/2026)
+
+`asegurarAgenda` (pagos, pedido, despertador diario de quien lleva la empresa) solo corría al avanzar el mundo, y un mundo sin nada vencido no avanza: una regla nueva de agenda no llegaba a los mundos ya creados que estaban quietos, justo los que más necesitan un despertador. Decidido por Isidoro (30/12/2026): una vez por hora, para todos los mundos no hibernados que no estaban avanzando, el segundo plano corre `asegurarAgenda` y guarda si agregó algo. No usa IA y es igual para todos los mundos (`MINUTOS_ENTRE_REVISIONES_DE_AGENDA`, en `avance.ts`). Costo: una lectura por mundo por hora.
