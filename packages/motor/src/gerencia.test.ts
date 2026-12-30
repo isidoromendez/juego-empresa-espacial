@@ -19,11 +19,13 @@ const dato = (id: string, estructura: Record<string, unknown>, extra: Partial<Da
 const memoria = (...datos: DatoDeMemoria[]): MemoriaDeMiembro => datos.reduce((m, d) => agregarDato(m, d, 0), { personaId: 'g', datos: [] } as MemoriaDeMiembro);
 
 describe('gerencia', () => {
-  it('el gerente es quien tiene el puesto de operaciones en esa empresa', () => {
-    const g = persona('g', 'Gerente de operaciones');
-    const mundo = { empresas: {}, activos: {}, contadorMatriculas: 0, personas: { g, p: persona('p', 'Piloto'), o: { ...persona('o', 'Gerente de operaciones'), empresaId: 'e2' } } } as DatosMundo;
+  it('quien lleva la empresa es el primer miembro (dato del mundo), sin importar el nombre de su puesto', () => {
+    const g = persona('g', 'Asistente');
+    const mundo = { empresas: {}, activos: {}, contadorMatriculas: 0, primerMiembroId: 'g', personas: { g, p: persona('p', 'Gerente de operaciones'), o: { ...persona('o', 'Asistente'), empresaId: 'e2' } } } as DatosMundo;
     expect(gerenteDe(mundo, 'e1')?.id).toBe('g');
-    expect(gerenteDe(mundo, 'e3')).toBeUndefined();
+    expect(gerenteDe(mundo, 'e2')).toBeUndefined();
+    expect(gerenteDe({ ...mundo, llevaLaEmpresaId: 'p' }, 'e1')?.id).toBe('p');
+    expect(gerenteDe({ ...mundo, primerMiembroId: undefined } as DatosMundo, 'e1')).toBeUndefined();
   });
 
   it('los criterios se leen de la memoria: manda lo último que dijo el dueño, y lo vencido no cuenta', () => {
