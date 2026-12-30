@@ -1,5 +1,5 @@
 import { DecisionDeBandeja, EntradaDeBandeja, Evento } from '@light-delay/contrato';
-import type { Firestore } from 'firebase-admin/firestore';
+import { type Firestore, FieldValue } from 'firebase-admin/firestore';
 import type { BandejaDeEventos, CacheDeClasificacion, EntradaDeCache, ResultadoDeEnrutar } from '../../puertos/bandejaDeEventos.js';
 
 const LOTE = 400;
@@ -76,6 +76,20 @@ export class BandejaDeEventosFirestore implements BandejaDeEventos, CacheDeClasi
       const e = EntradaDeBandeja.safeParse(d.data());
       return e.success ? [e.data] : [];
     });
+  }
+
+  async anotarMotivoSinDespertar(mundoId: string, personaId: string, motivo: string | null, enMs: number): Promise<void> {
+    const ref = this.db.doc(`mundos/${mundoId}/bandejas/${personaId}`);
+    if (motivo === null) {
+      if ((await ref.get()).get('motivoSinDespertar') !== undefined) await ref.update({ motivoSinDespertar: FieldValue.delete() });
+      return;
+    }
+    await ref.set({ motivoSinDespertar: `${motivo.slice(0, 300)} (${new Date(enMs).toISOString()})` }, { merge: true });
+  }
+
+  async motivosSinDespertar(mundoId: string, limite: number): Promise<Readonly<Record<string, string>>> {
+    const q = await this.db.collection(`mundos/${mundoId}/bandejas`).where('sinVer', '==', true).limit(limite).get();
+    return Object.fromEntries(q.docs.flatMap((d) => (typeof d.get('motivoSinDespertar') === 'string' ? [[d.id, d.get('motivoSinDespertar') as string]] : [])));
   }
 
   async marcarVistas(mundoId: string, personaId: string, hastaMs: number): Promise<void> {

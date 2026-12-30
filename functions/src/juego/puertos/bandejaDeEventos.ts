@@ -35,6 +35,10 @@ export interface BandejaDeEventos {
   miembrosConEntradasSinVer(mundoId: string, limite: number): Promise<readonly string[]>;
   /** Lo que le llegó al miembro y todavía no se le contó, del más viejo al más nuevo (por el instante en que el router se lo puso), sin mirar nada anterior a `desdeMs`. */
   entradasSinVer(mundoId: string, personaId: string, desdeMs: number, limite: number): Promise<readonly EntradaDeBandeja[]>;
+  /** Deja anotado por qué un miembro con entradas sin ver no se despertó (cupo agotado, falla); `null` lo borra cuando se lo pudo despertar. */
+  anotarMotivoSinDespertar(mundoId: string, personaId: string, motivo: string | null, enMs: number): Promise<void>;
+  /** El motivo anotado de los miembros que siguen con entradas sin ver, por id. */
+  motivosSinDespertar(mundoId: string, limite: number): Promise<Readonly<Record<string, string>>>;
   /** Da por contado todo lo que se le puso en la bandeja hasta `hastaMs` (por el instante en que el router se lo puso). Si llegó algo más nuevo, sigue habiendo entradas sin ver. */
   marcarVistas(mundoId: string, personaId: string, hastaMs: number): Promise<void>;
 }

@@ -26,6 +26,9 @@ export class CuotaEnMemoria implements CuotaIA {
     const k = `${uid}/${dia}/${personaId}`;
     this.usos.set(k, Math.max(0, (this.usos.get(k) ?? 0) - 1));
   }
+  async reiniciarMiembros(uid: string, dia: string): Promise<void> {
+    for (const k of [...this.usos.keys()]) if (k.startsWith(`${uid}/${dia}/`)) this.usos.delete(k);
+  }
   async registrar(uid: string, dia: string, tarea: TipoTrabajoIA, uso: UsoIA): Promise<void> {
     this.registros.push({ uid, dia, tarea, uso });
   }

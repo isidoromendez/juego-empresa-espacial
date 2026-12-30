@@ -11,6 +11,7 @@ export function renglonesDelMiembro(m: MiembroAdmin): readonly string[] {
     for (const t of d.tambien) renglones.push(`  + "${t.nota}" (la había pedido para el ${horaDeAdmin(t.pedidaMs)})`);
   }
   if (m.entradasSinVer) renglones.push('Tiene novedades en su bandeja que todavía no se le contaron');
+  if (m.sinDespertar) renglones.push(`Por qué no se lo despertó: ${m.sinDespertar}`);
   if (renglones.length === 0) renglones.push('No tiene nada pendiente: ningún despertador ni novedades sin ver');
   return renglones;
 }

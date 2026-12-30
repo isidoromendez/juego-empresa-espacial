@@ -67,10 +67,15 @@ export async function despertarPorBandeja(deps: DepsDeGerente, repo: Repositorio
       let global = false;
       try {
         if (deps.cuota) {
-          if (!(await deps.cuota.reservarDeMiembro(uid, dia, personaId, deps.cuotaDiariaIAPorMiembro ?? CONFIGURACION_POR_DEFECTO.cuotaDiariaIAPorMiembro))) continue;
+          const topeDelMiembro = deps.cuotaDiariaIAPorMiembro ?? CONFIGURACION_POR_DEFECTO.cuotaDiariaIAPorMiembro;
+          if (!(await deps.cuota.reservarDeMiembro(uid, dia, personaId, topeDelMiembro))) {
+            await bandeja.anotarMotivoSinDespertar(mundoId, personaId, `No se lo despierta: ya gastó su cupo diario de ${topeDelMiembro} llamadas a la IA`, ahoraMs).catch(() => undefined);
+            continue;
+          }
           porMiembro = true;
           if (!(await deps.cuota.reservar(uid, dia, deps.cuotaDiariaIA ?? CONFIGURACION_POR_DEFECTO.cuotaDiariaIA))) {
             await deps.cuota.devolverDeMiembro(uid, dia, personaId).catch(() => undefined);
+            await bandeja.anotarMotivoSinDespertar(mundoId, personaId, 'No se lo despierta: se agotó el cupo diario de llamadas a la IA del jugador', ahoraMs).catch(() => undefined);
             continue;
           }
           global = true;
@@ -122,8 +127,10 @@ export async function despertarPorBandeja(deps: DepsDeGerente, repo: Repositorio
           });
         }
         await bandeja.marcarVistas(mundoId, personaId, hasta);
+        await bandeja.anotarMotivoSinDespertar(mundoId, personaId, null, ahoraMs).catch(() => undefined);
         hechos++;
-      } catch {
+      } catch (e) {
+        await bandeja.anotarMotivoSinDespertar(mundoId, personaId, `Falló el despertar: ${e instanceof Error ? e.message : String(e)}`, ahoraMs).catch(() => undefined);
         if (global) await deps.cuota?.devolver(uid, dia).catch(() => undefined);
         if (porMiembro) await deps.cuota?.devolverDeMiembro(uid, dia, personaId).catch(() => undefined);
         // Una falla no frena a los demás: las entradas siguen sin ver y se vuelve a intentar.

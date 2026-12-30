@@ -32,6 +32,10 @@ export class CuotaFirestore implements CuotaIA {
   async devolverDeMiembro(uid: string, dia: string, personaId: string): Promise<void> {
     await this.ref(uid, dia).set({ llamadasPorMiembro: { [personaId]: FieldValue.increment(-1) } }, { merge: true });
   }
+  async reiniciarMiembros(uid: string, dia: string): Promise<void> {
+    const ref = this.ref(uid, dia);
+    if ((await ref.get()).exists) await ref.update({ llamadasPorMiembro: FieldValue.delete() });
+  }
   async registrar(uid: string, dia: string, tarea: TipoTrabajoIA, uso: UsoIA): Promise<void> {
     await this.ref(uid, dia).set(
       { tokensEntrada: FieldValue.increment(uso.tokensEntrada), tokensSalida: FieldValue.increment(uso.tokensSalida), ms: FieldValue.increment(uso.ms), porTarea: { [tarea]: FieldValue.increment(1) } },
