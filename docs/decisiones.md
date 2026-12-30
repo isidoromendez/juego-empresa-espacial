@@ -652,3 +652,7 @@ Hallado en el mundo de Isidoro: un despertador vencido cuyo despertar no decidí
 ## El despertador diario por defecto le toca a quien lleva la empresa (30/12/2026)
 
 Hallado en el mundo de Isidoro: el despertador diario que evita que alguien quede dormido para siempre solo se agendaba para quien tuviera "operaciones" en el puesto; en una empresa con una asistente y una piloto nadie lo tenía y la asistente no volvía a escribir. Decidido por Isidoro (30/12/2026): el despertador diario por defecto va solo a quien lleva la empresa, no a todos los miembros (por costo de IA). Quien lleva la empresa es el dato `mundo.primerMiembroId` (el primer miembro, que nace con la empresa y se ocupa de cualquier ámbito), sin mirar el nombre de ningún puesto; `llevaLaEmpresaId` existe solo para armar a mano mundos de prueba. Si algún mundo no tuviera a nadie, el panel de administración lo dice ("NADIE") en "Reloj y agenda".
+
+## El despertador diario por defecto también rige durante la inducción (30/12/2026)
+
+Hallado en el mundo de Isidoro: antes del primer envío (fase de inducción) no se agendaba el despertador diario, y la asistente, tras prometer "te aviso cuando esté disponible" sin pedir un despertador, no tenía nada que la despertara y la partida quedaba quieta. Como quien lleva la empresa es la asistente desde el primer momento, la excepción ya no se justifica: el despertador diario por defecto vale también en la inducción (un llamado por día a quien lleva la empresa, como ya decidió Isidoro el 30/12/2026).

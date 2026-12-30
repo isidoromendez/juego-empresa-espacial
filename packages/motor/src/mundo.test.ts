@@ -40,6 +40,12 @@ describe('mundo en marcha', () => {
     expect(conParte.agenda.some((e) => e.tipo === 'parte-del-miembro' && (e.datos as { personaId: string }).personaId === base.mundo.primerMiembroId)).toBe(true);
   });
 
+  it('también durante la inducción (antes del primer envío) quien lleva la empresa tiene su despertador diario', () => {
+    const base = crearPartida({ semilla: 1, ahoraMs: T0, duenoUid: 'u1', nombreEmpresa: 'X', rubro: 'y', induccion: true });
+    expect(base.mundo.fase).toBe('induccion');
+    expect(base.agenda.some((e) => e.tipo === 'parte-del-miembro')).toBe(true);
+  });
+
   it('antes del primer pago no pasa nada; al pasarlo se descuenta', () => {
     const n = partida();
     expect(avanzarMundo(n, T0 + 1000).procesados).toBe(0);
