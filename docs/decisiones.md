@@ -644,3 +644,7 @@ Decidido por Isidoro: (1) los miembros de un mundo nuevo arrancan con su cupo di
 ## Administración: detalle completo del mundo (30/12/2026)
 
 Pedido por Isidoro: en la pantalla de administración, cada mundo tiene un botón "Ver todos los detalles del mundo". Muestra el reloj y la agenda completa (marca un evento vencido sin procesar), las bandejas y por qué no se despertó a un miembro, cada parte del mundo en crudo (lo que se sume al núcleo aparece solo) y lo del dueño y su IA (proveedor, modelo, estado y uso de hoy; nunca la clave). Es solo lectura.
+
+## Despertador sin nada que hacer = atendido (30/12/2026)
+
+Hallado en el mundo de Isidoro: un despertador vencido cuyo despertar no decidía nada quedaba pendiente, se reintentaba cada pasada del motor (cada minuto) y cada intento reservaba cupo de IA, hasta agotar el cupo diario del miembro y dejarlo mudo. Patrón común para todos los miembros: un miembro despertado que no tiene nada que hacer ni que decir da el despertador por atendido, como lo haría una persona (decidido por Isidoro el 30/12/2026). Si el despertar falla, o intenta una acción que no se pudo armar, sigue pendiente (y el cupo se devuelve si falló). Además, cuando el cupo frena a un miembro en este camino, el motivo queda visible en el panel de administración, igual que en el camino de la bandeja.

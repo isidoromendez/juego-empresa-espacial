@@ -3,13 +3,14 @@
  * segundo plano avanza un mundo: por cada miembro a quien le llegó la hora de su parte, se lo despierta **fuera de toda
  * transacción** y lo que propone se aplica con la unidad de trabajo, donde el motor lo valida (la IA propone, el motor
  * dispone). Los pedidos y las naves ya no pasan por acá: le llegan a quien le importan por la bandeja (`bandejaDespierta.ts`).
- * No hay regla de respaldo: si el despertar falla o no decide, sigue pendiente. Nunca tira.
+ * No hay regla de respaldo: si el despertar falla, sigue pendiente; si se lo despierta y no tiene nada que hacer, el despertador se da por atendido. Nunca tira.
  */
 import { MAX_DESPERTARES_DE_GERENTE_POR_PASADA, type Funcion, type SalidaDeDespertar } from '@light-delay/contrato';
 import { uidDeMundo } from '@light-delay/modelo';
 import { type Criterios, type Nucleo, type ResultadoDeDecision, type TareaSumada, aplicarParteDelMiembro, pedidosCumplibles, despertadoresPendientes, contactosSimulados, hechosParaElParte, migrar } from '@light-delay/motor';
 import { entrevistasDe, esMensajeParaCompanero } from './accionesDelMundo.js';
 import { FUNCION_ESCRIBIR_AL_CONTACTO, datosParaDecidir } from './datosParaDecidir.js';
+import type { BandejaDeEventos } from '../puertos/bandejaDeEventos.js';
 import type { Despertador } from '../puertos/despertador.js';
 import type { Huella } from '../puertos/huella.js';
 import type { RepositorioMundo } from '../puertos/repositorioMundo.js';
@@ -58,7 +59,7 @@ interface Trabajo {
 }
 
 /** Despierta a los gerentes que tienen pedidos o naves esperando. Devuelve cuántas decisiones se aplicaron. */
-export async function despertarGerentes(deps: DepsDeGerente, repo: RepositorioMundo, huella: Huella, mundoId: string, ahoraMs: number): Promise<number> {
+export async function despertarGerentes(deps: DepsDeGerente, repo: RepositorioMundo, huella: Huella, mundoId: string, ahoraMs: number, bandeja?: Pick<BandejaDeEventos, 'anotarMotivoSinDespertar'>): Promise<number> {
   const uid = uidDeMundo(mundoId);
   if (!uid) return 0;
   let aplicadas = 0;
@@ -81,7 +82,8 @@ export async function despertarGerentes(deps: DepsDeGerente, repo: RepositorioMu
           const paraCompanero = !s.accion && esMensajeParaCompanero(s, Object.values(nucleo.mundo.personas).filter((q) => q.empresaId === empresaId && !q.candidatura), personaId);
           const texto = paraCompanero ? undefined : (s.preguntaAlDueno?.pregunta ?? s.mensaje?.texto);
           const actuar = situacion.aplicar(s, personaId, ahoraMs, criterios);
-          if (!texto && s.pideDespertarEnMs === undefined && !actuar) return null; // no hizo nada: sigue pendiente
+          if (!texto && s.pideDespertarEnMs === undefined && !actuar && s.accion) return null; // intentó algo que no se pudo armar: sigue pendiente
+          if (!texto && s.pideDespertarEnMs === undefined && !actuar) return (n) => aplicarParteDelMiembro(n, personaId, { sinNada: true }, ahoraMs); // despertado y sin nada que hacer: como una persona, da el despertador por atendido (no se lo reintenta cada minuto gastando cupo)
           return (n) => {
             const hecha = actuar?.(n);
             const base = hecha?.aplicada ? hecha.nucleo : n;
@@ -99,10 +101,14 @@ export async function despertarGerentes(deps: DepsDeGerente, repo: RepositorioMu
       let global = false;
       try {
         if (deps.cuota) {
-          if (!(await deps.cuota.reservarDeMiembro(uid, dia, t.personaId, deps.cuotaDiariaIAPorMiembro ?? CONFIGURACION_POR_DEFECTO.cuotaDiariaIAPorMiembro))) continue;
+          if (!(await deps.cuota.reservarDeMiembro(uid, dia, t.personaId, deps.cuotaDiariaIAPorMiembro ?? CONFIGURACION_POR_DEFECTO.cuotaDiariaIAPorMiembro))) {
+            await bandeja?.anotarMotivoSinDespertar(mundoId, t.personaId, `No se lo despierta: ya gastó su cupo diario de ${deps.cuotaDiariaIAPorMiembro ?? CONFIGURACION_POR_DEFECTO.cuotaDiariaIAPorMiembro} llamadas a la IA`, ahoraMs).catch(() => undefined);
+            continue;
+          }
           porMiembro = true;
           if (!(await deps.cuota.reservar(uid, dia, deps.cuotaDiariaIA ?? CONFIGURACION_POR_DEFECTO.cuotaDiariaIA))) {
             await deps.cuota.devolverDeMiembro(uid, dia, t.personaId).catch(() => undefined);
+            await bandeja?.anotarMotivoSinDespertar(mundoId, t.personaId, 'No se lo despierta: se agotó el cupo diario de llamadas a la IA del jugador', ahoraMs).catch(() => undefined);
             continue;
           }
           global = true;
@@ -121,7 +127,8 @@ export async function despertarGerentes(deps: DepsDeGerente, repo: RepositorioMu
         });
         const criterios = (await deps.criteriosDe?.(mundoId, t.personaId, ahoraMs).catch(() => undefined)) ?? {};
         const aplicar = t.aplicar(salida, criterios);
-        if (!aplicar) continue; // no decidió: sigue esperando y se vuelve a mirar
+        if (!aplicar) continue;
+        await bandeja?.anotarMotivoSinDespertar(mundoId, t.personaId, null, ahoraMs).catch(() => undefined);
         await ejecutarEnUnidad(repo, huella, {
           mundoId,
           idempotencia: t.clave,

@@ -70,7 +70,7 @@ export async function pasadaDelMotor(
         avanzados++;
         if (!(await piensa(m.mundoId))) return;
         if (lectura) lecturas += await leerMundo(lectura, repo, huella, m.mundoId, ahoraMs);
-        if (gerentes) decisiones += await despertarGerentes(gerentes, repo, huella, m.mundoId, ahoraMs);
+        if (gerentes) decisiones += await despertarGerentes(gerentes, repo, huella, m.mundoId, ahoraMs, enrutador?.bandeja);
         if (gerentes) despertares += await contactosResponden(gerentes, repo, huella, m.mundoId, ahoraMs);
         if (gerentes) despertares += await contactosConIniciativa(gerentes, repo, huella, m.mundoId, ahoraMs);
         await enrutar(m.mundoId);
