@@ -41,6 +41,8 @@ export const MiembroAdmin = z.object({
   despertadorVencido: z.object({ hastaMs: z.number(), nota: z.string().optional() }).optional(),
   /** Si tiene novedades en su bandeja que todavía no se le contaron. */
   entradasSinVer: z.boolean(),
+  /** Por qué no se lo despertó para atenderlas (cupo agotado o falla), si quedó anotado. */
+  sinDespertar: z.string().optional(),
 });
 export type MiembroAdmin = z.infer<typeof MiembroAdmin>;
 

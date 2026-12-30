@@ -636,3 +636,7 @@ Decidido por Isidoro: para cerrar y presentar el juego, la pantalla de crear emp
 ## Sin carteles fijos: todo pasa por el chat del miembro (29/12/2026)
 
 Decidido por Isidoro: el cartel de Primeros pasos se saca del todo. Qué hace el asistente con un candidato (entrevistar y recomendar, o avisar de cada uno) lo decide él como persona, según su personalidad y su relación con el dueño; el juego no fija la regla. Lo común a todos los miembros es el canal: cuando algo necesita la decisión del dueño, el miembro escribe por su chat.
+
+## Cupo de IA por mundo y motivo visible cuando un miembro no despierta (30/12/2026)
+
+Decidido por Isidoro: (1) los miembros de un mundo nuevo arrancan con su cupo diario de llamadas a la IA en cero, porque los ids se repiten entre mundos (el asistente es siempre `p-1`) y heredaban lo gastado por el mundo anterior del mismo día; el tope diario del jugador no se toca. (2) Cuando un miembro con novedades sin ver no se despierta (cupo agotado o falla) queda anotado el motivo en su bandeja y se ve en la ficha del miembro en administración. (3) La reserva del cupo se devuelve siempre que el despertar falla (ya ocurría; queda cubierto con tests). Caso que lo motivó: el mundo de Isidoro del 29/12, donde el asistente no escribió porque su cupo ya estaba en 20 de 20 y el sistema lo salteaba sin dejar rastro.

@@ -89,9 +89,11 @@ describe('el miembro se despierta por lo que le llegó a su bandeja', () => {
     const roto = despertador(() => new Error('se cayó'));
     expect(await correr(repo, bandeja, roto.d, cuota)).toBe(0);
     expect(await bandeja.miembrosConEntradasSinVer(M, 10)).toEqual([G]);
+    expect((await bandeja.motivosSinDespertar(M, 10))[G]).toContain('Falló el despertar: se cayó');
     const bien = despertador();
     expect(await correr(repo, bandeja, bien.d, cuota)).toBe(1);
     expect(await bandeja.miembrosConEntradasSinVer(M, 10)).toEqual([]);
+    expect(await bandeja.motivosSinDespertar(M, 10)).toEqual({});
   });
 
   it('sin cuota, no se lo despierta y las entradas esperan', async () => {
@@ -102,6 +104,17 @@ describe('el miembro se despierta por lo que le llegó a su bandeja', () => {
     expect(await correr(repo, bandeja, d, cuota)).toBe(0);
     expect(entradas).toHaveLength(0);
     expect(await bandeja.miembrosConEntradasSinVer(M, 10)).toEqual([G]);
+    expect((await bandeja.motivosSinDespertar(M, 10))[G]).toContain('ya gastó su cupo diario');
+  });
+
+  it('los miembros de un mundo nuevo arrancan con el cupo en cero y el tope del jugador no se toca', async () => {
+    const cuota = new CuotaEnMemoria();
+    for (let i = 0; i < 20; i++) await cuota.reservarDeMiembro('u', '2026-12-29', 'p-1', 20);
+    await cuota.reservar('u', '2026-12-29', 100);
+    expect(await cuota.reservarDeMiembro('u', '2026-12-29', 'p-1', 20)).toBe(false);
+    await cuota.reiniciarMiembros('u', '2026-12-29');
+    expect(await cuota.reservarDeMiembro('u', '2026-12-29', 'p-1', 20)).toBe(true);
+    expect(cuota.usos.get('u/2026-12-29')).toBe(1);
   });
 
   it('lo que le llegó hace más de 6 horas se da por perdido y no lo despierta', async () => {

@@ -585,6 +585,8 @@ export async function ejecutarComando(uid: string | undefined, datos: unknown, d
     case 'crearPartida': {
       const mundoId = mundoDe(uid);
       const respuesta: RespuestaComando = { tipo: 'partida-creada', mundoId };
+      // Un mundo nuevo trae miembros nuevos: arrancan con su cupo diario en cero (el tope del jugador sigue valiendo).
+      await deps.cuota?.reiniciarMiembros(uid, ahora.toISOString().slice(0, 10)).catch(() => undefined);
       const ia = await ecosistemaDeIA(deps, uid, cmd.nombreEmpresa, cmd.rubro);
       const plantilla = await plantillaDelRubro(deps, uid, cmd.nombreEmpresa, cmd.rubro);
       const r = await crearEnUnidad(deps.repositorio, deps.huella, {

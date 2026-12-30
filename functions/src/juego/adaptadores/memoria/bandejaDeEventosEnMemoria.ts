@@ -59,6 +59,18 @@ export class BandejaDeEventosEnMemoria implements BandejaDeEventos, CacheDeClasi
     return this.sinVer(mundoId, personaId, desdeMs).slice(0, limite);
   }
 
+  readonly motivos = new Map<string, string>();
+
+  async anotarMotivoSinDespertar(mundoId: string, personaId: string, motivo: string | null, enMs: number): Promise<void> {
+    if (motivo === null) this.motivos.delete(`${mundoId}/${personaId}`);
+    else this.motivos.set(`${mundoId}/${personaId}`, `${motivo.slice(0, 300)} (${new Date(enMs).toISOString()})`);
+  }
+
+  async motivosSinDespertar(mundoId: string, limite: number): Promise<Readonly<Record<string, string>>> {
+    const conEntradas = new Set(await this.miembrosConEntradasSinVer(mundoId, limite));
+    return Object.fromEntries([...this.motivos.entries()].filter(([k]) => k.startsWith(`${mundoId}/`) && conEntradas.has(k.split('/')[1]!)).map(([k, v]) => [k.split('/')[1]!, v]));
+  }
+
   async marcarVistas(mundoId: string, personaId: string, hastaMs: number): Promise<void> {
     const k = `${mundoId}/${personaId}`;
     this.vistas.set(k, Math.max(hastaMs, this.vistas.get(k) ?? -1));

@@ -20,4 +20,9 @@ describe('la vista de administración de un miembro', () => {
     expect(atrasoEnMinutos(T0 + 30 * 60_000, T0)).toBe(30);
     expect(atrasoEnMinutos(T0, T0 + 5000)).toBe(0);
   });
+
+  it('muestra por qué no se despertó a un miembro con novedades sin ver', () => {
+    const r = renglonesDelMiembro({ id: 'p-1', nombre: 'Ana', despertadoresPendientes: [], entradasSinVer: true, sinDespertar: 'No se lo despierta: ya gastó su cupo diario de 20 llamadas a la IA' });
+    expect(r).toContain('Por qué no se lo despertó: No se lo despierta: ya gastó su cupo diario de 20 llamadas a la IA');
+  });
 });

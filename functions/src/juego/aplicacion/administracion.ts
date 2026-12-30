@@ -24,7 +24,7 @@ export interface DependenciasDeAdministracion {
   readonly reloj: { ahora(): Date };
   readonly repositorio: RepositorioMundo;
   readonly administracion: PuertoDeAdministracion;
-  readonly bandeja?: Pick<BandejaDeEventos, 'miembrosConEntradasSinVer' | 'entradasDe'>;
+  readonly bandeja?: Pick<BandejaDeEventos, 'miembrosConEntradasSinVer' | 'entradasDe' | 'motivosSinDespertar'>;
   readonly fichas?: FichasParaAdministracion;
   /** Aplica una perilla de la economía (gasto público, consumo final, tasa del banco) y cuenta qué pasó. */
   readonly perilla?: (mundoId: string, perilla: Extract<ConsultaAdmin, { tipo: 'perilla' }>['perilla'], enMs: number, accionId: string) => Promise<string>;
@@ -76,7 +76,8 @@ export async function consultarAdministracion(deps: DependenciasDeAdministracion
   const nucleo = migrar(guardado.guardado);
   if (consulta.tipo === 'mundo') {
     const conEntradas = new Set(await (deps.bandeja?.miembrosConEntradasSinVer(consulta.mundoId, MAX_MIEMBROS_CON_ENTRADAS) ?? Promise.resolve([])).catch(() => []));
-    return { tipo: 'mundo', mundoId: consulta.mundoId, ahoraMs: enMs, avanzadoHastaMs: nucleo.avanzadoHasta, secciones: [...seccionesDelMundo(nucleo, await deps.cajas?.(consulta.mundoId).catch(() => undefined)), ...((await deps.tablero?.(consulta.mundoId, Object.keys(nucleo.mundo.personas)).catch(() => undefined)) ?? [])], miembros: [...miembrosDe(nucleo, conEntradas)] };
+    const motivos = (await deps.bandeja?.motivosSinDespertar(consulta.mundoId, MAX_MIEMBROS_CON_ENTRADAS).catch(() => ({}))) ?? {};
+    return { tipo: 'mundo', mundoId: consulta.mundoId, ahoraMs: enMs, avanzadoHastaMs: nucleo.avanzadoHasta, secciones: [...seccionesDelMundo(nucleo, await deps.cajas?.(consulta.mundoId).catch(() => undefined)), ...((await deps.tablero?.(consulta.mundoId, Object.keys(nucleo.mundo.personas)).catch(() => undefined)) ?? [])], miembros: [...miembrosDe(nucleo, conEntradas, motivos)] };
   }
   const persona = nucleo.mundo.personas[consulta.personaId];
   if (!persona) throw new ErrorDeComando('sin-partida', 'Ese miembro no existe en el mundo.');
@@ -169,7 +170,7 @@ export function seccionesDelMundo(nucleo: Nucleo, cajas?: Readonly<Record<string
 }
 
 /** Los miembros de las empresas del mundo (no los candidatos), con lo que tienen pendiente. */
-export function miembrosDe(nucleo: Nucleo, conEntradas: ReadonlySet<string>): readonly MiembroAdmin[] {
+export function miembrosDe(nucleo: Nucleo, conEntradas: ReadonlySet<string>, motivos: Readonly<Record<string, string>> = {}): readonly MiembroAdmin[] {
   return Object.values(nucleo.mundo.personas)
     .filter((p) => p.empresaId && !p.candidatura)
     .map((p) => {
@@ -186,6 +187,7 @@ export function miembrosDe(nucleo: Nucleo, conEntradas: ReadonlySet<string>): re
           .sort((a, b) => a.enMs - b.enMs),
         ...(vencido ? { despertadorVencido: { hastaMs: vencido.hastaMs, ...(vencido.nota ? { nota: vencido.nota } : {}) } } : {}),
         entradasSinVer: conEntradas.has(p.id),
+        ...(motivos[p.id] ? { sinDespertar: motivos[p.id] } : {}),
       };
     });
 }
