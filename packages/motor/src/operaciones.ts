@@ -196,7 +196,7 @@ export function aplicarDecisionDeNave(nucleo: Nucleo, activoId: string, personaI
  */
 export function eventoDeParteInicial(nucleo: Nucleo, empresaId: string): NuevoEvento | null {
   const g = gerenteDe(nucleo.mundo, empresaId);
-  if (!g || nucleo.mundo.fase === 'induccion') return null;
+  if (!g) return null;
   if (nucleo.mundo.despertadores?.[g.id]) return null; // ya le llegó la hora: falta que lo escriba
   if (nucleo.agenda.some((x) => x.tipo === PARTE_DEL_MIEMBRO && (x.datos as { empresaId?: string } | undefined)?.empresaId === empresaId)) return null;
   return { en: nucleo.avanzadoHasta + PARTE_POR_DEFECTO_HORAS * HORA, tipo: PARTE_DEL_MIEMBRO, datos: { empresaId, personaId: g.id, desdeMs: nucleo.avanzadoHasta } };
