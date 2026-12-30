@@ -84,14 +84,14 @@ describe('el miembro despertado por su propio despertador (el parte)', () => {
     expect(JSON.stringify(guardado.salida ?? [])).toContain('mensaje-de-persona');
   });
 
-  it('si no escribe nada el parte sigue pendiente y se vuelve a intentar', async () => {
+  it('si se lo despierta y no tiene nada que hacer, el despertador se da por atendido (no se reintenta cada minuto)', async () => {
     const repo = await mundoConPedidoAbierto();
     const g = repo.mundos.get(mundoDe(UID))!.guardado as NucleoGuardado;
     (g.nucleo.mundo as { pedidos?: unknown; despertadores?: unknown }).pedidos = {};
     (g.nucleo.mundo as { despertadores?: unknown }).despertadores = { [G]: { empresaId: 'e-jugador', desdeMs: T0 - 24 * 3_600_000, hastaMs: T0 } };
     const { d } = despertador(() => ({}));
-    expect(await correr(repo, d)).toBe(0);
-    expect(((repo.mundos.get(mundoDe(UID))!.guardado as NucleoGuardado).nucleo.mundo.despertadores ?? {})[G]).toBeDefined();
+    expect(await correr(repo, d)).toBe(1);
+    expect(((repo.mundos.get(mundoDe(UID))!.guardado as NucleoGuardado).nucleo.mundo.despertadores ?? {})[G]).toBeUndefined();
   });
   it('se acuerda por su cuenta: el despertador que se puso lo trae con su nota, ve los pedidos abiertos y puede aceptar uno sin que nadie se lo ofrezca', async () => {
     const repo = await mundoConPedidoAbierto();

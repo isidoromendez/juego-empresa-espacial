@@ -248,6 +248,8 @@ export interface ParteEscrito {
   readonly proximoEnMs?: number;
   /** Hizo algo más al despertarse (por ejemplo aceptó un pedido): el despertador se da por atendido aunque no escriba. */
   readonly hizoAlgo?: boolean;
+  /** Se lo despertó y no tenía nada que hacer ni que decir: el despertador se da por atendido (no se reintenta). */
+  readonly sinNada?: boolean;
 }
 
 /**
@@ -258,7 +260,7 @@ export function aplicarParteDelMiembro(nucleo: Nucleo, personaId: string, parte:
   const pendiente = nucleo.mundo.despertadores?.[personaId];
   const persona = nucleo.mundo.personas[personaId];
   if (!pendiente || !persona || persona.empresaId !== pendiente.empresaId) return { nucleo, salidas: [], aplicada: false, motivo: 'Ese miembro no tenía un parte pendiente.' };
-  if (!parte.texto && parte.proximoEnMs === undefined && !parte.hizoAlgo) return { nucleo, salidas: [], aplicada: false, motivo: 'No escribió el parte ni pidió cuándo volver.' };
+  if (!parte.texto && parte.proximoEnMs === undefined && !parte.hizoAlgo && !parte.sinNada) return { nucleo, salidas: [], aplicada: false, motivo: 'No escribió el parte ni pidió cuándo volver.' };
   const { [personaId]: _hecho, ...resto } = nucleo.mundo.despertadores ?? {};
   void _hecho;
   const mundo: DatosMundo = { ...nucleo.mundo, despertadores: resto };
