@@ -283,6 +283,16 @@ Requiere el **plan Blaze** (Cloud Functions, Secret Manager y Cloud Scheduler no
 
 **Supuestos por jugador activo y por día:** 3 sesiones, 25 comandos, 12 trabajos de IA, 2 mundos sin hibernar por cada jugador activo con 10 avances programados cada uno, 3 push. Da unas 900 lecturas (la mitad son los listeners de la PWA), 360 escrituras y ~95 segundos de funciones (1 vCPU, 512 MiB). Precios publicados en diciembre de 2026 para `us-central1`: Firestore USD 0,03 / 0,09 / 0,01 por 100.000 lecturas / escrituras / borrados y 0,15 por GiB; funciones USD 0,000024 por vCPU-segundo y 0,0000025 por GiB-segundo; Cloud Tasks USD 0,40 por millón de operaciones; reCAPTCHA gratis hasta 10.000 evaluaciones por mes, USD 8 hasta 100.000 y USD 0,001 cada una después. IA: un parte, dos mensajes por evento, seis turnos de conversación y algún informe (~31.000 tokens de entrada y 2.300 de salida); Flash-Lite USD 0,25 / 1,50 y Flash USD 1,50 / 9,00 por millón de tokens.
 
+### Costo fijo del segundo plano (medido el 30/12/2026, agregado al informe)
+
+El informe anterior suponía `motorProgramado` cada 10 minutos y 10 avances por mundo. Hoy corre **cada minuto** (1.440 veces por día) y completa la agenda de los mundos quietos **una vez por hora**. Es un costo fijo que no depende de los jugadores:
+
+- **Lecturas de Firestore, medido en la consola:** con el juego en reposo son ~240 por hora (4 por minuto: las consultas de eventos vencidos y sin enrutar), unas 5.800 por día, el 12 % de la cuota gratis de 50.000. El barrido por hora suma 1 lectura por mundo por hora (100 mundos = 2.400 por día).
+- **Funciones:** 1.440 invocaciones por día (43.200 por mes, contra 2 millones gratis). Con ~1 s y 512 MiB por corrida son ~22.000 GiB-s y ~43.000 vCPU-s por mes, contra 360.000 y 180.000 gratis.
+- **Cloud Scheduler:** 2 trabajos (`motorProgramado`, `limpiezaProgramada`) contra 3 gratis por cuenta de facturación; el tercero se comparte con los otros proyectos de Isidoro. Cada trabajo de más cuesta USD 0,10 por mes.
+- **Picos:** el 30/12 se midieron ~66.000 lecturas por franja de 2 horas mientras el despertador trabado se reintentaba cada minuto (arreglado en los PR 273 a 276) y se probaba desde el panel de administración; el día sumó 382.000 lecturas, unos USD 0,10 sobre la cuota. Con el reposo normal y el juego usado, la cuota diaria alcanza.
+- **Conclusión:** el segundo plano por minuto no sale de la cuota gratis mientras haya pocas decenas de mundos activos; en el peor caso medido, el exceso fue de centavos. Con muchos mundos, el costo por jugador de la tabla de arriba sigue siendo el que manda, con 10 avances programados por mundo reemplazados por lo que cada mundo realmente tenga vencido.
+
 ### Palancas y trampas
 
 - **TTL de App Check:** con el valor por defecto (1 hora), a 10.000 jugadores activos reCAPTCHA cuesta ~USD 800 por mes; con 72 horas, ~USD 108. Configurarlo en 72 h desde el principio.
