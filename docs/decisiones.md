@@ -640,3 +640,7 @@ Decidido por Isidoro: el cartel de Primeros pasos se saca del todo. Qué hace el
 ## Cupo de IA por mundo y motivo visible cuando un miembro no despierta (30/12/2026)
 
 Decidido por Isidoro: (1) los miembros de un mundo nuevo arrancan con su cupo diario de llamadas a la IA en cero, porque los ids se repiten entre mundos (el asistente es siempre `p-1`) y heredaban lo gastado por el mundo anterior del mismo día; el tope diario del jugador no se toca. (2) Cuando un miembro con novedades sin ver no se despierta (cupo agotado o falla) queda anotado el motivo en su bandeja y se ve en la ficha del miembro en administración. (3) La reserva del cupo se devuelve siempre que el despertar falla (ya ocurría; queda cubierto con tests). Caso que lo motivó: el mundo de Isidoro del 29/12, donde el asistente no escribió porque su cupo ya estaba en 20 de 20 y el sistema lo salteaba sin dejar rastro.
+
+## Administración: detalle completo del mundo (30/12/2026)
+
+Pedido por Isidoro: en la pantalla de administración, cada mundo tiene un botón "Ver todos los detalles del mundo". Muestra el reloj y la agenda completa (marca un evento vencido sin procesar), las bandejas y por qué no se despertó a un miembro, cada parte del mundo en crudo (lo que se sume al núcleo aparece solo) y lo del dueño y su IA (proveedor, modelo, estado y uso de hoy; nunca la clave). Es solo lectura.

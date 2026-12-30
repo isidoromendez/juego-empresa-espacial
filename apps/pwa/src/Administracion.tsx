@@ -8,6 +8,7 @@ import { atrasoEnMinutos, horaDeAdmin, renglonesDelMiembro } from './administrac
 type Mundos = Extract<RespuestaAdmin, { tipo: 'mundos' }>;
 type Mundo = Extract<RespuestaAdmin, { tipo: 'mundo' }>;
 type Miembro = Extract<RespuestaAdmin, { tipo: 'miembro' }>;
+type Detalle = Extract<RespuestaAdmin, { tipo: 'detalle' }>;
 
 function Secciones({ secciones }: { secciones: readonly SeccionAdmin[] }) {
   return (
@@ -35,6 +36,7 @@ export function PantallaAdmin() {
   const [mundos, setMundos] = useState<Mundos | null>(null);
   const [mundo, setMundo] = useState<Mundo | null>(null);
   const [miembro, setMiembro] = useState<Miembro | null>(null);
+  const [detalle, setDetalle] = useState<Detalle | null>(null);
   const [estado, setEstado] = useState('');
   const [trabajando, setTrabajando] = useState(false);
   const [confirmar, setConfirmar] = useState('');
@@ -57,15 +59,19 @@ export function PantallaAdmin() {
   }
   const verMundos = async () => {
     const r = await pedir({ tipo: 'mundos' });
-    if (r?.tipo === 'mundos') { setMundos(r); setMundo(null); setMiembro(null); }
+    if (r?.tipo === 'mundos') { setMundos(r); setMundo(null); setMiembro(null); setDetalle(null); }
   };
   const verMundo = async (mundoId: string) => {
     const r = await pedir({ tipo: 'mundo', mundoId });
-    if (r?.tipo === 'mundo') { setMundo(r); setMiembro(null); setConfirmar(''); }
+    if (r?.tipo === 'mundo') { setMundo(r); setMiembro(null); setDetalle(null); setConfirmar(''); }
   };
   const verMiembro = async (mundoId: string, personaId: string) => {
     const r = await pedir({ tipo: 'miembro', mundoId, personaId });
     if (r?.tipo === 'miembro') setMiembro(r);
+  };
+  const verDetalle = async (mundoId: string) => {
+    const r = await pedir({ tipo: 'detalle', mundoId });
+    if (r?.tipo === 'detalle') setDetalle(r);
   };
   const perilla = async (mundoId: string, p: Extract<Parameters<typeof consultar>[0], { tipo: 'perilla' }>['perilla']) => {
     const r = await pedir({ tipo: 'perilla', mundoId, perilla: p });
@@ -77,7 +83,7 @@ export function PantallaAdmin() {
   const eliminar = async (mundoId: string) => {
     const r = await pedir({ tipo: 'eliminar-mundo', mundoId, confirmacion: confirmar });
     if (r?.tipo === 'mundo-eliminado') {
-      setMundo(null); setMiembro(null); setConfirmar('');
+      setMundo(null); setMiembro(null); setDetalle(null); setConfirmar('');
       await verMundos();
       setEstado(`Mundo ${mundoId} eliminado.`);
     }
@@ -125,7 +131,16 @@ export function PantallaAdmin() {
           </ul>
         )}
 
-        {mundo && !miembro && (
+        {mundo && detalle && !miembro && (
+          <>
+            <nav className="adm-migas"><button type="button" className="boton boton-chico" onClick={() => setDetalle(null)}>‹ Mundo</button></nav>
+            <h2 className="subtitulo">Todos los detalles del mundo</h2>
+            <p className="adm-mundo-id">{detalle.mundoId}</p>
+            <Secciones secciones={detalle.secciones} />
+          </>
+        )}
+
+        {mundo && !detalle && !miembro && (
           <>
             <nav className="adm-migas"><button type="button" className="boton boton-chico" onClick={() => setMundo(null)}>‹ Mundos</button></nav>
             <h2 className="subtitulo adm-mail">{correoDe(mundo.mundoId) ?? 'Mundo'}</h2>
@@ -133,6 +148,9 @@ export function PantallaAdmin() {
             <p className="vacio">
               Servidor: {horaDeAdmin(mundo.ahoraMs)} · Mundo avanzado hasta: {horaDeAdmin(mundo.avanzadoHastaMs)} (atraso de {atrasoEnMinutos(mundo.ahoraMs, mundo.avanzadoHastaMs)} min)
             </p>
+            <div className="adm-botones">
+              <button type="button" className="boton boton-chico" disabled={trabajando} onClick={() => void verDetalle(mundo.mundoId)}>Ver todos los detalles del mundo</button>
+            </div>
             <h3 className="adm-seccion">Miembros</h3>
             <ul className="adm-lista">
               {mundo.miembros.map((m) => (

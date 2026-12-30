@@ -34,6 +34,8 @@ export interface DependenciasDeAdministracion {
   /** Mail de cada dueño, por uid (el mundo es `m-{uid}`): lo sabe Firebase Auth, no el juego. */
   readonly correos?: (uids: readonly string[]) => Promise<Readonly<Record<string, string>>>;
   readonly cajas?: (mundoId: string) => Promise<Readonly<Record<string, number>>>;
+  /** Lo que se sabe del dueño del mundo y de su IA (proveedor, modelo, estado y gasto de hoy; nunca la clave), ya armado en filas. Lo sabe `entrada`. */
+  readonly iaDelDueno?: (uid: string, dia: string) => Promise<readonly { etiqueta?: string; valor: string }[]>;
 }
 
 const ZONA = 'America/Argentina/Buenos_Aires';
@@ -74,6 +76,13 @@ export async function consultarAdministracion(deps: DependenciasDeAdministracion
   const guardado = await deps.repositorio.transaccion(consulta.mundoId, (tx) => tx.leerNucleo());
   if (!guardado) throw new ErrorDeComando('sin-partida', 'Ese mundo no existe.');
   const nucleo = migrar(guardado.guardado);
+  if (consulta.tipo === 'detalle') {
+    const conEntradas = [...(await (deps.bandeja?.miembrosConEntradasSinVer(consulta.mundoId, MAX_MIEMBROS_CON_ENTRADAS) ?? Promise.resolve([])).catch(() => []))];
+    const motivos = (await deps.bandeja?.motivosSinDespertar(consulta.mundoId, MAX_MIEMBROS_CON_ENTRADAS).catch(() => ({}))) ?? {};
+    const uid = consulta.mundoId.startsWith('m-') ? consulta.mundoId.slice(2) : '';
+    const ia = uid && deps.iaDelDueno ? await deps.iaDelDueno(uid, new Date(enMs).toISOString().slice(0, 10)).catch((e: unknown) => [{ valor: `No se pudo leer: ${e instanceof Error ? e.message : String(e)}` }]) : [{ valor: 'No disponible.' }];
+    return { tipo: 'detalle', mundoId: consulta.mundoId, secciones: [...seccionDeDetalle(nucleo, enMs, conEntradas, motivos), { titulo: 'Dueño e IA', filas: [...ia] }] };
+  }
   if (consulta.tipo === 'mundo') {
     const conEntradas = new Set(await (deps.bandeja?.miembrosConEntradasSinVer(consulta.mundoId, MAX_MIEMBROS_CON_ENTRADAS) ?? Promise.resolve([])).catch(() => []));
     const motivos = (await deps.bandeja?.motivosSinDespertar(consulta.mundoId, MAX_MIEMBROS_CON_ENTRADAS).catch(() => ({}))) ?? {};
@@ -190,4 +199,50 @@ export function miembrosDe(nucleo: Nucleo, conEntradas: ReadonlySet<string>, mot
         ...(motivos[p.id] ? { sinDespertar: motivos[p.id] } : {}),
       };
     });
+}
+
+const MAX_JSON_DE_DETALLE = 20_000;
+const recortar = (texto: string): string => (texto.length > MAX_JSON_DE_DETALLE ? `${texto.slice(0, MAX_JSON_DE_DETALLE)}\n… (recortado: ${texto.length} caracteres en total)` : texto);
+
+/**
+ * Todo lo que el núcleo guarda del mundo, sin elegir: el reloj y la agenda completa, y un bloque por cada parte del mundo
+ * (lo que se sume mañana al mundo aparece solo). Sirve para ver qué lo traba sin tener que pedir los datos aparte.
+ */
+export function seccionDeDetalle(nucleo: Nucleo, ahoraMs: number, conEntradas: readonly string[], motivos: Readonly<Record<string, string>>): readonly SeccionAdmin[] {
+  const agenda = [...nucleo.agenda].sort((a, b) => a.en - b.en);
+  const porTipo: Record<string, number> = {};
+  for (const e of agenda) porTipo[e.tipo] = (porTipo[e.tipo] ?? 0) + 1;
+  const proximo = agenda[0];
+  const mundo = nucleo.mundo as unknown as Record<string, unknown>;
+  const resto = Object.entries(nucleo as unknown as Record<string, unknown>).filter(([k]) => k !== 'mundo' && k !== 'agenda' && k !== 'avanzadoHasta');
+  return [
+    {
+      titulo: 'Reloj y agenda',
+      filas: [
+        { etiqueta: 'Hora del servidor', valor: horaDeAdmin(ahoraMs) },
+        { etiqueta: 'Avanzado hasta', valor: `${horaDeAdmin(nucleo.avanzadoHasta)} (atraso de ${Math.max(0, Math.round((ahoraMs - nucleo.avanzadoHasta) / 60_000))} min)` },
+        { etiqueta: 'Próximo evento de la agenda', valor: proximo ? `${horaDeAdmin(proximo.en)} · ${proximo.tipo}${proximo.en < ahoraMs ? ' (YA VENCIDO: el motor debería haberlo procesado)' : ''}` : 'No hay ningún evento en la agenda' },
+        { etiqueta: `Eventos en la agenda (${agenda.length})`, valor: Object.entries(porTipo).map(([k, v]) => `${k}: ${v}`).join(', ') || 'ninguno' },
+        { etiqueta: 'Agenda completa (JSON)', valor: recortar(json(agenda)) },
+      ],
+    },
+    {
+      titulo: 'Bandejas y despertares',
+      filas: [
+        { etiqueta: 'Miembros con novedades sin ver', valor: conEntradas.length ? conEntradas.join(', ') : 'ninguno' },
+        { etiqueta: 'Por qué no se despertó a alguien', valor: Object.keys(motivos).length ? json(motivos) : 'nada anotado' },
+        { etiqueta: 'Despertadores vencidos (mundo.despertadores)', valor: json(nucleo.mundo.despertadores ?? {}) },
+      ],
+    },
+    {
+      titulo: 'Partes del mundo (JSON)',
+      filas: [
+        ...Object.entries(mundo).map(([clave, valor]) => ({
+          etiqueta: `mundo.${clave}${valor && typeof valor === 'object' ? ` (${Array.isArray(valor) ? valor.length : Object.keys(valor).length})` : ''}`,
+          valor: recortar(json(valor)),
+        })),
+        ...resto.map(([clave, valor]) => ({ etiqueta: `núcleo.${clave}`, valor: recortar(json(valor)) })),
+      ],
+    },
+  ];
 }
