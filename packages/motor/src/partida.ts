@@ -46,6 +46,8 @@ export interface Semilla {
   readonly puesto: string;
   readonly ubicacion?: Ubicacion;
   readonly sueldoMensual?: number;
+  /** Solo en gente escrita a mano para pruebas: esta persona lleva la empresa (`llevaLaEmpresaId`) en vez del primer miembro que nace del motor. */
+  readonly llevaLaEmpresa?: boolean;
 }
 
 /** Orbital Sur: empresa simulada sin gente propia, otra empresa del mundo. */
@@ -144,6 +146,7 @@ export function crearPartida(p: ParametrosPartida): Nucleo {
     altasPendientes: altas,
     transferenciasPendientes: [prestamoInicialDe(EMPRESA_DEL_JUGADOR, p.ahoraMs)],
     primerMiembroId: ID_DEL_PRIMER_MIEMBRO,
+    ...((p.equipoInicial ?? []).find((s) => s.llevaLaEmpresa) ? { llevaLaEmpresaId: (p.equipoInicial ?? []).find((s) => s.llevaLaEmpresa)!.id } : {}),
     ...(p.induccion ? { fase: 'induccion' as const } : {}),
   };
   const inicial: Estado<DatosMundo> = crearNucleoVacio(p.semilla, p.ahoraMs);

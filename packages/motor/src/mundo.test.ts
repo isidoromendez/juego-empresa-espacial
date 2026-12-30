@@ -33,6 +33,13 @@ describe('mundo en marcha', () => {
     expect(asegurarAgenda(n)).toBe(n);
   });
 
+  it('el despertador diario por defecto le toca a quien lleva la empresa (el primer miembro), sea cual sea el nombre de su puesto', () => {
+    const base = crearPartida({ semilla: 1, ahoraMs: T0, duenoUid: 'u1', nombreEmpresa: 'X', rubro: 'y' });
+    const n = { ...base, mundo: { ...base.mundo, fase: undefined } } as typeof base;
+    const conParte = asegurarAgenda(n);
+    expect(conParte.agenda.some((e) => e.tipo === 'parte-del-miembro' && (e.datos as { personaId: string }).personaId === base.mundo.primerMiembroId)).toBe(true);
+  });
+
   it('antes del primer pago no pasa nada; al pasarlo se descuenta', () => {
     const n = partida();
     expect(avanzarMundo(n, T0 + 1000).procesados).toBe(0);

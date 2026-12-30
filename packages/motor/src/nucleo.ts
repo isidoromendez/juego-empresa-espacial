@@ -226,6 +226,8 @@ export interface DatosMundo {
   readonly tasaDeImpuesto?: number;
   /** La primera persona del equipo (la que nace con la empresa y es la puerta para empezar). Es un dato: nada la busca por un id fijo. */
   readonly primerMiembroId?: string;
+  /** Quién lleva la empresa del jugador cuando no es el primer miembro (solo en mundos armados a mano para pruebas). Ausente = el primer miembro. */
+  readonly llevaLaEmpresaId?: string;
   /** Lo que le pasó a cada miembro y todavía no llegó a su historial (que es del proveedor de personas): la capa de entrada lo lleva y lo saca de acá. Con tope: lo más viejo se descarta (etapa 4f). */
   readonly hechosPendientes?: readonly HechoPendiente[];
   /** Miembros a los que les llegó la hora de mandar su parte y todavía no lo escribieron: se los despierta y ellos deciden qué decir y cuándo volver (etapa 4c). */

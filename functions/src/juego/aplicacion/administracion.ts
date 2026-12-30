@@ -5,7 +5,7 @@
  */
 import { ConsultaAdmin, type MiembroAdmin, type RespuestaAdmin, type SeccionAdmin } from '@light-delay/modelo';
 import { MAX_MUNDOS_EN_LA_LISTA, ORGANIZACION_CLIENTE_DE } from '@light-delay/contrato';
-import { despertadoresDe, idDeCanal, migrar, pedidosDe, type Nucleo } from '@light-delay/motor';
+import { despertadoresDe, gerenteDe, idDeCanal, migrar, pedidosDe, type Nucleo } from '@light-delay/motor';
 import type { BandejaDeEventos } from '../puertos/bandejaDeEventos.js';
 import type { FichasParaAdministracion, PuertoDeAdministracion } from '../puertos/administracion.js';
 import type { RepositorioMundo } from '../puertos/repositorioMundo.js';
@@ -208,7 +208,18 @@ const recortar = (texto: string): string => (texto.length > MAX_JSON_DE_DETALLE 
  * Todo lo que el núcleo guarda del mundo, sin elegir: el reloj y la agenda completa, y un bloque por cada parte del mundo
  * (lo que se sume mañana al mundo aparece solo). Sirve para ver qué lo traba sin tener que pedir los datos aparte.
  */
-export function seccionDeDetalle(nucleo: Nucleo, ahoraMs: number, conEntradas: readonly string[], motivos: Readonly<Record<string, string>>): readonly SeccionAdmin[] {
+export /** Quién recibe el despertador diario por defecto en cada empresa con dueño; si nadie, se dice (sin eso, nadie despierta solo a nadie). */
+function quienLlevaLaEmpresa(nucleo: Nucleo): string {
+  const filas = Object.values(nucleo.mundo.empresas)
+    .filter((e) => e.duenoUid !== null)
+    .map((e) => {
+      const g = gerenteDe(nucleo.mundo, e.id);
+      return g ? `${e.nombre}: ${g.nombre} (${g.puesto})` : `${e.nombre}: NADIE (sin despertador diario por defecto)`;
+    });
+  return filas.join('; ') || 'ninguna empresa con dueño';
+}
+
+function seccionDeDetalle(nucleo: Nucleo, ahoraMs: number, conEntradas: readonly string[], motivos: Readonly<Record<string, string>>): readonly SeccionAdmin[] {
   const agenda = [...nucleo.agenda].sort((a, b) => a.en - b.en);
   const porTipo: Record<string, number> = {};
   for (const e of agenda) porTipo[e.tipo] = (porTipo[e.tipo] ?? 0) + 1;
@@ -223,6 +234,7 @@ export function seccionDeDetalle(nucleo: Nucleo, ahoraMs: number, conEntradas: r
         { etiqueta: 'Avanzado hasta', valor: `${horaDeAdmin(nucleo.avanzadoHasta)} (atraso de ${Math.max(0, Math.round((ahoraMs - nucleo.avanzadoHasta) / 60_000))} min)` },
         { etiqueta: 'Próximo evento de la agenda', valor: proximo ? `${horaDeAdmin(proximo.en)} · ${proximo.tipo}${proximo.en < ahoraMs ? ' (YA VENCIDO: el motor debería haberlo procesado)' : ''}` : 'No hay ningún evento en la agenda' },
         { etiqueta: `Eventos en la agenda (${agenda.length})`, valor: Object.entries(porTipo).map(([k, v]) => `${k}: ${v}`).join(', ') || 'ninguno' },
+        { etiqueta: 'Quién lleva la empresa (recibe el despertador diario por defecto)', valor: quienLlevaLaEmpresa(nucleo) },
         { etiqueta: 'Agenda completa (JSON)', valor: recortar(json(agenda)) },
       ],
     },

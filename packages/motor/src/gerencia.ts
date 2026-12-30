@@ -12,10 +12,8 @@ import type { DatosMundo, Nucleo, Persona } from './nucleo.js';
 const MIN = 60_000;
 const HORA = 60 * MIN;
 
-/** Quién toma las decisiones de operaciones: quien tenga ese puesto en la empresa (si no hay, decide el dueño). */
-export const esGerenteDeOperaciones = (p: Persona): boolean => /operaciones/i.test(p.puesto);
 
-/** A quién se le pide la reflexión periódica: al gerente de cada empresa con dueño humano. Si le toca o no lo sabe el proveedor. */
+/** A quién se le pide la reflexión periódica: a quien lleva cada empresa con dueño humano. Si le toca o no lo sabe el proveedor. */
 export function miembrosParaReflexionar(nucleo: Nucleo): readonly string[] {
   const ids: string[] = [];
   for (const e of Object.values(nucleo.mundo.empresas)) {
@@ -26,10 +24,12 @@ export function miembrosParaReflexionar(nucleo: Nucleo): readonly string[] {
   return ids;
 }
 
-export const gerenteDe = (mundo: DatosMundo, empresaId: string): Persona | undefined =>
-  Object.values(mundo.personas)
-    .filter((p) => p.empresaId === empresaId && esGerenteDeOperaciones(p))
-    .sort((a, b) => a.id.localeCompare(b.id))[0];
+/** Quién lleva la empresa: el primer miembro, que nace con ella y se ocupa de cualquier ámbito (`mundo.primerMiembroId`); no depende del nombre de ningún puesto. Si no hay, no hay despertador diario por defecto. */
+export const gerenteDe = (mundo: DatosMundo, empresaId: string): Persona | undefined => {
+  const id = mundo.llevaLaEmpresaId ?? mundo.primerMiembroId;
+  const p = id ? mundo.personas[id] : undefined;
+  return p && p.empresaId === empresaId ? p : undefined;
+};
 
 /** (propuesta) Cuánto tarda en llegar a mirar algo nuevo: entre media hora y dos horas. Es el tiempo que pasa hasta que se lo despierta; qué hace con eso lo decide él. */
 export function demoraDeRevisionMs(azar: EstadoAzar): { readonly valor: number; readonly azar: EstadoAzar } {

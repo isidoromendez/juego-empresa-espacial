@@ -5,7 +5,7 @@
 import type { Semilla } from './partida.js';
 
 /** Gerente de operaciones de pruebas; conserva el id `p-orbital` que usan los tests. */
-export const GERENTE_DE_PRUEBA: Semilla = { id: 'p-orbital', nombre: 'Tomás Aguirre', puesto: 'Gerente de operaciones' };
+export const GERENTE_DE_PRUEBA: Semilla = { id: 'p-orbital', nombre: 'Tomás Aguirre', puesto: 'Gerente de operaciones', llevaLaEmpresa: true };
 /** Piloto de pruebas; conserva el id `p-piloto` que usan los tests. */
 export const PILOTO_DE_PRUEBA: Semilla = { id: 'p-piloto', nombre: 'Lucía Pereyra', puesto: 'Piloto' };
 export const EQUIPO_DE_PRUEBA: readonly Semilla[] = [PILOTO_DE_PRUEBA, GERENTE_DE_PRUEBA];
