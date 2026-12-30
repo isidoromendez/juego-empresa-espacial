@@ -15,10 +15,10 @@ export interface PasadaPorReloj {
  * qué reloj le toca a cada mundo, así que ningún mundo puede avanzar dos veces ni con una hora que no es la suya.
  * Hay una pasada por cada reloj distinto: la del reloj real recibe todos los mundos que no tienen reloj propio.
  */
-export function pasadasPorReloj(relojReal: Reloj, cuentasConDesfase: readonly { readonly uid: string; readonly desfaseMs: number }[]): readonly PasadaPorReloj[] {
+export function pasadasPorReloj(relojReal: Reloj, cuentasConDesfase: readonly { readonly uid: string; readonly desfaseMs: number }[], pausaMs = 0): readonly PasadaPorReloj[] {
   const conRelojPropio = new Set(cuentasConDesfase.map((c) => mundoDe(c.uid)));
   return [
     { etiqueta: 'real', reloj: relojReal, leToca: (mundoId) => !conRelojPropio.has(mundoId) },
-    ...cuentasConDesfase.map((c) => ({ etiqueta: mundoDe(c.uid), reloj: new RelojConDesfase(c.desfaseMs), leToca: (mundoId: string) => mundoId === mundoDe(c.uid) })),
+    ...cuentasConDesfase.map((c) => ({ etiqueta: mundoDe(c.uid), reloj: new RelojConDesfase(c.desfaseMs, pausaMs), leToca: (mundoId: string) => mundoId === mundoDe(c.uid) })),
   ];
 }

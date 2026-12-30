@@ -28,6 +28,12 @@ service cloud.firestore {
     }
     // administradores/{mail}: la lista de quienes pueden usar la aplicación de administración (un documento por mail, en minúsculas,
     // que se carga a mano desde la consola) y auditoriaAdmin/{id}: el registro de cada consulta que hicieron. Solo el servidor.
+    // plataforma/estado: si la plataforma está detenida y cuánto tiempo estuvo detenida. Lo lee cualquiera que haya ingresado (la app muestra el
+    // cartel de pausa y calcula la hora del mundo); lo escribe solo el servidor, y solo lo cambian los administradores con doble llave.
+    match /plataforma/{doc} {
+      allow read: if request.auth != null;
+      allow write: if false;
+    }
     match /administradores/{mail} { allow read, write: if false; }
     match /auditoriaAdmin/{id} { allow read, write: if false; }
     // Las API keys cifradas de los jugadores y la sal del cifrado: solo el servidor.
@@ -93,11 +99,21 @@ service cloud.firestore {
     }
 
     // La hora del mundo de quien lee: la real, más el desfase si es un administrador con el reloj adelantado
-    // (`usuarios/{uid}/admin/reloj`, que escribe solo el servidor).
+    // (`usuarios/{uid}/admin/reloj`, que escribe solo el servidor), menos el tiempo que la plataforma estuvo detenida
+    // (`plataforma/estado`, que escribe solo el servidor): mientras está detenida la hora del mundo no corre.
+    function pausaDeLaPlataformaMs() {
+      return exists(/databases/$(database)/documents/plataforma/estado)
+        ? get(/databases/$(database)/documents/plataforma/estado).data.pausaAcumuladaMs
+          + (get(/databases/$(database)/documents/plataforma/estado).data.estado == 'detenida'
+              ? request.time.toMillis() - get(/databases/$(database)/documents/plataforma/estado).data.detenidaEnMs
+              : 0)
+        : 0;
+    }
+
     function horaDelMundo() {
-      return exists(/databases/$(database)/documents/usuarios/$(request.auth.uid)/admin/reloj)
+      return (exists(/databases/$(database)/documents/usuarios/$(request.auth.uid)/admin/reloj)
         ? request.time + duration.value(get(/databases/$(database)/documents/usuarios/$(request.auth.uid)/admin/reloj).data.desfaseMs, 'ms')
-        : request.time;
+        : request.time) - duration.value(pausaDeLaPlataformaMs(), 'ms');
     }
 
     function esDueno(m, e) {

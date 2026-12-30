@@ -14,7 +14,7 @@ import { Partida } from './Partida.js';
 import { PlenoContext } from './pleno.js';
 import { PESTANAS, pestanaDeLaDireccion, type PestanaId } from './pestanas.js';
 import { usePonerAlDia } from './ponerAlDia.js';
-import { useRelojDelMundo } from './relojDelMundo.js';
+import { usePlataformaDetenida, useRelojDelMundo } from './relojDelMundo.js';
 import { salir, useSesion } from './sesion.js';
 import { useNombreDeEmpresa } from './useNombreDeEmpresa.js';
 
@@ -59,6 +59,7 @@ function Consola({ uid }: { uid: string }) {
     setActivaPestana(p);
   };
   useRelojDelMundo(uid);
+  const detenida = usePlataformaDetenida();
   usePonerAlDia();
   const enLinea = useEnLinea();
   const { hayNueva, recargar } = useVersionNueva();
@@ -86,6 +87,7 @@ function Consola({ uid }: { uid: string }) {
           <button type="button" className="boton" onClick={recargar}>Recargar</button>
         </p>
       )}
+      {detenida && <p className="sin-conexion" role="status">La plataforma está en pausa por ahora. Tu empresa queda como estaba y sigue cuando vuelva.</p>}
       {!enLinea && <p className="sin-conexion" role="status">Sin conexión: ves lo último que se guardó. Los pedidos y mensajes se pueden enviar cuando vuelva.</p>}
 
       <main className={pleno && ajustes === null ? 'contenido pleno' : 'contenido'} id={`panel-${pestana.id}`} role="tabpanel" aria-labelledby={`tab-${pestana.id}`}>

@@ -207,3 +207,5 @@ export const MAX_TASA_MENSUAL_DE_PRESTAMO = 0.03;
 export const MS_POR_PERIODO_DE_PRESTAMO = 30 * 86_400_000;
 /** Cuántos pagos recientes recuerda un acuerdo para no aplicar dos veces el mismo. */
 export const MAX_PAGOS_RECORDADOS_POR_ACUERDO = 20;
+/** Reanudar la plataforma: intentos fallidos con la clave por hora antes de bloquear los intentos. */
+export const MAX_FALLIDOS_POR_HORA = 3;

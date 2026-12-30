@@ -4,11 +4,13 @@
  * Cada consulta queda registrada (también las que se niegan). Eliminar un mundo exige escribir su id como confirmación.
  */
 import { ConsultaAdmin, type MiembroAdmin, type RespuestaAdmin, type SeccionAdmin } from '@light-delay/modelo';
-import { MAX_MUNDOS_EN_LA_LISTA, ORGANIZACION_CLIENTE_DE } from '@light-delay/contrato';
+import { MAX_FALLIDOS_POR_HORA, MAX_MUNDOS_EN_LA_LISTA, ORGANIZACION_CLIENTE_DE } from '@light-delay/contrato';
 import { despertadoresDe, gerenteDe, idDeCanal, migrar, pedidosDe, type Nucleo } from '@light-delay/motor';
 import type { BandejaDeEventos } from '../puertos/bandejaDeEventos.js';
 import type { FichasParaAdministracion, PuertoDeAdministracion } from '../puertos/administracion.js';
 import type { RepositorioMundo } from '../puertos/repositorioMundo.js';
+import type { EstadoDePlataforma, PuertoDePlataforma } from '../puertos/plataforma.js';
+import { createHash, timingSafeEqual } from 'node:crypto';
 import { ErrorDeComando } from './ejecutarComando.js';
 
 const MAX_MIEMBROS_CON_ENTRADAS = 200;
@@ -18,6 +20,8 @@ export interface QuienConsulta {
   readonly uid: string | undefined;
   /** Solo para el registro de lo consultado; no decide nada. */
   readonly email: string | undefined;
+  /** Cuándo inició sesión por última vez (`auth_time` del token, en segundos): reanudar exige un ingreso reciente. */
+  readonly ingresoEnSeg?: number | undefined;
 }
 
 export interface DependenciasDeAdministracion {
@@ -35,6 +39,9 @@ export interface DependenciasDeAdministracion {
   readonly correos?: (uids: readonly string[]) => Promise<Readonly<Record<string, string>>>;
   readonly cajas?: (mundoId: string) => Promise<Readonly<Record<string, number>>>;
   /** Lo que se sabe del dueño del mundo y de su IA (proveedor, modelo, estado y gasto de hoy; nunca la clave), ya armado en filas. Lo sabe `entrada`. */
+  /** El interruptor de la plataforma y la clave de reanudación (la segunda llave, que vive en Secret Manager). Sin esto las consultas de la plataforma se niegan. */
+  readonly plataforma?: PuertoDePlataforma;
+  readonly claveDeReanudacion?: () => string;
   readonly iaDelDueno?: (uid: string, dia: string) => Promise<readonly { etiqueta?: string; valor: string }[]>;
 }
 
@@ -51,7 +58,9 @@ export async function consultarAdministracion(deps: DependenciasDeAdministracion
   const enMs = deps.reloj.ahora().getTime();
   const parseado = ConsultaAdmin.safeParse(pedido);
   const permitida = await deps.administracion.esAdministrador(quien.uid);
-  await deps.administracion.registrar({ enMs, email: email || '(sin mail)', uid: quien.uid, consulta: parseado.success ? parseado.data : '(consulta inválida)', permitida }).catch(() => undefined);
+  // La clave de reanudación nunca se registra: ni en la auditoría ni en ningún lado.
+  const paraElRegistro = !parseado.success ? '(consulta inválida)' : parseado.data.tipo === 'plataforma-reanudar' ? { tipo: 'plataforma-reanudar' as const, clave: '(no se guarda)' } : parseado.data;
+  await deps.administracion.registrar({ enMs, email: email || '(sin mail)', uid: quien.uid, consulta: paraElRegistro, permitida }).catch(() => undefined);
   if (!permitida) throw new ErrorDeComando('no-permitido', 'Esta cuenta no es de administración.');
   if (!parseado.success) throw new ErrorDeComando('pedido-invalido', 'Consulta inválida.');
   const consulta = parseado.data;
@@ -60,6 +69,14 @@ export async function consultarAdministracion(deps: DependenciasDeAdministracion
     const uidDe = (mundoId: string): string => (mundoId.startsWith('m-') ? mundoId.slice(2) : '');
     const correos = deps.correos ? await deps.correos(lista.map((m) => uidDe(m.mundoId)).filter((u) => u !== '')).catch(() => ({})) : {};
     return { tipo: 'mundos', mundos: lista.map((m) => { const correo = (correos as Record<string, string>)[uidDe(m.mundoId)]; return correo ? { ...m, correo } : { ...m }; }) };
+  }
+  if (consulta.tipo === 'plataforma' || consulta.tipo === 'plataforma-detener' || consulta.tipo === 'plataforma-reanudar') {
+    if (!deps.plataforma) throw new ErrorDeComando('pedido-invalido', 'El interruptor de la plataforma no está disponible.');
+    let estado: EstadoDePlataforma;
+    if (consulta.tipo === 'plataforma-detener') estado = await deps.plataforma.detener(enMs, quien.uid);
+    else if (consulta.tipo === 'plataforma-reanudar') estado = await reanudar(deps, deps.plataforma, quien, enMs, consulta.clave);
+    else estado = await deps.plataforma.leer();
+    return { tipo: 'plataforma', estado: estado.estado, secciones: [...(await seccionDePlataforma(deps, estado, enMs))] };
   }
   if (consulta.tipo === 'eliminar-mundo') {
     if (consulta.confirmacion !== consulta.mundoId) throw new ErrorDeComando('pedido-invalido', 'Para eliminar el mundo hay que escribir su id completo como confirmación.');
@@ -117,6 +134,44 @@ export async function consultarAdministracion(deps: DependenciasDeAdministracion
     ],
   });
   return { tipo: 'miembro', mundoId: consulta.mundoId, personaId: consulta.personaId, nombre: persona.nombre, secciones };
+}
+
+export const INGRESO_RECIENTE_SEG = 300;
+const HORA_MS = 3_600_000;
+
+const huella = (t: string): Buffer => createHash('sha256').update(t, 'utf8').digest();
+
+/**
+ * Reanudar es la parte difícil, a propósito: hace falta (1) haber ingresado hace poco (un token viejo o una sesión abierta no sirve) y
+ * (2) la clave de reanudación, que vive en Secret Manager y no en la base. Tres fallos en una hora bloquean los intentos por esa hora.
+ */
+async function reanudar(deps: DependenciasDeAdministracion, plataforma: PuertoDePlataforma, quien: QuienConsulta, enMs: number, clave: string): Promise<EstadoDePlataforma> {
+  const actual = await plataforma.leer();
+  if (actual.estado === 'activa') return actual;
+  if (quien.ingresoEnSeg === undefined || enMs / 1000 - quien.ingresoEnSeg > INGRESO_RECIENTE_SEG) {
+    throw new ErrorDeComando('no-permitido', 'Para reanudar la plataforma tenés que haber iniciado sesión hace menos de 5 minutos: salí y volvé a entrar.');
+  }
+  if ((await plataforma.fallidosDesde(enMs - HORA_MS)) >= MAX_FALLIDOS_POR_HORA) throw new ErrorDeComando('no-permitido', 'Demasiados intentos fallidos. Probá de nuevo dentro de una hora.');
+  const esperada = deps.claveDeReanudacion?.() ?? '';
+  if (esperada === '') throw new ErrorDeComando('no-permitido', 'La clave de reanudación no está configurada: no se puede reanudar desde el panel.');
+  if (!timingSafeEqual(huella(clave), huella(esperada))) {
+    await plataforma.anotarFallido(enMs);
+    throw new ErrorDeComando('no-permitido', 'Clave de reanudación incorrecta.');
+  }
+  return plataforma.reanudar(enMs, quien.uid ?? '');
+}
+
+async function seccionDePlataforma(deps: DependenciasDeAdministracion, e: EstadoDePlataforma, enMs: number): Promise<readonly SeccionAdmin[]> {
+  const mundos = await deps.administracion.listarMundos(MAX_MUNDOS_EN_LA_LISTA).catch(() => []);
+  const dias = (ms: number): string => `${(ms / 86_400_000).toFixed(2)} días`;
+  const filas = [
+    { etiqueta: 'Estado', valor: e.estado === 'detenida' ? 'DETENIDA: no corre nada y el tiempo de los mundos está congelado' : 'ACTIVA' },
+    ...(e.estado === 'detenida' && e.detenidaEnMs ? [{ etiqueta: 'Detenida desde', valor: `${horaDeAdmin(e.detenidaEnMs)} (hace ${dias(enMs - e.detenidaEnMs)})` }] : []),
+    { etiqueta: 'Pausas ya terminadas (tiempo que los mundos no vivieron)', valor: dias(e.pausaAcumuladaMs) },
+    { etiqueta: 'Mundos', valor: `${mundos.length}${e.estado === 'detenida' ? ' (ninguno avanza; lo que ya estaba corriendo termina en menos de 5 minutos)' : ''}` },
+    { etiqueta: 'Mundos con algo vencido', valor: String(mundos.filter((m) => m.proximoEventoMs !== undefined && m.proximoEventoMs <= enMs - e.pausaAcumuladaMs - (e.estado === 'detenida' && e.detenidaEnMs ? enMs - e.detenidaEnMs : 0)).length) },
+  ];
+  return [{ titulo: 'Plataforma', filas }];
 }
 
 /** Datos de base de la persona según el mundo: lo que es de la empresa y del entorno (el puesto, el sueldo y la ubicación no los guarda el proveedor). */

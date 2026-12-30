@@ -6,6 +6,7 @@ import { baseDeDatos } from '../juego/adaptadores/firestore/baseDeDatos.js';
 import { guardarIADelJugador } from './iaDelJugador.js';
 import { esAdministradorPorUid } from './relojDeAdministrador.js';
 import { iaPorJugador } from './iaPorJugador.js';
+import { exigirPlataformaActiva } from './plataforma.js';
 
 const GEMINI_API_KEY = defineSecret('GEMINI_API_KEY');
 
@@ -19,6 +20,7 @@ export const ia = onCall({ region: 'us-central1', secrets: [GEMINI_API_KEY], enf
   const parseado = PedidoIA.safeParse(peticion.data);
   if (!parseado.success) throw new HttpsError('invalid-argument', 'Pedido inválido.');
   const { repo } = iaPorJugador(baseDeDatos(), () => GEMINI_API_KEY.value());
+  if (parseado.data.tipo !== 'estado') await exigirPlataformaActiva(baseDeDatos());
   if (parseado.data.tipo === 'estado') return { tipo: 'estado', esAdministrador: await esAdministradorPorUid(baseDeDatos(), uid) };
   try {
     return await guardarIADelJugador({ repo, ahora: () => Date.now(), resolver: async (h) => (await lookup(h, { all: true })).map((r) => r.address) }, uid, parseado.data);

@@ -9,9 +9,10 @@ export const rutaDelDesfase = (uid: string): string => `usuarios/${uid}/admin/re
 
 /** Reloj del sistema más un desfase: el tiempo del mundo de un administrador. */
 export class RelojConDesfase implements Reloj {
-  constructor(private desfaseMs = 0) {}
+  /** `pausaMs`: el tiempo que la plataforma estuvo detenida; la hora del mundo no lo vivió. No forma parte del desfase del administrador (no se guarda con él). */
+  constructor(private desfaseMs = 0, private readonly pausaMs = 0) {}
   ahora(): Date {
-    return new Date(Date.now() + this.desfaseMs);
+    return new Date(Date.now() + this.desfaseMs - this.pausaMs);
   }
   get desfase(): number {
     return this.desfaseMs;

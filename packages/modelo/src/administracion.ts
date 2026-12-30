@@ -19,6 +19,10 @@ export const ConsultaAdmin = z.discriminatedUnion('tipo', [
       z.object({ tipo: z.literal('tasa-del-banco'), tasaMensual: z.number().min(0).max(1) }),
     ]),
   }),
+  /** El interruptor de la plataforma: ver el estado, detenerla (fácil) y reanudarla (doble llave: login reciente más la clave de reanudación). */
+  z.object({ tipo: z.literal('plataforma') }),
+  z.object({ tipo: z.literal('plataforma-detener') }),
+  z.object({ tipo: z.literal('plataforma-reanudar'), clave: z.string().min(1).max(200) }),
   z.object({ tipo: z.literal('eliminar-mundo'), mundoId: z.string().min(1).max(120), confirmacion: z.string().max(120) }),
 ]);
 export type ConsultaAdmin = z.infer<typeof ConsultaAdmin>;
@@ -69,6 +73,7 @@ export const RespuestaAdmin = z.discriminatedUnion('tipo', [
     secciones: z.array(SeccionAdmin),
   }),
   z.object({ tipo: z.literal('detalle'), mundoId: z.string(), secciones: z.array(SeccionAdmin) }),
+  z.object({ tipo: z.literal('plataforma'), estado: z.enum(['activa', 'detenida']), secciones: z.array(SeccionAdmin) }),
   z.object({ tipo: z.literal('mundo-eliminado'), mundoId: z.string() }),
   z.object({ tipo: z.literal('perilla-aplicada'), mundoId: z.string(), resultado: z.string() }),
 ]);
