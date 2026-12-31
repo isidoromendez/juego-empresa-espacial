@@ -20,6 +20,7 @@ import { enMundo } from '../juego/puertos/contextoDeMundo.js';
 import { iaPorJugador } from './iaPorJugador.js';
 import { correrPasada } from './pasada.js';
 import { mundoDe } from '@light-delay/modelo';
+import { exigirPlataformaActiva } from './plataforma.js';
 
 const GEMINI_API_KEY = defineSecret('GEMINI_API_KEY');
 
@@ -29,12 +30,13 @@ export const comando = onCall(
   { region: 'us-central1', secrets: [GEMINI_API_KEY], enforceAppCheck: true, memory: '512MiB', timeoutSeconds: 30, concurrency: 80, minInstances: 0 },
   async (peticion) => {
     const db = baseDeDatos();
+    const plataforma = await exigirPlataformaActiva(db);
     const personas = new RepositorioDePersonasFirestore(db);
     const ia = iaPorJugador(db, () => GEMINI_API_KEY.value());
     const modelo = ia.modelo;
     const uid = peticion.auth?.uid;
     // Los administradores pueden tener el reloj de su mundo adelantado; el resto usa la hora real.
-    const reloj = new RelojConDesfase(uid ? await leerDesfase(db, uid) : 0);
+    const reloj = new RelojConDesfase(uid ? await leerDesfase(db, uid) : 0, plataforma.pausaAcumuladaMs);
     const ahora = () => reloj.ahora().getTime();
     try {
       return await enMundo(uid ? mundoDe(uid) : '', () => ejecutarComando(uid, peticion.data, {

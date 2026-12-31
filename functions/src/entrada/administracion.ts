@@ -11,17 +11,21 @@ import { tableroEconomico } from '../organizaciones/aplicacion/tablero.js';
 import { aplicarPerilla } from '../organizaciones/aplicacion/perillas.js';
 import { ProveedorDeOrganizaciones, RepositorioDeOrganizacionesFirestore } from '../organizaciones/index.js';
 import { FichasParaAdministracionFirestore } from './fichasAdmin.js';
+import { defineSecret } from 'firebase-functions/params';
+import { PlataformaFirestore } from '../juego/adaptadores/firestore/plataformaFirestore.js';
+
+const CLAVE_DE_REANUDACION = defineSecret('CLAVE_DE_REANUDACION');
 
 /**
  * Consultas de la aplicación de administración (idea 10; solo lectura, salvo eliminar un mundo con confirmación). Solo contesta si el uid de quien llama
  * (con cualquier forma de ingreso) está en `administradores/`. App Check obligatorio, como `comando`. No usa IA ni modifica el mundo.
  */
-export const administracion = onCall({ region: 'us-central1', enforceAppCheck: true, memory: '256MiB', timeoutSeconds: 30, concurrency: 20, minInstances: 0 }, async (peticion) => {
+export const administracion = onCall({ region: 'us-central1', secrets: [CLAVE_DE_REANUDACION], enforceAppCheck: true, memory: '256MiB', timeoutSeconds: 30, concurrency: 20, minInstances: 0 }, async (peticion) => {
   const db = baseDeDatos();
   const token = peticion.auth?.token;
   try {
     return await consultarAdministracion(
-      { reloj: { ahora: () => new Date() }, repositorio: new RepositorioFirestore(db), administracion: new AdministracionFirestore(db), bandeja: new BandejaDeEventosFirestore(db), fichas: new FichasParaAdministracionFirestore(db), cajas: (mundoId) => new RepositorioDeOrganizacionesFirestore(db).listar(mundoId).then((os) => Object.fromEntries(os.map((o) => [o.id, o.caja]))), correos: async (uids) => {
+      { reloj: { ahora: () => new Date() }, plataforma: new PlataformaFirestore(db), claveDeReanudacion: () => CLAVE_DE_REANUDACION.value(), repositorio: new RepositorioFirestore(db), administracion: new AdministracionFirestore(db), bandeja: new BandejaDeEventosFirestore(db), fichas: new FichasParaAdministracionFirestore(db), cajas: (mundoId) => new RepositorioDeOrganizacionesFirestore(db).listar(mundoId).then((os) => Object.fromEntries(os.map((o) => [o.id, o.caja]))), correos: async (uids) => {
         const salida: Record<string, string> = {};
         for (let i = 0; i < uids.length; i += 100) {
           const r = await getAuth().getUsers(uids.slice(i, i + 100).map((uid) => ({ uid })));
@@ -43,7 +47,7 @@ export const administracion = onCall({ region: 'us-central1', enforceAppCheck: t
           const enPersonas = (await Promise.all(personaIds.map((id) => personas.saldoDe(mundoId, id).catch(() => 0)))).reduce((s, x) => s + x, 0);
           return [{ titulo: 'Tablero económico', filas: [...tableroEconomico(await new RepositorioDeOrganizacionesFirestore(db).listar(mundoId), enPersonas).filas] }];
         } },
-      { uid: peticion.auth?.uid, email: token?.email },
+      { uid: peticion.auth?.uid, email: token?.email, ingresoEnSeg: typeof token?.auth_time === 'number' ? token.auth_time : undefined },
       peticion.data,
     );
   } catch (e) {

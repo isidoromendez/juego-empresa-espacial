@@ -197,3 +197,24 @@ describe('proveedor de personas y respaldos', () => {
     await assertFails(getDocs(collection(como('ana'), 'proveedorPersonas/m1/personas')));
   });
 });
+
+describe('plataforma detenida', () => {
+  it('cualquiera que ingresó lee el estado; nadie lo escribe', async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => setDoc(doc(ctx.firestore(), 'plataforma/estado'), { estado: 'activa', pausaAcumuladaMs: 0 }));
+    await assertSucceeds(getDoc(doc(como('ana'), 'plataforma/estado')));
+    await assertFails(getDoc(doc(como(null), 'plataforma/estado')));
+    await assertFails(setDoc(doc(como('ana'), 'plataforma/estado'), { estado: 'activa', pausaAcumuladaMs: 0 }));
+  });
+
+  it('con la plataforma detenida el tiempo del mundo no corre: un mensaje que iba a llegar después sigue oculto', async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => setDoc(doc(ctx.firestore(), 'plataforma/estado'), { estado: 'detenida', pausaAcumuladaMs: 0, detenidaEnMs: Date.now() - 1_000 }));
+    await assertFails(getDoc(doc(como('ana'), 'mundos/m1/empresas/e1/canales/c1/mensajes/futuro')));
+  });
+
+  it('una pausa terminada atrasa la hora del mundo: con una pausa corta lo que llegó hace un minuto se ve; con una más larga todavía no', async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => setDoc(doc(ctx.firestore(), 'plataforma/estado'), { estado: 'activa', pausaAcumuladaMs: 30_000 }));
+    await assertSucceeds(getDoc(doc(como('ana'), 'mundos/m1/empresas/e1/canales/c1/mensajes/pasado')));
+    await env.withSecurityRulesDisabled(async (ctx) => setDoc(doc(ctx.firestore(), 'plataforma/estado'), { estado: 'activa', pausaAcumuladaMs: 120_000 }));
+    await assertFails(getDoc(doc(como('ana'), 'mundos/m1/empresas/e1/canales/c1/mensajes/pasado')));
+  });
+});

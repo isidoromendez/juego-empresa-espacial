@@ -9,6 +9,7 @@ type Mundos = Extract<RespuestaAdmin, { tipo: 'mundos' }>;
 type Mundo = Extract<RespuestaAdmin, { tipo: 'mundo' }>;
 type Miembro = Extract<RespuestaAdmin, { tipo: 'miembro' }>;
 type Detalle = Extract<RespuestaAdmin, { tipo: 'detalle' }>;
+type Plataforma = Extract<RespuestaAdmin, { tipo: 'plataforma' }>;
 
 function Secciones({ secciones }: { secciones: readonly SeccionAdmin[] }) {
   return (
@@ -41,6 +42,9 @@ export function PantallaAdmin() {
   const [trabajando, setTrabajando] = useState(false);
   const [confirmar, setConfirmar] = useState('');
   const [valorPerilla, setValorPerilla] = useState('');
+  const [plataforma, setPlataforma] = useState<Plataforma | null>(null);
+  const [confirmaDetener, setConfirmaDetener] = useState('');
+  const [clave, setClave] = useState('');
 
   async function pedir(consulta: Parameters<typeof consultar>[0]): Promise<RespuestaAdmin | null> {
     setTrabajando(true);
@@ -89,6 +93,13 @@ export function PantallaAdmin() {
     }
   };
 
+  const verPlataforma = async (consulta: Extract<Parameters<typeof consultar>[0], { tipo: 'plataforma' | 'plataforma-detener' | 'plataforma-reanudar' }> = { tipo: 'plataforma' }) => {
+    const r = await pedir(consulta);
+    setClave('');
+    setConfirmaDetener('');
+    if (r?.tipo === 'plataforma') setPlataforma(r);
+  };
+
   const correoDe = (id: string): string | undefined => mundos?.mundos.find((m) => m.mundoId === id)?.correo;
 
   return (
@@ -102,6 +113,30 @@ export function PantallaAdmin() {
 
         {!mundo && (
           <>
+            <section className="adm-tarjeta adm-peligro" aria-label="Plataforma">
+              <h3 className="adm-titulo">Plataforma: detener y reanudar</h3>
+              <p className="vacio">Detenida, no corre ningún mundo (ni el segundo plano, ni los comandos, ni la IA) y el tiempo de los mundos queda congelado: al reanudar siguen donde estaban. Reanudar pide doble llave: un ingreso de hace menos de 5 minutos y la clave de reanudación.</p>
+              {plataforma && <Secciones secciones={plataforma.secciones} />}
+              <div className="adm-botones">
+                <button type="button" className="boton boton-chico" disabled={trabajando} onClick={() => void verPlataforma()}>{plataforma ? 'Actualizar estado' : 'Ver estado'}</button>
+              </div>
+              {plataforma?.estado === 'activa' && (
+                <>
+                  <input className="adm-campo" value={confirmaDetener} onChange={(e) => setConfirmaDetener(e.target.value)} placeholder="Escribí DETENER para confirmar" aria-label="Confirmación para detener" />
+                  <div className="adm-botones">
+                    <button type="button" className="boton boton-chico" disabled={trabajando || confirmaDetener !== 'DETENER'} onClick={() => void verPlataforma({ tipo: 'plataforma-detener' })}>Detener la plataforma</button>
+                  </div>
+                </>
+              )}
+              {plataforma?.estado === 'detenida' && (
+                <>
+                  <input className="adm-campo" type="password" autoComplete="off" value={clave} onChange={(e) => setClave(e.target.value)} placeholder="Clave de reanudación" aria-label="Clave de reanudación" />
+                  <div className="adm-botones">
+                    <button type="button" className="boton boton-chico" disabled={trabajando || clave === ''} onClick={() => void verPlataforma({ tipo: 'plataforma-reanudar', clave })}>Reanudar la plataforma</button>
+                  </div>
+                </>
+              )}
+            </section>
             <details className="adm-herramientas">
               <summary>Herramientas de prueba: reloj e imprevistos</summary>
               <AdelantarReloj />

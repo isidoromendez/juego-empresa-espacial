@@ -660,3 +660,14 @@ Hallado en el mundo de Isidoro: antes del primer envío (fase de inducción) no 
 ## Una vez por hora el segundo plano completa la agenda de los mundos quietos (30/12/2026)
 
 `asegurarAgenda` (pagos, pedido, despertador diario de quien lleva la empresa) solo corría al avanzar el mundo, y un mundo sin nada vencido no avanza: una regla nueva de agenda no llegaba a los mundos ya creados que estaban quietos, justo los que más necesitan un despertador. Decidido por Isidoro (30/12/2026): una vez por hora, para todos los mundos no hibernados que no estaban avanzando, el segundo plano corre `asegurarAgenda` y guarda si agregó algo. No usa IA y es igual para todos los mundos (`MINUTOS_ENTRE_REVISIONES_DE_AGENDA`, en `avance.ts`). Costo: una lectura por mundo por hora.
+
+## Interruptor de la plataforma: detener y reanudar con doble llave (Isidoro, 30/12/2026)
+
+**Pedido de Isidoro:** poder detener la plataforma por completo (que no corra ningún mundo) y ponerla en marcha cuando haga falta, con un bloqueo seguro y difícil de hackear, porque el MVP va a quedar publicado sin uso. **Decidido por él:** doble llave para reanudar y que al reanudar los mundos sigan donde estaban, sin ponerse al día de golpe.
+
+- **Estado:** `plataforma/estado` (`estado`, `pausaAcumuladaMs`, `detenidaEnMs`). Lo escribe solo el servidor; lo lee cualquiera que haya ingresado (la app muestra el cartel y calcula la hora del mundo). Ante un valor raro, el estado cuenta como detenida.
+- **Detenida no corre nada:** `comando`, `ia` (salvo consultar el estado), `motorProgramado`, `despacharSalida` y `limpiezaProgramada` leen el estado en cada invocación, sin caché, y se niegan o salen. `administracion` sigue andando para poder reanudar.
+- **Tiempo congelado:** la hora del mundo es la real menos `pausaAcumuladaMs` (y menos la pausa en curso). Es un solo reloj para todos (incluidos los administradores con el reloj adelantado), en el servidor (`RelojConDesfase`), en las reglas de Firestore (`horaDelMundo`) y en la app. Al reanudar se suma la pausa terminada: no hay eventos vencidos acumulados ni gasto de IA de golpe. No se toca ningún dato de los mundos.
+- **Detener es fácil, reanudar es difícil:** desde el panel (`#admin`), detener pide escribir DETENER. Reanudar exige (1) un ingreso de hace menos de 5 minutos (`auth_time` del token) y (2) la clave de reanudación, que vive en Secret Manager (`CLAVE_DE_REANUDACION`) y no en la base. Tres fallos en una hora bloquean los intentos; la clave nunca se registra, y cada intento queda en `auditoriaAdmin`.
+- **Bloqueo por fuera del código:** pausar el trabajo de Cloud Scheduler `motorProgramado` desde la consola de Google Cloud. Para dejarla del todo apagada, se pausan los dos trabajos (`motorProgramado` y `limpiezaProgramada`) además de detener desde el panel. Para reanudar hay que hacerlo en los dos lados.
+- **Lo que ya corría** cuando se detiene termina en menos de 5 minutos (tiempo máximo de una pasada).
