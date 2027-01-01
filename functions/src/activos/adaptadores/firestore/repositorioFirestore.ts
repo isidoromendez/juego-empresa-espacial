@@ -58,7 +58,7 @@ export class RepositorioDeActivosFirestore implements RepositorioDeActivos {
       return 'aplicado' as const;
     });
   }
-  async moverCombustible(m: string, id: string, movimientoId: string, deltaKg: number, capacidadKg: number): Promise<ResultadoDeCombustible> {
+  async moverCombustible(m: string, id: string, movimientoId: string, deltaKg: number, capacidadKg: number, loQueHaya = false): Promise<ResultadoDeCombustible> {
     const ref = this.unidades_(m).doc(id);
     return this.db.runTransaction(async (tx) => {
       const d = await tx.get(ref);
@@ -66,9 +66,10 @@ export class RepositorioDeActivosFirestore implements RepositorioDeActivos {
       const aplicados = d.get('aplicados') as string[];
       if (aplicados.includes(movimientoId)) return 'ya-estaba' as const;
       const actual = Number(d.get('combustibleKg'));
-      if (actual + deltaKg < 0) return 'sin-combustible' as const;
-      if (actual + deltaKg > capacidadKg) return 'sin-lugar' as const;
-      tx.update(ref, { combustibleKg: actual + deltaKg, aplicados: [...aplicados, movimientoId].slice(-MAX_MOVIMIENTOS_POR_CUENTA) });
+      const delta = loQueHaya ? Math.max(deltaKg, -actual) : deltaKg;
+      if (actual + delta < 0) return 'sin-combustible' as const;
+      if (actual + delta > capacidadKg) return 'sin-lugar' as const;
+      tx.update(ref, { combustibleKg: actual + delta, aplicados: [...aplicados, movimientoId].slice(-MAX_MOVIMIENTOS_POR_CUENTA) });
       return 'aplicado' as const;
     });
   }

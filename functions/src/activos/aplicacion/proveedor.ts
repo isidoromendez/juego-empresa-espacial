@@ -170,9 +170,9 @@ export class ProveedorDeActivos {
     return sale === 'ya-estaba' && entra === 'ya-estaba' ? 'ya-estaba' : 'aplicado';
   }
 
-  /** Quema combustible de una nave (sale del mundo). Idempotente por `id`. */
+  /** Quema combustible de una nave (sale del mundo). Si queda menos de lo pedido, se gasta todo lo que queda. Idempotente por `id`. */
   quemar(mundoId: string, unidadId: string, id: string, kg: number): Promise<ResultadoDeCombustible> {
-    return this.repo.moverCombustible(mundoId, unidadId, id, -kg, Number.MAX_SAFE_INTEGER);
+    return this.repo.moverCombustible(mundoId, unidadId, id, -kg, Number.MAX_SAFE_INTEGER, true);
   }
 }
 
