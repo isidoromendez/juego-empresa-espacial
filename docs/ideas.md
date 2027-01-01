@@ -25,6 +25,7 @@ Las ideas que necesitan multijugador no están en este índice: van aparte, al f
 
 | # | Idea | Fecha | Estado |
 |---|---|---|---|
+| 19 | [Fallas que salen de la nave y clientes sorteados al nacer (sin botones)](#19-fallas-que-salen-de-la-nave-y-clientes-sorteados-al-nacer-sin-botones) | 01/01/2027 | diseño aprobado, sin implementar |
 | 16 | [Fases del vuelo con física real (combustible, ventana, quemados y crucero)](#16-fases-del-vuelo-con-física-real-combustible-ventana-quemados-y-crucero) | 18/12/2026 | idea |
 | 13 | [Qué tiene que traer la economía para que haya errores claros y consecuencias](#13-qué-tiene-que-traer-la-economía-para-que-haya-errores-claros-y-consecuencias) | 18/12/2026 | idea (en pausa) |
 | 9 | [Clima espacial real (NOAA SWPC)](#9-clima-espacial-real-noaa-swpc) | 16/12/2026 | idea |
@@ -290,6 +291,39 @@ Es una propuesta de orden, no una decisión sobre cada idea: cada una se confirm
 - **Estado:** hecha el 25/12/2026, como la decidió Isidoro. Cuando no hay lugar para otro despertador o ya hay uno muy cerca, el calendario suma la tarea al despertador más cercano en el tiempo (anterior o posterior); el miembro, al despertarse, ve todas las tareas con la hora que había pedido para cada una, y también las ve en sus compromisos. Topes: hasta 5 tareas sumadas por despertador (más allá de eso sí se rechaza, con el motivo). Un pedido sin nota no suma nada, porque ya lo van a despertar. Los rechazos sin arreglo (hora en el pasado o demasiado lejos) siguen siendo silenciosos: queda para después hacer que vuelvan al miembro como dato.
 
 - **Arreglo posterior (25/12/2026):** lo que un miembro escribe al despertarse (por su despertador o por su bandeja) iba solo a Hoy como novedad; ahora también llega al chat de ese miembro con la demora de señal y el aviso push (`mensajesAlChat.ts`). Descubierto cuando el asistente prometió "te llamo en 10 min" y el reporte quedó en Hoy.
+
+## 19. Fallas que salen de la nave y clientes sorteados al nacer (sin botones)
+
+- **Origen (Isidoro, 01/01/2027):** jugando vio botones de decisión dirigidos al dueño, siempre la misma falla de control térmico y siempre 250 kg de víveres.
+- **Decidido por Isidoro (01/01/2027):** (1) todo es conversacional, sin botones para el dueño; (2) las fallas y los pedidos no pueden ser determinísticos; (3) aprobó un solo sistema de fallas y sortear los **clientes al nacer** (como los miembros), con el pedido saliendo de lo que les falta o les sobra. No se sortea cada pedido.
+- **Estado:** diseño escrito, **sin implementar** (se construye cuando Isidoro lo pida). Lo que no dice "decidido" es (propuesta).
+
+### Lo que hay hoy (revisado en el código)
+
+1. `eventosDeViaje.ts` sortea en cada vuelo uno de tres sucesos (avería, tormenta, cliente) con textos escritos a mano. La avería es siempre "control térmico". `decisiones.ts` le abre al dueño dos opciones fijas con costo y riesgo; ningún miembro tiene una función para resolverlas.
+2. El proveedor de activos tiene otro sistema (`imprevistos.ts`): su resultado se descarta (nadie se entera) y la `condicion` de la nave solo cambia su precio de venta. `probabilidadPorUso` de los defectos no se usa.
+3. El primer pedido está escrito a mano (250 kg) y mientras siga abierto Selene no pide otros víveres. Solo Selene y Orbital Sur piden: los demás clientes del directorio (4 a 6) no piden nunca.
+
+### Fallas: un solo sistema
+
+- **Causa:** cada uso de una nave (vuelo, quemado) tira la `probabilidadPorUso` de **sus** defectos latentes, mayor cuanto peor sea su condición. La semilla es determinística. La tormenta solar sigue siendo el imprevisto del entorno.
+- **Efecto físico**, calculado por el proveedor de activos, que guarda la avería activa hasta que se repare: motor = menos rendimiento (gasta más propelente); tanque = pierde combustible; estructura = admite menos carga; aviónica = más riesgo de que falle otra cosa.
+- **Quién se entera:** es un evento de la bandeja, dirigido a quien va a bordo (sin nadie a bordo, a quien le interese la nave). El dueño se entera por lo que esa persona le escriba, con la demora de señal. No hay textos fijos.
+- **Qué se hace:** depende de la persona, la cultura y lo que diga el dueño. El miembro ve los hechos (componente, efecto, si llega, cuánto gasta) y usa funciones de la empresa: `reparar`, cargar combustible, renegociar el plazo, consultar al dueño. Sin opciones armadas, sin plazo de 6 horas, sin opción por defecto.
+- **Se borra:** `decisiones.ts`, `eventosDeViaje.ts`, el comando `decidir`, su proyección y el bloque "Decisiones pendientes". El "me gustaría hablar" del cliente pasa a decidirlo su contacto.
+
+### Pedidos: clientes sorteados al nacer
+
+- El proveedor de organizaciones genera **cada** cliente al crear la partida, como el de personas genera a un miembro: nombre, rubro, cultura, dónde está, qué consume, qué produce, ritmos, depósitos y existencias iniciales. La IA propone y el motor pone cotas absurdas; los números salen de la semilla.
+- Cada cliente puede consumir y producir **varias** cosas. Son datos del cliente: desaparecen `PERFILES_DE_CLIENTES` y el mapa fijo `e-selene`/`e-orbital`.
+- La cuenta de necesidades no cambia (causa antes que azar). Los topes de 200 a 800 kg pasan a depender de cada cliente.
+- **Se borra el pedido de 250 kg.** Para que la primera sesión tenga un pedido pronto, al menos un cliente nace con existencias cerca del aviso. Se revisa también que en la inducción no se silencien los recordatorios de pedidos.
+
+### Preguntas y pendientes
+
+- **Abierta:** ¿se puede reparar en vuelo? (propuesta: sí, con repuestos que la nave lleva a bordo; son masa que gasta combustible y cuántos llevar lo decide el piloto. En puerto repara el taller y se le paga).
+- Las fallas van a ser mucho menos frecuentes: hoy son 1 de cada 3 vuelos; con los defectos actuales rondan 2 de cada 100 en una nave usada. Se calibra jugando.
+- Aparte: `pagoPorNecesidad` fija el precio con una fórmula, contra lo decidido el 26/12 (se cotiza y se negocia).
 
 ## Backlog de la etapa multijugador
 
