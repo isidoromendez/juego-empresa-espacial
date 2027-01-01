@@ -81,8 +81,6 @@ export const LIMITE_DURO_DE_UMBRAL = 100_000;
 export const MAX_POSTURAS_POR_MIEMBRO = 12;
 export const MAX_FAMILIAS = 8;
 export const VIGENCIA_MAXIMA_MS = 90 * 24 * 3_600_000;
-/** (propuesta) Cuánto se guarda una decisión ya resuelta antes de podarla: 30 días desde su plazo. */
-export const PODA_DE_DECISIONES_MS = 30 * 86_400_000;
 /** (propuesta) Cuánto se guarda un pedido que ya terminó (vencido o entregado) antes de podarlo: 30 días. */
 export const PODA_DE_PEDIDOS_MS = 30 * 86_400_000;
 /** (propuesta) Los ítems ya despachados de la bandeja de salida se guardan 30 días. */

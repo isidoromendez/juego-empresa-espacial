@@ -75,13 +75,13 @@ export interface SalidaCalculada {
 export function calcularSalida(args: { readonly fisica: FisicaDeActivo; readonly origen: PuntoDeVuelo; readonly destino: PuntoDeVuelo; readonly salidaMs: number; readonly cargaKg: number }): SalidaCalculada {
   const { fisica: f } = args;
   const p = presupuestoDeVuelo(args.origen, args.destino, args.salidaMs);
-  const necesario = Math.ceil(propelenteParaDeltaV({ ispS: f.ispS, masaSecaYCargaKg: f.masaSecaKg + args.cargaKg, deltaVMs: p.deltaVTotalMs }));
-  const cargaMaximaKg = Math.floor(cargaMaximaParaDeltaV({ ispS: f.ispS, masaSecaKg: f.masaSecaKg, propelenteKg: f.tanqueKg, bodegaKg: f.bodegaKg, deltaVMs: p.deltaVTotalMs }));
+  const necesario = Math.ceil(propelenteParaDeltaV({ ispS: f.ispS, masaSecaYCargaKg: f.masaSecaKg + args.cargaKg + (f.repuestosKg ?? 0), deltaVMs: p.deltaVTotalMs }));
+  const cargaMaximaKg = Math.floor(cargaMaximaParaDeltaV({ ispS: f.ispS, masaSecaKg: f.masaSecaKg + (f.repuestosKg ?? 0), propelenteKg: f.tanqueKg, bodegaKg: f.bodegaKg, deltaVMs: p.deltaVTotalMs }));
   const faltante = Math.max(0, necesario - f.combustibleKg);
   let motivo = '';
   if (!f.capacidades.includes('propulsion')) motivo = 'Este vehículo no tiene propulsión.';
   else if (p.exige.some((c) => !f.capacidades.includes(c))) motivo = 'Este vehículo no puede subir ni bajar de una superficie: le falta la capacidad de aterrizar.';
-  else if (args.cargaKg > f.bodegaKg) motivo = `La carga (${args.cargaKg} kg) no entra en la bodega (${f.bodegaKg} kg).`;
+  else if (args.cargaKg + (f.repuestosKg ?? 0) > f.bodegaKg) motivo = `La carga (${args.cargaKg} kg${f.repuestosKg ? `, más ${f.repuestosKg} kg de repuestos` : ''}) no entra en la bodega (${f.bodegaKg} kg).`;
   else if (necesario > f.tanqueKg) motivo = `Hacen falta ${necesario} kg de combustible y el tanque admite ${f.tanqueKg} kg: con esa carga no llega.`;
   else if (faltante > 0) motivo = `Hacen falta ${necesario} kg de combustible y hay ${f.combustibleKg} kg a bordo: faltan ${faltante} kg.`;
   return { factible: motivo === '', motivo, deltaVMs: p.deltaVTotalMs, combustibleNecesarioKg: necesario, combustibleABordoKg: f.combustibleKg, faltanteKg: faltante, llegadaMs: p.llegadaMs, salidaMs: args.salidaMs, tramos: p.tramos, cargaMaximaKg };

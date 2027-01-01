@@ -493,7 +493,7 @@ describe('contratar, descartar (los decide RRHH) y despedir (comando)', () => {
   });
 });
 
-describe('ecosistema de la partida', () => {
+describe('clientes propuestos al crear la partida', () => {
   const crearCon = async (modelo?: ModeloIA) => {
     const repo = new RepositorioEnMemoria();
     await ejecutarComando('u1', pedido({ tipo: 'crearPartida', nombreEmpresa: 'Astilleros', rubro: 'astillero', induccion: false }), {
@@ -502,29 +502,19 @@ describe('ecosistema de la partida', () => {
       huella: huellaSha256,
       ...(modelo ? { modelo } : {}),
     });
-    return repo.mundos.get(mundoDe('u1'))!.proyecciones;
+    return (repo.mundos.get(mundoDe('u1'))!.guardado as { nucleo: { mundo: { clientesPropuestos?: unknown } } }).nucleo.mundo;
   };
-  const nombres = (d: Map<string, unknown>) => [...d.entries()].filter(([k]) => /^empresas\/e-(orbital|selene)$/.test(k)).map(([, v]) => String((v as Record<string, unknown>)['nombre']));
+  const propuesta = [{ nombre: 'Mineras del Mare', rubro: 'minería', cultura: 'Directa.', sitio: 'luna', consume: ['víveres'], produce: ['regolito'] }];
 
-  it('si contesta la IA, las empresas llevan sus nombres y el contacto de la minera nace del proveedor', async () => {
-    const modelo = new ModeloFalso(() => ({ orbital: 'Perihelio Cargo', selene: { empresa: 'Mineras del Mare' } }));
-    const d = await crearCon(modelo);
-    expect(nombres(d).sort()).toEqual(['Mineras del Mare', 'Perihelio Cargo']);
-    expect(JSON.stringify([...d.values()])).toContain('Responsable de planta');
+  it('si contesta la IA, quedan guardados para el proveedor de organizaciones', async () => {
+    const modelo = new ModeloFalso(() => ({ clientes: propuesta }));
+    expect((await crearCon(modelo)).clientesPropuestos).toEqual(propuesta);
     expect(modelo.pedidos[0]!.tarea).toBe('ecosistema');
   });
 
-  it('si la IA devuelve algo inválido o repetido, salen los nombres de la lista y la partida se crea igual', async () => {
-    const d = await crearCon(new ModeloFalso(() => ({ orbital: 'Igual', selene: { empresa: 'igual' } })));
-    expect(nombres(d)).toHaveLength(2);
-    expect(JSON.stringify([...d.values()])).not.toContain('Ana Paz');
-  });
-
-  it('sin IA también hay nombres, y dos semillas dan mundos con empresas distintas entre sí', async () => {
-    expect(nombres(await crearCon())).toHaveLength(2);
-    const { ecosistemaPorDefecto } = await import('@light-delay/motor');
-    const todos = new Set(Array.from({ length: 12 }, (_, i) => JSON.stringify(ecosistemaPorDefecto(i))));
-    expect(todos.size).toBeGreaterThan(3);
+  it('sin IA, o si no devuelve clientes, la partida se crea igual y los sortea el proveedor', async () => {
+    expect((await crearCon()).clientesPropuestos).toBeUndefined();
+    expect((await crearCon(new ModeloFalso(() => ({ otra: 'cosa' })))).clientesPropuestos).toBeUndefined();
   });
 });
 
@@ -551,7 +541,7 @@ describe('plantilla del rubro al crear la partida', () => {
   it('otro rubro lo arma la IA con módulos del catálogo', async () => {
     const modelo = new ModeloFalso((p) => p.tarea === 'plantilla'
       ? { nombres: { trabajo: 'visita', trabajos: 'visitas', activo: 'cápsula', activos: 'cápsulas' }, modulos: ['trayectoria', 'inventada'], tiposDeTrabajo: ['vuelo corto'] }
-      : { orbital: 'Perihelio Cargo', selene: { empresa: 'Mineras del Mare' } });
+      : { clientes: [] });
     const g = guardada(await crear('turismo orbital', modelo));
     expect(g).toContain('cápsulas');
     expect(g).toContain('"modulos":["trayectoria"]');
@@ -568,7 +558,7 @@ describe('tablero de costo de IA', () => {
     const cuota = new CuotaEnMemoria();
     const ok = new ModeloFalso((p) => p.tarea === 'plantilla'
       ? { nombres: { trabajo: 'visita', trabajos: 'visitas', activo: 'cápsula', activos: 'cápsulas' }, modulos: ['cartera'], tiposDeTrabajo: ['vuelo'] }
-      : { orbital: 'Perihelio Cargo', selene: { empresa: 'Mineras del Mare' } });
+      : { clientes: [] });
     const deps = (modelo: ModeloIA, uid: string) => ({ reloj: { ahora: () => new Date(T0) }, repositorio: new RepositorioEnMemoria(), huella: huellaSha256, modelo, cuota, uid });
     const d1 = deps(ok, 'u1');
     await ejecutarComando('u1', pedido({ tipo: 'crearPartida', nombreEmpresa: 'A', rubro: 'turismo orbital', induccion: false }), d1);

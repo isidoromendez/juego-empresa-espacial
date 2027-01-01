@@ -3,6 +3,8 @@
  * semilla determinística). El administrador puede forzar cualquiera. Acá solo hay cuentas puras: qué pasa de verdad con una unidad
  * y cuándo toca un imprevisto natural. Nada de esto decide qué hace la gente después.
  */
+import type { Averia } from '@light-delay/contrato';
+import { averiaDe, modoDeUnDefecto, notaDeAveria } from './averias.js';
 import type { Serie, Unidad } from './tipos.js';
 
 export const TIPOS_DE_IMPREVISTO = ['tormenta-solar', 'falla-de-componente', 'escasez-de-combustible'] as const;
@@ -15,6 +17,8 @@ export const PROBABILIDAD_DIARIA: Readonly<Record<TipoDeImprevisto, number>> = {
 /** Daño de una tormenta solar a una nave que está viajando (expuesta) y a una que está en un puerto (abrigada). */
 export const DANO_DE_TORMENTA = { expuesta: 0.12, abrigada: 0.01 } as const;
 export const DANO_DE_FALLA = 0.25;
+/** Los que ocurren solos: la falla de un componente no cae del cielo, sale del uso (ver `averias.ts`); solo la fuerza el administrador. */
+export const IMPREVISTOS_NATURALES: readonly TipoDeImprevisto[] = ['tormenta-solar', 'escasez-de-combustible'];
 /** Escasez: cuánto de su ritmo pierde el productor y por cuántos días. */
 export const PERDIDA_DE_ESCASEZ = 0.6;
 export const DIAS_DE_ESCASEZ = 10;
@@ -39,7 +43,7 @@ export interface ImprevistoNatural {
 
 /** Los imprevistos que le tocan al mundo en un día. */
 export function imprevistosNaturalesDelDia(semilla: number, dia: number): readonly ImprevistoNatural[] {
-  return TIPOS_DE_IMPREVISTO.filter((t) => azarDelDia(semilla, dia, `ocurre:${t}`) < PROBABILIDAD_DIARIA[t]).map((tipo) => ({ id: `imp:${tipo}:${dia}`, tipo, dia, eleccion: azarDelDia(semilla, dia, `objetivo:${tipo}`) }));
+  return IMPREVISTOS_NATURALES.filter((t) => azarDelDia(semilla, dia, `ocurre:${t}`) < PROBABILIDAD_DIARIA[t]).map((tipo) => ({ id: `imp:${tipo}:${dia}`, tipo, dia, eleccion: azarDelDia(semilla, dia, `objetivo:${tipo}`) }));
 }
 
 export const elegirEntre = <T>(candidatos: readonly T[], eleccion: number): T | undefined => (candidatos.length ? candidatos[Math.min(candidatos.length - 1, Math.floor(eleccion * candidatos.length))] : undefined);
@@ -49,6 +53,8 @@ export interface CambiosDeImprevisto {
   readonly escasezHastaMs?: number;
   readonly escasezPerdida?: number;
   readonly nota: string;
+  /** La falla que activa, si activa alguna. */
+  readonly averia?: Averia;
 }
 
 /** Qué le pasa a una unidad con un imprevisto. `undefined` si no le afecta (por ejemplo, escasez en una nave). */
@@ -61,8 +67,11 @@ export function efectoDeImprevisto(tipo: TipoDeImprevisto, unidad: Unidad, serie
   }
   if (tipo === 'falla-de-componente') {
     if (!serie.capacidades.includes('propulsion')) return undefined;
-    const componente = unidad.defectos[0]?.componente ?? 'motor';
-    return { condicion: baja(DANO_DE_FALLA), nota: `Falla del ${componente}: se activó un defecto latente y la condición bajó ${Math.round(DANO_DE_FALLA * 100)} puntos.` };
+    const rotos = new Set((unidad.averias ?? []).map((a) => a.componente));
+    const defecto = unidad.defectos.find((d) => !rotos.has(d.componente)) ?? (rotos.has('motor') ? undefined : { componente: 'motor' as const, probabilidadPorUso: 0, ...modoDeUnDefecto(unidad.id, 'motor') });
+    if (!defecto) return undefined;
+    const averia = averiaDe(defecto, `av-${unidad.id}-${defecto.componente}-${enMs}`, enMs);
+    return { condicion: baja(DANO_DE_FALLA), averia, nota: notaDeAveria(averia) };
   }
   if (!serie.capacidades.includes('produccion')) return undefined;
   return { escasezHastaMs: enMs + DIAS_DE_ESCASEZ * DIA_MS, escasezPerdida: PERDIDA_DE_ESCASEZ, nota: `Escasez de combustible: pierde ${Math.round(PERDIDA_DE_ESCASEZ * 100)} % de su producción por ${DIAS_DE_ESCASEZ} días.` };

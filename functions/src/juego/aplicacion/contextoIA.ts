@@ -31,16 +31,15 @@ export function hechosDelMundo(nucleo: Nucleo): string {
 }
 
 export const EsquemaEcosistema = z.object({
-  orbital: z.string(),
-  selene: z.object({ empresa: z.string() }),
+  clientes: z.array(z.object({ nombre: z.string(), rubro: z.string(), cultura: z.string(), sitio: z.enum(['tierra', 'luna']), consume: z.array(z.string()), produce: z.array(z.string()) })),
 });
-export const FORMATO_ECOSISTEMA = 'Contestá SOLO con un objeto JSON válido: {"orbital": string, "selene": {"empresa": string}}.';
+export const FORMATO_ECOSISTEMA = 'Contestá SOLO con un objeto JSON válido: {"clientes": [{"nombre": string, "rubro": string, "cultura": string, "sitio": "tierra" | "luna", "consume": string[], "produce": string[]}]}.';
 
 export const SISTEMA_ECOSISTEMA = [
-  'Inventás los nombres del entorno de una empresa espacial en un juego de ciencia ficción dura ambientado en el futuro cercano.',
-  'Necesito: el nombre de una empresa de transporte orbital (competencia amistosa), y el nombre de una empresa de minería lunar (cliente).',
-  'Los nombres deben ser creíbles, variados y en castellano o internacionales; sin personajes famosos ni marcas reales. Cada texto tiene a lo sumo 40 caracteres y no usa símbolos raros.',
-  'Las dos empresas deben tener nombres distintos entre sí y distintos de la empresa del jugador.',
+  'Inventás los clientes de una empresa de logística espacial en un juego de ciencia ficción dura ambientado en el futuro cercano.',
+  'Necesito cinco clientes distintos, en la Tierra o en la Luna (al menos dos en cada lado). De cada uno: nombre, rubro, cómo es para tratar (una o dos oraciones), dónde está, qué consume y qué produce (una o dos cosas de cada una, como mercadería que se puede cargar en una nave).',
+  'Los nombres deben ser creíbles, variados y en castellano o internacionales; sin personajes famosos ni marcas reales. Nombre y rubro tienen a lo sumo 40 caracteres, la cultura 240 y cada mercadería 60; sin símbolos raros.',
+  'Ningún nombre puede coincidir con el de la empresa del jugador. No inventes cantidades ni precios.',
 ].join('\n');
 
 export const usuarioParaEcosistema = (nombreEmpresa: string, rubro: string): string => `Empresa del jugador: ${nombreEmpresa}. Rubro: ${rubro}.`;

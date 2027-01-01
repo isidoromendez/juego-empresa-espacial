@@ -4,7 +4,7 @@
  * Cada consulta queda registrada (también las que se niegan). Eliminar un mundo exige escribir su id como confirmación.
  */
 import { ConsultaAdmin, type MiembroAdmin, type RespuestaAdmin, type SeccionAdmin } from '@light-delay/modelo';
-import { MAX_FALLIDOS_POR_HORA, MAX_MUNDOS_EN_LA_LISTA, ORGANIZACION_CLIENTE_DE } from '@light-delay/contrato';
+import { MAX_FALLIDOS_POR_HORA, MAX_MUNDOS_EN_LA_LISTA } from '@light-delay/contrato';
 import { despertadoresDe, gerenteDe, idDeCanal, migrar, pedidosDe, type Nucleo } from '@light-delay/motor';
 import type { BandejaDeEventos } from '../puertos/bandejaDeEventos.js';
 import type { FichasParaAdministracion, PuertoDeAdministracion } from '../puertos/administracion.js';
@@ -216,7 +216,7 @@ export function seccionesDelMundo(nucleo: Nucleo, cajas?: Readonly<Record<string
       titulo: 'Empresas',
       filas: Object.values(m.empresas).map((e) => ({
         etiqueta: `${e.nombre} (${e.id})`,
-        valor: `rubro ${e.rubro}; ${e.duenoUid ? 'del jugador' : 'simulada'}; caja ${Math.round(cajas?.[e.id] ?? cajas?.[ORGANIZACION_CLIENTE_DE[e.id] ?? ''] ?? e.finanzas.caja)}; sueldos ${e.finanzas.sueldos.length}; paga el día ${e.finanzas.diaPagoSueldos}`,
+        valor: `rubro ${e.rubro}; ${e.duenoUid ? 'del jugador' : 'simulada'}; caja ${Math.round(cajas?.[e.id] ?? e.finanzas.caja)}; sueldos ${e.finanzas.sueldos.length}; paga el día ${e.finanzas.diaPagoSueldos}`,
       })),
     },
     {

@@ -3,7 +3,7 @@ import type { FisicaDeActivo } from '@light-delay/contrato';
 import { avanzarMundo } from './mundo.js';
 import { PedidoInvalido, REGRESO_MS, DESCARGA_MS, aceptarPedido, origenDe, pedidosDe, queFaltaParaCumplir } from './pedidos.js';
 import { cargarCombustibleDespierto } from './cargaDeCombustible.js';
-import { crearPartida } from './partida.js';
+import { crearPartida } from './motorDePrueba.js';
 import { sinGerente } from './pruebas.js';
 import type { Nucleo } from './nucleo.js';
 import { EQUIPO_DE_PRUEBA } from './equipoDePrueba.js';

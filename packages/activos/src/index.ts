@@ -7,3 +7,4 @@ export * from './mundoDeActivos.js';
 export * from './herramientas.js';
 export * from './combustible.js';
 export * from './imprevistos.js';
+export * from './averias.js';

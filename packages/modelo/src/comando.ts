@@ -15,8 +15,6 @@ export const Comando = z.discriminatedUnion('tipo', [
   /** Escribe en un canal. El mensaje viaja a la velocidad de la luz hasta su destinatario. */
   z.object({ tipo: z.literal('enviarMensaje'), canalId: z.string().min(1).max(100), texto: z.string().trim().min(1).max(1000) }),
   /** Pide el informe sobre un candidato. */
-  /** Elige una opción de una decisión abierta. */
-  z.object({ tipo: z.literal('decidir'), decisionId: z.string().min(1).max(100), opcionId: z.string().min(1).max(100) }),
   /** Acepta un pedido de un cliente y le asigna una nave y un piloto: la nave sale ya. Si la nave sale de la Luna, el piloto es el que ya viene a bordo y `pilotoId` se omite. */
   /** Diagnóstico: manda un push completo de prueba a los dispositivos de la persona; el código lo identifica. */
   z.object({ tipo: z.literal('probarPush'), codigo: z.string().regex(/^[A-Z0-9]{3,8}$/) }),
@@ -47,7 +45,6 @@ export type PedidoComando = z.infer<typeof PedidoComando>;
 export const RespuestaComando = z.discriminatedUnion('tipo', [
   z.object({ tipo: z.literal('pong'), uid: z.string(), ahora: z.iso.datetime() }),
   z.object({ tipo: z.literal('partida-creada'), mundoId: z.string().min(1) }),
-  z.object({ tipo: z.literal('decidido'), decisionId: z.string().min(1), salioMal: z.boolean(), texto: z.string() }),
   z.object({ tipo: z.literal('reloj-adelantado'), desfaseMs: z.number().int().min(0) }),
   z.object({ tipo: z.literal('imprevisto-forzado'), resultado: z.string() }),
   z.object({ tipo: z.literal('push-probado'), dispositivos: z.number().int().min(0), enviados: z.number().int().min(0) }),

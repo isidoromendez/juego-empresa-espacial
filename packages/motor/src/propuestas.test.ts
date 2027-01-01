@@ -1,6 +1,6 @@
 import { PRESTAMO_INICIAL, impuestoDe } from '@light-delay/contrato';
 import { describe, expect, it } from 'vitest';
-import { crearPartida } from './partida.js';
+import { crearPartida } from './motorDePrueba.js';
 import { aplicarPropuestas } from './propuestas.js';
 import { EQUIPO_DE_PRUEBA } from './equipoDePrueba.js';
 

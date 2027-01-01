@@ -4,7 +4,8 @@
  * y desde ahí solo se mueve. Determinístico por semilla.
  */
 import { type EstadoAzar, enteroEntre } from '@light-delay/comun';
-import { ORGANIZACION_ARRENDADOR, ORGANIZACION_BANCO, ORGANIZACION_GOBIERNO, ORGANIZACION_TALLER, TASA_DE_IMPUESTO_INICIAL, TOTAL_DE_CREDITOS_DEL_MUNDO } from '@light-delay/contrato';
+import { sortearClientes } from './clientes.js';
+import { type ClientePropuesto, ORGANIZACION_ARRENDADOR, ORGANIZACION_BANCO, ORGANIZACION_GOBIERNO, ORGANIZACION_TALLER, TASA_DE_IMPUESTO_INICIAL, TOTAL_DE_CREDITOS_DEL_MUNDO } from '@light-delay/contrato';
 import type { FuncionDeOrganizacion, Organizacion } from './tipos.js';
 
 interface Plano {
@@ -35,15 +36,6 @@ const FIJAS: readonly Plano[] = [
   { id: 'o-consumo', nombre: 'Colonias Unidas', tipo: 'privada', funcion: 'consumo-final', rubro: 'consumo final', parte: 0.03, cultura: 'Grande y lenta. Consume lo que llega a las colonias y paga sin discutir.' },
 ];
 
-const CLIENTES: readonly { readonly nombre: string; readonly cultura: string }[] = [
-  { nombre: 'Minera Orión', cultura: 'Dura y directa. Compra rápido, regatea el precio y espera cumplimiento.' },
-  { nombre: 'Laboratorios Ceres', cultura: 'Metódica y exigente con los plazos; paga bien lo que necesita.' },
-  { nombre: 'Agrícola Marte Verde', cultura: 'Paciente y cercana. Prefiere proveedores de confianza y paga al recibir.' },
-  { nombre: 'Distribuidora Tycho', cultura: 'Apurada y desordenada. Cambia de idea, pero paga puntual.' },
-  { nombre: 'Observatorio Selene', cultura: 'Académica y cuidadosa con lo frágil. Valora el trato antes que el precio.' },
-  { nombre: 'Fábrica Gagarin', cultura: 'Industrial y fría. Compra por volumen y exige entregas escalonadas.' },
-];
-
 /** Parte del total que se reparte entre los clientes (en partes iguales). */
 const PARTE_DE_CLIENTES = 0.17;
 
@@ -52,18 +44,21 @@ export interface MundoEconomicoInicial {
   readonly azar: EstadoAzar;
 }
 
-export function generarMundoEconomico(azarInicial: EstadoAzar, total = TOTAL_DE_CREDITOS_DEL_MUNDO): MundoEconomicoInicial {
+export function generarMundoEconomico(azarInicial: EstadoAzar, total = TOTAL_DE_CREDITOS_DEL_MUNDO, propuestos: readonly ClientePropuesto[] = []): MundoEconomicoInicial {
   const n = enteroEntre(azarInicial, 4, 6);
   const cantidad = n.valor;
   const porCliente = Math.floor(total * (PARTE_DE_CLIENTES / cantidad));
   const fijas = FIJAS.map((p) => ({ ...(p.cuerpo ? { cuerpo: p.cuerpo } : {}), id: p.id, nombre: p.nombre, tipo: p.tipo, funcion: p.funcion, rubro: p.rubro, cultura: p.cultura, caja: Math.floor(total * p.parte) }));
-  const clientes = CLIENTES.slice(0, cantidad).map((c, i) => ({
+  const sorteo = sortearClientes(n.azar, cantidad, propuestos);
+  const clientes = sorteo.clientes.map((c, i) => ({
     id: `o-cliente-${i + 1}`,
     nombre: c.nombre,
     tipo: 'privada' as const,
     funcion: 'cliente' as const,
-    rubro: 'cliente',
+    rubro: c.rubro,
     cultura: c.cultura,
+    cuerpo: c.sitio,
+    comercio: c.comercio,
     caja: porCliente,
   }));
   const orgs: Organizacion[] = [...fijas, ...clientes].map((o) => ({
@@ -73,7 +68,7 @@ export function generarMundoEconomico(azarInicial: EstadoAzar, total = TOTAL_DE_
   // El resto (redondeos) va al banco, así el total del mundo es exacto.
   const sumado = orgs.reduce((s, o) => s + o.caja, 0);
   const ajustadas = orgs.map((o) => (o.id === ORGANIZACION_BANCO ? { ...o, caja: o.caja + (total - sumado) } : o));
-  return { organizaciones: ajustadas, azar: n.azar };
+  return { organizaciones: ajustadas, azar: sorteo.azar };
 }
 
 /** La empresa de un jugador nace sin plata propia: su capital es el préstamo del banco. */

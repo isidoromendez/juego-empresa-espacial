@@ -16,8 +16,7 @@ import {
 } from './economia.js';
 import { registrarMovimientos, tasaDelMundo } from './dinero.js';
 import { AVISO_VENCE, CANDIDATO_SE_VA, CANDIDATURA, manejadorAvisoVence, manejadorCandidatoSeVa, manejadorCandidatura } from './contratacion.js';
-import { DECISION_VENCE, manejadorDecisionVence } from './decisiones.js';
-import { EVENTO_DE_VIAJE, manejadorEventoDeViaje } from './eventosDeViaje.js';
+import { REVISION_DE_NAVE, USO_DE_NAVE, avisarIncidentes, manejadorRevisionDeNave, manejadorUsoDeNave } from './averias.js';
 import { DECISION_DE_NAVE, LLEGADA_DE_PEDIDO, PEDIDO_NUEVO, PEDIDO_VENCE, REGRESO_DE_NAVE, REVISION_DE_PEDIDO, manejadorLlegadaDePedido, manejadorPedidoNuevo, manejadorPedidoVence, manejadorRegresoDeNave, primerPedido } from './pedidos.js';
 import { PARTE_DEL_MIEMBRO } from './calendario.js';
 import { MENSAJE_A_CONTACTO, manejadorMensajeAContacto } from './contactos.js';
@@ -54,8 +53,8 @@ export const MANEJADORES_DEL_MUNDO: Manejadores<DatosMundo> = {
   [CANDIDATURA]: manejadorCandidatura,
   [CANDIDATO_SE_VA]: manejadorCandidatoSeVa,
   [AVISO_VENCE]: manejadorAvisoVence,
-  [DECISION_VENCE]: manejadorDecisionVence,
-  [EVENTO_DE_VIAJE]: manejadorEventoDeViaje,
+  [USO_DE_NAVE]: manejadorUsoDeNave,
+  [REVISION_DE_NAVE]: manejadorRevisionDeNave,
   [PEDIDO_NUEVO]: manejadorPedidoNuevo,
   [PEDIDO_VENCE]: manejadorPedidoVence,
   [LLEGADA_DE_PEDIDO]: manejadorLlegadaDePedido,
@@ -112,7 +111,8 @@ export interface ResultadoAvanceMundo {
 /** Avance normal: procesa cada evento y devuelve todas sus salidas. */
 export function avanzarMundo(nucleo: Nucleo, hastaMs: number): ResultadoAvanceMundo {
   const r = avanzar(asegurarAgenda(nucleo), hastaMs, MANEJADORES_DEL_MUNDO);
-  return { nucleo: r.estado, procesados: r.procesados.length, salidas: r.salidas, eventosProcesados: r.procesados.map((p) => p.evento) };
+  const avisos = avisarIncidentes(r.estado);
+  return { nucleo: avisos.nucleo, procesados: r.procesados.length, salidas: [...r.salidas, ...avisos.salidas], eventosProcesados: r.procesados.map((p) => p.evento) };
 }
 
 /** A partir de cuántos días sin procesar el avance se resume en un solo parte. */
@@ -151,6 +151,7 @@ export function avanzarResumido(nucleo: Nucleo, hastaMs: number): ResultadoAvanc
     alquileres: a.alquileres,
     cajaBaja: necesitaRescate(r.nucleo.mundo.empresas[empresaId]!.finanzas),
   }));
-  const salidas: Salida[] = [{ tipo: 'resumen-de-ausencia', datos: { resumen } }];
+  // Lo que les pasó a las naves no se resume: tiene que llegarle a quien va a bordo.
+  const salidas: Salida[] = [{ tipo: 'resumen-de-ausencia', datos: { resumen } }, ...r.salidas.filter((s) => s.tipo === 'incidente-de-nave')];
   return { nucleo: r.nucleo, procesados: r.procesados, salidas, resumen };
 }

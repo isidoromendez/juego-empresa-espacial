@@ -2,15 +2,12 @@ import { EMPRESA_DEL_JUGADOR, PlantillaDeRubro, mundoDe } from '@light-delay/mod
 import { collection, doc, limit, onSnapshot, orderBy, query } from 'firebase/firestore';
 import { useEffect, useState } from 'react';
 import { ahoraDelMundo, useDesfaseDelMundo } from './relojDelMundo.js';
-import { ejecutar } from './api.js';
 import { db } from './firebase.js';
 import { type Lugar, NOMBRE_DE_LUGAR, type TrayectoriaVista, mesesDeCajaVista, progresoDelViaje, textoCreditos, textoMeses } from './mapa.js';
 import { ActividadDelEquipo, BarrasHorizontales, GraficoDeCaja, GraficoDeFlujo } from './Graficos.js';
 import { type Actividad, agruparFlujos, contarHechos, estadoGeneral, leerActividad, tendenciaDeCaja } from './graficos.js';
 import { RecordatorioDeAvisos } from './Avisos.js';
 import { AvisoDeIA } from './AjustesDeIA.js';
-import { enLinea } from './conexion.js';
-import { textoDeError } from './errores.js';
 
 interface Empresa {
   nombre: string;
@@ -60,89 +57,6 @@ const textoCuenta = (ms: number): string => {
   const h = Math.floor((m % 1440) / 60);
   return d > 0 ? `${d} d ${h} h` : `${h} h ${m % 60} min`;
 };
-
-interface OpcionVista {
-  id: string;
-  texto: string;
-  costo: number;
-  riesgo: number;
-}
-interface DecisionVista {
-  id: string;
-  titulo: string;
-  texto: string;
-  opciones: OpcionVista[];
-  porDefecto: string;
-  venceMs: number;
-}
-
-/** Decisiones pendientes (PR 6.4): cada opción muestra costo y riesgo; si vence el plazo rige la de por defecto. */
-export function Decisiones({ uid, ahora }: { uid: string; ahora: number }) {
-  const [decisiones, setDecisiones] = useState<DecisionVista[]>([]);
-  const [enviando, setEnviando] = useState<string | null>(null);
-  const [resultado, setResultado] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const base = `mundos/${mundoDe(uid)}/empresas/${EMPRESA_DEL_JUGADOR}`;
-
-  useEffect(
-    () =>
-      onSnapshot(
-        collection(db, `${base}/decisiones`),
-        (q) =>
-          setDecisiones(
-            q.docs
-              .filter((d) => d.get('estado') === 'abierta')
-              .map((d) => ({
-                id: d.id,
-                titulo: String(d.get('titulo')),
-                texto: String(d.get('texto')),
-                opciones: d.get('opciones') as OpcionVista[],
-                porDefecto: String(d.get('porDefecto')),
-                venceMs: Number(d.get('venceMs')),
-              }))
-              .sort((a, b) => a.venceMs - b.venceMs), // la más urgente primero
-          ),
-        () => setDecisiones([]),
-      ),
-    [base],
-  );
-
-  async function elegir(decisionId: string, opcionId: string) {
-    setEnviando(decisionId);
-    setError(null);
-    try {
-      const r = await ejecutar({ tipo: 'decidir', decisionId, opcionId });
-      if (r.tipo === 'decidido') setResultado(r.texto);
-    } catch (e) {
-      setError(textoDeError(e, enLinea(), 'No se pudo registrar la decisión.'));
-    } finally {
-      setEnviando(null);
-    }
-  }
-
-  if (decisiones.length === 0 && !resultado) return null;
-  return (
-    <section className="bloque" aria-label="Decisiones">
-      <h3 className="subtitulo">Decisiones pendientes</h3>
-      {resultado && <p>{resultado}</p>}
-      <ul className="lista">
-        {decisiones.map((d) => (
-          <li key={d.id} className="pedido">
-            <strong>{d.titulo}</strong>
-            <span className="vacio">{d.texto}</span>
-            <span className="vacio">Plazo: {textoCuenta(d.venceMs - ahora)}. Si no respondés, se toma "{d.opciones.find((o) => o.id === d.porDefecto)?.texto}".</span>
-            {d.opciones.map((o) => (
-              <button key={o.id} type="button" className="boton" disabled={enviando !== null} onClick={() => void elegir(d.id, o.id)}>
-                {o.texto} · costo {textoCreditos(o.costo)} · riesgo {Math.round(o.riesgo * 100)} %
-              </button>
-            ))}
-          </li>
-        ))}
-      </ul>
-      {error && <p role="alert" className="error">{error}</p>}
-    </section>
-  );
-}
 
 const SIGNIFICADO_DE_MATRICULA = (m: string): string => {
   const [registro, tipo, numero] = m.split('-');
@@ -490,7 +404,6 @@ export function Panel({ uid, abrirAjustes }: { uid: string; abrirAjustes: () => 
         <ActividadDelEquipo actividad={delEquipo} />
       </section>
 
-      <Decisiones uid={uid} ahora={ahora} />
 
       {naves.find((n) => n.id === naveAbierta) && (
         <PaginaDeNave uid={uid} nave={naves.find((n) => n.id === naveAbierta)!} ahora={ahora} cerrar={() => setNaveAbierta(null)} />

@@ -1,3 +1,4 @@
+import { PRECIO_DEL_REPUESTO_POR_KG } from '@light-delay/contrato';
 /**
  * Lo que un miembro despertado puede hacer con las cosas del mundo de las que se le avisó (etapa 6b-2, propuesta).
  * Las acciones son las del motor (aceptar un pedido, esperar carga o mandar de vuelta una nave); quién las hace no lo decide
@@ -6,11 +7,11 @@
  * la acción siga siendo posible. La IA propone, el motor dispone.
  */
 import type { Funcion, SalidaDeDespertar } from '@light-delay/contrato';
-import { type Criterios, type Nucleo, faltanteParaVolver, escribirACompaneroDespierto, contactosSimulados, escribirAlContactoDespierto, calculoDeSalidaDeNave, aceptarPedidoDespierto, cargarCombustibleDespierto, conseguirNaveDespierto, pagarPrestamoDespierto, pedirPrestamoDespierto, aplicarDecisionDeNave, candidatosDe, conQueCumplirElPedido, contratarDespierto, descartarDespierto, despedirDespierto, informeDespierto, navesEsperandoDecision, origenDe, publicarAvisoDespierto, queFaltaParaElPedido, sitioDeActivo } from '@light-delay/motor';
+import { type Criterios, type Nucleo, faltanteParaVolver, escribirACompaneroDespierto, contactosSimulados, escribirAlContactoDespierto, calculoDeSalidaDeNave, aceptarPedidoDespierto, cargarCombustibleDespierto, repararAveriaDespierto, cargarRepuestosDespierto, conseguirNaveDespierto, pagarPrestamoDespierto, pedirPrestamoDespierto, aplicarDecisionDeNave, candidatosDe, conQueCumplirElPedido, contratarDespierto, descartarDespierto, despedirDespierto, informeDespierto, navesEsperandoDecision, origenDe, publicarAvisoDespierto, queFaltaParaElPedido, sitioDeActivo } from '@light-delay/motor';
 
-import { FUNCION_GASTAR, FUNCION_ACEPTAR_PEDIDO, FUNCION_CONTRATAR, FUNCION_DESCARTAR_CANDIDATO, FUNCION_CARGAR_COMBUSTIBLE, FUNCION_CONSEGUIR_NAVE, FUNCION_PAGAR_PRESTAMO, FUNCION_PEDIR_PRESTAMO, FUNCION_DESPEDIR, FUNCION_ESPERAR_CARGA, FUNCION_ESCRIBIR_AL_CONTACTO, FUNCION_ESCRIBIR_A_COMPANERO, FUNCION_INFORME_DEL_CANDIDATO, FUNCION_MANDAR_DE_VUELTA, FUNCION_PUBLICAR_AVISO, datosParaDecidir } from './datosParaDecidir.js';
+import { FUNCION_GASTAR, FUNCION_ACEPTAR_PEDIDO, FUNCION_CONTRATAR, FUNCION_DESCARTAR_CANDIDATO, FUNCION_CARGAR_COMBUSTIBLE, FUNCION_REPARAR, FUNCION_CARGAR_REPUESTOS, FUNCION_CONSEGUIR_NAVE, FUNCION_PAGAR_PRESTAMO, FUNCION_PEDIR_PRESTAMO, FUNCION_DESPEDIR, FUNCION_ESPERAR_CARGA, FUNCION_ESCRIBIR_AL_CONTACTO, FUNCION_ESCRIBIR_A_COMPANERO, FUNCION_INFORME_DEL_CANDIDATO, FUNCION_MANDAR_DE_VUELTA, FUNCION_PUBLICAR_AVISO, datosParaDecidir } from './datosParaDecidir.js';
 
-export { FUNCION_ESCRIBIR_A_COMPANERO, FUNCION_ESCRIBIR_AL_CONTACTO, FUNCION_CARGAR_COMBUSTIBLE, FUNCION_CONSEGUIR_NAVE, FUNCION_PAGAR_PRESTAMO, FUNCION_PEDIR_PRESTAMO, FUNCION_ACEPTAR_PEDIDO, FUNCION_CONTRATAR, FUNCION_DESCARTAR_CANDIDATO, FUNCION_DESPEDIR, FUNCION_ESPERAR_CARGA, FUNCION_INFORME_DEL_CANDIDATO, FUNCION_MANDAR_DE_VUELTA, FUNCION_PUBLICAR_AVISO };
+export { FUNCION_REPARAR, FUNCION_CARGAR_REPUESTOS, FUNCION_ESCRIBIR_A_COMPANERO, FUNCION_ESCRIBIR_AL_CONTACTO, FUNCION_CARGAR_COMBUSTIBLE, FUNCION_CONSEGUIR_NAVE, FUNCION_PAGAR_PRESTAMO, FUNCION_PEDIR_PRESTAMO, FUNCION_ACEPTAR_PEDIDO, FUNCION_CONTRATAR, FUNCION_DESCARTAR_CANDIDATO, FUNCION_DESPEDIR, FUNCION_ESPERAR_CARGA, FUNCION_INFORME_DEL_CANDIDATO, FUNCION_MANDAR_DE_VUELTA, FUNCION_PUBLICAR_AVISO };
 
 export const catalogoDelGasto = (): Funcion[] => [
   {
@@ -52,6 +53,24 @@ const catalogoDelCombustible = (): Funcion[] => [
   {
     nombre: FUNCION_CARGAR_COMBUSTIBLE,
     descripcion: 'Cargar combustible a una nave de la empresa parada en la Tierra o en la Luna, en la estación de ese lugar. Decidís cuántos kg: el necesario y no de más (más combustible es más masa). Se paga el precio de la estación, que sube cuando le queda poco, más el impuesto.',
+    estado: 'disponible',
+    parametros: { activoId: 'texto', kg: 'numero' },
+  },
+];
+
+const catalogoDeReparar = (): Funcion[] => [
+  {
+    nombre: FUNCION_REPARAR,
+    descripcion: 'Reparar una falla de una nave (ver RECURSOS). Algunas se arreglan a bordo, también en vuelo, si lleva los repuestos; otras no. En puerto se arregla cualquiera: si no hay repuestos propios, la hace el taller y se paga.',
+    estado: 'disponible',
+    parametros: { activoId: 'texto', averiaId: 'texto' },
+  },
+];
+
+const catalogoDeRepuestos = (): Funcion[] => [
+  {
+    nombre: FUNCION_CARGAR_REPUESTOS,
+    descripcion: `Subir repuestos a una nave parada en la Tierra o en la Luna, para poder reparar a bordo. Decidís cuántos kg: ocupan bodega y son masa que gasta combustible. El taller los cobra ${PRECIO_DEL_REPUESTO_POR_KG} por kg más impuesto.`,
     estado: 'disponible',
     parametros: { activoId: 'texto', kg: 'numero' },
   },
@@ -168,7 +187,7 @@ export function textoDeLaNave(nucleo: Nucleo, activoId: string, desdeMs: number 
 
 /** Todas las funciones que el juego le puede ofrecer a un miembro de una empresa (para que el modelo marque cuáles son de cada puesto). */
 export function catalogoCompleto(): Funcion[] {
-  return [...catalogoDelGasto(), ...catalogoDelPedido(true), ...catalogoDelAviso(), ...catalogoDeLaNave(), ...catalogoDelCandidato(), ...catalogoDelInforme(), ...catalogoDelDespido(), ...catalogoDelContacto(), ...catalogoDelCombustible(), ...catalogoDelBanco(true), ...catalogoDeNaves()];
+  return [...catalogoDelGasto(), ...catalogoDelPedido(true), ...catalogoDelAviso(), ...catalogoDeLaNave(), ...catalogoDelCandidato(), ...catalogoDelInforme(), ...catalogoDelDespido(), ...catalogoDelContacto(), ...catalogoDelCombustible(), ...catalogoDeReparar(), ...catalogoDeRepuestos(), ...catalogoDelBanco(true), ...catalogoDeNaves()];
 }
 
 export interface AccionesOfrecidas {
@@ -206,6 +225,7 @@ export function accionesParaEntidades(nucleo: Nucleo, empresaId: string, entidad
   const miembros = Object.values(nucleo.mundo.personas).filter((p) => p.empresaId === empresaId && !p.candidatura);
   const ofertas = nucleo.mundo.ofertasDeNaves ?? [];
   const navesConTanque = Object.values(nucleo.mundo.activos).filter((a) => a.empresaId === empresaId && a.fisica && a.unidadId && sitioDeActivo(a) !== null);
+  const navesConFalla = Object.values(nucleo.mundo.activos).filter((a) => a.empresaId === empresaId && a.fisica?.averias?.length);
   // El catálogo es siempre completo (patrón único): cada función está, y si hoy no hay sobre qué usarla sale "no disponible" con el motivo.
   const hayDeuda = (nucleo.mundo.prestamos ?? []).some((p) => p.empresaId === empresaId);
   const catalogo: Funcion[] = [
@@ -219,6 +239,8 @@ export function accionesParaEntidades(nucleo: Nucleo, empresaId: string, entidad
     ...segunHaya(catalogoDelCompanero(miembros.filter((m) => m.id !== opciones.personaId)), miembros.some((m) => m.id !== opciones.personaId), 'No tenés compañeros en el equipo.'),
     ...segunHaya(catalogoDelContacto(), contactosSimulados(nucleo).length > 0, 'No hay personas de otras organizaciones con las que hablar.'),
     ...segunHaya(catalogoDelCombustible(), navesConTanque.length > 0, 'La empresa no tiene naves con tanque.'),
+    ...segunHaya(catalogoDeReparar(), navesConFalla.length > 0, 'Ninguna nave tiene fallas.'),
+    ...segunHaya(catalogoDeRepuestos(), navesConTanque.length > 0, 'No hay naves en puerto a las que subir repuestos.'),
     ...catalogoDelBanco(hayDeuda),
     ...segunHaya(catalogoDeNaves(), ofertas.length > 0, 'No hay naves en oferta ahora.'),
   ];
@@ -273,6 +295,14 @@ export function accionesParaEntidades(nucleo: Nucleo, empresaId: string, entidad
         const id = String(a.argumentos['activoId'] ?? '');
         const kg = Number(a.argumentos['kg']);
         return (opciones.enCharla || sinCumplir.length) && navesConTanque.some((n) => n.id === id) ? (n) => cargarCombustibleDespierto(n, empresaId, personaId, id, kg, ahora) : null;
+      }
+      if (a.funcion === FUNCION_REPARAR) {
+        const id = String(a.argumentos['activoId'] ?? '');
+        return navesConFalla.some((n) => n.id === id) ? (n) => repararAveriaDespierto(n, empresaId, personaId, id, String(a.argumentos['averiaId'] ?? ''), ahora) : null;
+      }
+      if (a.funcion === FUNCION_CARGAR_REPUESTOS) {
+        const id = String(a.argumentos['activoId'] ?? '');
+        return navesConTanque.some((n) => n.id === id) ? (n) => cargarRepuestosDespierto(n, empresaId, personaId, id, Number(a.argumentos['kg']), ahora) : null;
       }
       if (a.funcion === FUNCION_INFORME_DEL_CANDIDATO) {
         const id = String(a.argumentos['candidatoId'] ?? '');

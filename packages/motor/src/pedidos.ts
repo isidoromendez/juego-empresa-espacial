@@ -13,18 +13,18 @@
  * Simplificación (propuesta): una nave que vuelve vacía tarda 72 horas, sin trayectoria dibujada; durante
  * esos días sigue en la Luna, ocupada, con su piloto. Sin gerente, la nave vuelve apenas termina de descargar.
  */
-import { ORGANIZACION_CLIENTE_DE, PODA_DE_PEDIDOS_MS } from '@light-delay/contrato';
+import { PODA_DE_PEDIDOS_MS } from '@light-delay/contrato';
 export { PODA_DE_PEDIDOS_MS };
 import { type Manejador, type NuevoEvento, type Salida, agendar } from './agenda.js';
 import { type EstadoAzar, enteroEntre } from '@light-delay/comun';
-import { PERFILES_DE_CLIENTES, conEstadoDeCliente, conLaEntrega, estadoDeClienteA, necesidadesDeCliente, pagoPorNecesidad } from './necesidades.js';
+import { conEstadoDeCliente, conLaEntrega, estadoDeClienteA, necesidadesDeCliente, pagoPorNecesidad } from './necesidades.js';
 import { registrarMovimientos } from './dinero.js';
 import { alcanzaElCombustible, faltanteParaVolver, calculoDeSalidaDeNave, encolarOperacionesDeActivos, quemadoDeVuelo, puntoDelSitio } from './combustibleDeNaves.js';
 import { calcularSalida } from './vuelo.js';
 import { type Movimiento, cobrar } from './economia.js';
 import { NOMBRE_DEL_SITIO, type Sitio } from './lugares.js';
 import type { Activo, DatosMundo, Nucleo, Pedido } from './nucleo.js';
-import { sortearEventoDeViaje } from './eventosDeViaje.js';
+import { eventoDeUso } from './averias.js';
 import { demoraDeRevisionMs } from './gerencia.js';
 import { registrarHecho } from './resultados.js';
 import { rutaEntre, sitioDeActivo, UBICACION_DEL_SITIO } from './rutas.js';
@@ -55,8 +55,8 @@ const VIGENCIA_INDUCCION_MS = 7 * 24 * HORA;
 export const DESCARGA_MS = 12 * HORA;
 export const REGRESO_MS = 72 * HORA;
 
-/** Los clientes que piden: todos los de `PERFILES_DE_CLIENTES` que existen en el mundo; cada uno tiene su propio estado de existencias en `mundo.clientes` (ver `necesidades.ts`). */
-const clientesDelMundo = (mundo: DatosMundo): readonly string[] => Object.keys(PERFILES_DE_CLIENTES).filter((id) => !!mundo.empresas[id]);
+/** Los clientes que piden: los que tienen perfil y están en el mundo; cada uno lleva sus existencias en `mundo.clientes` (ver `necesidades.ts`). */
+const clientesDelMundo = (mundo: DatosMundo): readonly string[] => Object.keys(mundo.perfilesDeClientes ?? {}).filter((id) => !!mundo.empresas[id]);
 const nombreDe = (mundo: DatosMundo, empresaId: string): string => mundo.empresas[empresaId]?.nombre ?? 'Un cliente';
 
 export class PedidoInvalido extends Error {
@@ -105,30 +105,23 @@ export const manejadorPedidoNuevo: Manejador<DatosMundo> = ({ mundo, evento, aza
   const { empresaId } = evento.datos as { empresaId: string };
   if (!mundo.empresas[empresaId]) return { mundo, azar }; // la empresa ya no existe: se descarta
   const espera = enteroEntre(azar, ENTRE_PEDIDOS_MS[0], ENTRE_PEDIDOS_MS[1]);
-  const siguiente = eventoPedidoNuevo(evento.en + espera.valor, empresaId);
+  const sinEstrenar = mundo.fase === 'induccion' && Object.keys(pedidosDe(mundo)).length === 0;
+  const siguiente = eventoPedidoNuevo(evento.en + (sinEstrenar && !clientesDelMundo(mundo).length ? HORA : espera.valor), empresaId);
   const abiertos = Object.values(pedidosDe(mundo)).filter((p) => p.empresaId === empresaId && p.estado === 'abierto').length;
   if (abiertos >= MAXIMO_DE_PEDIDOS_ABIERTOS) return { mundo, azar: espera.azar, nuevos: [siguiente] };
-  if (mundo.fase === 'induccion' && Object.keys(pedidosDe(mundo)).length === 0) {
-    // (propuesta) Primer envío fácil: poca carga, buen pago y una semana para decidir.
-    const facil: Pedido = { id: 'ped-1', empresaId, clienteId: 'e-selene', cliente: nombreDe(mundo, 'e-selene'), carga: 'Víveres para la base', kg: 250, origen: 'tierra', destino: 'luna', pago: 45_000, venceMs: evento.en + VIGENCIA_INDUCCION_MS, estado: 'abierto' };
-    return {
-      mundo: { ...mundo, pedidos: { ...pedidosDe(mundo), [facil.id]: facil } },
-      azar: espera.azar,
-      nuevos: [siguiente, { en: facil.venceMs, tipo: PEDIDO_VENCE, datos: { pedidoId: facil.id } }],
-      salidas: [{ tipo: 'pedido-nuevo', datos: { empresaId, pedidoId: facil.id } }],
-    };
-  }
   // El cliente pide porque le falta o le sobra algo de verdad: la cuenta sale de su existencia, no de un sorteo.
   // Todos los clientes se miran con la misma cuenta; pide el que tiene la necesidad más urgente (si ninguno necesita nada, no pasa nada).
   let mundoConEstados = mundo;
-  let elegido: { clienteId: string; estado: NonNullable<ReturnType<typeof estadoDeClienteA>>; necesidad: NonNullable<ReturnType<typeof necesidadesDeCliente>[number]> } | undefined;
+  let elegido: { clienteId: string; estado: NonNullable<ReturnType<typeof estadoDeClienteA>>; necesidad: NonNullable<ReturnType<typeof necesidadesDeCliente>[number]>; ultimo: number } | undefined;
   for (const id of clientesDelMundo(mundo)) {
     const est = estadoDeClienteA(mundo, id, evento.en);
     if (!est) continue;
     mundoConEstados = conEstadoDeCliente(mundoConEstados, id, est);
     const marcha = Object.values(pedidosDe(mundo)).filter((p) => p.empresaId === empresaId && p.clienteId === id && (p.estado === 'abierto' || p.estado === 'en-curso'));
-    const nec = necesidadesDeCliente(est, nombreDe(mundo, id), marcha, PERFILES_DE_CLIENTES[id])[0];
-    if (nec && (!elegido || nec.urgencia > elegido.necesidad.urgencia)) elegido = { clienteId: id, estado: est, necesidad: nec };
+    const nec = necesidadesDeCliente(est, nombreDe(mundo, id), marcha, mundo.perfilesDeClientes![id]!)[0];
+    // A igual urgencia pide quien hace más que no pide: nadie queda tapado por otro.
+    const ultimo = Math.max(0, ...Object.values(pedidosDe(mundo)).filter((p) => p.clienteId === id).map((p) => Number(p.id.replace('ped-', ''))));
+    if (nec && (!elegido || nec.urgencia > elegido.necesidad.urgencia || (nec.urgencia === elegido.necesidad.urgencia && ultimo < elegido.ultimo))) elegido = { clienteId: id, estado: est, necesidad: nec, ultimo };
   }
   if (!elegido) return { mundo: mundoConEstados, azar: espera.azar, nuevos: [siguiente] };
   const { clienteId, necesidad } = elegido;
@@ -140,12 +133,14 @@ export const manejadorPedidoNuevo: Manejador<DatosMundo> = ({ mundo, evento, aza
     empresaId,
     clienteId,
     cliente: nombreDe(mundo, clienteId),
+    bien: necesidad.bien,
     carga: necesidad.carga,
     kg: necesidad.kg,
     origen: necesidad.origen,
     destino: necesidad.destino,
     pago,
-    venceMs: evento.en + necesidad.venceEnMs,
+    // En la primera sesión hay una semana para decidir.
+    venceMs: evento.en + (mundo.fase === 'induccion' && Object.keys(pedidosDe(mundo)).length === 0 ? VIGENCIA_INDUCCION_MS : necesidad.venceEnMs),
     estado: 'abierto',
     causa: necesidad.causa,
   };
@@ -201,13 +196,10 @@ export const manejadorPedidoVence: Manejador<DatosMundo> = ({ mundo, evento, aza
   if (!p || p.estado !== 'abierto') return { mundo, azar };
   const faltaba = queFaltaParaCumplir(mundo, p); // lo que faltaba justo cuando venció: queda en el registro para quien lo mire
   const vencido: DatosMundo = { ...mundo, pedidos: { ...pedidosDe(mundo), [pedidoId]: { ...p, estado: 'vencido' } } };
-  const salidas: Salida[] =
-    mundo.fase === 'induccion'
-      ? []
-      : [{ tipo: 'pedido-vencido', datos: { empresaId: p.empresaId, pedidoId, estado: 'vencido', texto: `Venció sin cumplirse el pedido de ${p.cliente} (${p.carga}, ${p.pago} créditos)${faltaba.length ? `: faltaba ${faltaba.join(' y ')}` : ': había con qué cumplirlo y nadie lo tomó'}.` } }];
+  const salidas: Salida[] = [{ tipo: 'pedido-vencido', datos: { empresaId: p.empresaId, pedidoId, estado: 'vencido', texto: `Venció sin cumplirse el pedido de ${p.cliente} (${p.carga}, ${p.pago} créditos)${faltaba.length ? `: faltaba ${faltaba.join(' y ')}` : ': había con qué cumplirlo y nadie lo tomó'}.` } }];
   // Cada hecho es de quien decidió: si el gerente consultó al dueño y no hubo respuesta, la duda es suya (dudoso, no mueve la
   // confianza). Si nadie decidió nada (por ejemplo, no había nave libre), el pedido venció sin hecho de nadie.
-  const quien = p.consultadoA && mundo.fase !== 'induccion' ? p.consultadoA : undefined;
+  const quien = p.consultadoA ? p.consultadoA : undefined;
   return { mundo: quien ? registrarHecho(vencido, quien, { enMs: evento.en, clase: 'dudoso', area: 'pedidos', sujeto: p.clienteId }) : vencido, azar, salidas };
 };
 
@@ -301,7 +293,7 @@ export function iniciarViaje(
   void _fase;
   const quemado = calculo ? quemadoDeVuelo(nave, `viaje:${pedidoId}`, calculo.combustibleNecesarioKg, ahoraMs) : undefined;
   const mundo: DatosMundo = encolarOperacionesDeActivos({ ...mundoSinFase, pedidos: { ...pedidosDe(nucleo.mundo), [pedidoId]: aceptado, ...juntos }, activos: { ...nucleo.mundo.activos, [activoId]: viajando } }, quemado ? [quemado] : []);
-  const ev = sortearEventoDeViaje(azarActual, pedidoId, trayectoria.salidaMs, trayectoria.llegadaMs);
+  const ev = eventoDeUso(azarActual, activoId, trayectoria.salidaMs, trayectoria.llegadaMs);
   return { mundo, azar: ev.azar, nuevos: [{ en: trayectoria.llegadaMs, tipo: LLEGADA_DE_PEDIDO, datos: { pedidoId } }, ...extras.map((q) => ({ en: trayectoria.llegadaMs, tipo: LLEGADA_DE_PEDIDO, datos: { pedidoId: q.id } })), ev.evento], llegadaMs: trayectoria.llegadaMs };
 }
 
@@ -315,7 +307,7 @@ export const manejadorLlegadaDePedido: Manejador<DatosMundo> = ({ mundo, evento,
   const nave = p?.activoId ? mundo.activos[p.activoId] : undefined;
   const empresa = p ? mundo.empresas[p.empresaId] : undefined;
   if (!p || p.estado !== 'en-curso' || !nave || !empresa) return { mundo, azar };
-  const cobro = cobrar(empresa.finanzas, p.pago, ORGANIZACION_CLIENTE_DE[p.clienteId]);
+  const cobro = cobrar(empresa.finanzas, p.pago, p.clienteId);
   const salidas: Salida[] = [
     { tipo: 'movimientos', datos: { empresaId: p.empresaId, enMs: evento.en, movimientos: cobro.movimientos as readonly Movimiento[] } },
     { tipo: 'pedido-entregado', datos: { empresaId: p.empresaId, pedidoId } },
@@ -361,6 +353,8 @@ export const manejadorRegresoDeNave: Manejador<DatosMundo> = ({ mundo, evento, a
   void _libre;
   const enTierra: Activo = { ...libre, estado: 'en-tierra', ubicacion: UBICACION_DEL_SITIO.tierra, trayectoria: null };
   const quemado = calculo ? quemadoDeVuelo(nave, `regreso:${activoId}:${evento.en}`, calculo.combustibleNecesarioKg, evento.en) : undefined;
-  return { mundo: encolarOperacionesDeActivos({ ...mundo, activos: { ...mundo.activos, [activoId]: enTierra } }, quemado ? [quemado] : []), azar, salidas: [{ tipo: 'nave-de-regreso', datos: { empresaId: nave.empresaId, activoId } }] };
+  // Volver también es usar la nave: se pone a prueba en el camino.
+  const uso = eventoDeUso(azar, activoId, evento.en, evento.en + REGRESO_MS);
+  return { mundo: encolarOperacionesDeActivos({ ...mundo, activos: { ...mundo.activos, [activoId]: enTierra } }, quemado ? [quemado] : []), azar: uso.azar, nuevos: [uso.evento], salidas: [{ tipo: 'nave-de-regreso', datos: { empresaId: nave.empresaId, activoId } }] };
 };
 

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { avanzarMundo } from './mundo.js';
 import { PedidoInvalido, aceptarPedido, origenDe, pedidosDe, podarPedidos, queFaltaParaCumplir, numeroDelProximoPedido, PODA_DE_PEDIDOS_MS, REGRESO_MS, DESCARGA_MS } from './pedidos.js';
 import type { Pedido } from './nucleo.js';
-import { crearPartida } from './partida.js';
+import { crearPartida } from './motorDePrueba.js';
 import { sinGerente } from './pruebas.js';
 import type { Nucleo } from './nucleo.js';
 import { EQUIPO_DE_PRUEBA } from './equipoDePrueba.js';

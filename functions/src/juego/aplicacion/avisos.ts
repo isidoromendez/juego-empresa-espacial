@@ -1,6 +1,6 @@
 /**
  * Política de avisos push: pocos, que valgan la pena y juntos. Avisa todo lo importante que la persona todavía
- * no vio (decisiones, mensajes de su gente, candidatos, pedidos, caja baja). Todo lo que hay para avisar espera
+ * no vio (mensajes de su gente, candidatos, pedidos, caja baja). Todo lo que hay para avisar espera
  * en una cola por mundo y sale en UNA sola notificación con varias novedades; hay un tope por día, un intervalo
  * mínimo entre notificaciones y un horario de silencio, y lo que no sale por eso queda en la cola para la
  * próxima oportunidad (nada se pierde). Todos los números son propuestas.
@@ -21,7 +21,7 @@ export const SILENCIO_HASTA_HORA = 8;
 export const ZONA_POR_DEFECTO = 'America/Argentina/Buenos_Aires';
 
 /** Los tipos de la bandeja de salida que terminan en un aviso. El resto (movimientos, resúmenes, naves que vuelven) es historia. */
-export const TIPOS_QUE_AVISAN: ReadonlySet<string> = new Set(['decision-nueva', 'caja-baja', 'mensaje-de-persona', 'candidato-nuevo', 'pedido-nuevo', 'pedido-entregado', 'consulta-de-miembro']);
+export const TIPOS_QUE_AVISAN: ReadonlySet<string> = new Set(['caja-baja', 'mensaje-de-persona', 'candidato-nuevo', 'pedido-nuevo', 'pedido-entregado', 'consulta-de-miembro']);
 
 export type ResultadoDeCola = 'sin-pendientes' | 'enviado' | 'silencio' | 'tope' | 'espera' | 'sin-dispositivos' | 'no-avisa' | 'visto' | 'fallo-fcm';
 
@@ -46,10 +46,6 @@ export function novedadDeItem(item: Pick<ItemDeSalida, 'tipo' | 'datos'>): Noved
   if (prioridadDe(item.tipo, item.datos) === 'informativo') return null; // lo informativo no suena: espera en el parte, en Hoy
   const d = item.datos ?? {};
   switch (item.tipo) {
-    case 'decision-nueva': {
-      const t = String(d['titulo'] ?? 'Hay algo para resolver');
-      return { titulo: 'Decisión pendiente', texto: `${t}. Tenés unas horas para responder.`, linea: `Decisión: ${t}`, enlace: '/?pestana=hoy' };
-    }
     case 'caja-baja':
       return { titulo: 'Caja baja', texto: 'La caja de tu empresa está por debajo de lo que necesitás para el mes.', linea: 'Caja baja', enlace: '/?pestana=operaciones' };
     case 'mensaje-de-persona': {

@@ -55,10 +55,36 @@ export const ORGANIZACION_GOBIERNO = 'o-gobierno';
 export const ORGANIZACION_BANCO = 'o-banco';
 export const ORGANIZACION_ARRENDADOR = 'o-arrendador';
 export const ORGANIZACION_TALLER = 'o-taller';
-/** Empresas simuladas que hacen pedidos → organización cliente que paga (hasta que las empresas simuladas sean organizaciones, capa 6). */
-export const ORGANIZACION_CLIENTE_DE: Readonly<Record<string, string>> = { 'e-selene': 'o-cliente-1', 'e-orbital': 'o-cliente-2' };
-/** El mismo mapa al revés: qué empresa del motor representa a cada organización cliente. */
-export const ORGANIZACION_CLIENTE_DE_EMPRESA: Readonly<Record<string, string>> = Object.fromEntries(Object.entries(ORGANIZACION_CLIENTE_DE).map(([e, o]) => [o, e]));
+/** Algo que un cliente gasta o acumula: cuánto por día, cuánto le entra y con cuánto arranca. */
+export interface BienDeCliente {
+  readonly nombre: string;
+  readonly porDia: number;
+  readonly capacidadKg: number;
+  readonly inicialKg: number;
+}
+
+/** El comercio de un cliente simulado: lo que consume, lo que produce y de qué tamaño pide los envíos. */
+export interface ComercioDeCliente {
+  readonly consume: readonly BienDeCliente[];
+  readonly produce: readonly BienDeCliente[];
+  readonly pedidoMinKg: number;
+  readonly pedidoMaxKg: number;
+}
+
+/** Lo que necesita el motor para calcular qué le falta o le sobra a un cliente. */
+export interface PerfilDeCliente extends ComercioDeCliente {
+  readonly sitio: 'tierra' | 'luna';
+}
+
+/** Un cliente como lo propone la IA: quién es y qué mueve. Los números los pone el proveedor de organizaciones. */
+export interface ClientePropuesto {
+  readonly nombre: string;
+  readonly rubro: string;
+  readonly cultura: string;
+  readonly sitio: 'tierra' | 'luna';
+  readonly consume: readonly string[];
+  readonly produce: readonly string[];
+}
 
 /** Impuesto sobre un monto, redondeado a créditos enteros. */
 export const impuestoDe = (monto: number, tasa: number): number => Math.round(monto * tasa);

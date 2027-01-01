@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { aQuienLeToca, marcarLeidoCanal, noLeidosDelCanal, idDeCanal, personaDeCanal, planificarMensaje, RESPUESTA_MAX_S, RESPUESTA_MIN_S } from './comunicaciones.js';
-import { crearPartida } from './partida.js';
+import { crearPartida } from './motorDePrueba.js';
 import { EQUIPO_DE_PRUEBA } from './equipoDePrueba.js';
 
 const T0 = Date.parse('2026-12-12T22:00:00Z');

@@ -5,7 +5,7 @@
  */
 import { nuevoAzar } from '@light-delay/comun';
 import { type Acuerdo, ORGANIZACION_BANCO, ORGANIZACION_GOBIERNO, TASA_DE_IMPUESTO_INICIAL, type Transferencia } from '@light-delay/contrato';
-import { type Organizacion, generarMundoEconomico, organizacionDeJugador } from '@light-delay/organizaciones';
+import { type Organizacion, generarMundoEconomico, organizacionDeJugador, clientesPropuestosValidos } from '@light-delay/organizaciones';
 import type { RepositorioDeOrganizaciones } from '../puertos/repositorioDeOrganizaciones.js';
 
 /** La plata de las personas vive del lado de las personas: el proveedor la mueve a través de este puerto. */
@@ -30,9 +30,10 @@ export class ProveedorDeOrganizaciones {
   ) {}
 
   /** Genera el mundo económico si no existe y crea la organización de cada empresa de jugador que falte. Idempotente. */
-  async asegurarMundo(mundoId: string, semilla: number, empresas: readonly EmpresaDeJugador[]): Promise<void> {
+  async asegurarMundo(mundoId: string, semilla: number, empresas: readonly EmpresaDeJugador[], propuestos?: unknown): Promise<void> {
     if (!(await this.repo.existeElMundo(mundoId))) {
-      await this.repo.crearSiFaltan(mundoId, generarMundoEconomico(nuevoAzar(semilla)).organizaciones);
+      const ocupados = empresas.map((e) => e.nombre);
+      await this.repo.crearSiFaltan(mundoId, generarMundoEconomico(nuevoAzar(semilla), undefined, clientesPropuestosValidos(propuestos, ocupados)).organizaciones);
     }
     await this.repo.crearSiFaltan(mundoId, empresas.map(organizacionDeJugador));
   }

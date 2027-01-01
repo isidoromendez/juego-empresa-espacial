@@ -12,7 +12,7 @@
 import { createHash } from 'node:crypto';
 import { MAX_HECHOS_POR_EVOLUCION, type HechoClaro } from '@light-delay/contrato';
 import { type AltaPendiente, BASE_SELENE, type HechoPendiente, NOMBRE_PENDIENTE, PUERTO_ESPACIAL, type Persona, nuevaEmpresa } from '@light-delay/motor';
-import { MAX_OFERTAS_DE_NAVES, ORGANIZACION_CLIENTE_DE_EMPRESA, type OfertaDeNave, type OperacionDeActivo, type Transferencia } from '@light-delay/contrato';
+import { MAX_OFERTAS_DE_NAVES, type OfertaDeNave, type OperacionDeActivo, type PerfilDeCliente, type Transferencia } from '@light-delay/contrato';
 import { valorDeUnidad } from '@light-delay/activos';
 import type { ProveedorDeOrganizaciones } from '../organizaciones/index.js';
 import { cobrarIntereses, pagarPrestamo, pedirPrestamo, registrarPrestamoInicial } from '../organizaciones/aplicacion/banco.js';
@@ -31,6 +31,7 @@ interface EmpresaDeDatos {
   finanzas: { caja: number; alquileres?: { id: string; mensual: number }[] } & Record<string, unknown>;
 }
 interface Datos {
+  clientesPropuestos?: unknown;
   empresas?: Record<string, EmpresaDeDatos>;
   activos?: Record<string, { id: string; unidadId?: string; fisica?: FisicaDeActivo } & Record<string, unknown>>;
   transferenciasPendientes?: readonly Transferencia[];
@@ -115,6 +116,7 @@ export class RepositorioConProveedor implements RepositorioMundo, ConsultaMundos
     // Lo que quedó esperando se lleva ahora; lo que no se pudo llevar sigue esperando.
     // Directorio: toda organización simulada existe en el mundo con su miembro de contacto, una persona completa que el proveedor de personas crea.
     const contactos = this.organizaciones ? await this.contactosFaltantes(mundoId, mundo).catch(() => undefined) : undefined;
+    const perfiles = this.organizaciones ? await this.perfilesDeClientes(mundoId).catch(() => undefined) : undefined;
     const altasDelMundo = [...(mundo.altasPendientes ?? []), ...(contactos?.altas ?? [])];
     const altasSinLlevar = await this.llevarAltas(mundoId, altasDelMundo, g.nucleo.azar?.semilla).catch(() => altasDelMundo);
     const hechosSinLlevar = await this.llevarHechos(mundoId, mundo.hechosPendientes ?? []).catch(() => mundo.hechosPendientes ?? []);
@@ -154,6 +156,7 @@ export class RepositorioConProveedor implements RepositorioMundo, ConsultaMundos
           ...(activos ? { activos: activos.activos, ofertasDeNaves: activos.ofertas } : {}),
           ...(dinero ? { tasaDeImpuesto: dinero.tasa } : {}),
           ...(prestamos ? { prestamos } : {}),
+          ...(perfiles ? { perfilesDeClientes: perfiles } : {}),
           ...(hechosSinLlevar.length ? { hechosPendientes: hechosSinLlevar } : {}),
           ...(altasSinLlevar.length ? { altasPendientes: altasSinLlevar } : {}),
           ...(pendientesDeDinero.length ? { transferenciasPendientes: pendientesDeDinero } : {}),
@@ -164,9 +167,13 @@ export class RepositorioConProveedor implements RepositorioMundo, ConsultaMundos
     };
   }
 
+  /** Lo que consume y produce cada cliente, tal como lo tiene su organización. */
+  private async perfilesDeClientes(mundoId: string): Promise<Record<string, PerfilDeCliente>> {
+    return Object.fromEntries((await this.organizaciones!.todas(mundoId)).flatMap((o) => (o.comercio ? [[o.id, { ...o.comercio, sitio: o.cuerpo === 'luna' ? 'luna' : 'tierra' } as const]] : [])));
+  }
+
   /**
    * Las organizaciones simuladas que todavía no tienen su lugar en el mundo del motor: una empresa sin dueño y su miembro de contacto.
-   * Los clientes ya tienen su empresa (`e-selene`, `e-orbital`); si no tiene a nadie, el contacto se le suma a esa empresa.
    */
   private async contactosFaltantes(mundoId: string, mundo: Datos): Promise<{ empresas: Record<string, EmpresaDeDatos>; personas: Record<string, Persona>; altas: AltaPendiente[] }> {
     const orgs = await this.organizaciones!.todas(mundoId);
@@ -176,7 +183,7 @@ export class RepositorioConProveedor implements RepositorioMundo, ConsultaMundos
     const existentes = mundo.personas ?? {};
     for (const o of orgs) {
       if (o.duenoUid) continue;
-      const empresaId = ORGANIZACION_CLIENTE_DE_EMPRESA[o.id] ?? o.id;
+      const empresaId = o.id;
       if (!mundo.empresas?.[empresaId]) empresas[empresaId] = nuevaEmpresa(empresaId, o.nombre, o.rubro, null) as unknown as EmpresaDeDatos;
       if (Object.values(existentes).some((p) => p.empresaId === empresaId)) continue;
       const personaId = `p-contacto-${o.id}`;
@@ -211,6 +218,9 @@ export class RepositorioConProveedor implements RepositorioMundo, ConsultaMundos
       for (const op of pendientes) {
         try {
           if (op.tipo === 'quemar') await prov.quemar(mundoId, op.unidadId, op.id, op.kg);
+          else if (op.tipo === 'usar') await prov.usarUnidad(mundoId, op.unidadId, op.id, op.enMs, semilla);
+          else if (op.tipo === 'cargar-repuestos') await prov.cargarRepuestos(mundoId, op.unidadId, op.id, op.kg);
+          else if (op.tipo === 'reparar') await prov.reparar(mundoId, op.unidadId, op.id, op.averiaId, op.repuestosKg, op.enMs);
           else if (op.tipo === 'pedir-prestamo') await pedirPrestamo(orgs, { mundoId, id: op.id, empresaId: op.empresaId, monto: op.monto, tasaMensual: op.tasaMensual, clausulas: op.clausulas, gastoMensual: op.gastoMensual, enMs: op.enMs });
           else if (op.tipo === 'pagar-prestamo') await pagarPrestamo(orgs, { mundoId, id: op.id, empresaId: op.empresaId, acuerdoId: op.acuerdoId, monto: op.monto, enMs: op.enMs });
           else if (op.tipo === 'adquirir') await adquirirNave(prov, (t) => orgs.aplicar(mundoId, t), (a) => orgs.crearAcuerdo(mundoId, a), { mundoId, id: op.id, unidadId: op.unidadId, empresaId: op.empresaId, modo: op.modo, clausulas: op.clausulas, enMs: op.enMs, tasaDeImpuesto: tasa, organizaciones: todas.map((x) => ({ id: x.id, funcion: x.funcion })) });
@@ -267,7 +277,7 @@ export class RepositorioConProveedor implements RepositorioMundo, ConsultaMundos
     const org = this.organizaciones;
     if (!org) return undefined;
     const jugadores = Object.values(mundo.empresas ?? {}).filter((e) => e.duenoUid !== null);
-    await org.asegurarMundo(mundoId, semilla, jugadores.map((e) => ({ id: e.id, nombre: e.nombre, rubro: e.rubro, duenoUid: e.duenoUid as string, cultura: 'Una empresa nueva: su cultura la va marcando su dueño.' })));
+    await org.asegurarMundo(mundoId, semilla, jugadores.map((e) => ({ id: e.id, nombre: e.nombre, rubro: e.rubro, duenoUid: e.duenoUid as string, cultura: 'Una empresa nueva: su cultura la va marcando su dueño.' })), mundo.clientesPropuestos);
     for (const e of jugadores) await registrarPrestamoInicial(org, mundoId, e.id, this.ahora());
     await cobrarIntereses(org, mundoId, this.ahora());
     const sinLlevar: Transferencia[] = [];

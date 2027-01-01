@@ -16,6 +16,7 @@ import { ejecutarComando } from '../src/juego/aplicacion/ejecutarComando.js';
 import { leerMundo } from '../src/juego/aplicacion/lecturaDelMiembro.js';
 import { despertadorDelProveedor, proveedorDePersonas, reflexionadorDelProveedor } from '../src/entrada/despertadorDelProveedor.js';
 import { despertarGerentes } from '../src/juego/aplicacion/gerenteDespierta.js';
+import { clientesPropuestosValidos } from '@light-delay/organizaciones';
 import { ClasificadorDecision2 } from '../src/juego/adaptadores/ia/clasificadorDecision2.js';
 import { despertadoresDe, escribirAlContactoDespierto, interesDeArea } from '@light-delay/motor';
 import { contactosConIniciativa, contactosResponden } from '../src/juego/aplicacion/contactosResponden.js';
@@ -58,6 +59,8 @@ describe.skipIf(!HAY_CLAVE)('prompts contra Gemini real', () => {
     expect(modelo.llamadas.length).toBeGreaterThan(0);
     // Si algún prompt devolvió algo que no pasa el esquema, la app cae a la plantilla genérica: acá eso es una falla.
     expect(modelo.llamadas.filter((l) => l.error)).toEqual([]);
+    // Lo que propuso de clientes tiene que servirle al proveedor de organizaciones.
+    expect(clientesPropuestosValidos(nucleoDe(repo).mundo.clientesPropuestos, ['Astilleros del Plata']).length).toBeGreaterThanOrEqual(3);
   });
 
   it('chat: Tomás contesta por el proveedor y guarda lo que el dueño le pide como criterio', async () => {

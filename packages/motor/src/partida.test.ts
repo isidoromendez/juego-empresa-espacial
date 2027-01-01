@@ -1,6 +1,7 @@
 import { PRESTAMO_INICIAL } from '@light-delay/contrato';
 import { describe, expect, it } from 'vitest';
 import { migrar } from './nucleo.js';
+import { CLIENTES_DE_PRUEBA } from './equipoDePrueba.js';
 import { crearPartida } from './partida.js';
 import { proyectar } from './proyecciones.js';
 import { NOMBRE_PENDIENTE } from './contratacion.js';
@@ -11,7 +12,7 @@ const P = { semilla: 7, ahoraMs: Date.parse('2026-12-12T00:00:00Z'), duenoUid: '
 
 describe('crearPartida', () => {
   it('arma la empresa del jugador con capital, nave alquilada y un piloto', () => {
-    const n = crearPartida({ ...P, equipoInicial: EQUIPO_DE_PRUEBA });
+    const n = crearPartida({ ...P, equipoInicial: EQUIPO_DE_PRUEBA, clientes: CLIENTES_DE_PRUEBA });
     const e = n.mundo.empresas['e-jugador']!;
     expect(e).toMatchObject({ nombre: 'Astilleros del Plata', rubro: 'turismo espacial', duenoUid: 'u1' });
     expect(e.finanzas.caja).toBe(PRESTAMO_INICIAL);
@@ -22,7 +23,7 @@ describe('crearPartida', () => {
   });
 
   it('suma empresas simuladas sin dueño', () => {
-    const n = crearPartida(P);
+    const n = crearPartida({ ...P, clientes: CLIENTES_DE_PRUEBA });
     const simuladas = Object.values(n.mundo.empresas).filter((e) => e.duenoUid === null);
     expect(simuladas.length).toBe(2);
   });
@@ -32,7 +33,7 @@ describe('crearPartida', () => {
   });
 
   it('el rubro es libre', () => {
-    expect(crearPartida({ ...P, rubro: 'cultivo en órbita', equipoInicial: EQUIPO_DE_PRUEBA }).mundo.empresas['e-jugador']!.rubro).toBe('cultivo en órbita');
+    expect(crearPartida({ ...P, rubro: 'cultivo en órbita', equipoInicial: EQUIPO_DE_PRUEBA, clientes: CLIENTES_DE_PRUEBA }).mundo.empresas['e-jugador']!.rubro).toBe('cultivo en órbita');
   });
 
   it('se puede proyectar sin filtrar lo oculto', () => {
@@ -43,13 +44,13 @@ describe('crearPartida', () => {
 
 describe('Tomás Aguirre en el equipo', () => {
   it('la partida nueva lo tiene como gerente de operaciones de la empresa del jugador, con sueldo', () => {
-    const n = crearPartida({ semilla: 2, ahoraMs: Date.parse('2026-12-12T00:00:00Z'), duenoUid: 'u', nombreEmpresa: 'X', rubro: 'y', equipoInicial: EQUIPO_DE_PRUEBA });
+    const n = crearPartida({ semilla: 2, ahoraMs: Date.parse('2026-12-12T00:00:00Z'), duenoUid: 'u', nombreEmpresa: 'X', rubro: 'y', equipoInicial: EQUIPO_DE_PRUEBA, clientes: CLIENTES_DE_PRUEBA });
     expect(n.mundo.personas['p-orbital']).toMatchObject({ nombre: 'Tomás Aguirre', puesto: 'Gerente de operaciones', empresaId: 'e-jugador' });
     expect(n.mundo.empresas['e-jugador']!.finanzas.sueldos.some((s) => s.id === 'p-orbital')).toBe(true);
   });
 
   it('la migración 3 → 4 lo pasa a un mundo viejo sin duplicarlo', () => {
-    const n = crearPartida({ semilla: 2, ahoraMs: Date.parse('2026-12-12T00:00:00Z'), duenoUid: 'u', nombreEmpresa: 'X', rubro: 'y', equipoInicial: EQUIPO_DE_PRUEBA });
+    const n = crearPartida({ semilla: 2, ahoraMs: Date.parse('2026-12-12T00:00:00Z'), duenoUid: 'u', nombreEmpresa: 'X', rubro: 'y', equipoInicial: EQUIPO_DE_PRUEBA, clientes: CLIENTES_DE_PRUEBA });
     const e = n.mundo.empresas['e-jugador']!;
     const viejo = {
       ...n,
@@ -90,7 +91,7 @@ describe('las personas las crea el proveedor', () => {
   });
 
   it('la partida no sortea rasgos ni relaciones: pide altas, sin rasgos escritos para nadie', () => {
-    const n = crearPartida({ semilla: 3, ahoraMs: Date.parse('2026-12-12T00:00:00Z'), duenoUid: 'u', nombreEmpresa: 'X', rubro: 'y', equipoInicial: EQUIPO_DE_PRUEBA });
+    const n = crearPartida({ semilla: 3, ahoraMs: Date.parse('2026-12-12T00:00:00Z'), duenoUid: 'u', nombreEmpresa: 'X', rubro: 'y', equipoInicial: EQUIPO_DE_PRUEBA, clientes: CLIENTES_DE_PRUEBA });
     for (const p of Object.values(n.mundo.personas)) {
       expect(p).not.toHaveProperty('rasgos');
       expect(p).not.toHaveProperty('defectos');
@@ -102,7 +103,7 @@ describe('las personas las crea el proveedor', () => {
   });
 
   it('los miembros de la empresa del jugador nacen con lo que les importa por su puesto; los de otras empresas, no', () => {
-    const n = crearPartida({ semilla: 3, ahoraMs: Date.parse('2026-12-12T00:00:00Z'), duenoUid: 'u', nombreEmpresa: 'X', rubro: 'y', equipoInicial: EQUIPO_DE_PRUEBA });
+    const n = crearPartida({ semilla: 3, ahoraMs: Date.parse('2026-12-12T00:00:00Z'), duenoUid: 'u', nombreEmpresa: 'X', rubro: 'y', equipoInicial: EQUIPO_DE_PRUEBA, clientes: CLIENTES_DE_PRUEBA });
     const altas = n.mundo.altasPendientes ?? [];
     const delJugador = altas.filter((a) => n.mundo.personas[a.personaId]?.empresaId === 'e-jugador');
     expect(delJugador.length).toBeGreaterThan(0);
@@ -122,9 +123,9 @@ describe('las personas las crea el proveedor', () => {
 
 describe('primera sesión (inducción)', () => {
   const ahora = Date.parse('2026-12-12T00:00:00Z');
-  const nueva = () => crearPartida({ semilla: 4, ahoraMs: ahora, duenoUid: 'u', nombreEmpresa: 'X', rubro: 'y', induccion: true, equipoInicial: [GERENTE_DE_PRUEBA] });
+  const nueva = () => crearPartida({ semilla: 4, ahoraMs: ahora, duenoUid: 'u', nombreEmpresa: 'X', rubro: 'y', induccion: true, equipoInicial: [GERENTE_DE_PRUEBA], clientes: CLIENTES_DE_PRUEBA });
 
-  it('arranca sin piloto, con Marina y Tomás, y el primer envío fácil llega al minuto', async () => {
+  it('arranca sin piloto, con Marina y Tomás, y el primer pedido sale de una necesidad al minuto, con una semana para decidir', async () => {
     const { avanzarMundo } = await import('./mundo.js');
     const { pedidosDe } = await import('./pedidos.js');
     const n = nueva();
@@ -134,7 +135,8 @@ describe('primera sesión (inducción)', () => {
     const r = avanzarMundo(n, ahora + 2 * 60_000).nucleo;
     const p = Object.values(pedidosDe(r.mundo));
     expect(p).toHaveLength(1);
-    expect(p[0]).toMatchObject({ estado: 'abierto', kg: 250, carga: 'Víveres para la base' });
+    expect(p[0]).toMatchObject({ estado: 'abierto', clienteId: 'e-selene', bien: 'víveres y repuestos' });
+    expect(p[0]!.venceMs - ahora).toBeGreaterThan(6 * 86_400_000);
   });
 
   it('los candidatos llegan en minutos y, al salir el primer envío, se acaba la inducción', async () => {
