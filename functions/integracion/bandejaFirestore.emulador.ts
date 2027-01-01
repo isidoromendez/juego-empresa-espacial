@@ -24,7 +24,7 @@ describe('BandejaFirestore (emulador)', () => {
     const mundoId = mundoDe(uid);
     const sal = db.collection(`mundos/${mundoId}/salida`);
     await db.doc(`mundos/${mundoId}`).set({ miembros: [uid], avisosEnCola: true, ultimaAperturaMs: 0 });
-    await sal.doc('a').set(item('decision-nueva', T, { titulo: 'Falla' }));
+    await sal.doc('a').set(item('consulta-de-miembro', T, { nombre: 'Lucía', motivo: 'nave' }));
     await sal.doc('b').set(item('mensaje-de-persona', T + 3_600_000, { nombre: 'Marina', texto: 'Llegamos' })); // todavía viaja
     await sal.doc('c').set({ ...item('movimientos', T), despachado: true }); // ya cerrado
 
@@ -67,7 +67,7 @@ describe('BandejaFirestore (emulador)', () => {
     await db.doc(`usuarios/${uid}/dispositivos/d1`).set({ token: 'tok', plataforma: 'web' });
     await db.doc(`mundos/${mundoId}`).set({ miembros: [uid], avisosEnCola: true, ultimaAperturaMs: 0 });
     const sal = db.collection(`mundos/${mundoId}/salida`);
-    await sal.doc('a').set(item('decision-nueva', T, { titulo: 'Falla' }));
+    await sal.doc('a').set(item('consulta-de-miembro', T, { nombre: 'Lucía', motivo: 'nave' }));
     await sal.doc('b').set(item('candidato-nuevo', T));
     const enviados: string[] = [];
     const notificador = { enviar: async (_t: readonly string[], a: { titulo: string }) => (enviados.push(a.titulo), { invalidos: [], aceptados: 1, errores: [] }) };
