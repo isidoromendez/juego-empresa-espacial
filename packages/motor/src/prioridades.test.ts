@@ -11,7 +11,7 @@ describe('escala de prioridades', () => {
   });
   it('si no propone una válida, la del tipo; lo desconocido es informativo', () => {
     expect(prioridadDe('caja-baja')).toBe('urgente');
-    expect(prioridadDe('decision-nueva', { prioridad: 'altísima' })).toBe('decision');
+    expect(prioridadDe('consulta-de-miembro', { prioridad: 'altísima' })).toBe('decision');
     expect(prioridadDe('parte-de-miembro', null)).toBe('informativo');
     expect(prioridadDe('algo-nuevo')).toBe('informativo');
   });

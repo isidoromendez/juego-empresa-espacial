@@ -70,18 +70,6 @@ export const TrabajoProyectado = z.strictObject({
   llegadaMs: z.number().nullable(),
 });
 
-export const DecisionProyectada = z.strictObject({
-  titulo: z.string().min(1),
-  texto: z.string().min(1),
-  opciones: z.array(z.strictObject({ id: z.string().min(1), texto: z.string().min(1), costo: z.number().min(0), riesgo: z.number().min(0).max(1) })).min(2),
-  porDefecto: z.string().min(1),
-  venceMs: z.number(),
-  estado: z.enum(['abierta', 'resuelta']),
-  elegida: z.string().nullable(),
-  porOmision: z.boolean(),
-  salioMal: z.boolean(),
-});
-
 export const ActivoProyectado = z.strictObject({
   matricula: z.string().regex(/^[A-Z]{2}-[A-Z]{2}-\d{4}$/),
   modelo: z.string().min(1),
@@ -158,7 +146,6 @@ const RUTAS: readonly (readonly [RegExp, z.ZodType])[] = [
   [/^empresas\/[^/]+\/activos\/[^/]+$/, ActivoProyectado],
   [/^empresas\/[^/]+\/avisos\/[^/]+$/, AvisoProyectado],
   [/^empresas\/[^/]+\/trabajos\/[^/]+$/, TrabajoProyectado],
-  [/^empresas\/[^/]+\/decisiones\/[^/]+$/, DecisionProyectada],
   [/^empresas\/[^/]+\/candidaturas\/[^/]+$/, CandidaturaProyectada],
   [/^personas\/[^/]+$/, PersonaProyectada],
   [/^empresas\/[^/]+\/plantilla\/actual$/, PlantillaDeRubro],

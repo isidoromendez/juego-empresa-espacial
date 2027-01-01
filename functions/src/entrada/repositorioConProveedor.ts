@@ -211,6 +211,9 @@ export class RepositorioConProveedor implements RepositorioMundo, ConsultaMundos
       for (const op of pendientes) {
         try {
           if (op.tipo === 'quemar') await prov.quemar(mundoId, op.unidadId, op.id, op.kg);
+          else if (op.tipo === 'usar') await prov.usarUnidad(mundoId, op.unidadId, op.id, op.enMs, semilla);
+          else if (op.tipo === 'cargar-repuestos') await prov.cargarRepuestos(mundoId, op.unidadId, op.id, op.kg);
+          else if (op.tipo === 'reparar') await prov.reparar(mundoId, op.unidadId, op.id, op.averiaId, op.repuestosKg, op.enMs);
           else if (op.tipo === 'pedir-prestamo') await pedirPrestamo(orgs, { mundoId, id: op.id, empresaId: op.empresaId, monto: op.monto, tasaMensual: op.tasaMensual, clausulas: op.clausulas, gastoMensual: op.gastoMensual, enMs: op.enMs });
           else if (op.tipo === 'pagar-prestamo') await pagarPrestamo(orgs, { mundoId, id: op.id, empresaId: op.empresaId, acuerdoId: op.acuerdoId, monto: op.monto, enMs: op.enMs });
           else if (op.tipo === 'adquirir') await adquirirNave(prov, (t) => orgs.aplicar(mundoId, t), (a) => orgs.crearAcuerdo(mundoId, a), { mundoId, id: op.id, unidadId: op.unidadId, empresaId: op.empresaId, modo: op.modo, clausulas: op.clausulas, enMs: op.enMs, tasaDeImpuesto: tasa, organizaciones: todas.map((x) => ({ id: x.id, funcion: x.funcion })) });

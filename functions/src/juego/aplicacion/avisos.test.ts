@@ -79,11 +79,11 @@ const armar = (disp?: Dispositivo[], zona?: string | null) => {
   const bandeja = new BandejaFalsa();
   return { registro, notificador, bandeja, deps: { registro, notificador, bandeja } };
 };
-const decision = { titulo: 'Falla en el control térmico' };
+const decision = { nombre: 'Tomás Aguirre', motivo: 'pedido' };
 
 describe('qué avisa', () => {
   it('avisa lo importante: decisión, caja baja, mensajes, candidatos y pedidos', () => {
-    for (const tipo of ['decision-nueva', 'caja-baja', 'mensaje-de-persona', 'candidato-nuevo', 'pedido-nuevo', 'pedido-entregado', 'consulta-de-miembro']) {
+    for (const tipo of ['caja-baja', 'mensaje-de-persona', 'candidato-nuevo', 'pedido-nuevo', 'pedido-entregado', 'consulta-de-miembro']) {
       expect(novedadDeItem({ tipo, datos: null }), tipo).not.toBeNull();
     }
     expect(novedadDeItem({ tipo: 'movimientos', datos: null })).toBeNull();
@@ -102,15 +102,15 @@ describe('qué avisa', () => {
 
 describe('una sola notificación con varias novedades', () => {
   it('con una novedad, es esa novedad', () => {
-    const a = avisoDeLote([{ tipo: 'decision-nueva', datos: decision }], TARDE);
-    expect(a.titulo).toBe('Decisión pendiente');
-    expect(a.texto).toContain('Falla en el control térmico');
-    expect(a.enlace).toBe('/?pestana=hoy');
+    const a = avisoDeLote([{ tipo: 'consulta-de-miembro', datos: decision }], TARDE);
+    expect(a.titulo).toBe('Tomás Aguirre te consulta');
+    expect(a.texto).toContain('un pedido');
+    expect(a.enlace).toBe('/?pestana=operaciones');
   });
 
   it('con varias, un resumen; las repetidas se cuentan y cada notificación tiene su etiqueta', () => {
     const items = [
-      { tipo: 'decision-nueva', datos: decision },
+      { tipo: 'consulta-de-miembro', datos: decision },
       { tipo: 'candidato-nuevo', datos: null },
       { tipo: 'candidato-nuevo', datos: null },
       { tipo: 'candidato-nuevo', datos: null },
@@ -208,7 +208,7 @@ describe('la escala de prioridades', () => {
 describe('la cola de avisos', () => {
   it('lo que se acumuló sale junto, en una notificación, y no queda nada en cola', async () => {
     const t = armar();
-    t.bandeja.agregar('decision-nueva', decision);
+    t.bandeja.agregar('consulta-de-miembro', decision);
     t.bandeja.agregar('mensaje-de-persona', { nombre: 'Marina', texto: 'Jefe, despegamos' });
     t.bandeja.agregar('candidato-nuevo');
     expect((await despacharCola(t.deps, 'm-u1', TARDE)).resultado).toBe('enviado');
@@ -221,7 +221,7 @@ describe('la cola de avisos', () => {
 
   it('un disparo repetido sobre lo ya tomado o enviado no manda de nuevo', async () => {
     const t = armar();
-    t.bandeja.agregar('decision-nueva', decision);
+    t.bandeja.agregar('consulta-de-miembro', decision);
     await despacharCola(t.deps, 'm-u1', TARDE);
     expect((await despacharCola(t.deps, 'm-u1', TARDE + 20 * MIN)).resultado).toBe('sin-pendientes');
     expect(t.notificador.enviados).toHaveLength(1);
@@ -229,7 +229,7 @@ describe('la cola de avisos', () => {
 
   it('de noche no manda y no pierde nada: sale en el primer barrido después del silencio', async () => {
     const t = armar();
-    t.bandeja.agregar('decision-nueva', decision);
+    t.bandeja.agregar('consulta-de-miembro', decision);
     t.bandeja.agregar('candidato-nuevo');
     expect((await despacharCola(t.deps, 'm-u1', MADRUGADA)).resultado).toBe('silencio');
     expect(t.notificador.enviados).toHaveLength(0);
@@ -243,7 +243,7 @@ describe('la cola de avisos', () => {
 
   it('entre una notificación y la siguiente pasa un intervalo; lo que llega en el medio se junta', async () => {
     const t = armar();
-    t.bandeja.agregar('decision-nueva', decision);
+    t.bandeja.agregar('consulta-de-miembro', decision);
     await despacharCola(t.deps, 'm-u1', TARDE);
     t.bandeja.agregar('pedido-nuevo');
     expect((await despacharCola(t.deps, 'm-u1', TARDE + 2 * MIN)).resultado).toBe('espera');
@@ -261,7 +261,7 @@ describe('la cola de avisos', () => {
       t.bandeja.agregar('pedido-nuevo');
       expect((await despacharCola(t.deps, 'm-u1', TARDE + i * INTERVALO_ENTRE_AVISOS_MS)).resultado).toBe('enviado');
     }
-    t.bandeja.agregar('decision-nueva', decision);
+    t.bandeja.agregar('consulta-de-miembro', decision);
     expect((await despacharCola(t.deps, 'm-u1', TARDE + 6 * INTERVALO_ENTRE_AVISOS_MS)).resultado).toBe('tope');
     expect(t.notificador.enviados).toHaveLength(TOPE_DE_AVISOS_POR_DIA);
     expect(t.bandeja.pendientes()).toHaveLength(1);
@@ -278,7 +278,7 @@ describe('la cola de avisos', () => {
 
   it('lo que la persona ya vio al abrir la app no se avisa', async () => {
     const t = armar();
-    t.bandeja.agregar('decision-nueva', decision, TARDE - 5 * MIN);
+    t.bandeja.agregar('consulta-de-miembro', decision, TARDE - 5 * MIN);
     t.bandeja.agregar('candidato-nuevo', null, TARDE + 1 * MIN);
     t.bandeja.aperturaMs = TARDE;
     expect((await despacharCola(t.deps, 'm-u1', TARDE + 2 * MIN)).resultado).toBe('enviado');
@@ -296,7 +296,7 @@ describe('la cola de avisos', () => {
 
   it('sin dispositivos no queda cola eterna', async () => {
     const t = armar([]);
-    t.bandeja.agregar('decision-nueva', decision);
+    t.bandeja.agregar('consulta-de-miembro', decision);
     expect((await despacharCola(t.deps, 'm-u1', TARDE)).resultado).toBe('sin-dispositivos');
     expect(t.bandeja.pendientes()).toHaveLength(0);
   });
@@ -304,12 +304,12 @@ describe('la cola de avisos', () => {
   it('borra los tokens inválidos y registra si FCM no aceptó ninguno', async () => {
     const t1 = armar([{ id: 'd1', token: 'T1' }, { id: 'd2', token: 'T2' }]);
     const n1 = new NotificadorFalso(['T2']);
-    t1.bandeja.agregar('decision-nueva', decision);
+    t1.bandeja.agregar('consulta-de-miembro', decision);
     await despacharCola({ ...t1.deps, notificador: n1 }, 'm-u1', TARDE);
     expect(t1.registro.quitados).toEqual(['d2']);
 
     const t2 = armar();
-    t2.bandeja.agregar('decision-nueva', decision);
+    t2.bandeja.agregar('consulta-de-miembro', decision);
     expect((await despacharCola({ ...t2.deps, notificador: new NotificadorFalso([], false) }, 'm-u1', TARDE)).resultado).toBe('fallo-fcm');
     expect(t2.bandeja.filas[0]!.resultado).toBe('fallo-fcm');
   });
@@ -320,13 +320,13 @@ describe('la cola de avisos', () => {
     expect(enSilencio(7)).toBe(true);
     expect(enSilencio(8)).toBe(false);
     const t = armar([{ id: 'd', token: 'T' }], 'Marte/Olimpo');
-    t.bandeja.agregar('decision-nueva', decision);
+    t.bandeja.agregar('consulta-de-miembro', decision);
     expect((await despacharCola(t.deps, 'm-u1', TARDE)).resultado).toBe('enviado');
   });
 
   it('un mundo que no es de una persona no avisa', async () => {
     const t = armar();
-    t.bandeja.agregar('decision-nueva', decision);
+    t.bandeja.agregar('consulta-de-miembro', decision);
     expect((await despacharCola(t.deps, 'otro', TARDE)).resultado).toBe('no-avisa');
     expect(t.notificador.enviados).toHaveLength(0);
   });

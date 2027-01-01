@@ -3,6 +3,8 @@
  * proveedor es dueño de lo que el activo **es**: su serie, su tanque y combustible actual, su condición y su historial. El
  * motor del juego es dueño de dónde y cuándo está. Todo puro.
  */
+import type { Averia } from '@light-delay/contrato';
+
 export const CAPACIDADES = ['propulsion', 'bodega', 'tanque', 'surtidor', 'taller', 'aterrizar', 'excavar', 'calculo', 'produccion'] as const;
 export type Capacidad = (typeof CAPACIDADES)[number];
 
@@ -32,9 +34,15 @@ export interface DefectoLatente {
   readonly componente: 'motor' | 'tanque' | 'aviónica' | 'estructura';
   /** Probabilidad de que se active en cada uso. Oculto: nadie lo ve hasta que pasa. */
   readonly probabilidadPorUso: number;
+  /** Lo que será la falla si se activa: cuánto afecta, si se arregla a bordo y cuánto pesan los repuestos. */
+  readonly gravedad: number;
+  readonly reparableABordo: boolean;
+  readonly repuestosKg: number;
 }
 
 export interface EventoDeUnidad {
+  /** Identifica los incidentes (fallas, tormentas) para avisarlos una sola vez. */
+  readonly id?: string;
   readonly enMs: number;
   readonly tipo: 'fabricada' | 'traspaso' | 'quemado' | 'carga' | 'averia' | 'reparacion' | 'imprevisto';
   readonly nota: string;
@@ -52,6 +60,10 @@ export interface Unidad {
   /** Combustible que hay hoy en su tanque (kg). Vive en la unidad, no en la empresa. */
   readonly combustibleKg: number;
   readonly historial: readonly EventoDeUnidad[];
+  /** Fallas activas, sin reparar. */
+  readonly averias?: readonly Averia[];
+  /** Repuestos que lleva a bordo (kg). */
+  readonly repuestosKg?: number;
   /** Quién la usa si no es la dueña (alquilada): la organización que la alquila. */
   readonly usuarioId?: string;
   /** Escasez de combustible (solo productores): hasta cuándo dura y qué fracción de su ritmo pierde. */

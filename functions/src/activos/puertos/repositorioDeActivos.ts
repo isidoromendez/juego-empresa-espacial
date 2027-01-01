@@ -21,5 +21,7 @@ export interface RepositorioDeActivos {
   asignarUsuario(mundoId: string, id: string, usuarioId: string | undefined, evento: EventoDeUnidad): Promise<'aplicado' | 'ya-estaba' | 'no-existe'>;
   /** Aplica un imprevisto a una unidad: atómico e idempotente por `imprevistoId`. */
   aplicarImprevisto(mundoId: string, id: string, imprevistoId: string, cambios: { readonly condicion?: number; readonly escasezHastaMs?: number; readonly escasezPerdida?: number }, evento: EventoDeUnidad): Promise<'aplicado' | 'ya-estaba' | 'no-existe'>;
+  /** Cambia una unidad entera (fallas, repuestos, reparaciones): atómico e idempotente por `cambioId`. */
+  transformar(mundoId: string, id: string, cambioId: string, cambio: (u: Unidad) => Unidad): Promise<'aplicado' | 'ya-estaba' | 'no-existe'>;
   mundos(): Promise<readonly string[]>;
 }

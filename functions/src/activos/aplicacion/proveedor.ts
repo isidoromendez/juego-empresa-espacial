@@ -5,7 +5,7 @@
  */
 import { nuevoAzar } from '@light-delay/comun';
 import { type FisicaDeActivo, unidadInicialDe, ORGANIZACION_ARRENDADOR_DE_NAVES } from '@light-delay/contrato';
-import { type OrganizacionParaActivos, type TipoDeImprevisto, diaDe, efectoDeImprevisto, elegirEntre, imprevistosNaturalesDelDia, producido, type Serie, type Unidad, generarActivosDelMundo, generarUnidad } from '@light-delay/activos';
+import { type OrganizacionParaActivos, type TipoDeImprevisto, diaDe, efectoDeImprevisto, elegirEntre, fallasDeUnUso, conAverias, serieConFallas, imprevistosNaturalesDelDia, producido, type Serie, type Unidad, generarActivosDelMundo, generarUnidad } from '@light-delay/activos';
 import type { RepositorioDeActivos, ResultadoDeCombustible } from '../puertos/repositorioDeActivos.js';
 
 export class ProveedorDeActivos {
@@ -91,8 +91,12 @@ export class ProveedorDeActivos {
     if (!u || !s) return undefined;
     const efecto = efectoDeImprevisto(a.tipo, u, s, a.enMs, a.expuesta ?? false);
     if (!efecto) return undefined;
-    const { nota, ...cambios } = efecto;
-    const r = await this.repo.aplicarImprevisto(mundoId, a.unidadId, a.id, cambios, { enMs: a.enMs, tipo: 'imprevisto', nota });
+    const { nota, averia, ...cambios } = efecto;
+    const idDeIncidente = averia?.id ?? a.id;
+    const r = await this.repo.transformar(mundoId, a.unidadId, a.id, (x) => {
+      const con = averia ? conAverias(x, [averia], a.enMs) : { ...x, historial: [...x.historial, { id: idDeIncidente, enMs: a.enMs, tipo: 'imprevisto' as const, nota }] };
+      return { ...con, ...cambios };
+    });
     return r === 'aplicado' ? nota : undefined;
   }
 
@@ -125,6 +129,31 @@ export class ProveedorDeActivos {
     return hechos;
   }
 
+  /** Un uso de la unidad (un vuelo): se rompe lo que le toque a sus defectos. Idempotente por `id`. */
+  async usarUnidad(mundoId: string, unidadId: string, id: string, enMs: number, semilla: number): Promise<void> {
+    await this.repo.transformar(mundoId, unidadId, id, (u) => conAverias(u, fallasDeUnUso(u, id, enMs, semilla), enMs));
+  }
+
+  /** Suma repuestos a bordo. Idempotente por `id`. */
+  async cargarRepuestos(mundoId: string, unidadId: string, id: string, kg: number): Promise<void> {
+    await this.repo.transformar(mundoId, unidadId, id, (u) => ({ ...u, repuestosKg: (u.repuestosKg ?? 0) + kg }));
+  }
+
+  /** Arregla una falla, gastando los repuestos de a bordo que se usen (0 si la repara el taller). Idempotente por `id`. */
+  async reparar(mundoId: string, unidadId: string, id: string, averiaId: string, repuestosKg: number, enMs: number): Promise<void> {
+    await this.repo.transformar(mundoId, unidadId, id, (u) => {
+      const averia = (u.averias ?? []).find((a) => a.id === averiaId);
+      if (!averia) return u;
+      return {
+        ...u,
+        averias: (u.averias ?? []).filter((a) => a.id !== averiaId),
+        repuestosKg: Math.max(0, (u.repuestosKg ?? 0) - repuestosKg),
+        condicion: Math.min(1, Math.round((u.condicion + 0.1) * 100) / 100),
+        historial: [...u.historial, { enMs, tipo: 'reparacion' as const, nota: `Reparada la falla de ${averia.componente} (${averia.id}).` }],
+      };
+    });
+  }
+
   /** Pasa `kg` de un tanque a otro (vendedor → comprador): las dos puntas del combustible. Idempotente por `id`. */
   async trasvasar(mundoId: string, a: { readonly id: string; readonly desdeUnidadId: string; readonly haciaUnidadId: string; readonly kg: number }): Promise<ResultadoDeVentaDeCombustible> {
     const [desde, hacia] = await Promise.all([this.repo.unidad(mundoId, a.desdeUnidadId), this.repo.unidad(mundoId, a.haciaUnidadId)]);
@@ -149,6 +178,14 @@ export class ProveedorDeActivos {
 
 export type ResultadoDeVentaDeCombustible = 'aplicado' | 'ya-estaba' | 'no-existe' | 'sin-combustible' | 'sin-lugar';
 
-export const aFisica = (s: Serie, u: Unidad): FisicaDeActivo => ({ serie: s.nombre, capacidades: s.capacidades, masaSecaKg: s.masaSecaKg, empujeN: s.empujeN, ispS: s.ispS, tanqueKg: s.tanqueKg, bodegaKg: s.bodegaKg, combustibleKg: u.combustibleKg, condicion: u.condicion });
+export const aFisica = (s: Serie, u: Unidad): FisicaDeActivo => {
+  const incidentes = u.historial.flatMap((h) => (h.id ? [{ id: h.id, enMs: h.enMs, texto: h.nota }] : [])).slice(-5);
+  return {
+    serie: s.nombre, capacidades: s.capacidades, masaSecaKg: s.masaSecaKg, empujeN: s.empujeN, tanqueKg: s.tanqueKg, ...serieConFallas(s, u), combustibleKg: u.combustibleKg, condicion: u.condicion,
+    ...(u.repuestosKg ? { repuestosKg: u.repuestosKg } : {}),
+    ...(u.averias?.length ? { averias: u.averias } : {}),
+    ...(incidentes.length ? { incidentes } : {}),
+  };
+};
 
 const hash = (t: string): number => [...t].reduce((h, c) => (Math.imul(h, 31) + c.charCodeAt(0)) | 0, 7);

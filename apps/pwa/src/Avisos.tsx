@@ -39,10 +39,10 @@ export function Avisos({ uid }: { uid: string }) {
     <section className="bloque" aria-label="Avisos">
       <h3 className="subtitulo">Avisos</h3>
       {estado === 'activados' ? (
-        <p className="vacio">Activados en este dispositivo. Te avisamos sólo de lo urgente, como una decisión nueva.</p>
+        <p className="vacio">Activados en este dispositivo. Te avisamos sólo de lo urgente, como un mensaje de tu gente.</p>
       ) : estado === 'por-activar' ? (
         <>
-          <p className="vacio">Recibí un aviso en el celular cuando haya novedades importantes (decisiones, mensajes, candidatos, pedidos), aunque la app esté cerrada. Si hay varias juntas, llegan en una sola notificación.</p>
+          <p className="vacio">Recibí un aviso en el celular cuando haya novedades importantes (mensajes, candidatos, pedidos), aunque la app esté cerrada. Si hay varias juntas, llegan en una sola notificación.</p>
           <button type="button" className="boton" onClick={() => void activar()}>Activar avisos</button>
         </>
       ) : (

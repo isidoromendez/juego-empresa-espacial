@@ -138,7 +138,6 @@ service cloud.firestore {
         match /privado/{id} { allow read: if esDueno(m, e); }
         match /canales/{id} { allow read: if esDueno(m, e); }
         match /plantilla/{id} { allow read: if esDueno(m, e); }
-        match /decisiones/{id} { allow read: if esDueno(m, e); }
         match /partes/{id} { allow read: if esDueno(m, e); }
         match /trabajos/{id} { allow read: if esDueno(m, e); }
         match /activos/{id} { allow read: if esDueno(m, e); }

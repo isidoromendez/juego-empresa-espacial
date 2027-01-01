@@ -21,7 +21,6 @@ export const esMotivoDeEmergencia = (x: unknown): boolean => typeof x === 'strin
 /** (propuesta) Lo que se avisaba antes de que existiera la escala sigue avisando igual; la caja baja es más urgente que el resto. */
 const POR_TIPO: Readonly<Record<string, Prioridad>> = {
   'caja-baja': 'urgente',
-  'decision-nueva': 'decision',
   'consulta-de-miembro': 'decision',
   'mensaje-de-persona': 'decision',
   'candidato-nuevo': 'decision',

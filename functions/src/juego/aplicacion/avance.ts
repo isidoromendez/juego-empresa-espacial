@@ -44,7 +44,7 @@ export function operacionDeAvance(ahoraMs: number): (n: Nucleo) => ResultadoOper
       } else if (TIPOS_QUE_AVISAN.has(s.tipo)) {
         salida.push(itemParaAvisar(item.tipo, item.datos, item.enMs, ahoraMs, ahoraMs));
         // Lo que ya iba a la historia (candidatos, pedidos) sigue yendo, además de avisarse.
-        if (s.tipo !== 'caja-baja' && s.tipo !== 'decision-nueva') anexos.push({ datos: item });
+        if (s.tipo !== 'caja-baja') anexos.push({ datos: item });
       } else anexos.push({ datos: item });
     }
     const eventos = [...anexosDeEventos(r.salidas, hasta, r.nucleo), ...eventosDeReloj(r.eventosProcesados ?? [], r.nucleo).map(anexoDeEvento)]; // el registro de la bandeja de eventos (7 días): lo que el motor avisa y lo que pasó en el reloj

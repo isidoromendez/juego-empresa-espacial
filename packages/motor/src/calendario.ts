@@ -1,7 +1,7 @@
 /**
  * El calendario del entorno es uno solo: una sola agenda con eventos de distintos dueños (docs/arquitectura-miembros-y-modelos.md,
  * sección 6). El dueño de cada evento se deduce de lo que es el evento, así no hay que migrar nada: de empresa (pagos, pedidos),
- * de un activo (llegadas, decisiones de nave) o de un miembro (su despertador). El jugador ve lo de su empresa y de sus activos,
+ * de un activo (llegadas, usos y revisiones de nave) o de un miembro (su despertador). El jugador ve lo de su empresa y de sus activos,
  * y nunca los despertadores de los miembros. Los despertadores propios de un miembro tienen topes que pone el calendario,
  * no el miembro. Funciones puras.
  */
@@ -15,14 +15,12 @@ export const PARTE_DEL_MIEMBRO = 'parte-del-miembro';
 export type DuenoDeEvento = { readonly tipo: 'empresa' | 'activo' | 'miembro'; readonly id: string } | { readonly tipo: 'entorno' };
 
 export function duenoDelEvento(nucleo: Nucleo, e: Pick<EventoAgendado, 'tipo' | 'datos'>): DuenoDeEvento {
-  const d = (e.datos ?? {}) as { empresaId?: string; activoId?: string; personaId?: string; pedidoId?: string; decisionId?: string };
+  const d = (e.datos ?? {}) as { empresaId?: string; activoId?: string; personaId?: string; pedidoId?: string; };
   if (e.tipo === PARTE_DEL_MIEMBRO && d.personaId) return { tipo: 'miembro', id: d.personaId };
   if (d.activoId) return { tipo: 'activo', id: d.activoId };
   if (d.empresaId) return { tipo: 'empresa', id: d.empresaId };
   const pedido = d.pedidoId ? nucleo.mundo.pedidos?.[d.pedidoId] : undefined;
   if (pedido) return { tipo: 'empresa', id: pedido.empresaId };
-  const decision = d.decisionId ? nucleo.mundo.decisiones?.[d.decisionId] : undefined;
-  if (decision) return { tipo: 'empresa', id: decision.empresaId };
   return { tipo: 'entorno' };
 }
 

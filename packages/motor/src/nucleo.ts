@@ -105,32 +105,6 @@ export interface Activo {
   readonly fisica?: FisicaDeActivo;
 }
 
-/** Una opción de una decisión: cuesta algo y tiene un riesgo de salir mal. */
-export interface OpcionDeDecision {
-  readonly id: string;
-  readonly texto: string;
-  /** Créditos que salen de la caja al elegirla. */
-  readonly costo: number;
-  /** Probabilidad (0 a 1) de que salga mal. */
-  readonly riesgo: number;
-}
-
-/** Algo que el dueño debe resolver antes de que venza; si no, se toma la opción por defecto. */
-export interface Decision {
-  readonly id: string;
-  readonly empresaId: string;
-  readonly pedidoId: string;
-  readonly titulo: string;
-  readonly texto: string;
-  readonly opciones: readonly OpcionDeDecision[];
-  readonly porDefecto: string;
-  readonly venceMs: number;
-  readonly estado: 'abierta' | 'resuelta';
-  readonly elegida?: string;
-  readonly porOmision?: boolean;
-  readonly salioMal?: boolean;
-}
-
 /** Una existencia que cambia a un ritmo por día (negativo: se gasta; positivo: se acumula), entre 0 y su capacidad. */
 export interface ExistenciaDeCliente {
   readonly kg: number;
@@ -208,8 +182,8 @@ export interface DatosMundo {
   readonly contadorPedidos?: number;
   /** `induccion` durante la primera sesión (tiempos comprimidos); termina al salir el primer envío. Ausente = tiempo real normal. */
   readonly fase?: 'induccion';
-  /** Decisiones pendientes y resueltas (ausente antes de la 6.4). */
-  readonly decisiones?: Readonly<Record<string, Decision>>;
+  /** Los incidentes de las naves que ya se avisaron (con tope). */
+  readonly incidentesAvisados?: readonly string[];
   /** Personas que esperan para darse de alta en el proveedor (etapa 4g). Con tope: lo más viejo se descarta. */
   readonly altasPendientes?: readonly AltaPendiente[];
   /** Transferencias de plata con dos puntas que esperan a que la capa de entrada las lleve al proveedor de organizaciones (idempotentes por id). Con tope: lo más viejo se descarta. */

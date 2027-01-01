@@ -24,7 +24,7 @@ import { calcularSalida } from './vuelo.js';
 import { type Movimiento, cobrar } from './economia.js';
 import { NOMBRE_DEL_SITIO, type Sitio } from './lugares.js';
 import type { Activo, DatosMundo, Nucleo, Pedido } from './nucleo.js';
-import { sortearEventoDeViaje } from './eventosDeViaje.js';
+import { eventoDeUso } from './averias.js';
 import { demoraDeRevisionMs } from './gerencia.js';
 import { registrarHecho } from './resultados.js';
 import { rutaEntre, sitioDeActivo, UBICACION_DEL_SITIO } from './rutas.js';
@@ -301,7 +301,7 @@ export function iniciarViaje(
   void _fase;
   const quemado = calculo ? quemadoDeVuelo(nave, `viaje:${pedidoId}`, calculo.combustibleNecesarioKg, ahoraMs) : undefined;
   const mundo: DatosMundo = encolarOperacionesDeActivos({ ...mundoSinFase, pedidos: { ...pedidosDe(nucleo.mundo), [pedidoId]: aceptado, ...juntos }, activos: { ...nucleo.mundo.activos, [activoId]: viajando } }, quemado ? [quemado] : []);
-  const ev = sortearEventoDeViaje(azarActual, pedidoId, trayectoria.salidaMs, trayectoria.llegadaMs);
+  const ev = eventoDeUso(azarActual, activoId, trayectoria.salidaMs, trayectoria.llegadaMs);
   return { mundo, azar: ev.azar, nuevos: [{ en: trayectoria.llegadaMs, tipo: LLEGADA_DE_PEDIDO, datos: { pedidoId } }, ...extras.map((q) => ({ en: trayectoria.llegadaMs, tipo: LLEGADA_DE_PEDIDO, datos: { pedidoId: q.id } })), ev.evento], llegadaMs: trayectoria.llegadaMs };
 }
 
@@ -361,6 +361,8 @@ export const manejadorRegresoDeNave: Manejador<DatosMundo> = ({ mundo, evento, a
   void _libre;
   const enTierra: Activo = { ...libre, estado: 'en-tierra', ubicacion: UBICACION_DEL_SITIO.tierra, trayectoria: null };
   const quemado = calculo ? quemadoDeVuelo(nave, `regreso:${activoId}:${evento.en}`, calculo.combustibleNecesarioKg, evento.en) : undefined;
-  return { mundo: encolarOperacionesDeActivos({ ...mundo, activos: { ...mundo.activos, [activoId]: enTierra } }, quemado ? [quemado] : []), azar, salidas: [{ tipo: 'nave-de-regreso', datos: { empresaId: nave.empresaId, activoId } }] };
+  // Volver también es usar la nave: se pone a prueba en el camino.
+  const uso = eventoDeUso(azar, activoId, evento.en, evento.en + REGRESO_MS);
+  return { mundo: encolarOperacionesDeActivos({ ...mundo, activos: { ...mundo.activos, [activoId]: enTierra } }, quemado ? [quemado] : []), azar: uso.azar, nuevos: [uso.evento], salidas: [{ tipo: 'nave-de-regreso', datos: { empresaId: nave.empresaId, activoId } }] };
 };
 
