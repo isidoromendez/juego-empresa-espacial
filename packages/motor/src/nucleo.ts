@@ -11,7 +11,7 @@ import type { Finanzas } from './economia.js';
 import { finanzasIniciales } from './economia.js';
 import type { Ubicacion } from './espacio.js';
 import type { Sitio } from './lugares.js';
-import { type FisicaDeActivo, type Interes, MAX_ALTAS_PENDIENTES, type OfertaDeNave, type OperacionDeActivo, type Transferencia } from '@light-delay/contrato';
+import { type PerfilDeCliente, type FisicaDeActivo, type Interes, MAX_ALTAS_PENDIENTES, type OfertaDeNave, type OperacionDeActivo, type Transferencia } from '@light-delay/contrato';
 import type { Trayectoria } from './trayectoria.js';
 
 export const VERSION_NUCLEO = 5;
@@ -105,21 +105,16 @@ export interface Activo {
   readonly fisica?: FisicaDeActivo;
 }
 
-/** Una existencia que cambia a un ritmo por día (negativo: se gasta; positivo: se acumula), entre 0 y su capacidad. */
-export interface ExistenciaDeCliente {
-  readonly kg: number;
-  readonly kgPorDia: number;
-  readonly capacidadKg: number;
-}
-
 export interface EstadoDeCliente {
   readonly actualizadoMs: number;
-  readonly consumo: ExistenciaDeCliente;
-  readonly produccion: ExistenciaDeCliente;
+  /** Cuántos kg tiene hoy de cada cosa que consume o produce. */
+  readonly kg: Readonly<Record<string, number>>;
 }
 
 /** Un envío que pide un cliente entre dos sitios (hoy Tierra y Luna). */
 export interface Pedido {
+  /** Qué cosa del cliente mueve este envío. */
+  readonly bien?: string;
   readonly id: string;
   readonly empresaId: string;
   readonly clienteId: string;
@@ -192,6 +187,10 @@ export interface DatosMundo {
   readonly operacionesDeActivosPendientes?: readonly OperacionDeActivo[];
   /** Lo que cada cliente simulado tiene, gasta y acumula (necesidades con causa). Ausente: parte de su estado inicial. */
   readonly clientes?: Readonly<Record<string, EstadoDeCliente>>;
+  /** Quién consume y produce qué (la verdad es de cada organización cliente; el conector la compone). */
+  readonly perfilesDeClientes?: Readonly<Record<string, PerfilDeCliente>>;
+  /** Los clientes que propuso la IA al crear la partida, para el proveedor de organizaciones. */
+  readonly clientesPropuestos?: unknown;
   /** Préstamos vigentes con el banco (el banco calcula la deuda y los atrasos; la capa de entrada lo compone al leer). */
   readonly prestamos?: readonly { readonly id: string; readonly empresaId: string; readonly capital: number; readonly tasaMensual: number; readonly mesesAtrasados: number }[];
   /** Naves que se pueden conseguir hoy (compra o alquiler): la capa de entrada las compone al leer desde el proveedor de activos. */

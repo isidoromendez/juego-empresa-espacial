@@ -24,7 +24,7 @@ export * from './companeros.js';
 export * from './informe.js';
 export * from './pedidos.js';
 export * from './averias.js';
-export * from './ecosistema.js';
+export * from './reparaciones.js';
 export * from './lugares.js';
 export * from './rutas.js';
 export * from './gerencia.js';

@@ -3,7 +3,7 @@ import { agendar } from './agenda.js';
 import { conMemoria, type DatoDeMemoria } from '@light-delay/personas';
 import { avanzarMundo } from './mundo.js';
 import type { Nucleo, Pedido } from './nucleo.js';
-import { crearPartida } from './partida.js';
+import { crearPartida } from './motorDePrueba.js';
 import { aceptarPedido, DESCARGA_MS, origenDe, PEDIDO_VENCE, pedidosDe, REVISION_DE_PEDIDO } from './pedidos.js';
 import { PARTE_DEL_MIEMBRO } from './calendario.js';
 import { agendarDespertadorPropio } from './calendario.js';

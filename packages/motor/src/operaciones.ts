@@ -50,12 +50,12 @@ const quien = (p: Persona) => ({ personaId: p.id, nombre: p.nombre });
 /**
  * El recordatorio de un pedido abierto: el motor no decide quién lo mira. Lo que hace es dejar el hecho en el reloj del mundo
  * (que va a la bandeja de eventos, y le llega a quien le importa por su puesto) y volver a agendarlo mientras el pedido siga
- * abierto y vigente. En la primera sesión (inducción) no recuerda nada.
+ * abierto y vigente.
  */
 export const manejadorRevisionDePedido: Manejador<DatosMundo> = ({ mundo, evento, azar }) => {
   const { pedidoId } = evento.datos as { pedidoId: string };
   const pedido = pedidosDe(mundo)[pedidoId];
-  if (!pedido || pedido.estado !== 'abierto' || pedido.venceMs <= evento.en || mundo.fase === 'induccion') return { mundo, azar };
+  if (!pedido || pedido.estado !== 'abierto' || pedido.venceMs <= evento.en) return { mundo, azar };
   const otra = evento.en + REINTENTO_DE_PEDIDO_MS;
   const nuevos: NuevoEvento[] = otra < pedido.venceMs ? [{ en: otra, tipo: REVISION_DE_PEDIDO, datos: { pedidoId } }] : [];
   return { mundo, azar, nuevos };

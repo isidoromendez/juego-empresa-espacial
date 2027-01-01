@@ -9,8 +9,8 @@ import { ORGANIZACION_BANCO, PRESTAMO_INICIAL, parteDeOrganizacion, unidadInicia
 import { PARAMETROS_ECONOMIA, elegirDiaDePagoSueldos } from './economia.js';
 import { type Estado } from './agenda.js';
 import type { Ubicacion } from './espacio.js';
-import { type Ecosistema, ecosistemaPorDefecto } from './ecosistema.js';
-import { BASE_SELENE, PUERTO_ESPACIAL } from './lugares.js';
+import type { PerfilDeCliente } from '@light-delay/contrato';
+import { PUERTO_ESPACIAL } from './lugares.js';
 import { asegurarAgenda } from './mundo.js';
 import { areaDelRol } from './altas.js';
 import { type AltaPendiente, type DatosMundo, type Empresa, type Nucleo, type Persona, ID_DEL_PRIMER_MIEMBRO, PUESTOS_DEL_PRIMER_MIEMBRO, SUELDO_DEL_PRIMER_MIEMBRO, crearNucleoVacio, nuevaEmpresa } from './nucleo.js';
@@ -33,8 +33,10 @@ export interface ParametrosPartida {
   readonly equipoInicial?: readonly Semilla[];
   /** La empresa nace sin nave: la primera decisión del equipo es conseguirla (comprarla o alquilarla). Las pruebas del motor solo siguen arrancando con una. */
   readonly sinNave?: boolean;
-  /** Nombres del ecosistema (los pone la IA); si falta, salen de una lista por semilla. */
-  readonly ecosistema?: Ecosistema;
+  /** Los clientes que propuso la IA (los valida y los termina de sortear el proveedor de organizaciones). */
+  readonly clientesPropuestos?: unknown;
+  /** Solo para pruebas y herramientas: clientes escritos a mano. Una partida de verdad los recibe del proveedor de organizaciones. */
+  readonly clientes?: readonly ClienteAMano[];
 }
 
 export { BASE_SELENE } from './lugares.js';
@@ -50,15 +52,14 @@ export interface Semilla {
   readonly llevaLaEmpresa?: boolean;
 }
 
-/** Orbital Sur: empresa simulada sin gente propia, otra empresa del mundo. */
-const ORBITAL_SUR = { id: 'e-orbital', rubro: 'transporte orbital' } as const;
-
-const SIMULADAS: readonly { readonly empresa: Omit<Empresa, 'finanzas'>; readonly persona: Semilla }[] = [
-  {
-    empresa: { id: 'e-selene', nombre: 'Selene Minerales', rubro: 'minería lunar', duenoUid: null },
-    persona: { id: 'p-selene', nombre: NOMBRE_PENDIENTE, puesto: 'Responsable de planta', ubicacion: BASE_SELENE },
-  },
-];
+/** Un cliente escrito a mano (pruebas): su empresa, su perfil y, si se quiere, quién atiende. */
+export interface ClienteAMano {
+  readonly id: string;
+  readonly nombre: string;
+  readonly rubro: string;
+  readonly perfil: PerfilDeCliente;
+  readonly contacto?: Semilla;
+}
 
 export const EMPRESA_DEL_JUGADOR = 'e-jugador';
 
@@ -109,27 +110,21 @@ export function crearPartida(p: ParametrosPartida): Nucleo {
     ...areaDelRol(puestoDelPrimero, p.nombreEmpresa, p.rubro),
   });
 
-  const ecoNombres = p.ecosistema ?? ecosistemaPorDefecto(p.semilla);
-  const empresas: Record<string, Empresa> = {
-    [EMPRESA_DEL_JUGADOR]: empresaJugador,
-    [ORBITAL_SUR.id]: sinCaja(nuevaEmpresa(ORBITAL_SUR.id, ecoNombres.orbital, ORBITAL_SUR.rubro, null)),
-  };
-  const eco = ecoNombres;
-  for (const s of SIMULADAS) {
-    empresas[s.empresa.id] = sinCaja(nuevaEmpresa(s.empresa.id, eco.selene.empresa, s.empresa.rubro, null));
-    // Como todas las personas, su contacto nace del proveedor (nombre, historia, rasgos): el mundo solo dice para qué puesto, en qué empresa y de qué rubro.
-    personas[s.persona.id] = { id: s.persona.id, nombre: NOMBRE_PENDIENTE, puesto: s.persona.puesto, empresaId: s.empresa.id, ubicacion: s.persona.ubicacion ?? KOUROU };
-    altas.push({
-      personaId: s.persona.id,
-      perfil: { puesto: s.persona.puesto, empresa: eco.selene.empresa, rubro: s.empresa.rubro, lugar: 'la Luna' },
-      trataCon: s.empresa.id,
-    });
+  const empresas: Record<string, Empresa> = { [EMPRESA_DEL_JUGADOR]: empresaJugador };
+  for (const c of p.clientes ?? []) {
+    empresas[c.id] = sinCaja(nuevaEmpresa(c.id, c.nombre, c.rubro, null));
+    if (!c.contacto) continue;
+    const s = c.contacto;
+    personas[s.id] = { id: s.id, nombre: NOMBRE_PENDIENTE, puesto: s.puesto, empresaId: c.id, ubicacion: s.ubicacion ?? KOUROU };
+    altas.push({ personaId: s.id, perfil: { puesto: s.puesto, empresa: c.nombre, rubro: c.rubro, lugar: c.perfil.sitio === 'luna' ? 'la Luna' : 'la Tierra' }, trataCon: c.id });
   }
 
   const mat = siguienteMatricula(0, 'LN', 'CG');
   const mundo: DatosMundo = {
     empresas,
     personas,
+    ...(p.clientes ? { perfilesDeClientes: Object.fromEntries(p.clientes.map((c) => [c.id, c.perfil])) } : {}),
+    ...(p.clientesPropuestos ? { clientesPropuestos: p.clientesPropuestos } : {}),
     activos: p.sinNave ? {} : {
       'a-nave': {
         id: 'a-nave',

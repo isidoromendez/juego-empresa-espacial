@@ -1,3 +1,4 @@
+import type { ComercioDeCliente } from '@light-delay/contrato';
 /**
  * Una organización (docs/arquitectura-activos.md, 1.2): privada o gobierno, con una función en el mundo, una cultura y una
  * caja. El proveedor es dueño de estos datos; el motor del juego solo ve una foto de la caja. Todo puro.
@@ -39,6 +40,8 @@ export interface Organizacion {
   readonly duenoUid?: string | undefined;
   /** Cómo es la organización por dentro, en palabras (la leen sus miembros y quien negocia con ella). */
   readonly cultura: string;
+  /** Solo los clientes: lo que consumen y producen (de ahí salen sus pedidos). */
+  readonly comercio?: ComercioDeCliente | undefined;
   /** Créditos en la cuenta de la organización. */
   readonly caja: number;
   /** La persona que atiende a quien llega (solo organizaciones simuladas). Se crea al darle vida. */

@@ -36,7 +36,7 @@ async function simular(politica: Politica, dias: number, semilla = 7, forzados: 
   const activosRepo = new RepositorioDeActivosEnMemoria();
   const proveedor = new ProveedorDePersonas({ repo: personas, modelo: { generar: async () => ({}) }, nuevoId: () => 'x', ahora: () => T0 });
   const repo = new RepositorioConProveedor(base, personas, () => T0, proveedor, proveedorDeOrganizaciones(orgs, personas), new ProveedorDeActivos(activosRepo));
-  const nucleo0 = crearPartida({ semilla, ahoraMs: T0, nombreEmpresa: 'X', rubro: 'logística', duenoUid: UID });
+  const nucleo0 = crearPartida({ semilla, ahoraMs: T0, nombreEmpresa: 'X', rubro: 'logística', duenoUid: UID, clientes: [] }); // como en el producto: los clientes los sortea el proveedor
   // Los miembros quieren enterarse de todo lo de la empresa (como el interés de área de un gerente).
   const mundo0 = nucleo0.mundo as unknown as { personas: Record<string, { id: string; empresaId?: string; candidatura?: unknown; intereses?: unknown; versionDeIntereses?: string }> };
   for (const p of Object.values(mundo0.personas)) if (p.empresaId === 'e-jugador') { p.intereses = [{ id: 'i-area', personaId: p.id, clase: 'area', texto: 'Todo lo que pasa en la empresa', desdeMs: T0 }]; p.versionDeIntereses = 'v1'; }
@@ -79,6 +79,9 @@ const gerenteRazonable: Politica = (e, t) => {
   if (!/gerente|asistente/i.test(e.rol)) return null;
   const tiene = (f: string) => e.catalogo.some((x) => x.nombre === f && x.estado === 'disponible');
   const nave = /\b(a-[\w-]+)[):]/.exec(t)?.[1];
+  // Una falla se ve en RECURSOS; si se puede arreglar (a bordo o en puerto), se pide.
+  const falla = /\((a-[\w-]+)\): [^;]*?con fallas: (av-[\w-]+)/.exec(t);
+  if (falla && tiene('reparar')) return { funcion: 'reparar', argumentos: { activoId: falla[1]!, averiaId: falla[2]! } };
   const falta = /faltan (\d+) kg/.exec(t)?.[1];
   if (nave && falta && tiene('cargar-combustible')) return { funcion: 'cargar-combustible', argumentos: { activoId: nave, kg: Number(falta) } };
   if (nave && /terminó de descargar en la Luna/.test(t) && tiene('mandar-de-vuelta')) return { funcion: 'mandar-de-vuelta', argumentos: { activoId: nave } };
@@ -104,6 +107,13 @@ describe('simulación de punta a punta', () => {
     expect(r.notas.filter((n) => /u-inicial/.test(n))).toHaveLength(2);
     sinNaveVarada(r.traza);
     expect(r.traza.some((x) => /en-viaje/.test(x))).toBe(true);
+    // La falla forzada se avisa, el miembro la ve en sus datos y la manda a reparar.
+    expect(r.vistos.some((v) => v.endsWith('|reparar'))).toBe(true);
+    // Los pedidos salen de clientes sorteados, no de los escritos a mano, y no siempre del mismo.
+    const mundo = (r.base.mundos.get(MUNDO)!.guardado as NucleoGuardado).nucleo.mundo as unknown as { pedidos?: Record<string, { clienteId: string }> };
+    const clientes = new Set(Object.values(mundo.pedidos ?? {}).map((p) => p.clienteId));
+    expect([...clientes].every((c) => c.startsWith('o-cliente-'))).toBe(true);
+    expect(clientes.size).toBeGreaterThan(1);
   }, 300_000);
 
   it('con un gerente razonable la empresa vuela y no queda ningún estado varado (la nave siempre cambia de estado en pocos días)', async () => {

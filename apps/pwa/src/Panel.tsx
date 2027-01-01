@@ -2,15 +2,12 @@ import { EMPRESA_DEL_JUGADOR, PlantillaDeRubro, mundoDe } from '@light-delay/mod
 import { collection, doc, limit, onSnapshot, orderBy, query } from 'firebase/firestore';
 import { useEffect, useState } from 'react';
 import { ahoraDelMundo, useDesfaseDelMundo } from './relojDelMundo.js';
-import { ejecutar } from './api.js';
 import { db } from './firebase.js';
 import { type Lugar, NOMBRE_DE_LUGAR, type TrayectoriaVista, mesesDeCajaVista, progresoDelViaje, textoCreditos, textoMeses } from './mapa.js';
 import { ActividadDelEquipo, BarrasHorizontales, GraficoDeCaja, GraficoDeFlujo } from './Graficos.js';
 import { type Actividad, agruparFlujos, contarHechos, estadoGeneral, leerActividad, tendenciaDeCaja } from './graficos.js';
 import { RecordatorioDeAvisos } from './Avisos.js';
 import { AvisoDeIA } from './AjustesDeIA.js';
-import { enLinea } from './conexion.js';
-import { textoDeError } from './errores.js';
 
 interface Empresa {
   nombre: string;

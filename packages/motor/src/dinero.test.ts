@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { ORGANIZACION_ARRENDADOR, ORGANIZACION_BANCO, ORGANIZACION_GOBIERNO, PRESTAMO_INICIAL } from '@light-delay/contrato';
 import { encolarTransferencias, transferenciasDe } from './dinero.js';
 import { pagarAlquileres, pagarSueldos, cobrar, aceptarRescate, type Finanzas } from './economia.js';
+import { CLIENTES_DE_PRUEBA } from './equipoDePrueba.js';
 import { crearPartida, EMPRESA_DEL_JUGADOR } from './partida.js';
 import type { DatosMundo } from './nucleo.js';
 
@@ -52,7 +53,7 @@ describe('movimientos → transferencias de dos puntas', () => {
 
 describe('la partida nueva', () => {
   it('arranca con el préstamo del banco como transferencia pendiente y las simuladas sin caja', () => {
-    const n = crearPartida({ semilla: 1, ahoraMs: 0, nombreEmpresa: 'X', rubro: 'logística', duenoUid: 'u' });
+    const n = crearPartida({ semilla: 1, ahoraMs: 0, nombreEmpresa: 'X', rubro: 'logística', duenoUid: 'u', clientes: CLIENTES_DE_PRUEBA });
     expect(n.mundo.transferenciasPendientes).toEqual([
       { id: `prestamo-inicial:${EMPRESA_DEL_JUGADOR}`, de: { tipo: 'organizacion', id: ORGANIZACION_BANCO }, a: { tipo: 'organizacion', id: EMPRESA_DEL_JUGADOR }, monto: PRESTAMO_INICIAL, concepto: 'prestamo', enMs: 0, nota: 'Préstamo inicial' },
     ]);

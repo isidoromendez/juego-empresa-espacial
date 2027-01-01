@@ -1,5 +1,5 @@
 import { PedidoComando, type PlantillaDeRubro, type RespuestaComando, mundoDe } from '@light-delay/modelo';
-import { NOMBRE_PENDIENTE, type Criterios, type ResultadoDeDecision, type Nucleo, agendarDespertadorPropio, normalizarEcosistema, type Ecosistema, EMPRESA_DEL_JUGADOR, pedidosDe, type Json, aplicarPropuestas, crearPartida, migrar, personaDeCanal, planificarMensaje, aQuienLeToca, empresaDeCanal, noLeidosDelCanal, marcarLeidoCanal, llegadaEntre, planificarContestacion, demoraSenialSegundos, UBICACION_DEL_JUGADOR, type MensajeDelEquipo } from '@light-delay/motor';
+import { NOMBRE_PENDIENTE, type Criterios, type ResultadoDeDecision, type Nucleo, agendarDespertadorPropio, EMPRESA_DEL_JUGADOR, pedidosDe, type Json, aplicarPropuestas, crearPartida, migrar, personaDeCanal, planificarMensaje, aQuienLeToca, empresaDeCanal, noLeidosDelCanal, marcarLeidoCanal, llegadaEntre, planificarContestacion, demoraSenialSegundos, UBICACION_DEL_JUGADOR, type MensajeDelEquipo } from '@light-delay/motor';
 import { MAX_DESPERTADOS_POR_MENSAJE_DE_CANAL, MAX_MENSAJES_SIN_LEER_POR_DESPERTAR, MAX_RESPONDEDORES_POR_MENSAJE_DE_CANAL, MAX_RONDAS_ENTRE_MIEMBROS_POR_MENSAJE_DE_CANAL } from '@light-delay/contrato';
 import type { AvisoPush, Notificador, RegistroDeAvisos } from '../puertos/avisos.js';
 import type { Huella } from '../puertos/huella.js';
@@ -447,12 +447,11 @@ async function plantillaDelRubro(deps: Dependencias, uid: string, nombreEmpresa:
   return (r && plantillaDesdeIA(rubro, r.salida)) ?? plantillaGenerica(rubro);
 }
 
-/** Nombres del ecosistema con IA; `null` (lista por semilla) si no hay IA, no hay cupo, falla o devuelve algo que no sirve. */
-async function ecosistemaDeIA(deps: Dependencias, uid: string, nombreEmpresa: string, rubro: string): Promise<{ eco: Ecosistema; uso: unknown } | null> {
-  const r = await llamarModelo(deps, uid, { tarea: 'ecosistema' as const, sistema: SISTEMA_ECOSISTEMA, usuario: usuarioParaEcosistema(nombreEmpresa, rubro), esquema: EsquemaEcosistema, limiteTokensSalida: 200, formatoJson: FORMATO_ECOSISTEMA });
-  const eco = r ? normalizarEcosistema(r.salida) : null;
-  const propio = nombreEmpresa.trim().toLowerCase();
-  return r && eco && eco.orbital.toLowerCase() !== propio && eco.selene.empresa.toLowerCase() !== propio ? { eco, uso: r.uso } : null;
+/** Los clientes que propone la IA; `null` (se sortean solos) si no hay IA, no hay cupo o falla. Los valida el proveedor de organizaciones. */
+async function clientesDeIA(deps: Dependencias, uid: string, nombreEmpresa: string, rubro: string): Promise<{ clientes: unknown; uso: unknown } | null> {
+  const r = await llamarModelo(deps, uid, { tarea: 'ecosistema' as const, sistema: SISTEMA_ECOSISTEMA, usuario: usuarioParaEcosistema(nombreEmpresa, rubro), esquema: EsquemaEcosistema, limiteTokensSalida: 900, formatoJson: FORMATO_ECOSISTEMA });
+  const salida = r?.salida as { clientes?: unknown } | undefined;
+  return r && salida?.clientes ? { clientes: salida.clientes, uso: r.uso } : null;
 }
 
 /** Caso de uso: valida el pedido y ejecuta el comando. */
@@ -564,7 +563,7 @@ export async function ejecutarComando(uid: string | undefined, datos: unknown, d
       const respuesta: RespuestaComando = { tipo: 'partida-creada', mundoId };
       // Un mundo nuevo trae miembros nuevos: arrancan con su cupo diario en cero (el tope del jugador sigue valiendo).
       await deps.cuota?.reiniciarMiembros(uid, ahora.toISOString().slice(0, 10)).catch(() => undefined);
-      const ia = await ecosistemaDeIA(deps, uid, cmd.nombreEmpresa, cmd.rubro);
+      const ia = await clientesDeIA(deps, uid, cmd.nombreEmpresa, cmd.rubro);
       const plantilla = await plantillaDelRubro(deps, uid, cmd.nombreEmpresa, cmd.rubro);
       const r = await crearEnUnidad(deps.repositorio, deps.huella, {
         mundoId,
@@ -582,7 +581,7 @@ export async function ejecutarComando(uid: string | undefined, datos: unknown, d
           rubro: cmd.rubro,
           induccion: cmd.induccion ?? true,
           sinNave: true,
-          ...(ia ? { ecosistema: ia.eco } : {}),
+          ...(ia ? { clientesPropuestos: ia.clientes } : {}),
         }),
         respuesta,
       });

@@ -25,7 +25,7 @@ Las ideas que necesitan multijugador no están en este índice: van aparte, al f
 
 | # | Idea | Fecha | Estado |
 |---|---|---|---|
-| 19 | [Fallas que salen de la nave y clientes sorteados al nacer (sin botones)](#19-fallas-que-salen-de-la-nave-y-clientes-sorteados-al-nacer-sin-botones) | 01/01/2027 | diseño aprobado, sin implementar |
+| 19 | [Fallas que salen de la nave y clientes sorteados al nacer (sin botones)](#19-fallas-que-salen-de-la-nave-y-clientes-sorteados-al-nacer-sin-botones) | 01/01/2027 | implementado |
 | 16 | [Fases del vuelo con física real (combustible, ventana, quemados y crucero)](#16-fases-del-vuelo-con-física-real-combustible-ventana-quemados-y-crucero) | 18/12/2026 | idea |
 | 13 | [Qué tiene que traer la economía para que haya errores claros y consecuencias](#13-qué-tiene-que-traer-la-economía-para-que-haya-errores-claros-y-consecuencias) | 18/12/2026 | idea (en pausa) |
 | 9 | [Clima espacial real (NOAA SWPC)](#9-clima-espacial-real-noaa-swpc) | 16/12/2026 | idea |
@@ -296,9 +296,10 @@ Es una propuesta de orden, no una decisión sobre cada idea: cada una se confirm
 
 - **Origen (Isidoro, 01/01/2027):** jugando vio botones de decisión dirigidos al dueño, siempre la misma falla de control térmico y siempre 250 kg de víveres.
 - **Decidido por Isidoro (01/01/2027):** (1) todo es conversacional, sin botones para el dueño; (2) las fallas y los pedidos no pueden ser determinísticos; (3) aprobó un solo sistema de fallas y sortear los **clientes al nacer** (como los miembros), con el pedido saliendo de lo que les falta o les sobra. No se sortea cada pedido.
-- **Estado:** diseño escrito, **sin implementar** (se construye cuando Isidoro lo pida). Lo que no dice "decidido" es (propuesta).
+- **Decidido por Isidoro (01/01/2027), después:** algunas fallas se reparan a bordo y otras no.
+- **Estado:** **implementado** (01/01/2027). Lo que no dice "decidido" es (propuesta).
 
-### Lo que hay hoy (revisado en el código)
+### Lo que había antes
 
 1. `eventosDeViaje.ts` sortea en cada vuelo uno de tres sucesos (avería, tormenta, cliente) con textos escritos a mano. La avería es siempre "control térmico". `decisiones.ts` le abre al dueño dos opciones fijas con costo y riesgo; ningún miembro tiene una función para resolverlas.
 2. El proveedor de activos tiene otro sistema (`imprevistos.ts`): su resultado se descarta (nadie se entera) y la `condicion` de la nave solo cambia su precio de venta. `probabilidadPorUso` de los defectos no se usa.
@@ -321,7 +322,9 @@ Es una propuesta de orden, no una decisión sobre cada idea: cada una se confirm
 
 ### Preguntas y pendientes
 
-- **Abierta:** ¿se puede reparar en vuelo? (propuesta: sí, con repuestos que la nave lleva a bordo; son masa que gasta combustible y cuántos llevar lo decide el piloto. En puerto repara el taller y se le paga).
+- **Resuelto:** cada falla nace reparable a bordo o no, y con el peso de sus repuestos. A bordo repara el piloto con lo que la nave lleve (función `reparar`; `cargar-repuestos` en puerto); lo demás lo arregla el taller del puerto, que cobra los repuestos. Código: `packages/activos/src/averias.ts`, `packages/motor/src/averias.ts` y `reparaciones.ts`; clientes en `packages/organizaciones/src/clientes.ts`.
+- Una falla a mitad de viaje no cambia la llegada ya calculada: pesa desde la salida siguiente.
+- Las partidas creadas antes no tienen clientes sorteados: se borran y se crean de nuevo (sin migraciones).
 - Las fallas van a ser mucho menos frecuentes: hoy son 1 de cada 3 vuelos; con los defectos actuales rondan 2 de cada 100 en una nave usada. Se calibra jugando.
 - Aparte: `pagoPorNecesidad` fija el precio con una fórmula, contra lo decidido el 26/12 (se cotiza y se negocia).
 
