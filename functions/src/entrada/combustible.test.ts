@@ -110,8 +110,12 @@ describe('combustible: productores, estaciones y compras', () => {
     const a = await armar();
     const prod = a.deOrg('o-combustible-t');
     const antes = await a.total();
+    const enElTanque = (await a.activos.fisicaDe('m1', prod.id))!.combustibleKg;
     expect(await a.activos.quemar('m1', prod.id, 'q-1', 1_000)).toBe('aplicado');
     expect(await a.activos.quemar('m1', prod.id, 'q-1', 1_000)).toBe('ya-estaba');
-    expect(await a.total()).toBe(antes - 1_000);
+    // Si pide más de lo que queda (por ejemplo, tras una pérdida del tanque), se gasta todo lo que queda.
+    expect(await a.activos.quemar('m1', prod.id, 'q-2', 1_000_000_000)).toBe('aplicado');
+    expect((await a.activos.fisicaDe('m1', prod.id))?.combustibleKg).toBe(0);
+    expect(await a.total()).toBe(antes - enElTanque);
   });
 });

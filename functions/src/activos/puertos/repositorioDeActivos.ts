@@ -14,7 +14,8 @@ export interface RepositorioDeActivos {
   /** Pasa la unidad a otro dueño (idempotente: si ya es suyo, no pasa nada) y anota el traspaso. */
   traspasar(mundoId: string, id: string, nuevoDuenoId: string, evento: EventoDeUnidad): Promise<'aplicado' | 'ya-estaba' | 'no-existe'>;
   /** Suma o resta combustible al tanque, de forma atómica e idempotente por `movimientoId`. */
-  moverCombustible(mundoId: string, id: string, movimientoId: string, deltaKg: number, capacidadKg: number): Promise<ResultadoDeCombustible>;
+  /** Con `loQueHaya`, si se pide sacar más de lo que queda, saca todo lo que queda (un motor gasta hasta vaciar el tanque). */
+  moverCombustible(mundoId: string, id: string, movimientoId: string, deltaKg: number, capacidadKg: number, loQueHaya?: boolean): Promise<ResultadoDeCombustible>;
   /** Pasa `kg` de la reserva natural al tanque del productor y corre su corte de producción a `hastaMs`. Atómico e idempotente por `movimientoId`. */
   producir(mundoId: string, id: string, movimientoId: string, kg: number, hastaMs: number): Promise<'aplicado' | 'ya-estaba' | 'no-existe'>;
   /** Anota quién usa la unidad sin ser su dueña (alquiler). Idempotente. */

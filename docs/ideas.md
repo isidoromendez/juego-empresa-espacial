@@ -323,7 +323,8 @@ Es una propuesta de orden, no una decisión sobre cada idea: cada una se confirm
 ### Preguntas y pendientes
 
 - **Resuelto:** cada falla nace reparable a bordo o no, y con el peso de sus repuestos. A bordo repara el piloto con lo que la nave lleve (función `reparar`; `cargar-repuestos` en puerto); lo demás lo arregla el taller del puerto, que cobra los repuestos. Código: `packages/activos/src/averias.ts`, `packages/motor/src/averias.ts` y `reparaciones.ts`; clientes en `packages/organizaciones/src/clientes.ts`.
-- Una falla a mitad de viaje no cambia la llegada ya calculada: pesa desde la salida siguiente.
+- **Decidido por Isidoro (01/01/2027):** lo que se repara en la fase inercial no cambia la fecha de entrega, salvo que el problema afecte la órbita de destino (por ejemplo, que no alcance el combustible para el quemado). Un quemado gasta lo que haya en el tanque.
+- **Falta:** hoy todo el combustible del viaje se descuenta al salir, así que una pérdida en crucero no afecta el frenado. Hay que separar el quemado de salida del de captura y definir qué pasa cuando la captura no alcanza.
 - Las partidas creadas antes no tienen clientes sorteados: se borran y se crean de nuevo (sin migraciones).
 - Las fallas van a ser mucho menos frecuentes: hoy son 1 de cada 3 vuelos; con los defectos actuales rondan 2 de cada 100 en una nave usada. Se calibra jugando.
 - Aparte: `pagoPorNecesidad` fija el precio con una fórmula, contra lo decidido el 26/12 (se cotiza y se negocia).

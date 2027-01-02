@@ -35,15 +35,16 @@ export class RepositorioDeActivosEnMemoria implements RepositorioDeActivos {
     this.unidadesPorId.set(`${m}/${id}`, { ...u, duenoId: nuevoDuenoId, historial: [...u.historial, evento].slice(-MAX_HISTORIAL_POR_UNIDAD) });
     return Promise.resolve('aplicado');
   }
-  moverCombustible(m: string, id: string, movimientoId: string, deltaKg: number, capacidadKg: number): Promise<ResultadoDeCombustible> {
+  moverCombustible(m: string, id: string, movimientoId: string, deltaKg: number, capacidadKg: number, loQueHaya = false): Promise<ResultadoDeCombustible> {
     const k = `${m}/${id}`;
     const u = this.unidadesPorId.get(k);
     if (!u) return Promise.resolve('no-existe');
     const previos = this.aplicados.get(k) ?? [];
     if (previos.includes(movimientoId)) return Promise.resolve('ya-estaba');
-    if (u.combustibleKg + deltaKg < 0) return Promise.resolve('sin-combustible');
-    if (u.combustibleKg + deltaKg > capacidadKg) return Promise.resolve('sin-lugar');
-    this.unidadesPorId.set(k, { ...u, combustibleKg: u.combustibleKg + deltaKg });
+    const delta = loQueHaya ? Math.max(deltaKg, -u.combustibleKg) : deltaKg;
+    if (u.combustibleKg + delta < 0) return Promise.resolve('sin-combustible');
+    if (u.combustibleKg + delta > capacidadKg) return Promise.resolve('sin-lugar');
+    this.unidadesPorId.set(k, { ...u, combustibleKg: u.combustibleKg + delta });
     this.aplicados.set(k, [...previos, movimientoId].slice(-MAX_MOVIMIENTOS_POR_CUENTA));
     return Promise.resolve('aplicado');
   }
